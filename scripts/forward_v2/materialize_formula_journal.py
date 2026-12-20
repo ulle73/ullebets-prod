@@ -174,6 +174,7 @@ def main() -> int:
                 now=now,
                 match_keys=list(args.match_key),
                 training_domains_by_model=training_domains,
+                publication_jobs=database[JOB_RUNS],
                 adaptive_models=list(database[ADAPTIVE_EV_MODELS].find(
                     {"version": VERSION, "fitted_at": {"$lt": now}},
                     sort=[("fitted_at", -1)],

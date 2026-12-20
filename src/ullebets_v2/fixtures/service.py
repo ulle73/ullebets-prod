@@ -7,9 +7,11 @@ from ullebets_v2.fixtures.live import (
     FixtureSourceConfig,
     Transport,
     build_aggregated_fixture_payload,
+    default_transport,
     fetch_live_fixture_batches,
 )
 from ullebets_v2.fixtures.persistence import persist_fixture_records
+from ullebets_v2.source_limits import respect_exhausted_quota
 from ullebets_v2.fixtures.reports import build_fixture_audit_rows, build_fixture_parity_rows, build_source_link_documents
 from ullebets_v2.fixtures.replay import build_fixture_documents, load_fixture_payload
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
@@ -40,6 +42,8 @@ def run_fixture_ingest_window(
     if not dry_run and database is None:
         raise RuntimeError("database is required when dry_run is False.")
 
+    if mode == "live":
+        transport = respect_exhausted_quota(transport or default_transport)
     results: list[dict[str, Any]] = []
     missing_dates: list[str] = []
     raw_docs: list[dict[str, Any]] = []

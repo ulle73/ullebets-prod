@@ -34,6 +34,10 @@ jobs:
       timeout_minutes: 60
       dry_run: ${{ inputs.dry_run || false }}
       run_command: |
+        REUSE=()
+        if [ -z "${{ inputs.start_date }}" ] && [ -z "${{ inputs.end_date }}" ]; then
+          REUSE=(--reuse-recent)
+        fi
         START="${{ inputs.start_date }}"
         if [ -z "$START" ]; then
           START=$(TZ=Europe/Stockholm date +%F)
@@ -43,7 +47,7 @@ jobs:
           END=$(TZ=Europe/Stockholm date -d '+7 days' +%F)
         fi
         python scripts/forward_v2/ingest_fixtures_window.py \
-          --mode live \
+          --mode live "${REUSE[@]}" \
           --start-date "$START" \
           --end-date "$END" \
           --source-workflow import-fixtures-rolling.yml \

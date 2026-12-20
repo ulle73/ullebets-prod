@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Concurrent journal writers and repeated source requests
+
+Status: `PARTIAL`. Main f3f38c7 replaced the closing runner between capture
+windows. Run 50622683449 acquired the lease before the 12:25 UTC Rayo target.
+Live fixture select and the engine's publishing contract are tested.
+
+- Overlap with local recovery caused GitHub run 50621948345 to fail in
+  Getafe's JS journal. Local recovery completed 3/3 with no failures. The
+  stored row is intact, all scopes complete. Added a per-match publication
+  lease in the formula journal. No relaxation of immutable conflict checks.
+- Two simultaneous `python scripts/forward_v2/materialize_formula_journal.py --match-key sofascore:16462562`
+  processes both reused all 2,346 rows with zero errors and conflicts.
+  `python scripts/forward_v2/refresh_formula_results.py --match-key sofascore:16285128`
+  returned 7,068 pending, 4,621 official comparisons and zero conflicts.
+- Added quota handling, reuse of successful day imports and avoidance of
+  repeated final matchup fetches. At 12:05 UTC, real job history required
+  two out of eight rolling days. `python -m pytest tests/v2 -q --tb=short`
+  passed 621 tests. Next verify the hosted scheduler, reduced live window
+  and closing capture with the repaired aliases.
+
 ### 2026-12-20 - First three live quote windows and quota diagnosis
 
 Status: `PARTIAL`. Main 5fd4734 shipped after hosted scheduler dry-run

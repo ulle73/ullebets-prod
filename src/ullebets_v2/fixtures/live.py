@@ -253,10 +253,16 @@ def fetch_live_fixture_batches(
     now = fetched_at or utc_now()
     category_plan = build_category_plan(support_docs)
     batches: list[dict[str, Any]] = []
+    # Some fallback URLs already return all categories for the day.
+    # Split the same response by league without fetching it seven times.
+    responses = {}
 
     def perform_request(source_url: str, headers: dict[str, str]) -> HttpJsonResponse:
         try:
-            return used_transport(source_url, headers, 15)
+            identity = (source_url, headers.get("x-rapidapi-key"))
+            if identity not in responses:
+                responses[identity] = used_transport(source_url, headers, 15)
+            return responses[identity]
         except TimeoutError:
             return HttpJsonResponse(status=0, headers={}, data=None)
 

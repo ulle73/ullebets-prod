@@ -35,7 +35,7 @@ jobs:
           TARGET=$(date -u -d '+7 days' +%F)
         fi
         python scripts/forward_v2/ingest_fixtures_window.py \
-          --mode live \
+          --mode live --reuse-recent \
           --date "$TARGET" \
           --source-workflow import-fixtures-dplus7.yml \
           --dry-run

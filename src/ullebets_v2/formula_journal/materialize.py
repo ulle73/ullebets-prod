@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from contextlib import nullcontext
 from datetime import UTC, datetime
 import hashlib
 from pathlib import Path
@@ -14,6 +15,7 @@ from ullebets_v2.formula_journal.observations import (
     partition_unseen_formula_observations,
     persist_formula_observations,
 )
+from ullebets_v2.formula_journal.writer import journal_writer
 from ullebets_v2.storage.collections import (
     EV_MODEL_SCORES,
     FIXTURES_CANONICAL,
@@ -126,6 +128,7 @@ def materialize_formula_observations(
     match_keys: Iterable[str] | None = None,
     training_domains_by_model: dict[str, dict[str, Iterable[str]]] | None = None,
     adaptive_models: list[dict[str, Any]] | None = None,
+    publication_jobs: Any | None = None,
     dry_run: bool = False,
     session: Any | None = None,
 ) -> dict[str, Any]:
@@ -290,17 +293,23 @@ def materialize_formula_observations(
     all_docs = [*js_docs, *ml_docs, *adaptive_docs]
     persistence = {"inserted": 0, "existing": 0, "conflicts": 0}
     if not dry_run:
-        unseen_docs, existing_count = partition_unseen_formula_observations(
-            database[FORMULA_OBSERVATIONS],
-            all_docs,
-            session=session,
-        )
-        persistence = persist_formula_observations(
-            database[FORMULA_OBSERVATIONS],
-            unseen_docs,
-            session=session,
-        )
-        persistence["existing"] += existing_count
+        by_match = defaultdict(list)
+        for doc in all_docs:
+            by_match[doc["match_key"]].append(doc)
+        for key, docs in by_match.items():
+            lock = journal_writer(publication_jobs, key) if publication_jobs is not None else nullcontext()
+            with lock:
+                # The winner may have published while the oracle was running.
+                # Reread and validate the winner under the same per-match lease.
+                unseen_docs, existing_count = partition_unseen_formula_observations(
+                    database[FORMULA_OBSERVATIONS], docs, session=session,
+                )
+                counts = persist_formula_observations(
+                    database[FORMULA_OBSERVATIONS], unseen_docs, session=session,
+                )
+                for metric in persistence:
+                    persistence[metric] += counts[metric]
+                persistence["existing"] += existing_count
     return {
         "snapshot_rows": len(snapshot_rows),
         "snapshot_groups": len(grouped_snapshots),

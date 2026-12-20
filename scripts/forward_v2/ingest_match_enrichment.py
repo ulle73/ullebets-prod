@@ -22,6 +22,7 @@ from ullebets_v2.enrichment.service import (
     select_unresolved_matchup_output_match_keys,
 )
 from ullebets_v2.fixtures.replay import iter_target_dates
+from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.odds.service import load_replay_fixture_targets
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.mongo import get_database, get_legacy_app_database
@@ -72,7 +73,6 @@ def load_unresolved_journal_targets(database, *, cutoff: datetime, limit: int = 
         {"start_time": {"$lte": cutoff, "$gte": cutoff - timedelta(days=14)}},
         projection={"_id": 0},
     ))
-    from ullebets_v2.settlement.common import result_is_finished
     finished = {row["match_key"] for row in database["match_results_canonical"].find(
         {"match_key": {"$in": [row["match_key"] for row in fixtures]}}, projection={"_id": 0}
     ) if result_is_finished(row)}
@@ -158,7 +158,13 @@ def load_unresolved_matchup_fixture_targets(
         minimum_match_age=minimum_match_age,
         limit=recovery_limit,
     )
-    unresolved = set(observation_keys) | set(output_keys)
+    # A pending derived matchup does not imply the provider is missing.
+    # The next consumer can use an already imported final result and stats.
+    available = {row["match_key"] for row in database["match_results_canonical"].find(
+        {"match_key": {"$in": candidate_keys}},
+        projection={"match_key": 1, "home_score": 1, "away_score": 1, "has_match_details": 1},
+    ) if result_is_finished(row) and row.get("has_match_details")}
+    unresolved = (set(observation_keys) | set(output_keys)) - available
     return sorted(
         (row for row in fixtures if str(row.get("match_key") or "") in unresolved),
         key=lambda row: (str(row.get("start_time") or ""), str(row.get("match_key") or "")),

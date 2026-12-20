@@ -644,6 +644,9 @@ def build_live_match_enrichment_source_rows(
     transport: Transport | None = None,
     fetched_at: datetime | None = None,
 ) -> dict[str, Any]:
+    from ullebets_v2.source_limits import respect_exhausted_quota
+
+    transport = respect_exhausted_quota(transport or default_transport)
     now = fetched_at or utc_now()
     source_rows: list[dict[str, Any]] = []
     match_rows: list[dict[str, Any]] = []

@@ -7,6 +7,21 @@ Database: `ullebets_v2`
 
 ## 2026-12-20 production recovery
 
+### Concurrency and source budget
+
+Run 50621948345 and local recovery overlapped on Getafe 16462562.
+Database job runs confirm the 12:01:11 UTC writer published 2,346 rows and
+the 12:01:18 UTC writer hit an immutable JS evPctOptaCombined conflict.
+Verified no pending scopes. Publication is now serialized per match, with
+an expiring owner token. Simultaneous replays ecc530b8219f4826bd6834c1d42c4af9
+and 2349e2fadcc7476385af6cd4edced183 confirmed zero new or conflicting rows.
+
+The schedule can reuse a successful live source date for four hours on D0/D1,
+24 hours on D2/D3 or 72 hours on D4 and later. Explicit rolling dates bypass
+reuse. Failed, partial or replay jobs cannot satisfy this check. HTTP 429 with
+zero remaining provider requests prevents additional calls on that account
+and host for the batch. The remaining quota for a full season is unproven.
+
 ### First live windows on main 5fd4734
 
 - Installed via `scripts/forward_v2/install_schedule_guard.ps1`. Its first
