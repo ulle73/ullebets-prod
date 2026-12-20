@@ -20,6 +20,12 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [x] A successful GitHub watch triggered the next hosted watch,
   regular scheduler and settlement without a Windows dispatch.
 - [x] Native scheduled rolling import completed (50657018676).
+- [x] All 17 Dec 20 matches still ahead at recovery received three
+  price windows and scores from all five models. At 22:04 UTC verified
+  14 settled fixtures and 84 strictly earlier official CLV comparisons.
+- [x] Hosted automatic refit and paired comparison updated after 14
+  outcomes. The model still matches market probabilities with zero
+  positive-EV selections. No promotion evidence.
 - [ ] Sustained timely scheduling of every core job without the local fallback.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
 - [ ] Prospective comparison passes the [078 gate](ev-model-experiments.md).

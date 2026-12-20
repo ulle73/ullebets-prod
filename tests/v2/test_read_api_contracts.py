@@ -258,7 +258,18 @@ def test_match_resolver_preserves_requested_order_and_enriches_finished_scores()
     assert [row['matchKey'] for row in payload['matches']] == ['m2', 'm1']
     assert payload['matches'][0]['homeScore'] == 2
     assert payload['matches'][0]['awayScore'] == 1
+    assert payload['matches'][0]['state'] == 'finished'
     assert payload['matches'][1]['homeScore'] is None
+    assert payload['matches'][1]['state'] == 'upcoming'
+
+
+def test_final_score_supersedes_stale_live_status_but_not_an_explicit_cancellation():
+    final = {'home_score': 0, 'away_score': 0}
+    assert read_service._normalize_match_state('inprogress', final) == 'finished'
+    assert read_service._normalize_match_state('notstarted', final) == 'finished'
+    assert read_service._normalize_match_state('inprogress', {'home_score': 0}) == 'live'
+    assert read_service._normalize_match_state('cancelled', final) == 'cancelled'
+    assert read_service._normalize_match_state('postponed', final) == 'postponed'
 
 
 def test_league_contract_returns_metadata_teams_ranking_and_real_matches() -> None:

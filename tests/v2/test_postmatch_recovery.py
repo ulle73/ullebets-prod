@@ -65,6 +65,28 @@ def test_enrichment_date_targets_use_product_date_not_mutable_source_date() -> N
     assert [row["match_key"] for row in targets] == ["wanted"]
 
 
+def test_recent_finished_fixture_without_prices_uses_spare_recovery_capacity():
+    cutoff = datetime(2026, 12, 20, 19, tzinfo=UTC)
+    def match(key, hours, status="finished"):
+        return {"match_key": key, "start_time": cutoff - timedelta(hours=hours), "status_type": status}
+
+    db = {
+        "job_runs": FixtureCollection([]),
+        "fixtures_canonical": FixtureCollection([
+            match("no-odds", 11), match("with-prices", 36, "notstarted"),
+            match("old", 36), match("not-finished", 10, "inprogress"),
+            match("done", 4), match("postponed", 4, "postponed"),
+        ]),
+        "match_results_canonical": FixtureCollection([
+            {"match_key": "done", "home_score": 0, "away_score": 0},
+        ]),
+    }
+    load = ingest_match_enrichment.load_unresolved_journal_targets
+    assert [r["match_key"] for r in load(db, cutoff=cutoff)] == ["no-odds"]
+    db["job_runs"].docs.append({"target_window": {"requested_match_keys": ["with-prices", "postponed"]}})
+    assert [r["match_key"] for r in load(db, cutoff=cutoff, limit=1)] == ["with-prices"]
+
+
 def test_unresolved_forward_targets_are_old_unsettled_matches_deduplicated() -> None:
     selector = getattr(enrichment_service, "select_unresolved_forward_match_keys", None)
     assert callable(selector), "postmatch recovery selector is missing"

@@ -14,6 +14,7 @@ from ullebets_v2.forward_exposures import (
 from ullebets_v2.ev_model.support import classify_v6_market_support
 from ullebets_v2.matchups.service import build_matchups_score_docs
 from ullebets_v2.matchup_evaluation.metrics import build_matchup_evaluation_summary
+from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.collections import (
     AUDIT_REPORTS,
     EV_MODEL_SCORES,
@@ -134,18 +135,17 @@ def _is_upcoming_fixture(row: dict[str, Any], now: datetime) -> bool:
 
 def _normalize_match_state(status: Any, result: dict[str, Any] | None) -> str:
     normalized = str(status or "").strip().lower().replace("_", "").replace("-", "")
-    if normalized in {"notstarted", "scheduled", "prematch"}:
-        return "upcoming"
-    if normalized in {"live", "inprogress", "started", "firsthalf", "secondhalf", "halftime"}:
-        return "live"
     if normalized in {"postponed", "delayed"}:
         return "postponed"
     if normalized in {"cancelled", "canceled", "abandoned"}:
         return "cancelled"
-    if normalized in {"finished", "ended", "closed", "fulltime"}:
+    # Fixture imports can predate the final result by several hours.
+    if result_is_finished(result) or normalized in {"finished", "ended", "closed", "fulltime"}:
         return "finished"
-    if result and result.get("home_score") is not None and result.get("away_score") is not None:
-        return "finished"
+    if normalized in {"notstarted", "scheduled", "prematch"}:
+        return "upcoming"
+    if normalized in {"live", "inprogress", "started", "firsthalf", "secondhalf", "halftime"}:
+        return "live"
     return "unknown"
 
 

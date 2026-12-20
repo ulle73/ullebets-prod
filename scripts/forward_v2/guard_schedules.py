@@ -19,6 +19,8 @@ CADENCE = {
     "update-opta.yml": None,
     "train-ml-models.yml": None,
     "v2-healthcheck.yml": None,
+    # Only the independent local task can recover a disabled hosted guard.
+    "v2-schedule-guard.yml": None,
 }
 
 

@@ -19,6 +19,32 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Evening settlement, status precedence and guard recovery
+
+Status: `VERIFIED` 17 complete price sequences, 14 settled fixtures and
+hosted policy report. Public status correction `PARTIAL`, edge `UNPROVEN`.
+
+- `gh run watch 50656472022 --exit-status --interval 55 --compact`
+  succeeded. Five consecutive formula refreshes with no conflicts.
+  Dec 20 V2 checks at 22:04 UTC found 4,229 quotes, 6,120 scores,
+  89 graded, 34 pending, 84 official CLVs, zero discrepancies. See
+  [backend](v2-backend-verification-status.md) for missing source stats,
+  public 16.6 s filter, UI checks and tomorrow's fixtures.
+  [Model report](ev-model-experiments.md) verified strict comparisons,
+  0/20 eligible and 648 paired predictions from 14 matches for 078.
+- The previous Windows fallback omitted the hosted guard from inactivity
+  recovery. Regression failed first, then 28 guard/contract tests passed.
+  `python -I scripts/forward_v2/guard_schedules.py` found 10 active jobs.
+  `powershell.exe -NoProfile -File scripts/forward_v2/install_schedule_guard.ps1`
+  updated the task, verified file equality and a successful 17:41:25 UTC
+  launch. Later checks at 21:41 and 22:01 show the expected dispatch
+  followed by a no-op. No manually disabled jobs were re-enabled.
+- `GET /api/v1/dashboard` showed five incorrect states. Adjusted read API
+  and capped postmatch recovery. `python -m pytest tests/v2/test_postmatch_recovery.py tests/v2/test_read_api_contracts.py -q --tb=short`
+  reproduced three failures then passed all 23. `python -m pytest tests/v2 -q --tb=short`
+  passed 633 in 49.17 s. V2 read-only preview correctly showed all 14
+  scores as finished. Next verify public filters and remaining finals.
+
 ### 2026-12-20 - Automatic handoff, settlement audit and broad filters
 
 Status: `VERIFIED` hosted handoff and seven Dec 20 settlements, `PARTIAL`

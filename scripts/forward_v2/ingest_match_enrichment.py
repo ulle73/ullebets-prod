@@ -67,8 +67,6 @@ def load_unresolved_journal_targets(database, *, cutoff: datetime, limit: int = 
         {"job_name": "materialize_formula_journal"}, projection={"target_window": 1}
     ):
         keys.update(job["target_window"].get("requested_match_keys", []))
-    if not keys:
-        return []
     fixtures = list(database["fixtures_canonical"].find(
         {"start_time": {"$lte": cutoff, "$gte": cutoff - timedelta(days=14)}},
         projection={"_id": 0},
@@ -76,9 +74,19 @@ def load_unresolved_journal_targets(database, *, cutoff: datetime, limit: int = 
     finished = {row["match_key"] for row in database["match_results_canonical"].find(
         {"match_key": {"$in": [row["match_key"] for row in fixtures]}}, projection={"_id": 0}
     ) if result_is_finished(row)}
-    candidates = [row for row in fixtures if row["match_key"] in keys - finished
-                  and row.get("status_type") not in {"postponed", "canceled", "cancelled"}]
-    return sorted(candidates, key=lambda row: row["start_time"], reverse=True)[:limit]
+    # Fill remaining capacity with recent provider-confirmed finals that
+    # had no offers. Keep priced fixtures first and the same request cap.
+    recent = cutoff - timedelta(days=1)
+    candidates = [
+        row for row in fixtures
+        if row["match_key"] not in finished
+        and row.get("status_type") not in {"postponed", "canceled", "cancelled", "abandoned"}
+        and (row["match_key"] in keys
+             or (row.get("status_type") == "finished" and row["start_time"] >= recent))
+    ]
+    return sorted(candidates, key=lambda row: (
+        row["match_key"] in keys, row["start_time"],
+    ), reverse=True)[:limit]
 
 
 def load_unresolved_forward_fixture_targets(

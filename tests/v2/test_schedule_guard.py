@@ -21,6 +21,7 @@ def test_skip_active_recent_and_explicitly_disabled():
             return {"workflows": [
                 {"path": "v2-odds-scheduler.yml", "state": "disabled_inactivity"},
                 {"path": "run-unibet-closing.yml", "state": "disabled_manually"},
+                {"path": "v2-schedule-guard.yml", "state": "disabled_inactivity"},
                 {"path": "unrelated.yml", "state": "disabled_inactivity"},
             ]}
 
@@ -28,7 +29,8 @@ def test_skip_active_recent_and_explicitly_disabled():
     assert not changes
     check(gh, now=now, apply=True)
     assert changes == [("workflow", "enable", "v2-odds-scheduler.yml"),
-                       ("workflow", "run", "v2-odds-scheduler.yml")]
+                       ("workflow", "run", "v2-odds-scheduler.yml"),
+                       ("workflow", "enable", "v2-schedule-guard.yml")]
 
 
 def test_hosted_handoff_never_enables_workflows_or_starts_a_second_watcher():
@@ -49,9 +51,11 @@ def test_hosted_handoff_never_enables_workflows_or_starts_a_second_watcher():
                 {"path": "run-unibet-closing.yml", "state": "active"},
                 {"path": "ev-shadow-settlement.yml", "state": "disabled_manually"},
                 {"path": "train-ml-models.yml", "state": "active"},
+                {"path": "v2-schedule-guard.yml", "state": "active"},
             ]}
 
-    check(gh, now=now, apply=True, hosted=True)
+    report = check(gh, now=now, apply=True, hosted=True)
+    assert "v2-schedule-guard.yml" not in report
     assert not calls
     latest["status"] = "completed"
     check(gh, now=now, apply=True, hosted=True)

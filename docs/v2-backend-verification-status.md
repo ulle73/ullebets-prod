@@ -7,6 +7,39 @@ Database: `ullebets_v2`
 
 ## 2026-12-20 production recovery
 
+### Dec 20 evening, 22:04 UTC
+
+- 17/17 remaining fixtures had T-2H, T-30 and T-10, 4,229 quotes,
+  6,120 scores (1,224 per frozen model), zero late prices or scores,
+  zero invalid rows. The already started Adelaide match had no prices.
+  14 finals had 89 graded selections, 25 wins and 64 losses. 34 pending.
+  84 official CLVs, 17 beat close. Independent check against 252 stats,
+  payoff rules and closing timestamps returned zero discrepancies.
+  Macarthur, Chelsea and Athletic on Dec 21 had 155 T-1D quotes and
+  270 scores. Latest projections covered 1,342,253 rows on 264 matches.
+- 50656472022 finished in 20m22s with 11 scopes, 18,096 inserted,
+  56,064 updated, 240 unchanged and no conflicts. At 20:47 UTC the
+  fifth successful refresh since handoff reduced the remaining queue
+  to 1,184 scopes including fixtures with no observations. No conflicts
+  on any of these five jobs. Native 50677506630 completed settlement
+  and 50683496950 ran regular pricing. Windows remains a live fallback.
+- On 5ea727c the public settled filter returned an uncached 200 in
+  16.6 s for 992,248 settled observations. Playwright on /modell at
+  1400x920 and 390x844 verified the strict CLV values, policy panel,
+  API 200 and zero overflow or overlays. Desktop corners returned
+  281,421 observations. The unrelated Coastworks widget still gave 404.
+- A bounded 13-fixture JS sample had 64,331 active rows and no late
+  journals or self CLV comparisons. Of these, 560 lacked actuals.
+  Both raw statistics snapshots for Le Havre 16310993 lacked yellow cards
+  and both for Levante 17122851 lacked offsides. The incidents did not
+  provide explicit counts either. Leave those rows unresolved.
+- Production dashboard 22:06 UTC had 14 final scores but showed three
+  as live and two as upcoming. Final result evidence now takes priority
+  over stale provisional fixture state. Explicit postponements and
+  cancellations remain authoritative. The bounded enrichment loader now
+  includes recent provider-confirmed finals with no price when capacity
+  allows. At 22:07 UTC its next targets were Schalke and Adelaide.
+
 ### Real handoff, incremental results and comparison cost
 
 - Production 114bbb4 on /modell (1400x920, 390x844) showed the two

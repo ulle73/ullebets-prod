@@ -6,6 +6,22 @@ historical ROI is positive.
 
 ## 078 — Prospective V6 and market calibration, 2026-12-20
 
+The 20:59:41 UTC hosted report on 50677506630 supersedes the first
+observation below. It paired 648 forecasts from 14 matches, 162 pending,
+zero invalid and no positive-EV selections. Match-weighted Brier was
+0.245561 for 078 and market, 0.253954 for V6. ROI and mean CLV remain
+undefined. The 20:47:01 fit used 6,098 rows from 143 matches and assigned
+zero weight to V6. The 17:30:21 fit had 5,720 rows from 136 matches with
+the same weight. The model cannot outperform its benchmark while identical.
+
+At 21:02:49 UTC the first audited policy comparison here with strictly
+later closing quotes reported zero eligible policies out of 20.
+V3 primary had 726 settled across 255 matches, ROI -14.94% (clustered
+95% interval -24.26% to -5.63%), 32/738 official comparisons averaging
+-0.836%. V6 corners away/total had 136 settled on 95 matches, ROI
+-14.26% (-34.40% to +6.18%), 3/138 official averaging -0.0031%.
+These sparse closes are insufficient to establish a market edge.
+
 The independent registered policy audit at 16:16:16 UTC on Dec 20 had
 0/20 eligible for promotion. V3 primary had 709 settled on 247 matches,
 ROI -15.13% (clustered 95% interval -24.56% to -5.70%). The V6 corners
