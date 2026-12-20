@@ -164,7 +164,14 @@ export function OddsMovement({ row, ariaLabel }: { row: OddsMovementSource; aria
                     <strong>{checkpointLabel(point.snapshotLabel)}</strong>
                     <small>{observedAtLabel(point.observedAt)}</small>
                   </div>
-                  <b>{formatOdds(point.odds)}</b>
+                  <div className="odds-movement__price">
+                    <b>{formatOdds(point.odds)}</b>
+                    {point.expectedEvPct !== undefined && (
+                      <span>EV {point.expectedEvPct.toLocaleString('sv-SE', {
+                        signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1,
+                      })} %</span>
+                    )}
+                  </div>
                   <span className="odds-movement__tag">{point.closing ? 'CLOSE' : point.selected ? 'SPEL' : ''}</span>
                 </li>
               ))}

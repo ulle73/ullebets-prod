@@ -17,6 +17,7 @@ from ullebets_v2.matchup_evaluation.metrics import build_matchup_evaluation_summ
 from ullebets_v2.storage.collections import (
     AUDIT_REPORTS,
     EV_MODEL_SCORES,
+    FORMULA_OBSERVATIONS,
     FIXTURES_CANONICAL,
     FORWARD_BETS,
     FORWARD_RESULTS,
@@ -1108,6 +1109,29 @@ def _same_market_value(left: Any, right: Any) -> bool:
         return str(left or "") == str(right or "")
 
 
+def _with_ev_history(database: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One indexed journal read per page. Never reconstruct EV from a later fit."""
+    relevant = [row for row in rows if row.get("model_id") and row.get("match_key") and row.get("offer_key")]
+    if not relevant:
+        return rows
+    query = {
+        "match_key": {"$in": sorted({row["match_key"] for row in relevant})},
+        "offer_key": {"$in": sorted({row["offer_key"] for row in relevant})},
+        "formula_id": {"$in": sorted({f"ml:{row['model_id']}" for row in relevant})},
+        "source_type": "frozen_ml_model", "domain_status": "in_domain", "valid_for_comparison": True,
+    }
+    columns = ("match_key", "offer_key", "model_id", "direction", "snapshot_label", "odds_snapshot_time",
+               "offered_odds", "line_value", "expected_ev_pct", "artifact_sha256")
+    observations = _find_rows(database, FORMULA_OBSERVATIONS, query,
+                              projection={"_id": 0, **dict.fromkeys(columns, 1)})
+    lookup = {}
+    for item in observations:
+        key = (item["match_key"], item["offer_key"], item["model_id"], item["direction"],
+               item["snapshot_label"], _iso(item["odds_snapshot_time"]))
+        lookup[key] = item if key not in lookup else None
+    return [{**row, "_ev_history": lookup} for row in rows]
+
+
 def _odds_history_read_model(row: dict[str, Any]) -> list[dict[str, Any]]:
     direction = str(row.get("direction") or "").lower()
     line_value = row.get("line_value")
@@ -1155,8 +1179,19 @@ def _odds_history_read_model(row: dict[str, Any]) -> list[dict[str, Any]]:
         if dedupe_key in seen:
             continue
         seen.add(dedupe_key)
+        score = row.get("_ev_history", {}).get((
+            row.get("match_key"), row.get("offer_key"), row.get("model_id"),
+            direction, snapshot_label, observed_at,
+        ))
+        ev = {}
+        if (score and _same_market_value(score.get("line_value"), line_value)
+                and _same_market_value(score.get("offered_odds"), odds_value)
+                and (not row.get("artifact_sha256") or score.get("artifact_sha256") == row["artifact_sha256"])
+                and isinstance(score.get("expected_ev_pct"), (int, float))):
+            ev["expectedEvPct"] = score["expected_ev_pct"]
         history.append(
             {
+                **ev,
                 "snapshotLabel": snapshot_label or None,
                 "observedAt": observed_at,
                 "odds": odds_value,
@@ -1422,6 +1457,7 @@ def read_auto(
         for family in ("v6", "legacy")
     }
     rows = grouped_rows[page_offset:page_offset + page_limit]
+    rows = _with_ev_history(database, rows)
     snapshot_history = _market_snapshot_history_lookup(database, rows)
     fixtures = _fixture_lookup(database, [str(row.get("match_key")) for row in rows if row.get("match_key")])
     selections = []
@@ -1640,7 +1676,8 @@ def read_results(
             "offset": page_offset,
             "hasMore": page_offset + len(rows) < len(grouped_rows),
         },
-        "rows": [_result_read_model(row, fixtures.get(str(row.get("match_key") or ""), {})) for row in rows],
+        "rows": [_result_read_model(row, fixtures.get(str(row.get("match_key") or ""), {}))
+                 for row in _with_ev_history(database, rows)],
     }
 
 

@@ -28,8 +28,8 @@ const selection = {
   closingOdds: 1.8, clvStatus: 'tracked_fallback_t30', clvPct: 8.3, clvDistancePct: 8.3,
   beatClosingLine: true, beatClosingLineCount: 1, averageClvPct: 8.3,
   oddsHistory: [
-    { snapshotLabel: 'T_MINUS_3D', observedAt: '2026-08-12T12:00:00Z', odds: 1.95, lineValue: 10.5, selected: true, closing: false },
-    { snapshotLabel: 'T_MINUS_2H', observedAt: '2026-08-15T10:00:00Z', odds: 1.88, lineValue: 10.5, selected: false, closing: false },
+    { snapshotLabel: 'T_MINUS_3D', observedAt: '2026-08-12T12:00:00Z', odds: 1.95, expectedEvPct: 18.95, lineValue: 10.5, selected: true, closing: false },
+    { snapshotLabel: 'T_MINUS_2H', observedAt: '2026-08-15T10:00:00Z', odds: 1.88, expectedEvPct: -2.63, lineValue: 10.5, selected: false, closing: false },
     { snapshotLabel: 'T_MINUS_30M', observedAt: '2026-08-15T11:30:00Z', odds: 1.8, lineValue: 10.5, selected: false, closing: true },
   ],
 };
@@ -107,6 +107,8 @@ describe('Spel & resultat med accepterad CLV', () => {
     expect(screen.getByText('T-2H')).toBeInTheDocument();
     expect(screen.getAllByText('T-30').length).toBeGreaterThan(0);
     expect(screen.getByText('Closing 1,80')).toBeInTheDocument();
+    expect(screen.getByText('EV +19,0 %')).toBeInTheDocument();
+    expect(screen.getByText(/EV .2,6 %/)).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');

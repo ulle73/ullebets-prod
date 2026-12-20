@@ -1146,3 +1146,28 @@ def test_http_dispatch_exposes_matchup_evaluation_with_separate_denominators() -
     assert payload["predictor"]["scoreBuckets"][1]["label"] == "80–89,9"
     assert payload["predictor"]["scoreBuckets"][1]["resolved"] == 1
     assert payload["market"]["resolved"] == 0
+
+
+def test_checkpoint_ev_requires_the_same_price_time_model_side_and_supported_domain():
+    now = datetime(2026, 12, 20, 10, 55, tzinfo=UTC)
+    selection = {"match_key": "m", "offer_key": "o", "model_id": "v6", "artifact_sha256": "abc",
+                 "direction": "under", "line_value": 4.5, "price_history": [
+                     {"snapshot_label": "T_MINUS_30M", "snapshot_time": now, "under_odds": 1.8}
+                 ]}
+    score = {"match_key": "m", "offer_key": "o", "model_id": "v6", "formula_id": "ml:v6",
+             "source_type": "frozen_ml_model", "artifact_sha256": "abc", "direction": "under",
+             "snapshot_label": "T_MINUS_30M", "odds_snapshot_time": now, "offered_odds": 1.8,
+             "line_value": 4.5, "expected_ev_pct": -1.5, "domain_status": "in_domain",
+             "valid_for_comparison": True}
+
+    def point(*scores):
+        db = MemoryDatabase(formula_observations=MemoryCollection(list(scores)))
+        [enriched] = read_service._with_ev_history(db, [selection])
+        return read_service._odds_history_read_model(enriched)[0]
+
+    assert point(score)["expectedEvPct"] == -1.5
+    assert "expectedEvPct" not in point(score, score)
+    for change in ({"direction": "over"}, {"artifact_sha256": "other"}, {"model_id": "v5"},
+                   {"domain_status": "out_of_domain"}, {"offered_odds": 1.9}, {"line_value": 3.5},
+                   {"odds_snapshot_time": now.replace(hour=9)}, {"valid_for_comparison": False}):
+        assert "expectedEvPct" not in point({**score, **change})

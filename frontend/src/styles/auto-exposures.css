@@ -384,7 +384,8 @@
   position: fixed;
   z-index: 1000;
   width: min(360px, calc(100vw - 24px));
-  overflow: hidden;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   border: 1px solid rgba(32, 184, 196, 0.3);
   border-radius: 11px;
   color: var(--color-text);
@@ -488,6 +489,13 @@
 .odds-movement__timeline li > div {
   display: grid;
   gap: 3px;
+}
+
+.odds-movement__price {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .odds-movement__timeline strong,

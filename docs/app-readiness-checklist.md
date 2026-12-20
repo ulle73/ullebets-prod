@@ -10,6 +10,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   observations for all five registered ML models on nine fixtures.
 - [x] Same live match rescored twice before kickoff with six earlier
   selections compared against the official T-10 line (16285128).
+- [x] Local /auto odds history displays the three stored model EV values
+  for the same Fiorentina line on desktop and mobile.
 - [ ] Revised automatic chain observed from multiple prices through T-10,
   verified final statistics, settlement and the next shadow fit.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.

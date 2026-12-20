@@ -19,6 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Same-market EV timeline and hosted recovery
+
+Status: `VERIFIED` locally for stored EV on the existing odds timeline.
+Hosted workflow recovery on bdd7022 succeeded. Full settlement remains
+`UNPROVEN` for newly captured prices.
+
+- Updated the read API, OddsMovement component, types, timeline CSS and
+  contract tests. Only unique in-domain observations on identical markets,
+  models, sides, times and prices can supply the historical percentage.
+  The local default page returned HTTP 200 in 2.61 s, with EV on 61/70
+  points. The nine missing values concerned November matches. No imputation.
+- `python -m pytest tests/v2 -q --tb=short` 622 passed. Under frontend,
+  `npm test -- --run` 79 passed in 23 files. `npm run build` and
+  `npm run lint` exited 0. `npm run dev` and Python Playwright 1.50.0
+  with installed Chrome at 1400x920 and 390x844 verified
+  `/auto?date=2026-12-20&league=serie-a`, hover/tap and Escape/close.
+  Fiorentina vs Bologna under 9.5 corners displayed +1.3%, +3.1%, +3.0%
+  in order. No horizontal overflow or framework overlay. The independent
+  Coastworks chat script returned 404. Browser plugin not available.
+- Hosted scheduler 50623002084 completed with no unprocessed scopes.
+  Rolling import 50623005900 reused six dates, refreshed two, returned
+  56 canonical documents. Next verify Vercel and the next T-30/T-10 pair.
+
 ### 2026-12-20 - Concurrent journal writers and repeated source requests
 
 Status: `PARTIAL`. Main f3f38c7 replaced the closing runner between capture

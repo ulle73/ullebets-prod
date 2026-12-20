@@ -448,6 +448,7 @@ export interface AutoResponse {
 }
 
 export interface OddsHistoryPoint {
+  expectedEvPct?: number;
   snapshotLabel: string | null;
   observedAt: string | null;
   odds: number;
