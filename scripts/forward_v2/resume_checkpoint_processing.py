@@ -28,16 +28,16 @@ def pending_scopes(database: Any, *, now: datetime, version: str) -> list[dict[s
         {"match_start_time": {"$gt": now, "$lte": now + timedelta(days=8)}, "invalid_for_model": {"$ne": True}},
         projection={"_id": 0, "match_key": 1, "snapshot_key": 1, "match_start_time": 1, "snapshot_label": 1},
     )))
-    grouped: dict[str, list[dict[str, Any]]] = {}
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for row in rows:
-        grouped.setdefault(row["match_key"], []).append(row)
+        grouped.setdefault((row["match_key"], row.get("snapshot_label", "")), []).append(row)
     scopes = []
-    for key, snapshots in grouped.items():
+    for (key, label), snapshots in grouped.items():
         keys = sorted({row["snapshot_key"] for row in snapshots})
         digest = hashlib.sha256(json.dumps([version, key, keys]).encode()).hexdigest()
         scopes.append({"_id": f"checkpoint-processing:{digest}", "match_key": key,
                        "match_start_time": min(row["match_start_time"] for row in snapshots), "snapshot_count": len(keys),
-                       "has_t1d": any(row.get("snapshot_label") == "T_MINUS_1D" for row in snapshots)})
+                       "checkpoint": label, "has_t1d": label == "T_MINUS_1D"})
     completed = set()
     for offset in range(0, len(scopes), 50):
         ids = [row["_id"] for row in scopes[offset:offset + 50]]
@@ -60,8 +60,11 @@ def process_scope(database: Any, scope: dict[str, Any], *, repo_root: Path, runn
         remaining = min(900, deadline - time.monotonic())
         if remaining <= 0:
             raise RuntimeError(f"Processing time budget exhausted for {scope['match_key']}")
-        result = runner([sys.executable, str(repo_root / "scripts/forward_v2" / script),
-                "--repo-root", str(repo_root), "--match-key", scope["match_key"]], check=True, timeout=remaining, capture_output=True, text=True)
+        command = [sys.executable, str(repo_root / "scripts/forward_v2" / script),
+                   "--repo-root", str(repo_root), "--match-key", scope["match_key"]]
+        if script == "score_registered_shadow_models.py" and scope.get("checkpoint"):
+            command.extend(["--checkpoint", scope["checkpoint"]])
+        result = runner(command, check=True, timeout=remaining, capture_output=True, text=True)
         print(result.stdout, flush=True)
         if result.stderr:
             print(result.stderr, file=sys.stderr, flush=True)
@@ -85,7 +88,7 @@ def main() -> int:
     try:
         if not args.dry_run:
             retry_idempotent(lambda: database["market_snapshots"].create_index([("match_start_time", 1)], name="snapshot_match_start_time"))
-        version = hashlib.sha256((args.repo_root / "models/ev/shadow_formula_registry_v1.json").read_bytes()).hexdigest()
+        version = hashlib.sha256((args.repo_root / "models/ev/shadow_formula_registry_v1.json").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         scopes = pending_scopes(database, now=datetime.now(UTC), version=f"v1:{version}")
         print(json.dumps({"pending_matches": len(scopes), "pending_snapshots": sum(row["snapshot_count"] for row in scopes), "scopes": scopes}, default=str), flush=True)
         if args.dry_run:

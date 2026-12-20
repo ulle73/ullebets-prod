@@ -58,6 +58,29 @@ def load_fixture_targets_from_database(database, dates: list[str] | None) -> lis
     return list(database["fixtures_canonical"].find(query, projection={"_id": 0}))
 
 
+def load_unresolved_journal_targets(database, *, cutoff: datetime, limit: int = 6) -> list[dict]:
+    # Include fixtures with model evidence but no positive selection. A bounded
+    # retry window also covers outages in the previous-day team stats import.
+    keys = set()
+    for job in database["job_runs"].find(
+        {"job_name": "materialize_formula_journal"}, projection={"target_window": 1}
+    ):
+        keys.update(job["target_window"].get("requested_match_keys", []))
+    if not keys:
+        return []
+    fixtures = list(database["fixtures_canonical"].find(
+        {"start_time": {"$lte": cutoff, "$gte": cutoff - timedelta(days=14)}},
+        projection={"_id": 0},
+    ))
+    from ullebets_v2.settlement.common import result_is_finished
+    finished = {row["match_key"] for row in database["match_results_canonical"].find(
+        {"match_key": {"$in": [row["match_key"] for row in fixtures]}}, projection={"_id": 0}
+    ) if result_is_finished(row)}
+    candidates = [row for row in fixtures if row["match_key"] in keys - finished
+                  and row.get("status_type") not in {"postponed", "canceled", "cancelled"}]
+    return sorted(candidates, key=lambda row: row["start_time"], reverse=True)[:limit]
+
+
 def load_unresolved_forward_fixture_targets(
     database,
     *,
@@ -188,6 +211,9 @@ def main() -> int:
                     reference_time=datetime.now(tz=UTC),
                     minimum_match_age=timedelta(hours=args.minimum_match_age_hours),
                 )
+                recovery_targets.extend(load_unresolved_journal_targets(
+                    read_database, cutoff=datetime.now(UTC) - timedelta(hours=args.minimum_match_age_hours),
+                ))
                 targets = list(
                     {
                         str(row["match_key"]): row
@@ -213,6 +239,7 @@ def main() -> int:
                 legacy_match_database=get_legacy_app_database(config),
             )
 
+        targets = [row for row in targets if row.get("status_type") not in {"postponed", "canceled", "cancelled"}]
         summary = run_live_match_enrichment_window(
             targets=targets,
             support_docs=support_docs,

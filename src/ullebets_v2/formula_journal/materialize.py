@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Any, Iterable
 
+from ullebets_v2.ev_model import adaptive
 from ullebets_v2.ev_model.domain import score_feature_value
 from ullebets_v2.formula_journal.observations import (
     build_js_observation_docs,
@@ -124,6 +125,7 @@ def materialize_formula_observations(
     now: datetime | None = None,
     match_keys: Iterable[str] | None = None,
     training_domains_by_model: dict[str, dict[str, Iterable[str]]] | None = None,
+    adaptive_models: list[dict[str, Any]] | None = None,
     dry_run: bool = False,
     session: Any | None = None,
 ) -> dict[str, Any]:
@@ -282,7 +284,10 @@ def materialize_formula_observations(
         journaled_at=current_time,
     )
 
-    all_docs = [*js_docs, *ml_docs]
+    adaptive_docs = adaptive.predict_asof(
+        annotated_scores, adaptive_models or [], now=current_time, fixtures=fixtures_by_match
+    )
+    all_docs = [*js_docs, *ml_docs, *adaptive_docs]
     persistence = {"inserted": 0, "existing": 0, "conflicts": 0}
     if not dry_run:
         unseen_docs, existing_count = partition_unseen_formula_observations(
@@ -306,6 +311,7 @@ def materialize_formula_observations(
         "js_observations": len(js_docs),
         "ml_score_rows": len(score_rows),
         "ml_observations": len(ml_docs),
+        "adaptive_observations": len(adaptive_docs),
         "domain_unverified_scores": domain_unverified_scores,
         "positive_ev_observations": sum(
             1 for row in all_docs if row.get("shadow_stake_units") == 1.0

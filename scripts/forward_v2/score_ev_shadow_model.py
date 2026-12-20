@@ -66,6 +66,7 @@ from ullebets_v2.storage.collections import (
     HEALTH_REPORTS,
     JOB_RUNS,
     MARKET_SNAPSHOTS,
+    MATCH_RESULTS_CANONICAL,
     MATCH_STATS_CANONICAL,
 )
 from ullebets_v2.storage.mongo import get_database
@@ -75,7 +76,7 @@ JOB_NAME = "score_ev_shadow_model"
 SOURCE_WORKFLOW = "ev-shadow-forward.yml"
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Freeze leakage-safe EV shadow predictions before kickoff."
@@ -86,11 +87,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--match-key", action="append", default=[])
     parser.add_argument("--now")
+    parser.add_argument("--checkpoint")
     parser.add_argument("--score-only", action="store_true")
     parser.add_argument("--selection-policy-registry", type=Path)
     parser.add_argument("--selection-policy-id")
     parser.add_argument("--dry-run", action="store_true")
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def _as_utc(value: str | None) -> datetime:
@@ -161,7 +163,15 @@ def _load_rows(
     # proportional to the entire database instead of the requested matches.
     history_keys = _history_match_keys(fixtures, target_keys)
     stats = []
+    fetched = {}
     for offset in range(0, len(history_keys), 100):
+        query = {"match_key": {"$in": history_keys[offset:offset + 100]}}
+        fetched.update({
+            row["match_key"]: row["fetched_at"]
+            for row in database[MATCH_RESULTS_CANONICAL].find(
+                query, projection={"match_key": 1, "fetched_at": 1}
+            ) if isinstance(row.get("fetched_at"), datetime)
+        })
         stats.extend(database[MATCH_STATS_CANONICAL].find(
             {
                 "match_key": {"$in": history_keys[offset:offset + 100]},
@@ -178,7 +188,9 @@ def _load_rows(
                 "actual_value": 1,
             },
         ))
-    return snapshots, fixtures, stats
+    for row in fixtures:
+        row["history_fetched_at"] = fetched.get(row["match_key"])
+    return snapshots, fixtures, [row for row in stats if row["match_key"] in fetched]
 
 
 def _history_match_keys(fixtures: list[dict[str, Any]], target_keys: list[str]) -> list[str]:
@@ -203,8 +215,8 @@ def _write_local_report(
     return path
 
 
-def main() -> int:
-    args = parse_args()
+def score_model(args: argparse.Namespace, *, input_cache: dict | None = None) -> dict:
+    """One frozen model. The registry runner shares one read-only input cut."""
     config = V2Config.from_env(args.repo_root)
     ensure_v2_database(config)
     ensure_no_simulated_time_write(
@@ -297,11 +309,17 @@ def main() -> int:
         database[JOB_RUNS].insert_one(run_doc)
 
     try:
-        snapshots, fixtures, stats = _load_rows(
-            database,
-            now=now,
-            match_keys=list(args.match_key),
-        )
+        cache = {} if input_cache is None else input_cache
+        scope = (tuple(args.match_key), args.now)
+        if scope not in cache:
+            cache[scope] = _load_rows(database, now=now, match_keys=list(args.match_key))
+        snapshots, fixtures, stats = cache[scope]
+        if args.checkpoint:
+            snapshots = [row for row in snapshots if row.get("snapshot_label") == args.checkpoint]
+            if not snapshots:
+                raise RuntimeError(f"No eligible snapshots for {args.checkpoint}")
+        if any(row["match_start_time"] <= now for row in snapshots):
+            raise RuntimeError("Kickoff passed during registry scoring")
         candidate_target_keys = sorted(
             {
                 str(row["match_key"])
@@ -701,8 +719,7 @@ def main() -> int:
                     now=now,
                 ),
             )
-        print(json.dumps(summary, indent=2, default=str))
-        return 0
+        return summary
     except Exception as exc:
         if not args.dry_run:
             database[JOB_RUNS].update_one(
@@ -719,6 +736,11 @@ def main() -> int:
         raise
     finally:
         database.client.close()
+
+
+def main() -> int:
+    print(json.dumps(score_model(parse_args()), indent=2, default=str))
+    return 0
 
 
 if __name__ == "__main__":

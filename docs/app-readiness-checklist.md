@@ -1,8 +1,17 @@
 # Ullebets app readiness checklist
 
-Last updated: 2026-09-06
+Last updated: 2026-12-20
 
 Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
+
+2026-12-20 recovery supersedes older runtime snapshots below.
+
+- [x] New hosted rolling import and regular pricing completed with persisted
+  observations for all five registered ML models on nine fixtures.
+- [ ] Revised automatic chain observed from multiple prices through T-10,
+  verified final statistics, settlement and the next shadow fit.
+- [ ] Historical result backlog reconciled. Postponements remain unresolved.
+- [ ] Prospective comparison passes the [078 gate](ev-model-experiments.md).
 
 Only fully evidenced behavior gets `[x]`. Implemented code, unit tests, or a
 successful dry-run is not enough when the requirement needs a real live

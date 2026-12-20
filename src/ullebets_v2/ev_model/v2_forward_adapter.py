@@ -127,6 +127,8 @@ def _build_history_groups(
         "home_team_key",
         "away_team_key",
     ]
+    if "history_fetched_at" in fixtures:
+        fixture_columns.append("history_fetched_at")
     fixture_frame = fixtures[fixture_columns].drop_duplicates("match_key")
     fixture_frame["start_time"] = pd.to_datetime(
         fixture_frame["start_time"],
@@ -163,6 +165,13 @@ def _build_history_groups(
         availability_buffer_hours,
         unit="h",
     )
+    if "history_fetched_at" in history:
+        # A late provider backfill is not visible at an earlier market price.
+        fetched = pd.to_datetime(history["history_fetched_at"], errors="coerce", utc=True)
+        history["available_at"] = history["available_at"].where(
+            history["available_at"] >= fetched, fetched
+        )
+        history = history[history["available_at"].notna()]
 
     records: list[dict[str, object]] = []
     for row in history.itertuples(index=False):
@@ -183,7 +192,7 @@ def _build_history_groups(
     record_frame = pd.DataFrame(records)
     if record_frame.empty:
         return {}, {}
-    record_frame = record_frame.sort_values("available_at")
+    record_frame = record_frame.sort_values("start_time", kind="stable")
 
     def groups(
         columns: list[str],
@@ -222,14 +231,8 @@ def _recent_mean(
 ) -> float:
     if history is None:
         return math.nan
-    end = int(
-        np.searchsorted(
-            history.available_ns,
-            target_snapshot_ns,
-            side="left",
-        )
-    )
-    values = getattr(history, value_name)[max(0, end - window) : end]
+    available = history.available_ns < target_snapshot_ns
+    values = getattr(history, value_name)[available][-window:]
     values = values[np.isfinite(values)]
     return float(values.mean()) if len(values) else math.nan
 

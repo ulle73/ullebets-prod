@@ -37,6 +37,7 @@ MARKET_OFFERS = "market_offers"
 MARKET_SNAPSHOTS = "market_snapshots"
 MODEL_SNAPSHOTS = "model_snapshots"
 EV_MODEL_SCORES = "ev_model_scores"
+ADAPTIVE_EV_MODELS = "adaptive_ev_models"
 FORMULA_OBSERVATIONS = "formula_observations"
 FORMULA_RESULTS = "formula_results"
 
@@ -84,6 +85,7 @@ CANONICAL_COLLECTION_NAMES = (
     MARKET_SNAPSHOTS,
     MODEL_SNAPSHOTS,
     EV_MODEL_SCORES,
+    ADAPTIVE_EV_MODELS,
     FORMULA_OBSERVATIONS,
     FORMULA_RESULTS,
     SETTLED_BETS,

@@ -148,6 +148,11 @@ class FakeCollection:
         self.rows.append(doc)
         return SimpleNamespace(upserted_id=str(len(self.rows)), modified_count=0)
 
+    def insert_many(self, docs, *, ordered):
+        assert not ordered and 0 < len(docs) <= 100
+        self.rows.extend(deepcopy(docs))
+        return SimpleNamespace(inserted_ids=[row["observation_key"] for row in docs])
+
     def bulk_write(self, operations, *, ordered=False):
         assert ordered is False
         self.bulk_write_calls += 1
@@ -292,12 +297,24 @@ def test_persisted_settled_outcome_is_immutable_but_clv_can_refresh() -> None:
     official = deepcopy(row)
     official.update({"clv_status": "tracked", "official_clv": True, "clv_pct": 11.1})
     assert persist_formula_results(collection, [official])["updated"] == 1
-    assert collection.bulk_write_calls == 2
+    assert collection.bulk_write_calls == 1
 
     changed_outcome = deepcopy(official)
     changed_outcome["settlement_result"] = "loss"
     with pytest.raises(FormulaResultConflict):
         persist_formula_results(collection, [changed_outcome])
+
+
+@pytest.mark.parametrize("at", [SNAPSHOT, SNAPSHOT - timedelta(seconds=1), KICKOFF])
+def test_price_cannot_be_its_own_or_a_retroactive_close(at):
+    [result] = build_formula_result_docs(
+        observations=[_observation()], match_stats_canonical=_stats(),
+        match_results_canonical=_results(),
+        closing_line_docs=[{**_closing()[0], "closing_snapshot_time": at}],
+        refreshed_at=NOW,
+    )
+    assert not result["official_clv"]
+    assert result["clv_pct"] is None and result["beat_closing_line"] is None
 
 
 def test_refresh_formula_results_reads_only_active_schema_and_is_idempotent() -> None:

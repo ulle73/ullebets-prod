@@ -311,10 +311,23 @@ def fetch_match_event_info(
     source_config: EnrichmentSourceConfig,
     transport: Transport | None = None,
 ) -> FetchResult:
-    return _public_fetch(
+    public = _public_fetch(
         source_name="sofascore-public-event",
         url=join_url(source_config.sofascore_public_api_base_url, f"/event/{match_id}"),
         transform=_extract_event_info,
+        transport=transport,
+        allow_empty=False,
+    )
+    if public.success or not source_config.rapidapi_keys:
+        return public
+    return _rapidapi_fetch(
+        endpoints=[{
+            "name": "sportapi7-event",
+            "url": join_url(source_config.rapidapi_sportapi7_base_url, f"/api/v1/event/{match_id}"),
+            "transform": _extract_event_info,
+        }],
+        match_id=match_id,
+        source_config=source_config,
         transport=transport,
         allow_empty=False,
     )
@@ -664,6 +677,14 @@ def build_live_match_enrichment_source_rows(
             source_config=source_config,
             transport=transport,
         )
+        event = event_result.data if isinstance(event_result.data, dict) else {}
+        status = event.get("status") or {}
+        state = str(status.get("type") if isinstance(status, dict) else status).lower() if status else ""
+        if state and state != "finished":
+            row["result_source"] = event_result.source_name
+            row["error"] = {"type": "not_finished", "message": f"Match status: {state}"}
+            match_rows.append(row)
+            continue
         stats_result = fetch_match_statistics(
             match_id=source_match_id_str,
             source_config=source_config,
@@ -696,6 +717,15 @@ def build_live_match_enrichment_source_rows(
         event_payload = event_result.data if event_result.success else {}
         home_payload = _extract_team_payload(event_payload, "homeTeam")
         away_payload = _extract_team_payload(event_payload, "awayTeam")
+        if not state and target.get("status_type") != "finished":
+            final_incident = any(
+                isinstance(item, dict) and str(item.get("text", "")).upper() in {"FT", "AET", "AP"}
+                for item in (incidents_result.data or [])
+            )
+            if not final_incident:
+                row["error"] = {"type": "missing_final_status", "message": "No final event or full-time incident"}
+                match_rows.append(row)
+                continue
         home_score, away_score = resolve_final_scores(event_payload, target)
         if home_score is None or away_score is None:
             incident_home_score, incident_away_score = extract_scores_from_incidents(incidents_result.data)

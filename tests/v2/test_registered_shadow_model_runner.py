@@ -54,17 +54,17 @@ def test_runner_invokes_every_registered_frozen_model(tmp_path) -> None:
     )
 
     assert [row["model_id"] for row in completed["models"]] == [
+        "v6",
         "v2",
         "v3",
         "v4",
         "v5",
-        "v6",
     ]
     assert len(commands) == 5
     assert all("--score-only" in command for command in commands)
     assert all("--dry-run" in command for command in commands)
-    assert "--selection-policy-id" not in commands[0]
-    assert commands[-1][-2:] == ["--selection-policy-id", "policy-v6"]
+    assert "--selection-policy-id" not in commands[1]
+    assert commands[0][-2:] == ["--selection-policy-id", "policy-v6"]
 
 
 def test_runner_fails_with_model_identity_when_child_errors(tmp_path) -> None:

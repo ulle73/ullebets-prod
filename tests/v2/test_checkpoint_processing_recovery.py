@@ -66,3 +66,38 @@ def test_snapshot_batches_use_existing_unique_index_and_replay_is_idempotent():
     assert first["market_snapshot_upserts"] == 121
     assert second["market_snapshot_upserts"] == 0
     assert len(database["market_snapshots"].docs) == 121
+
+
+def test_recovery_scores_each_checkpoint_after_a_multi_window_outage():
+    now = datetime.now(UTC)
+    database = {"market_snapshots": Collection(), "job_runs": Collection()}
+    labels = ["T_MINUS_2H", "T_MINUS_30M"]
+    database["market_snapshots"].docs = [
+        {"match_key": "m", "snapshot_key": label, "snapshot_label": label,
+         "match_start_time": now + timedelta(minutes=25)} for label in labels
+    ]
+    calls = []
+
+    def runner(cmd, **kwargs):
+        if "--checkpoint" in cmd:
+            calls.append(cmd[cmd.index("--checkpoint") + 1])
+        return SimpleNamespace(stdout="{}", stderr="")
+
+    for scope in pending_scopes(database, now=now, version="v1"):
+        process_scope(database, scope, repo_root=Path.cwd(), runner=runner)
+    assert sorted(calls) == sorted(labels)
+    assert not pending_scopes(database, now=now, version="v1")
+
+
+def test_post_kickoff_receipt_is_not_a_prematch_quote():
+    from ullebets_v2.checkpoints.service import build_market_snapshot_docs
+    start = datetime.now(UTC)
+    [doc] = build_market_snapshot_docs(
+        due_targets=[{"match_key": "m", "start_time": start, "checkpoint_key": "T_MINUS_10M",
+                      "minutes_to_kickoff": 10}],
+        market_offer_docs=[{"match_key": "m", "offer_key": "o", "payload_kind": "event_odds",
+                            "updated_at": start + timedelta(minutes=1)}],
+        snapshot_time=start - timedelta(minutes=10), source_workflow="test",
+    )
+    assert doc["invalid_for_model"] and doc["minutes_to_kickoff"] == -1
+    assert doc["snapshot_time_source"] == "event_odds_received_at"

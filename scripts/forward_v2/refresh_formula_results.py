@@ -13,7 +13,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from ullebets_v2.config import V2Config
-from ullebets_v2.formula_journal.results import refresh_formula_results
+from ullebets_v2.formula_journal.recovery import resume_formula_results
 from ullebets_v2.jobs.job_runs import (
     build_job_run_finished_update,
     build_job_run_started_doc,
@@ -59,6 +59,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--now")
+    parser.add_argument("--match-key", action="append")
+    parser.add_argument("--max-seconds", type=int, default=720)
     parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args()
 
@@ -91,9 +93,11 @@ def main() -> int:
     if not args.dry_run:
         database[JOB_RUNS].insert_one(run_doc)
     try:
-        summary = refresh_formula_results(
+        summary = resume_formula_results(
             database=database,
-            refreshed_at=now,
+            now=now,
+            match_keys=args.match_key,
+            max_seconds=args.max_seconds,
             dry_run=args.dry_run,
         )
         summary.update(
@@ -108,7 +112,7 @@ def main() -> int:
         summary["local_report"] = str(report_path)
         if not args.dry_run:
             report_date = now.date().isoformat()
-            unresolved = summary["pending"]
+            unresolved = summary["pending"] + summary["remaining_scopes"]
             status = "ok" if unresolved == 0 else "warn"
             database[AUDIT_REPORTS].update_one(
                 {
@@ -125,7 +129,7 @@ def main() -> int:
                         "findings": (
                             []
                             if unresolved == 0
-                            else [f"{unresolved} formula results remain unresolved."]
+                            else [f"{summary['pending']} pending results, {summary['remaining_scopes']} queued matches."]
                         ),
                         "metrics": summary,
                         "created_at": now,
@@ -169,6 +173,8 @@ def main() -> int:
                 ),
             )
         raise
+    finally:
+        database.client.close()
 
 
 if __name__ == "__main__":

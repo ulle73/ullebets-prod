@@ -7,6 +7,9 @@ import math
 from typing import Any, Iterable
 
 from pymongo import UpdateOne
+from pymongo.errors import BulkWriteError
+
+from ullebets_v2.storage.retry import retry_idempotent
 
 from ullebets_v2.clv_tracking.service import build_clv_tracking_docs
 from ullebets_v2.formula_journal.observations import JS_OBSERVATION_SCHEMA_VERSION
@@ -263,7 +266,7 @@ def persist_formula_results(
         prepared[key] = doc
 
     prepared_items = list(prepared.items())
-    batch_size = 500
+    batch_size = 100
     for offset in range(0, len(prepared_items), batch_size):
         batch = prepared_items[offset : offset + batch_size]
         batch_by_key = dict(batch)
@@ -290,18 +293,15 @@ def persist_formula_results(
             updates.append((key, existing, doc))
 
         if inserts:
-            result = collection.bulk_write(
-                [
-                    UpdateOne(
-                        {"observation_key": key},
-                        {"$setOnInsert": doc},
-                        upsert=True,
-                    )
-                    for key, doc in inserts
-                ],
-                ordered=False,
-            )
-            inserted = int(result.upserted_count)
+            try:
+                result = collection.insert_many([dict(doc) for _, doc in inserts], ordered=False)
+                inserted = len(result.inserted_ids)
+            except BulkWriteError as exc:
+                errors = exc.details.get("writeErrors") or []
+                if (not errors or exc.details.get("writeConcernErrors")
+                        or any(row.get("code") != 11000 for row in errors)):
+                    raise
+                inserted = int(exc.details.get("nInserted", 0))
             raced = len(inserts) - inserted
             metrics["inserted"] += inserted
             metrics["unchanged"] += raced
@@ -359,13 +359,16 @@ def refresh_formula_results(
     database: Any,
     refreshed_at: datetime | None = None,
     dry_run: bool = False,
+    match_key: str | None = None,
 ) -> dict[str, Any]:
     timestamp = refreshed_at or datetime.now(tz=UTC)
     observations = _find_rows(
         database[FORMULA_OBSERVATIONS],
         {
+            **({"match_key": match_key} if match_key else {}),
             "$or": [
                 {"source_type": "frozen_ml_model"},
+                {"source_type": "adaptive_model"},
                 {
                     "source_type": "js_formula",
                     "observation_schema_version": JS_OBSERVATION_SCHEMA_VERSION,
@@ -376,7 +379,7 @@ def refresh_formula_results(
     match_keys = sorted(
         {str(row["match_key"]) for row in observations if row.get("match_key")}
     )
-    match_query = {"match_key": {"$in": match_keys}} if match_keys else {}
+    match_query = {"match_key": {"$in": match_keys}}
     stats = _find_rows(database[MATCH_STATS_CANONICAL], match_query)
     match_results = _find_rows(database[MATCH_RESULTS_CANONICAL], match_query)
     closing_lines = _find_rows(database[CLOSING_LINES], match_query)
@@ -394,10 +397,13 @@ def refresh_formula_results(
         "conflicts": 0,
     }
     if not dry_run:
-        persistence = persist_formula_results(
-            database[FORMULA_RESULTS],
-            result_docs,
-        )
+        for offset in range(0, len(result_docs), 100):
+            batch = result_docs[offset:offset + 100]
+            metrics = retry_idempotent(
+                lambda: persist_formula_results(database[FORMULA_RESULTS], batch)
+            )
+            for field, value in metrics.items():
+                persistence[field] += value
     return {
         "observations": len(observations),
         "match_keys": len(match_keys),

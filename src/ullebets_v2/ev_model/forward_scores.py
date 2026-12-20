@@ -371,42 +371,57 @@ def persist_forward_score_docs(
         "conflicts": 0,
         "precision_equivalent_existing": 0,
     }
-    for doc in docs:
-        expected_fingerprint = _score_fingerprint(doc)
-        if doc.get("score_fingerprint_sha256") != expected_fingerprint:
-            metrics["conflicts"] += 1
-            raise RuntimeError(
-                f"immutable score conflict for {doc['score_key']}"
+    from pymongo.errors import BulkWriteError
+    from ullebets_v2.storage.retry import retry_idempotent
+
+    def persist_batch(batch: list[dict], *, reconcile: bool = True) -> tuple[int, int]:
+        existing_rows = {
+            row["score_key"]: row for row in collection.find(
+                {"score_key": {"$in": [row["score_key"] for row in batch]}},
+                projection={"_id": 0},
             )
-        existing = collection.find_one(
-            {"score_key": doc["score_key"]},
-            projection={"_id": 0},
-        )
-        if existing is not None:
-            existing_fingerprint = existing.get("score_fingerprint_sha256")
-            if existing_fingerprint == expected_fingerprint:
-                metrics["existing"] += 1
+        }
+        missing = []
+        equivalent = 0
+        for doc in batch:
+            key = doc["score_key"]
+            existing = existing_rows.get(key)
+            if existing is None:
+                missing.append(dict(doc))
                 continue
-            if (
-                existing_fingerprint != _score_fingerprint(existing)
-                or not _has_valid_feature_fingerprint(existing)
+            fingerprint = existing.get("score_fingerprint_sha256")
+            if fingerprint != _score_fingerprint(existing) or not _has_valid_feature_fingerprint(existing):
+                raise RuntimeError(f"immutable score conflict for {key}")
+            if fingerprint != doc["score_fingerprint_sha256"]:
+                if not _score_documents_equivalent(existing, doc):
+                    raise RuntimeError(f"immutable score conflict for {key}")
+                equivalent += 1
+        if not missing:
+            return 0, equivalent
+        try:
+            inserted = collection.insert_many(missing, ordered=False)
+            return len(inserted.inserted_ids), equivalent
+        except BulkWriteError as exc:
+            errors = exc.details.get("writeErrors") or []
+            if (not reconcile or not errors or exc.details.get("writeConcernErrors")
+                    or any(error.get("code") != 11000 for error in errors)):
+                raise
+            # A concurrent worker may have won. Validate its immutable evidence.
+            return persist_batch(batch, reconcile=False)
+
+    unique = {}
+    for doc in docs:
+        key = doc["score_key"]
+        if (doc.get("score_fingerprint_sha256") != _score_fingerprint(doc)
                 or not _has_valid_feature_fingerprint(doc)
-                or not _score_documents_equivalent(existing, doc)
-            ):
-                metrics["conflicts"] += 1
-                raise RuntimeError(
-                    f"immutable score conflict for {doc['score_key']}"
-                )
-            metrics["existing"] += 1
-            metrics["precision_equivalent_existing"] += 1
-            continue
-        result = collection.update_one(
-            {"score_key": doc["score_key"]},
-            {"$setOnInsert": doc},
-            upsert=True,
-        )
-        if result.upserted_id is not None:
-            metrics["inserted"] += 1
-        else:
-            metrics["existing"] += 1
+                or (key in unique and not _score_documents_equivalent(unique[key], doc))):
+            raise RuntimeError(f"immutable score conflict for {key}")
+        unique.setdefault(key, doc)
+    rows = list(unique.values())
+    for offset in range(0, len(rows), 50):
+        batch = rows[offset:offset + 50]
+        inserted, equivalent = retry_idempotent(lambda: persist_batch(batch))
+        metrics["inserted"] += inserted
+        metrics["precision_equivalent_existing"] += equivalent
+    metrics["existing"] = len(docs) - metrics["inserted"]
     return metrics

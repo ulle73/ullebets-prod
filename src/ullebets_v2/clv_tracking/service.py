@@ -15,7 +15,7 @@ from ullebets_v2.clv_tracking.reports import (
     build_clv_tracking_health_rows,
     build_clv_tracking_parity_rows,
 )
-from ullebets_v2.forward_timing import evaluate_forward_timing
+from ullebets_v2.forward_timing import evaluate_forward_timing, to_utc_datetime
 from ullebets_v2.forward_exposures import canonicalize_forward_bet_docs
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.storage.collections import CLOSING_LINES, FORWARD_BETS
@@ -493,7 +493,12 @@ def build_clv_tracking_docs(
                 else closing_quality in PROMOTION_ELIGIBLE_QUALITIES
             )
         )
-        official_clv = eligible_for_promotion_clv
+        closing_time = to_utc_datetime((closing or {}).get("closing_snapshot_time"))
+        selection_time = timing["prediction_created_at"]
+        kickoff = timing["match_start_time"]
+        comparable = bool(
+            closing_time and selection_time and kickoff and selection_time < closing_time < kickoff
+        )
         opening_odds = None
         latest_odds = None
         closing_odds = None
@@ -513,6 +518,8 @@ def build_clv_tracking_docs(
             clv_status = "invalid_snapshot_timing"
         elif closing is None:
             clv_status = "missing_closing_line"
+        elif not comparable:
+            clv_status = "invalid_closing_timing"
         elif saved_odds is None or closing_odds is None or closing_odds <= 1 or saved_odds <= 1:
             clv_status = "missing_selected_odds"
         elif closing_quality == "t30_fallback":
@@ -529,6 +536,12 @@ def build_clv_tracking_docs(
             accepted_for_product_clv
             and clv_status in {"tracked", "tracked_fallback_t30"}
         )
+        eligible_for_promotion_clv = bool(
+            eligible_for_promotion_clv and clv_status == "tracked"
+            and closing_quality == "t10"
+            and closing.get("closing_snapshot_label") == "T_MINUS_10M"
+        )
+        official_clv = eligible_for_promotion_clv
 
         price_history: list[dict[str, Any]] = []
         for history_row in list(closing.get("price_history") or []) if closing else []:

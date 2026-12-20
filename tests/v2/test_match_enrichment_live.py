@@ -80,7 +80,7 @@ def test_build_live_match_enrichment_source_rows_preserves_raw_metadata() -> Non
                 status=200,
                 headers={"content-type": "application/json"},
                 data={
-                    "event": {
+                    "event": {"status": {"type": "finished"},
                         "homeTeam": {"id": 2946, "name": "Adelaide United"},
                         "awayTeam": {"id": 42210, "name": "Melbourne City"},
                         "homeScore": {"current": 2},
@@ -159,7 +159,7 @@ def test_live_enrichment_uses_fixture_product_date_when_source_date_drifted() ->
             return HttpJsonResponse(
                 status=200,
                 headers={"content-type": "application/json"},
-                data={"event": {"homeScore": {"current": 2}, "awayScore": {"current": 1}}},
+                data={"event": {"status": {"type": "finished"},"homeScore": {"current": 2}, "awayScore": {"current": 1}}},
             )
         if url.endswith("/event/14671649/statistics"):
             return HttpJsonResponse(
@@ -215,7 +215,7 @@ def test_build_live_match_enrichment_source_rows_preserves_fixture_team_keys_wit
                 status=200,
                 headers={"content-type": "application/json"},
                 data={
-                    "event": {
+                    "event": {"status": {"type": "finished"},
                         "homeTeam": {"name": "Adelaide United"},
                         "awayTeam": {"name": "Melbourne City"},
                         "homeScore": {"current": 2},
@@ -282,7 +282,7 @@ def test_run_live_match_enrichment_window_flags_missing_statistics() -> None:
                 status=200,
                 headers={"content-type": "application/json"},
                 data={
-                    "event": {
+                    "event": {"status": {"type": "finished"},
                         "homeTeam": {"id": 2946, "name": "Adelaide United"},
                         "awayTeam": {"id": 42210, "name": "Melbourne City"},
                     }
@@ -367,3 +367,22 @@ def test_run_live_match_enrichment_window_recovers_scores_from_incidents() -> No
     assert summary["audit_status_counts"] == {"ok": 1}
     assert summary["match_rows"][0]["result_source"] == "sofascore-public-incidents"
     assert summary["match_rows"][0]["has_scores"] == True
+
+
+def test_nonfinal_fallback_event_never_settles_from_partial_stats():
+    calls = []
+
+    def transport(url, headers, timeout_seconds):
+        calls.append(url)
+        if len(calls) == 1:
+            return HttpJsonResponse(status=403, headers={}, data=None)
+        return HttpJsonResponse(status=200, headers={}, data={
+            "event": {"status": {"type": "inprogress"}, "homeScore": 2, "awayScore": 1}
+        })
+
+    result = build_live_match_enrichment_source_rows(
+        targets=[build_fixture_target()], transport=transport,
+        source_config=EnrichmentSourceConfig.from_env({"RAPIDAPI_KEY": "test"}),
+    )
+    assert len(calls) == 2 and result["source_rows"] == []
+    assert result["match_rows"][0]["error"]["type"] == "not_finished"

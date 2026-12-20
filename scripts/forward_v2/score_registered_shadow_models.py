@@ -8,6 +8,7 @@ import sys
 from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
@@ -41,11 +42,15 @@ def run_registered_models(
     dry_run: bool,
     now: str | None = None,
     match_keys: list[str] | None = None,
-    runner: Runner = subprocess.run,
+    checkpoint: str | None = None,
+    runner: Runner | None = None,
 ) -> dict[str, Any]:
     model_summaries: list[dict[str, Any]] = []
     scorer = repo_root / "scripts" / "forward_v2" / "score_ev_shadow_model.py"
-    for model in registry.get("frozen_models", []):
+    input_cache = {}
+    models = list(registry.get("frozen_models", []))
+    # Prioritize the registered policy while the market is still open.
+    for model in sorted(models, key=lambda row: not row.get("selection_policy_id")):
         model_id = str(model["model_id"])
         artifact = repo_root / str(model["artifact"])
         manifest = repo_root / str(model["manifest"])
@@ -63,6 +68,8 @@ def run_registered_models(
             str(manifest),
             "--score-only",
         ]
+        if checkpoint:
+            command.extend(["--checkpoint", checkpoint])
         if now:
             command.extend(["--now", now])
         for match_key in match_keys or []:
@@ -89,17 +96,22 @@ def run_registered_models(
                     str(policy_id),
                 ]
             )
-        completed = runner(
-            command,
-            cwd=repo_root,
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        if completed.returncode != 0:
-            detail = (completed.stderr or completed.stdout or "unknown scorer error").strip()
-            raise RuntimeError(f"registered model {model_id} failed: {detail}")
-        child_summary = _parse_summary(completed.stdout)
+        if runner is None:
+            # One interpreter and one database read cut for all five artifacts.
+            from scripts.forward_v2.score_ev_shadow_model import parse_args as model_args, score_model
+            child_summary = score_model(model_args(command[2:]), input_cache=input_cache)
+        else:
+            completed = runner(
+                command,
+                cwd=repo_root,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            if completed.returncode != 0:
+                detail = (completed.stderr or completed.stdout or "unknown scorer error").strip()
+                raise RuntimeError(f"registered model {model_id} failed: {detail}")
+            child_summary = _parse_summary(completed.stdout)
         model_summaries.append(
             {
                 "model_id": model_id,
@@ -125,6 +137,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY_PATH)
     parser.add_argument("--match-key", action="append", default=[])
+    parser.add_argument("--checkpoint")
     parser.add_argument("--now")
     parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args()
@@ -140,6 +153,7 @@ def main() -> int:
         repo_root=repo_root,
         dry_run=args.dry_run,
         now=args.now,
+        checkpoint=args.checkpoint,
         match_keys=list(args.match_key),
     )
     print(json.dumps(summary, indent=2, default=str))

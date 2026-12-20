@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ullebets_v2.storage.bulk import upsert_rows
+
 from ullebets_v2.storage.collections import FORWARD_RESULTS
 
 
@@ -13,14 +15,11 @@ def persist_forward_result_records(
     audit_rows: list[dict[str, Any]],
     health_rows: list[dict[str, Any]],
 ) -> dict[str, int]:
-    result_upserts = 0
-    for row in result_docs:
-        result = database[FORWARD_RESULTS].update_one(
-            {"result_loop_key": row["result_loop_key"]},
-            {"$set": row},
-            upsert=True,
-        )
-        result_upserts += 1 if result.upserted_id is not None else 0
+    result_upserts = upsert_rows(
+        database[FORWARD_RESULTS],
+        result_docs,
+        key_fields=("result_loop_key",),
+    )
 
     parity_upserts = 0
     for row in parity_rows:

@@ -1152,12 +1152,15 @@ def run_unibet_odds_ingest(
                     discovered_event.event_id,
                     transport=transport,
                 )
+                # Production observations cannot predate receipt of the actual
+                # price. An injected transport uses its caller's replay clock.
+                received_at = utc_now() if transport is None else now
                 raw_event_doc = _build_event_odds_raw_doc(
                     match=match,
                     event_id=discovered_event.event_id,
                     source_url=event_source_url,
                     payload=odds_payload,
-                    fetched_at=now,
+                    fetched_at=received_at,
                 )
                 raw_docs.append(raw_event_doc)
                 tuples = map_unibet_odds(
@@ -1174,7 +1177,7 @@ def run_unibet_odds_ingest(
                         event_id=discovered_event.event_id,
                         tuples=tuples,
                         raw_payload_hash=raw_event_doc["payload_hash"],
-                        fetched_at=now,
+                        fetched_at=received_at,
                         source_provider="kambi",
                         payload_kind="event_odds",
                     )

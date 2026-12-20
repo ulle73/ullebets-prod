@@ -362,13 +362,18 @@ def build_market_snapshot_docs(
         if not isinstance(offers, list):
             offers = offers_by_match_key.get(match_key, [])
         effective_snapshot_time = target.get("_snapshot_time_override")
+        timing_source = target.get("_snapshot_time_source_override") or "job_captured_at"
         if not isinstance(effective_snapshot_time, datetime):
-            effective_snapshot_time = snapshot_time
+            receipts = [row["updated_at"] for row in offers
+                        if row.get("payload_kind") == "event_odds" and isinstance(row.get("updated_at"), datetime)]
+            effective_snapshot_time = max(receipts, default=snapshot_time)
+            if receipts:
+                timing_source = "event_odds_received_at"
         timing = build_snapshot_timing_fields(
             match_start=target.get("start_time"),
             snapshot_time=effective_snapshot_time,
             checkpoint_key=target.get("checkpoint_key"),
-            minutes_to_kickoff=target.get("minutes_to_kickoff"),
+            minutes_to_kickoff=None if timing_source == "event_odds_received_at" else target.get("minutes_to_kickoff"),
         )
         for offer in offers:
             snapshot_label = str(target["checkpoint_key"])
@@ -395,9 +400,7 @@ def build_market_snapshot_docs(
                     "snapshot_type": target.get("checkpoint_snapshot_type"),
                     "target_days": target.get("checkpoint_target_days"),
                     "snapshot_time": timing["snapshot_time"],
-                    "snapshot_time_source": str(
-                        target.get("_snapshot_time_source_override") or "job_captured_at"
-                    ),
+                    "snapshot_time_source": str(timing_source),
                     "match_start_time": timing["match_start_time"],
                     "match_start_time_source": "fixture_target.start_time",
                     "minutes_to_kickoff": timing["minutes_to_kickoff"],

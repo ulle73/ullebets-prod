@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-09-06
+Last updated: 2026-12-20
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,33 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-20 - Restore automatic prices, scoring, closing and settlement
+
+Status: `PARTIAL`. Restored the production schedule, jobs and bounded
+recovery. Future T-30/T-10, final results and a market edge remain unproven.
+
+- `gh workflow list --all` exposed inactive jobs and a manually disabled
+  watcher. Enabled the eight relevant workflows listed in the
+  [backend evidence](v2-backend-verification-status.md). The rolling import
+  and scheduler on main completed 34 upcoming fixtures, 663 snapshots on
+  nine matches, 990 ML scores, 16,720 JS observations and 17 policy rows.
+- Changed checkpoint and closing persistence, clock, worker scheduling,
+  scoped downstream refresh, enrichment, as-of scoring, journal recovery,
+  GitHub runners and the external schedule guard. No policy registry edits.
+- `python -m pytest tests/v2 -q --tb=short` initially 606 passed, one failed
+  (missing new collection index plan). After repair and new tests, 613 passed.
+  `python -m compileall -q src/ullebets_v2 scripts/forward_v2` passed.
+- Late statistics had changed a frozen V6 replay. Replaying 16285128 after
+  fixing availability reused 120 scores and 2,248 journal rows without
+  conflict. Per-match recovery replaced a timing-out archive scan. First
+  600-second batch completed 41 scopes, 110,305 settled, 31,461 pending,
+  1,938 excluded and 1,371 scopes remaining. Six historical open selections
+  on 16416341 are postponed.
+- [Experiment 078](ev-model-experiments.md) fitted at zero V6 weight. No
+  evidence of forward superiority. Next verify hosted recovery, new quotes
+  on the same fixtures, earlier predictions versus official lines, and
+  post-match settlement once final data exists.
 
 ### 2026-09-06 - Indexed checkpoint writes and resumable downstream processing
 

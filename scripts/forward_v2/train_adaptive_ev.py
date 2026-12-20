@@ -1,0 +1,79 @@
+"""Fit and freeze a shadow calibration from settled V6 observations only."""
+from __future__ import annotations
+
+import argparse
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+
+import joblib
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from ullebets_v2.config import V2Config
+from ullebets_v2.ev_model.adaptive import BASE, fit
+from ullebets_v2.ev_model.domain import extract_categorical_training_domain
+from ullebets_v2.ev_model.forward_scores import audit_forward_score_docs
+from ullebets_v2.formula_journal.materialize import annotate_score_domain
+from ullebets_v2.safety import ensure_v2_database
+from ullebets_v2.storage.collections import ADAPTIVE_EV_MODELS
+from ullebets_v2.storage.mongo import get_database
+
+
+def train(db, root: Path, *, dry_run: bool) -> dict:
+    cutoff = datetime.now(UTC).replace(microsecond=0)
+    folder = root / "models" / "ev" / BASE
+    manifest = json.loads((folder / "model_manifest.json").read_text(encoding="utf-8"))
+    path = folder / manifest["artifact"]
+    digest = sha256(path.read_bytes()).hexdigest()
+    if digest != manifest["artifact_sha256"] or manifest["model_id"] != BASE:
+        raise RuntimeError("Frozen V6 artifact mismatch")
+    domain = extract_categorical_training_domain(joblib.load(path))
+    if not domain:
+        raise RuntimeError("Missing V6 training domain")
+    scores = list(db.ev_model_scores.find({
+        "model_id": BASE, "artifact_sha256": digest, "stat_key": "cornerKicks",
+        "score_created_at": {"$gte": cutoff - timedelta(days=98), "$lt": cutoff},
+        "match_start_time": {"$gte": cutoff - timedelta(days=90), "$lte": cutoff - timedelta(hours=3)},
+    }, projection={"_id": 0}))
+    audit = audit_forward_score_docs(scores, model_id=BASE)
+    if audit["invalid_scores"]:
+        raise RuntimeError(f"V6 training data failed integrity audit: {audit}")
+    keys = sorted({row["match_key"] for row in scores})
+    results, stats = [], []
+    for offset in range(0, len(keys), 50):
+        query = {"match_key": {"$in": keys[offset:offset + 50]}}
+        results.extend(db.match_results_canonical.find(query, projection={"_id": 0}))
+        stats.extend(db.match_stats_canonical.find({**query, "stat_key": "cornerKicks"}, projection={"_id": 0}))
+    model = fit([annotate_score_domain(row, domain) for row in scores], results, stats,
+                cutoff=cutoff, artifact_sha=digest)
+    if model["status"] == "shadow_only":
+        model["fitted_at"] = datetime.now(UTC)
+        model["fitted_at"] = model["fitted_at"].replace(microsecond=model["fitted_at"].microsecond // 1000 * 1000)
+        model["_id"] = sha256(json.dumps(model, sort_keys=True, default=str).encode()).hexdigest()
+        if not dry_run:
+            db[ADAPTIVE_EV_MODELS].create_index(
+                [("version", 1), ("fitted_at", -1)], name="adaptive_version_time",
+            )
+            db[ADAPTIVE_EV_MODELS].insert_one(dict(model))
+    return {"model": model, "score_audit": audit, "dry_run": dry_run}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    config = V2Config.from_env(ROOT)
+    ensure_v2_database(config)
+    db = get_database(config)
+    try:
+        print(json.dumps(train(db, ROOT, dry_run=args.dry_run), indent=2, default=str))
+    finally:
+        db.client.close()
+
+
+if __name__ == "__main__":
+    main()

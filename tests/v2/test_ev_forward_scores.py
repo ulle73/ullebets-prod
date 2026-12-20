@@ -15,34 +15,20 @@ from ullebets_v2.ev_model.forward_scores import (
 )
 
 
-class FakeResult:
-    def __init__(self, *, upserted: bool) -> None:
-        self.upserted_id = "new" if upserted else None
-
-
 class FakeCollection:
     def __init__(self) -> None:
         self.rows: dict[str, dict] = {}
 
-    def find_one(
-        self,
-        query: dict,
-        projection: dict | None = None,
-    ) -> dict | None:
-        return self.rows.get(str(query["score_key"]))
+    def find(self, query, projection):
+        return [self.rows[key] for key in query["score_key"]["$in"] if key in self.rows]
 
-    def update_one(
-        self,
-        query: dict,
-        update: dict,
-        *,
-        upsert: bool,
-    ) -> FakeResult:
-        key = str(query["score_key"])
-        if key in self.rows:
-            return FakeResult(upserted=False)
-        self.rows[key] = dict(update["$setOnInsert"])
-        return FakeResult(upserted=True)
+    def insert_many(self, docs, *, ordered):
+        from types import SimpleNamespace
+        assert not ordered and len(docs) <= 50
+        for doc in docs:
+            assert doc["score_key"] not in self.rows
+            self.rows[doc["score_key"]] = dict(doc)
+        return SimpleNamespace(inserted_ids=[doc["score_key"] for doc in docs])
 
 
 def _score_frame() -> pd.DataFrame:

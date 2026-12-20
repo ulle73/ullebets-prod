@@ -13,6 +13,7 @@ from ullebets_v2.storage.collections import (
     CLOSING_WATCH_SESSIONS,
     CLV_TRACKING,
     EV_MODEL_SCORES,
+    ADAPTIVE_EV_MODELS,
     FORMULA_OBSERVATIONS,
     FORMULA_RESULTS,
     FIXTURES_CANONICAL,
@@ -369,6 +370,12 @@ def build_core_index_plan() -> list[dict[str, Any]]:
                     ],
                     "name": "valid_policy_match_start",
                 },
+            ],
+        },
+        {
+            "collection": ADAPTIVE_EV_MODELS,
+            "indexes": [
+                {"keys": [("version", 1), ("fitted_at", -1)], "name": "adaptive_version_time"},
             ],
         },
         {

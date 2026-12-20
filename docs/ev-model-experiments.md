@@ -4,6 +4,36 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 078 — Prospective V6 and market calibration, 2026-12-20
+
+Status: UNPROVEN. Predeclared before fitting. Test whether shrinking V6
+probabilities toward the same snapshot's two-sided no-vig market reduces
+future Brier loss versus both inputs. Use only in-domain, timing-valid V6
+corner scores on half lines, with verified artifact identity and canonical
+finished results available at fit time. One total weight per match. Fit one
+convex weight by least squares over the last 90 days with 45-day half-life
+and 0.01 ridge toward the market. Require 30 different completed matches.
+Refit automatically after settlement. Freeze each fit and use it only on
+subsequent snapshots. No synthetic historical predictions, threshold search
+or changes to the registered selection registry. All observations are shadow.
+
+Compare on identical untouched scores and keep one virtual unit for positive
+EV. No promotion without better match-weighted Brier than both comparators,
+at least 300 settled selections across 150 matches, at least 80% official
+T-10 coverage on earlier selections, positive mean official CLV, positive
+match-clustered 95% ROI lower bound, family-adjusted p < 0.05 (at least 455
+comparisons), and clean audits. A quote cannot beat itself. Only results
+from after first live activation count. No automatic promotion.
+
+First fit, 2026-12-20 08:18:52.912 UTC. Ran
+`python scripts/forward_v2/train_adaptive_ev.py --dry-run`, then the same
+command without the flag. 7,420 audited V6 rows, zero invalid, 5,326
+eligible rows on 128 matches. Frozen model
+`e5219b62f60798047ab74a112bc7a17cac727ea7a7ec8c1077fb2087d5d0fc64`
+gave V6 weight 0 and market weight 1. This cannot outperform the same
+market probability on Brier loss. No earlier quote is back-scored for 078.
+Status remains UNPROVEN pending future prices and settlements.
+
 ## All-formula forward journal is infrastructure, not a model result
 
 Status on 2026-08-25: `VERIFIED` as immutable evaluation infrastructure and

@@ -1,11 +1,57 @@
 # Ullebets V2 Backend Verification Status
 
-Last updated: 2026-08-29
+Last updated: 2026-12-20
 Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
-This file is the frozen backend verification snapshot for the current V2 state.
+## 2026-12-20 production recovery
+
+`PARTIAL`. On main 6b4caf6, `gh workflow enable <file>` restored
+`import-fixtures-rolling.yml`, `import-fixtures-dplus7.yml`,
+`v2-odds-scheduler.yml`, `run-unibet-closing.yml`,
+`update-teamstats-and-teamprofiles.yml`, `update-opta.yml`,
+`ev-shadow-settlement.yml` and `train-ml-models.yml`. The watcher was
+manually disabled. The other seven were inactive. Preserve unrelated stops.
+
+`gh workflow run <file> --ref main -f dry_run=false` for rolling import
+50599509794, scheduler 50599690245 and closing 50599693152. At 08:33 UTC,
+34 future fixtures (15 Premier League, 6 La Liga, 5 Serie A, 5 A-League Men,
+3 Bundesliga) versus zero before. 508 T_MINUS_2H and 155 T_MINUS_1D
+snapshots, 198 scores per registered model, all 990 in domain. 17,710
+journal rows include 4,501 positive rows across correlated formulas and
+sides. Only 17 registered shadow selections on seven matches. No real bets.
+`python scripts/forward_v2/resume_checkpoint_processing.py --dry-run`
+confirmed zero pending. Watcher lease and heartbeat verified, first window
+10:55 UTC for 16285128. The T_MINUS_2H name denotes a window.
+
+Commands below use `python scripts/forward_v2/<command>` against V2.
+
+- `ingest_match_enrichment.py --mode live --fixture-source db --include-unresolved-forward-bets --include-unresolved-matchup-observations --minimum-match-age-hours 3 --source-workflow ev-shadow-settlement.yml`
+  returned 16/16, 2,721 stats, 16 results, 16 incident sets, 10 shotmaps,
+  six parity matches, three audits OK and three warnings. Revised dry-run
+  returned 4/4, 1,086 stats and no errors. Fixture and live event status
+  agree on postponed Levante vs Athletic (16416341).
+- `settle_forward_bets.py --source-workflow ev-shadow-settlement.yml`,
+  `refresh_clv_tracking.py`, `refresh_forward_results.py`: interim 1,998
+  settled and 19 pending among 2,017 canonical rows during active capture,
+  69 fallback comparisons, 18 better, zero official. Counts may grow.
+- `score_registered_shadow_models.py --match-key sofascore:16285128` and
+  `materialize_formula_journal.py --match-key sofascore:16285128` reused
+  120/120 scores and 2,248/2,248 observations, no conflicts. Excluded
+  history 16285066 fetched 08:08:53 after the 08:04:27 observation.
+- `refresh_formula_results.py --match-key sofascore:16434092` inserted
+  2,944 settled rows and repeated unchanged. `refresh_formula_results.py --max-seconds 600`
+  subsequently inserted 143,704 results with zero conflicts. The remaining
+  scopes include fixtures that may have no journal. Hourly batches resume.
+- `python -I scripts/forward_v2/guard_schedules.py` found nine active schedules
+  and only settlement overdue. The optional Windows installer copies the
+  checked script into LocalAppData, uses the current interactive user's gh
+  login and checks every ten minutes. It cannot run while the PC is off.
+  It respects deliberate stops and only re-enables inactivity-disabled jobs
+  on its allowlist. Remove with `Unregister-ScheduledTask -TaskName 'Ullebets V2 GitHub schedule guard'`.
+
+The older sections preserve the previous backend verification snapshot.
 Use it to avoid rerunning full end-to-end checks unless one of the remaining unverified windows is actually due, or a relevant subsystem changes.
 
 ## Matchup Evaluation And Historical Repair On 2026-08-29

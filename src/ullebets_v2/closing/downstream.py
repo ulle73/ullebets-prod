@@ -23,12 +23,22 @@ def refresh_closing_dependents(
             "reason": "no_closing_lines_materialized",
         }
 
+    # A partial closing window must never replace unrelated historical CLV
+    # with "missing_closing_line". Fetch the full price history of these matches.
+    keys = sorted({row["match_key"] for row in closing_line_docs})
+    query = {"match_key": {"$in": keys}}
+    bets = list(database["forward_bets"].find(query, projection={"_id": 0}))
+    if not dry_run:
+        closing_line_docs = list(database["closing_lines"].find(query, projection={"_id": 0}))
     clv_summary = run_clv_tracking_refresh(
+        tracked_bet_docs=bets,
         closing_line_docs=closing_line_docs,
         database=database,
         dry_run=dry_run,
     )
     forward_summary = run_forward_result_refresh(
+        forward_bet_docs=bets,
+        settled_bet_docs=list(database["settled_bets"].find(query, projection={"_id": 0})),
         clv_tracking_docs=clv_summary["clv_docs"],
         closing_line_docs=closing_line_docs,
         database=database,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 import json
 import os
@@ -93,6 +94,8 @@ def load_database_watch_plan(
 
 
 def _captured_match_keys(capture_summary: dict[str, Any]) -> list[str]:
+    if "captured_match_keys" in capture_summary:
+        return list(capture_summary["captured_match_keys"])
     seen: set[str] = set()
     keys: list[str] = []
     for row in capture_summary.get("due_targets") or []:
@@ -108,8 +111,7 @@ def score_captured_matches(
     repo_root: Path,
     capture_summary: dict[str, Any],
 ) -> dict[str, Any]:
-    upserts = int(capture_summary.get("market_snapshot_upserts") or 0)
-    if upserts <= 0:
+    if not capture_summary.get("market_snapshots"):
         return {"status": "skipped", "reason": "no_new_snapshots"}
     match_keys = _captured_match_keys(capture_summary)
     if not match_keys:
@@ -158,6 +160,7 @@ def score_captured_matches(
             check=False,
             capture_output=True,
             text=True,
+            timeout=900,
         )
         if completed.returncode != 0:
             detail = (
@@ -166,6 +169,9 @@ def score_captured_matches(
                 or "unknown checkpoint scoring failure"
             ).strip()
             raise RuntimeError(detail)
+        report = json.loads(completed.stdout)
+        if report.get("oracle_error_count") or report.get("skipped_missing_fixture"):
+            raise RuntimeError("Closing journal incomplete")
     return {
         "status": "scored",
         "match_keys": match_keys,
@@ -203,6 +209,7 @@ def run_watch_session(
     sleep: Sleeper = time.sleep,
     load_plan: PlanLoader = load_database_watch_plan,
     post_capture: PostCapture | None = None,
+    executor: Executor | None = None,
     lookahead_hours: float = 4.0,
     max_session_seconds: int = 19_200,
     poll_seconds: int = 60,
@@ -262,6 +269,7 @@ def run_watch_session(
 
     plan = initial_plan
     pending_post_captures: list[tuple[dict[str, Any], datetime]] = []
+    running: dict[Future, tuple[dict[str, Any], datetime]] = {}
     captured_keys: set[str] = set()
     while True:
         current_time = now()
@@ -286,10 +294,26 @@ def run_watch_session(
             _finalize_counts(summary, plan)
             return summary
 
+        for future, task in list(running.items()):
+            if not future.done():
+                continue
+            del running[future]
+            try:
+                future.result()
+                summary["post_capture_runs"] += 1
+            except Exception as exc:
+                summary["post_capture_errors"] += 1
+                summary["last_post_capture_error"] = str(exc)
+                pending_post_captures.append(task)
+
         if post_capture is not None and pending_post_captures:
             remaining_posts: list[tuple[dict[str, Any], datetime]] = []
             for capture_summary, captured_at in pending_post_captures:
                 try:
+                    if executor is not None:
+                        future = executor.submit(post_capture, capture_summary, captured_at)
+                        running[future] = (capture_summary, captured_at)
+                        continue
                     post_capture(capture_summary, captured_at)
                     summary["post_capture_runs"] += 1
                 except Exception as exc:  # keep the watcher alive for retries
@@ -299,7 +323,7 @@ def run_watch_session(
             pending_post_captures = remaining_posts
 
         if not plan.get("should_watch"):
-            if pending_post_captures:
+            if pending_post_captures or running:
                 sleep(min(poll_seconds, (deadline - current_time).total_seconds()))
                 continue
             summary["status"] = "completed"
@@ -327,10 +351,15 @@ def run_watch_session(
             summary["market_snapshot_upserts"] += upserts
             for match_key in _captured_match_keys(capture_summary):
                 captured_keys.add(match_key)
-            if upserts <= 0:
+            # Insert counts are a lower bound after a partially committed retry.
+            if not capture_summary.get("market_snapshots", upserts):
                 summary["valid_empty_captures"] += 1
             elif post_capture is not None:
-                pending_post_captures.append((capture_summary, current_time))
+                if executor is None:
+                    pending_post_captures.append((capture_summary, current_time))
+                else:
+                    future = executor.submit(post_capture, capture_summary, current_time)
+                    running[future] = (capture_summary, current_time)
         summary["captured_match_keys"] = sorted(captured_keys)
         sleep(
             min(
@@ -339,6 +368,7 @@ def run_watch_session(
             )
         )
 
+    summary["unfinished_posts"] = len(pending_post_captures) + len(running)
     _finalize_counts(summary, plan)
     summary["lease_released"] = release_session(
         collection=session_collection,
@@ -407,33 +437,35 @@ def main() -> int:
             dry_run=False,
             now=captured_at,
         )
-        capture_summary["derived_refresh"] = refresh_closing_dependents(
-            database=database,
-            closing_summary=capture_summary,
-            dry_run=False,
-        )
         return capture_summary
 
-    summary = run_watch_session(
-        database=database,
-        owner_id=args.owner_id or _default_owner_id(),
-        capture=capture,
-        post_capture=(
-            None
-            if args.dry_run
-            else lambda capture_summary, captured_at: score_captured_matches(
-                repo_root=config.repo_root,
-                capture_summary=capture_summary,
+    def post_capture(capture_summary: dict[str, Any], captured_at: datetime) -> dict[str, Any]:
+        # Neither the scoring process nor derived writes may stall the lease
+        # heartbeat and prevent a later T-10 capture.
+        try:
+            score = score_captured_matches(repo_root=config.repo_root, capture_summary=capture_summary)
+        finally:
+            derived = refresh_closing_dependents(
+                database=database, closing_summary=capture_summary, dry_run=False,
             )
-        ),
-        lookahead_hours=args.lookahead_hours,
-        max_session_seconds=args.max_session_minutes * 60,
-        poll_seconds=args.poll_seconds,
-        lease_seconds=args.lease_seconds,
-        dry_run=args.dry_run,
-    )
+        score["derived_refresh"] = derived
+        return score
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        summary = run_watch_session(
+            database=database,
+            owner_id=args.owner_id or _default_owner_id(),
+            capture=capture,
+            post_capture=None if args.dry_run else post_capture,
+            executor=executor,
+            lookahead_hours=args.lookahead_hours,
+            max_session_seconds=args.max_session_minutes * 60,
+            poll_seconds=args.poll_seconds,
+            lease_seconds=args.lease_seconds,
+            dry_run=args.dry_run,
+        )
     print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
-    return 0 if summary["status"] != "lease_lost" else 2
+    return 2 if summary["status"] == "lease_lost" or summary.get("unfinished_posts") else 0
 
 
 if __name__ == "__main__":

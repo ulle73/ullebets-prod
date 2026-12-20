@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import UTC, datetime
 import json
 from pathlib import Path
 import sys
@@ -10,6 +11,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from ullebets_v2.closing.service import recover_recent_closing_lines
 from ullebets_v2.clv_tracking.service import (
     build_legacy_reference_closing_line_docs,
     load_legacy_clv_reference_docs,
@@ -76,6 +78,11 @@ def main() -> int:
         )
         closing_line_docs = build_legacy_reference_closing_line_docs(legacy_clv_reference_docs)
         model_snapshot_docs = None
+    recovered = 0
+    if not args.dry_run and args.mode == "paths-or-db" and not any(
+        (args.tracked_bets_path, args.model_snapshots_path, args.closing_lines_path)
+    ):
+        recovered = recover_recent_closing_lines(database, now=datetime.now(UTC))
     summary = run_clv_tracking_refresh(
         tracked_bet_docs=tracked_bet_docs,
         model_snapshot_docs=model_snapshot_docs,
@@ -84,6 +91,7 @@ def main() -> int:
         database=database,
         dry_run=args.dry_run,
     )
+    summary["recovered_closing_lines"] = recovered
     print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
     return 0
 

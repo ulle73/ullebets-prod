@@ -364,3 +364,30 @@ def test_watch_session_dry_run_never_claims_sleeps_or_captures() -> None:
     assert summary["status"] == "dry_run"
     assert harness.calls == []
     assert clock.sleeps == []
+
+
+def test_slow_scoring_does_not_block_second_capture_or_heartbeat():
+    from concurrent.futures import Future
+    clock = FakeClock(datetime(2026, 8, 27, 14, 0, tzinfo=UTC))
+    harness = CaptureHarness(start_time=datetime(2026, 8, 27, 15, 0, tzinfo=UTC))
+    leases = _lease_doubles()
+    first = Future()
+
+    class Executor:
+        def submit(self, fn, summary, at):
+            if len(harness.calls) == 1:
+                return first
+            first.set_result(True)
+            second = Future()
+            second.set_result(True)
+            return second
+
+    report = run_watch_session(
+        database={}, owner_id="runner-1", now=clock.now, sleep=clock.sleep,
+        capture=harness.capture, post_capture=harness.post_capture, executor=Executor(),
+        load_plan=harness.load_plan, max_session_seconds=3600, poll_seconds=60,
+        **{key: value for key, value in leases.items() if key != "events"},
+    )
+    assert report["status"] == "completed" and report["post_capture_runs"] == 2
+    assert [time.minute for time in harness.calls] == [25, 50]
+    assert leases["events"].count("heartbeat") >= 50

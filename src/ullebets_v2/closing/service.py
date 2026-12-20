@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ullebets_v2.checkpoints.service import (
@@ -10,6 +10,7 @@ from ullebets_v2.checkpoints.service import (
     select_due_checkpoint_targets,
 )
 from ullebets_v2.closing.persistence import persist_closing_records
+from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.closing.reports import (
     build_closing_audit_rows,
     build_closing_health_rows,
@@ -182,6 +183,30 @@ def _dedupe_snapshot_docs(snapshot_docs: list[dict[str, Any]]) -> list[dict[str,
             continue
         deduped[str(snapshot_key)] = row
     return list(deduped.values())
+
+
+def recover_recent_closing_lines(database: Any, *, now: datetime) -> int:
+    """Finish interrupted snapshot-to-close writes after the capture window ends."""
+    keys = [row["match_key"] for row in database["fixtures_canonical"].find(
+        {"start_time": {"$gte": now - timedelta(days=3), "$lt": now - timedelta(minutes=10)}},
+        projection={"match_key": 1},
+    )]
+    if not keys:
+        return 0
+    existing = {row["closing_key"]: row.get("closing_snapshot_time")
+                for row in database["closing_lines"].find(
+                    {"match_key": {"$in": keys}},
+                    projection={"closing_key": 1, "closing_snapshot_time": 1},
+                )}
+    candidates = build_closing_line_docs(
+        market_snapshot_docs=load_existing_snapshot_docs(database, keys),
+        refreshed_at=now,
+    )
+    missing = [row for row in candidates if row["closing_snapshot_time"] and (
+        not existing.get(row["closing_key"])
+        or existing[row["closing_key"]] < row["closing_snapshot_time"]
+    )]
+    return upsert_rows(database["closing_lines"], missing, key_fields=("closing_key",)) if missing else 0
 
 
 def run_closing_capture(
@@ -367,6 +392,7 @@ def run_closing_capture(
             status: sum(1 for row in health_rows if row["status"] == status)
             for status in sorted({row["status"] for row in health_rows})
         },
+        "captured_match_keys": sorted({row["match_key"] for row in market_snapshot_docs}),
         "due_targets": due_targets,
         "match_rows": match_rows,
         "closing_line_docs": closing_line_docs,

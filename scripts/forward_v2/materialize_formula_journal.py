@@ -15,6 +15,7 @@ if str(SRC) not in sys.path:
 import joblib
 
 from ullebets_v2.config import V2Config
+from ullebets_v2.ev_model.adaptive import VERSION
 from ullebets_v2.ev_model.domain import extract_categorical_training_domain
 from ullebets_v2.formula_journal.materialize import (
     fingerprint_js_runtime,
@@ -31,6 +32,7 @@ from ullebets_v2.jobs.job_runs import (
 from ullebets_v2.model_snapshots.oracle import V2JsModelOracle
 from ullebets_v2.safety import ensure_no_simulated_time_write, ensure_v2_database
 from ullebets_v2.storage.collections import (
+    ADAPTIVE_EV_MODELS,
     AUDIT_REPORTS,
     HEALTH_REPORTS,
     JOB_RUNS,
@@ -172,6 +174,10 @@ def main() -> int:
                 now=now,
                 match_keys=list(args.match_key),
                 training_domains_by_model=training_domains,
+                adaptive_models=list(database[ADAPTIVE_EV_MODELS].find(
+                    {"version": VERSION, "fitted_at": {"$lt": now}},
+                    sort=[("fitted_at", -1)],
+                )),
                 dry_run=args.dry_run,
                 session=session,
             )

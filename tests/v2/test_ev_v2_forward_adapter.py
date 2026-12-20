@@ -212,6 +212,16 @@ def test_forward_features_use_only_prior_canonical_match_stats() -> None:
     assert audit["history_observations_at_or_after_snapshot_used"] == 0
     assert audit["history_observations_excluded_by_snapshot"] == 2
 
+    delayed = fixtures.assign(history_fetched_at=pd.Timestamp("2026-07-01", tz="UTC"))
+    delayed.loc[delayed.match_key == "past-home", "history_fetched_at"] = pd.Timestamp(
+        "2026-07-10T12:00:00Z"
+    )
+    delayed_frame, delayed_audit = build_v2_forward_model_frame(
+        snapshots=snapshots, fixtures=delayed, match_stats=stats,
+    )
+    assert pd.isna(delayed_frame.iloc[0]["history_role_attack_3"])
+    assert delayed_audit["history_observations_excluded_by_snapshot"] == 3
+
     # An unrelated league/team must not change any feature or as-of audit when
     # its statistics are omitted from the database query.
     from scripts.forward_v2.score_ev_shadow_model import _history_match_keys

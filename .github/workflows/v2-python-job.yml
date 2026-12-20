@@ -105,4 +105,4 @@ jobs:
           else
             echo "Workflow runner mode: write"
           fi
-          bash -lc "$COMMAND"
+          bash -euo pipefail -c "$COMMAND"
