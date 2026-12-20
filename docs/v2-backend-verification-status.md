@@ -1,9 +1,45 @@
 # Ullebets V2 Backend Verification Status
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
+
+## 2026-12-21 — Previous Stockholm match day
+
+The Dec 20 inventory had 18 fixtures. Adelaide had kicked off before
+recovery. Every other fixture had three distinct quote times and each
+of those 51 sets had all five models. The labels describe windows.
+
+| Label | Quote rows | Seconds before kickoff | ML scores | Seconds to score |
+| --- | ---: | --- | ---: | --- |
+| T-2H | 1,395 | 3,774.597–21,460.769 | 2,040 | 29.290–663.037 |
+| T-30 | 1,414 | 2,096.608–2,397.651 | 2,040 | 3.420–27.788 |
+| T-10 | 1,420 | 596.721–598.416 | 2,040 | 3.109–29.006 |
+
+50686844658 completed in 19m31s. Rolling import 50688963979 processed
+two dates, 55 canonical input documents, zero missing dates. These are
+not 55 new games. Watch 50686840147 sat in queue for about 37 minutes
+before its 35-second successful idle run. 50690787319 released its lease
+without a target in the four-hour window. Delays remain a scheduling risk.
+
+On 8dc911d the /modell UI passed Chrome 1400x920 and 390x844 checks,
+showing the distinct 079 fit and pending evidence. Dashboard and comparison
+returned 200, no overlay or page overflow. The desktop result filter had
+16 final scores at that point. Coastworks chat script still returned 404.
+
+The independent Windows guard triggered 50696141831 at 23:41:33 UTC.
+Atalanta 2-2 and Deportivo 0-3 were ingested at 23:42:58.538 UTC.
+GET /api/v1/dashboard?date=2026-12-20 returned all 18 finished with
+scores. Reconciled all 123 graded checkpoint selections across 51 distinct
+match/stat/period/scope/side/line combinations. 45 wins, 78 losses.
+43 regular and 41 T-30 selections had strictly later official T-10 CLV.
+Of those 84, 17 had a better price, 36 unchanged and 31 worse.
+39 T-10 selections could not compare against themselves. Zero errors
+checking 324 relevant canonical stats, outcomes, unit returns and CLV.
+By 23:48 UTC the journal markers showed 112,818 graded observations,
+zero pending and zero excluded for this date. Checkpoint repeats are
+correlated. These are operational counts, not a strategy performance estimate.
 
 ## 2026-12-20 production recovery
 

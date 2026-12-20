@@ -1,8 +1,17 @@
 # Ullebets app readiness checklist
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
+
+2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
+
+- [x] All 18 fixtures have final scores, 17 priced matches have 123
+  graded virtual selections and 112,818 graded formula observations.
+  The 84 earlier selections have 84 verified official closes.
+  Adelaide began before recovery and had no captured prices.
+- [x] The hosted settlement refit 079 with 1,080 scores on 145 matches.
+  Future data is still needed for a performance judgment.
 
 2026-12-20 recovery supersedes older runtime snapshots below.
 

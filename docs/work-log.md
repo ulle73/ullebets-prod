@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,31 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-21 - Dec 20 lifecycle and repeatable daily reconciliation
+
+Status: `VERIFIED` all 17 available three-checkpoint lifecycles and
+local daily audit. `PARTIAL` full-day coverage. `UNPROVEN` market edge.
+
+- `gh run watch 50686844658 --compact --exit-status --interval 75`
+  and watches of 50688963979 and 50686840147 succeeded. Verified /modell
+  on Chrome desktop and mobile, Resultat filter and 079 training status.
+  At 23:45 UTC the final public dashboard showed 18/18 finished. Hosted
+  50696141831 graded the final 26 bets, both remaining 7,022-row journals
+  and [refitted 079](ev-model-experiments.md). Full job still running.
+  See [backend](v2-backend-verification-status.md) for all time ranges.
+- Added verification/forward_day.py to the existing daily healthcheck.
+  Coverage gaps warn, source-empty dates remain unproven, inconsistent
+  calculations fail. `python scripts/forward_v2/healthcheck_v2.py --forward-date 2026-12-20`
+  and `python scripts/forward_v2/healthcheck_v2.py --check-fixture-db`
+  reported the one unavailable match (16541576), 4,229 prices, 6,120
+  scores, 51 fully scored windows, 123/123 graded and 84/84 earlier
+  selections with official CLV. Zero errors. The final automatic-date
+  run also confirmed all 112,818 formula grades.
+- `python -m pytest tests/v2/test_forward_day.py tests/v2/test_automation_contract.py -q --tb=short`
+  passed 37. After adding journal and per-side checks, compileall and
+  `python -m pytest tests/v2 -q --tb=short` passed 661 in 19.50 s.
+  Next verify the hosted healthcheck, policy report and true future quotes.
 
 ### 2026-12-20 - Shot history, first fit and live settlement
 

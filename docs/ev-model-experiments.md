@@ -6,6 +6,11 @@ historical ROI is positive.
 
 ## 079 — One-sided shot prices, 2026-12-20
 
+First hosted postmatch refit, 50696141831 at 23:44:59.199 UTC.
+Training increased from 1,062 scores across 143 matches to 1,080 on
+145 after the last two Dec 20 outcomes. These results enter training
+only. Their quotes predate the first model. No edge established.
+
 Status: UNPROVEN. Prospective shadow protocol locked before fitting.
 The live T-2H snapshot for 16285128 had an over price and no under
 price for all six shot markets. Its 1/odds is the break-even probability.

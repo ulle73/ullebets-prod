@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date, datetime, timedelta
 import json
 import os
 from pathlib import Path
 import sys
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
@@ -12,6 +14,8 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from ullebets_v2.config import V2Config, load_dotenv_map
+from ullebets_v2.formula_journal.registry import DEFAULT_REGISTRY_PATH, frozen_model_registry_by_id, load_formula_registry
+from ullebets_v2.verification.forward_day import audit_forward_day
 from ullebets_v2.odds.service import inspect_fixture_target_window_from_database
 from ullebets_v2.parity.reports import build_audit_report_row, build_health_report_row, materialize_parity_rows
 from ullebets_v2.safety import ensure_v2_database
@@ -31,6 +35,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--ping-db", action="store_true")
     parser.add_argument("--check-fixture-db", action="store_true")
+    parser.add_argument("--forward-date", type=date.fromisoformat, help="Audit this Stockholm match date instead of yesterday")
     parser.add_argument("--check-connectivity", action="store_true")
     parser.add_argument("--test-date")
     parser.add_argument("--category-id", default="34")
@@ -180,7 +185,7 @@ def main() -> int:
     }
 
     database = None
-    if args.ping_db or args.check_fixture_db:
+    if args.ping_db or args.check_fixture_db or args.forward_date:
         database = get_database(config)
 
     if args.ping_db:
@@ -199,6 +204,19 @@ def main() -> int:
             max_days_ahead=args.max_days_ahead,
             forward_only=True,
         )
+
+    if (args.check_fixture_db or args.forward_date) and database is not None:
+        day = args.forward_date or datetime.now(ZoneInfo("Europe/Stockholm")).date() - timedelta(days=1)
+        registry = load_formula_registry(config.repo_root / DEFAULT_REGISTRY_PATH)
+        report = audit_forward_day(database, day, set(frozen_model_registry_by_id(registry)))
+        payload["forward_day"] = report
+        if report["status"] in {"failed", "partial"}:
+            failed = report["status"] == "failed"
+            payload["overall_status"] = "failed" if failed else "warn"
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::{'error' if failed else 'warning'} title=V2 forward {day}::"
+                      f"{sum(report['errors'].values())} discrepancies, "
+                      f"{len(report['affected'])} fixtures to inspect. See forward_day.")
 
     if args.check_connectivity:
         summary = run_source_connectivity_audit(
@@ -219,7 +237,7 @@ def main() -> int:
             payload["overall_status"] = "warn"
 
     print(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
-    return 0
+    return int(payload["overall_status"] == "failed")
 
 
 if __name__ == "__main__":
