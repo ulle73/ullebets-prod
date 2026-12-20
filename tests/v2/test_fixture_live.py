@@ -44,6 +44,7 @@ class FakeCollection:
         if not upsert:
             return FakeUpdateResult(upserted=False)
         new_doc = dict(query)
+        new_doc.update(update.get("$setOnInsert", {}))
         new_doc.update(update.get("$set", {}))
         self.docs.append(new_doc)
         return FakeUpdateResult(upserted=True)

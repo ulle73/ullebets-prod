@@ -81,3 +81,33 @@ def test_a_refit_between_capture_and_scoring_does_not_change_the_prediction():
     new = {**old, "_id": "late", "fitted_at": future["odds_snapshot_time"], "v6_weight": 0}
     [doc] = predict_asof([future], [old, new], now=future["score_created_at"], fixtures={})
     assert doc["artifact_sha256"] == "early" and doc["expected_roi_units"] == pytest.approx(0.1)
+
+
+def test_forward_report_counts_all_in_domain_prices_but_only_earlier_selections_for_clv():
+    from ullebets_v2.ev_model.adaptive_evaluation import evaluate
+    from ullebets_v2.formula_journal.results import _result_fingerprint
+    model = fit(*training(), cutoff=NOW, artifact_sha="abc")
+    future = score(1, NOW + timedelta(hours=4))
+    future["match_key"] = "match-1"
+    model.update({"_id": "test", "fitted_at": NOW})
+    [row] = predict([future], model, now=future["score_created_at"], fixtures={})
+    end = NOW + timedelta(hours=8)
+    [result] = build_formula_result_docs(
+        observations=[row], match_stats_canonical=_stats(), match_results_canonical=_results(),
+        closing_line_docs=[{**_closing()[0], "closing_snapshot_time": future["match_start_time"] - timedelta(minutes=10)}],
+        refreshed_at=end,
+    )
+    late = {**result, "snapshot_label": "T_MINUS_10M", "source_score_key": "late", "official_clv": False}
+    late["result_fingerprint_sha256"] = _result_fingerprint(late)
+    report = evaluate([result, late], now=end)
+    assert report["paired_rows"] == 2 and report["selection_matches"] == 1
+    assert report["earlier"] == report["official"] == 1
+    assert report["brier"]["adaptive"] == pytest.approx((1 - .55) ** 2)
+    assert report["roi_cluster_lower_95"] is None and report["status"] == "unproven"
+    assert evaluate([result, result], now=end)["invalid"] == 1
+    assert evaluate([{**result, "pnl_units": 100}], now=end)["selections"] == 0
+    assert evaluate([], now=end)["coverage"] is None
+    pending = {**result, "settlement_status": "pending_result"}
+    pending["result_fingerprint_sha256"] = _result_fingerprint(pending)
+    report = evaluate([pending], now=end)
+    assert report["pending"] == 1 and report["invalid"] == report["selections"] == 0

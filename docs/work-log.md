@@ -19,6 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - First three live quote windows and quota diagnosis
+
+Status: `PARTIAL`. Main 5fd4734 shipped after hosted scheduler dry-run
+50602567444. GitHub and the external Windows guard now run the jobs. The
+Fiorentina fixture has 269 valid price rows at three real instants, 360 ML
+scores and six earlier selections with official CLV. Settlement is unproven
+until the match ends. See [backend evidence](v2-backend-verification-status.md).
+
+- Repaired three verified bookmaker aliases, the forward day filter,
+  immutable raw receipts and identical-stat availability, and priority of
+  today's new results over archival work. Added a paired shadow evaluation
+  to the formula refresh. The latest `python -m pytest tests/v2 -q --tb=short`
+  passed 618 tests. `git diff --check` passed.
+- Kambi list views across five leagues matched 32/33 fixtures within eight
+  days after repair. Sydney FC vs Macarthur on Dec 28 had no listed price.
+  The first date-specific Rayo attempt returned zero targets because the
+  feed dated the fixture Dec 21. A rolling La Liga capture returned 269
+  offers, 263 unique inserts across three matches and no invalid times.
+- Several providers returned 429 and public endpoints returned 403. Stopped
+  the large optional historical fetch to prioritize live coverage. The gap
+  must not be reconstructed as forward predictions. Next verify Rayo in the
+  revised watcher, complete Fiorentina settlement and test quota controls.
+
 ### 2026-12-20 - Restore automatic prices, scoring, closing and settlement
 
 Status: `PARTIAL`. Restored the production schedule, jobs and bounded

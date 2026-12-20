@@ -431,7 +431,9 @@ def load_fixture_targets_from_database(
     now = reference_time or utc_now()
     query: dict[str, Any] = {}
     if dates:
-        query["source_date"] = {"$in": list(dates)}
+        # Keep legacy replay provenance independent of the product calendar.
+        date_key = "fixture_date_stockholm" if forward_only else "source_date"
+        query[date_key] = {"$in": list(dates)}
     else:
         query["start_time"] = {
             "$gte": now,

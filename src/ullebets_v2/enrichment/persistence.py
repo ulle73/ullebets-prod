@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pymongo import ReplaceOne
+from pymongo import ReplaceOne, UpdateOne
 
 
 BULK_WRITE_BATCH_SIZE = 200
@@ -25,15 +25,15 @@ def persist_enrichment_records(
         if not docs:
             return 0
 
+        raw = collection_name.startswith("raw_")
         if hasattr(collection, "bulk_write"):
-            operations = [
-                ReplaceOne(
-                    {field: doc[field] for field in key_fields},
-                    doc,
-                    upsert=True,
+            operations = []
+            for doc in docs:
+                query = {field: doc[field] for field in key_fields}
+                operations.append(
+                    UpdateOne(query, {"$setOnInsert": doc}, upsert=True) if raw
+                    else ReplaceOne(query, doc, upsert=True)
                 )
-                for doc in docs
-            ]
             created = 0
             for offset in range(0, len(operations), BULK_WRITE_BATCH_SIZE):
                 batch = operations[offset : offset + BULK_WRITE_BATCH_SIZE]
@@ -44,7 +44,7 @@ def persist_enrichment_records(
         created = 0
         for doc in docs:
             query = {field: doc[field] for field in key_fields}
-            result = collection.update_one(query, {"$set": doc}, upsert=True)
+            result = collection.update_one(query, {"$setOnInsert" if raw else "$set": doc}, upsert=True)
             created += 1 if result.upserted_id is not None else 0
         return created
 

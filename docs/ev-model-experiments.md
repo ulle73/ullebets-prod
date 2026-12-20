@@ -34,6 +34,16 @@ gave V6 weight 0 and market weight 1. This cannot outperform the same
 market probability on Brier loss. No earlier quote is back-scored for 078.
 Status remains UNPROVEN pending future prices and settlements.
 
+At 11:55 UTC the live journal had 108 prospective 078 prices, none positive.
+The hourly report compares all settled in-domain half-lines on the same
+matches, computes each match's mean Brier loss before averaging matches,
+and clusters the unit-stake ROI standard error by fixture. The two-sided
+95% lower limit uses a Student t critical value with matches minus one
+degrees of freedom. The positive ROI test is one-sided with Bonferroni
+factor 455. Exclude T-10 selections from earlier-line coverage. This report
+is monitoring only. Repeated looks require an independent confirmatory
+window and integrity review before any promotion.
+
 ## All-formula forward journal is infrastructure, not a model result
 
 Status on 2026-08-25: `VERIFIED` as immutable evaluation infrastructure and

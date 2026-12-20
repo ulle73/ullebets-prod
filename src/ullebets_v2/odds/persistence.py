@@ -28,7 +28,7 @@ def persist_odds_data_records(
     event_link_docs: list[dict[str, Any]],
     market_offer_docs: list[dict[str, Any]],
 ) -> dict[str, int]:
-    raw_upserts = upsert_rows(database["raw_odds_kambi"], raw_docs, key_fields=("raw_key",))
+    raw_upserts = upsert_rows(database["raw_odds_kambi"], raw_docs, key_fields=("raw_key",), insert_only=True)
 
     event_link_upserts = upsert_rows(database["unibet_event_links"], event_link_docs, key_fields=("event_id",))
 

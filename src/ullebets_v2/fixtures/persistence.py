@@ -80,7 +80,7 @@ def persist_fixture_records(
     for raw_doc in raw_fixture_docs:
         result = database["raw_fixtures"].update_one(
             {"payload_hash": raw_doc["payload_hash"]},
-            {"$set": raw_doc},
+            {"$setOnInsert": raw_doc},
             upsert=True,
         )
         raw_upserts += 1 if result.upserted_id is not None else 0

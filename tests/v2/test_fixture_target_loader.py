@@ -19,6 +19,9 @@ class FakeCollection:
     def find(self, query: dict | None = None, projection: dict | None = None):  # noqa: ARG002
         query = query or {}
         rows = list(self.docs)
+        if "fixture_date_stockholm" in query:
+            allowed = set(query["fixture_date_stockholm"]["$in"])
+            rows = [row for row in rows if row.get("fixture_date_stockholm") in allowed]
         if "source_date" in query:
             allowed = set(query["source_date"]["$in"])
             rows = [row for row in rows if row.get("source_date") in allowed]
@@ -45,6 +48,7 @@ def build_database() -> FakeDatabase:
         [
             {
                 "match_key": "m2",
+                "fixture_date_stockholm": "2025-10-09",
                 "source_date": "2025-10-09",
                 "league_name": "La Liga",
                 "start_time": datetime(2025, 10, 9, 18, 0, tzinfo=UTC),
@@ -52,6 +56,7 @@ def build_database() -> FakeDatabase:
             },
             {
                 "match_key": "m1",
+                "fixture_date_stockholm": "2025-10-08",
                 "source_date": "2025-10-08",
                 "league_name": "Premier League",
                 "start_time": datetime(2025, 10, 8, 18, 0, tzinfo=UTC),
@@ -292,3 +297,11 @@ def test_load_legacy_backtest_targets_builds_canonical_targets_without_fixture_r
     assert targets[0]["away_team_key"] == "premier-league:bournemouth"
     assert targets[0]["mapping_confidence"] == "support_names"
     assert targets[0]["start_time"] == datetime(2025, 10, 8, 18, 0, tzinfo=UTC)
+
+
+def test_forward_day_uses_kickoff_in_stockholm_even_when_source_lists_the_next_day():
+    db = build_database()
+    db["fixtures_canonical"].docs[1]["source_date"] = "2025-10-09"
+    [match] = load_fixture_targets_from_database(database=db, dates=["2025-10-08"], forward_only=True)
+    assert match["match_key"] == "m1"
+    assert not load_fixture_targets_from_database(database=db, dates=["2025-10-08"])

@@ -55,6 +55,9 @@ def pending_matches(database: Any, now: datetime) -> list[str]:
     candidates = [key for key in fixtures if needs_work(key)]
     # Recent new work first. Pending old matches cannot starve the backlog.
     return sorted(candidates, key=lambda key: (
+        # Do not let hundreds of unvisited archival fixtures delay today's
+        # new closing prices or actuals just because they have an old marker.
+        not (key in dirty and fixtures[key] >= now - timedelta(days=2)),
         key not in dirty, key in finished, -fixtures[key].timestamp(), key,
     ))
 

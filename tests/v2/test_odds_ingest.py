@@ -29,6 +29,7 @@ class FakeCollection:
         if not upsert:
             return FakeUpdateResult(upserted=False)
         new_doc = dict(query)
+        new_doc.update(update.get("$setOnInsert", {}))
         new_doc.update(update.get("$set", {}))
         self.docs.append(new_doc)
         return FakeUpdateResult(upserted=True)
@@ -891,3 +892,14 @@ def test_run_unibet_odds_ingest_marks_empty_historical_offer_set() -> None:
     assert summary["audit_status_counts"] == {"warn": 1}
     assert summary["health_status_counts"] == {"warn": 1}
     assert summary["match_rows"][0]["historical_source_found"] is True
+
+
+def test_verified_team_aliases_still_require_the_exact_opponent_and_window():
+    for official, bookmaker in [
+        ("M\xe1laga CF", "M\xe1laga"), ("Hull City", "Hull "), ("Deportivo de A Coru\xf1a", "Dep. La Coru\xf1a")
+    ]:
+        match = {"home_team_name": "Opponent", "away_team_name": official, "start_time": "2026-12-20T13:00:00Z"}
+        event = {"homeName": "Opponent", "awayName": bookmaker, "start": match["start_time"], "id": 123}
+        assert find_unibet_event_for_match(match=match, list_view_events=[event], support_docs={}).event_id == "123"
+        for changes in ({"homeName": "Wrong"}, {"start": "2026-12-22T13:00:00Z"}):
+            assert not find_unibet_event_for_match(match=match, list_view_events=[{**event, **changes}], support_docs={})

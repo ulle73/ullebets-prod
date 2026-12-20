@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -137,6 +137,34 @@ def load_replay_source_rows(
     return file_rows, "files"
 
 
+def _set_live_availability(database: Any, docs: dict, received_at: datetime) -> None:
+    """A refetch of identical stats must not erase the first availability time."""
+    keys = [row["match_key"] for row in docs["match_results"]]
+    if not keys:
+        return
+    query = {"match_key": {"$in": keys}}
+    prior = {row["match_key"]: row for row in database["match_results_canonical"].find(
+        query, projection={"match_key": 1, "home_score": 1, "away_score": 1, "fetched_at": 1},
+    )}
+    existing = {}
+    if prior:
+        for row in database["match_stats_canonical"].find(
+            query, projection={"match_key": 1, "stat_key": 1, "period": 1, "scope": 1, "actual_value": 1},
+        ):
+            existing[(row["match_key"], row["stat_key"], row["period"], row["scope"])] = row["actual_value"]
+    changed = {
+        row["match_key"] for row in docs["match_stats_canonical"]
+        if existing.get((row["match_key"], row["stat_key"], row["period"], row["scope"])) != row["actual_value"]
+    }
+    for result in docs["match_results"]:
+        key = result["match_key"]
+        old = prior.get(key, {})
+        same = all(old.get(field) == result.get(field) for field in ("home_score", "away_score"))
+        result["fetched_at"] = (
+            old["fetched_at"] if same and key not in changed and old.get("fetched_at") else received_at
+        )
+
+
 def _run_match_enrichment_pipeline(
     *,
     source_rows: list[dict[str, Any]],
@@ -153,6 +181,8 @@ def _run_match_enrichment_pipeline(
         source_rows=source_rows,
         support_docs=support_docs,
     )
+    if job_args.get("mode") == "live" and database is not None and not dry_run:
+        _set_live_availability(database, docs, datetime.now(UTC))
     parity_rows = build_match_enrichment_parity_rows(
         source_workflow=source_workflow,
         source_rows=source_rows,

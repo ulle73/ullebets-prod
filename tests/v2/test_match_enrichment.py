@@ -41,6 +41,7 @@ class FakeCollection:
         if not upsert:
             return FakeUpdateResult(upserted=False)
         new_doc = dict(query)
+        new_doc.update(update.get("$setOnInsert", {}))
         new_doc.update(update.get("$set", {}))
         self.docs.append(new_doc)
         return FakeUpdateResult(upserted=True)
@@ -93,11 +94,12 @@ class BulkOnlyCollection:
             replacement = dict(operation._doc)
             for doc in self.docs:
                 if all(doc.get(key) == value for key, value in query.items()):
-                    doc.clear()
-                    doc.update(replacement)
+                    if "$setOnInsert" not in replacement:
+                        doc.clear()
+                        doc.update(replacement)
                     break
             else:
-                self.docs.append(replacement)
+                self.docs.append(replacement.get("$setOnInsert", replacement))
                 upserted_ids[index] = f"upserted-{index}"
         return FakeBulkResult(upserted_ids)
 
@@ -605,3 +607,30 @@ def test_build_teamstats_source_rows_accepts_utf8_bom(tmp_path: Path) -> None:
     assert len(rows) == 1
     assert rows[0]["source_role"] == "home"
     assert len(rows[0]["matches"]) == 1
+
+
+def test_repeated_live_statistics_preserve_availability_until_an_actual_changes():
+    from ullebets_v2.enrichment.service import _set_live_availability
+    from datetime import UTC, datetime, timedelta
+    now = datetime.now(UTC)
+    first = now - timedelta(days=2)
+    result = {"match_key": "m", "home_score": 1, "away_score": 0, "fetched_at": first}
+    stat = {"match_key": "m", "stat_key": "cornerKicks", "period": "ALL", "scope": "home", "actual_value": 1}
+    database = {"match_results_canonical": FakeReadCollection([result]),
+                "match_stats_canonical": FakeReadCollection([stat])}
+    docs = {"match_results": [dict(result)], "match_stats_canonical": [dict(stat)]}
+    _set_live_availability(database, docs, now)
+    assert docs["match_results"][0]["fetched_at"] == first
+    docs["match_stats_canonical"][0]["actual_value"] = 2
+    _set_live_availability(database, docs, now)
+    assert docs["match_results"][0]["fetched_at"] == now
+
+
+def test_reingesting_raw_input_does_not_replace_original_receipt():
+    database = BulkOnlyDatabase()
+    for stamp in ("first", "later"):
+        persist_enrichment_records(database,
+            raw_match_statistics=[{"raw_key": "stable", "fetched_at": stamp}],
+            raw_incidents=[], raw_shotmaps=[], raw_results=[], match_stats_canonical=[],
+            match_results=[], parity_rows=[], audit_rows=[])
+    assert database["raw_match_statistics"].docs == [{"raw_key": "stable", "fetched_at": "first"}]

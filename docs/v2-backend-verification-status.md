@@ -7,6 +7,34 @@ Database: `ullebets_v2`
 
 ## 2026-12-20 production recovery
 
+### First live windows on main 5fd4734
+
+- Installed via `scripts/forward_v2/install_schedule_guard.ps1`. Its first
+  launch dispatched 50602811839 while the previous lease was still active.
+  The job correctly skipped. Run 50602952911 took ownership after expiry and
+  captured 16285128 at 10:55:02 and 11:20:01 UTC before 11:30 kickoff.
+  Earlier regular capture at 08:04:27 had 85 rows. Both later windows had
+  92 each, all pre-match. Each had 120 scores across five models. All 120
+  last-window scores were recorded by 11:20:14. 7,068 observations, including
+  36 adaptive. Nine registered virtual selections, three per checkpoint.
+  Earlier CLV percentages 5.6, 4.5, -2.2, 0, 0, 0. Three T-10 selections
+  excluded from self-comparison. No inference of profitability.
+- Hosted settlement runs 50602648526, 50610356293 and 50619087348 succeeded.
+  At 11:57 UTC, 669,891 estimated result rows and 124 processed match markers.
+  The prior ordering delayed reprocessing after a new line. Current live
+  changes now take priority. Recovery counts include empty fixture scopes.
+- 50602764600 completed Dec 19 enrichment for 17/17 with 4,762 stat rows
+  and zero errors. 50602761195 optional Nov 9 to Dec 18 import cancelled
+  after provider throttling, no confirmed historical additions.
+- 50614269024 lacked the Rayo vs Málaga event. Compared names, same league,
+  opponent and exact kickoff to 1028209137. Also verified 1028072757 Hull
+  and 1028209141 Deportivo. After the zero-target Dec 20 filter, ran
+  `python scripts/forward_v2/capture_odds_checkpoints.py --mode fixture-db --league "La Liga" --max-days-ahead 1 --checkpoint T_MINUS_2H --source-workflow run-unibet-odds-checkpoints.yml`
+  followed by `python -u scripts/forward_v2/resume_checkpoint_processing.py --repo-root .`.
+  Rayo received 89 distinct regular prices before the window closed.
+
+### Initial recovery
+
 `PARTIAL`. On main 6b4caf6, `gh workflow enable <file>` restored
 `import-fixtures-rolling.yml`, `import-fixtures-dplus7.yml`,
 `v2-odds-scheduler.yml`, `run-unibet-closing.yml`,
