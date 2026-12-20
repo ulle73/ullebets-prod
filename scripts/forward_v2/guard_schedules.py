@@ -1,4 +1,4 @@
-"""External watchdog for the public repository. Uses the user's existing gh login."""
+"""Check V2 cadence via gh on Windows or a trusted GitHub runner."""
 from __future__ import annotations
 
 import argparse
@@ -33,15 +33,17 @@ def overdue(runs, *, now, minutes):
     return True
 
 
-def check(gh, *, now, apply):
+def check(gh, *, now, apply, hosted=False):
     states = {Path(w["path"]).name: w["state"] for w in
               gh("api", f"repos/{REPO}/actions/workflows?per_page=100")["workflows"]}
     report = {}
     for name, minutes in CADENCE.items():
+        if hosted and minutes is None:
+            continue
         state = states.get(name, "missing")
         actions = report[name] = [state]
         try:
-            if state == "disabled_inactivity":
+            if state == "disabled_inactivity" and not hosted:
                 actions.append("enable")
                 if apply:
                     gh("workflow", "enable", name, "--repo", REPO)
@@ -63,6 +65,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gh", default="gh")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--hosted", action="store_true", help="Only dispatch overdue active core jobs")
     parser.add_argument("--log", type=Path)
     args = parser.parse_args()
 
@@ -73,7 +76,7 @@ def main():
 
     now = datetime.now(UTC)
     try:
-        report = check(gh, now=now, apply=args.apply)
+        report = check(gh, now=now, apply=args.apply, hosted=args.hosted)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         report = {"github": [f"error:{type(exc).__name__}"]}
     line = json.dumps({"checked": now.isoformat(), "apply": args.apply, "workflows": report})

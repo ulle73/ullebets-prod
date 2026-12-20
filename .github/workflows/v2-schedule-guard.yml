@@ -1,0 +1,54 @@
+name: V2 Schedule Guard
+
+on:
+  schedule:
+    - cron: "4,24,44 * * * *"
+  workflow_run:
+    workflows: ["V2 Healthcheck", "V2 Durable Unibet Closing Watch"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Dispatch overdue active workflows"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ullebets-v2-schedule-guard
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  guard:
+    if: >-
+      github.repository == 'ulle73/ullebets-prod' &&
+      github.ref == 'refs/heads/main' &&
+      vars.ULLEBETS_V2_FORCE_DRY_RUN != '1' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.conclusion == 'success' &&
+         (github.event.workflow_run.event == 'schedule' ||
+          github.event.workflow_run.event == 'workflow_dispatch')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      # No source branch checkout, caches, artifacts or database credentials.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: scripts/forward_v2/guard_schedules.py
+          sparse-checkout-cone-mode: false
+      - name: Check four allowlisted production schedules
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: ${{ github.event_name != 'workflow_dispatch' || inputs.apply }}
+        run: |
+          ARGS=(--hosted)
+          if [ "$APPLY" = true ]; then ARGS+=(--apply); fi
+          python3 -I scripts/forward_v2/guard_schedules.py "${ARGS[@]}"

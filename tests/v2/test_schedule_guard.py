@@ -29,3 +29,33 @@ def test_skip_active_recent_and_explicitly_disabled():
     check(gh, now=now, apply=True)
     assert changes == [("workflow", "enable", "v2-odds-scheduler.yml"),
                        ("workflow", "run", "v2-odds-scheduler.yml")]
+
+
+def test_hosted_handoff_never_enables_workflows_or_starts_a_second_watcher():
+    now = datetime.now(UTC)
+    latest = {"created_at": (now - timedelta(hours=5)).isoformat(), "head_branch": "main",
+              "event": "workflow_dispatch", "status": "in_progress"}
+    calls = []
+
+    def gh(*command):
+        if command[0] != "api":
+            calls.append(command[:3])
+        elif "/runs?" in command[1]:
+            assert "run-unibet-closing.yml" in command[1]
+            return {"workflow_runs": [latest]}
+        else:
+            return {"workflows": [
+                {"path": "v2-odds-scheduler.yml", "state": "disabled_inactivity"},
+                {"path": "run-unibet-closing.yml", "state": "active"},
+                {"path": "ev-shadow-settlement.yml", "state": "disabled_manually"},
+                {"path": "train-ml-models.yml", "state": "active"},
+            ]}
+
+    check(gh, now=now, apply=True, hosted=True)
+    assert not calls
+    latest["status"] = "completed"
+    check(gh, now=now, apply=True, hosted=True)
+    assert calls == [("workflow", "run", "run-unibet-closing.yml")]
+    latest["created_at"] = now.isoformat()
+    check(gh, now=now, apply=True, hosted=True)
+    assert len(calls) == 1

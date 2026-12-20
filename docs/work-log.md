@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Hosted recovery for late schedule events
+
+Status: `PARTIAL`. Vercel 114bbb4 READY. The 17:17 UTC Windows fallback
+dispatch 50655615392 completed fixture import. Since reactivation, only
+the daily healthcheck had a native schedule event. Added a GitHub-side
+guard for overdue core jobs after successful main health checks and
+closing watches, with an independent 20-minute schedule. It runs only
+trusted main code, has no database credentials and skips disabled jobs.
+
+- `python -m pytest tests/v2/test_schedule_guard.py tests/v2/test_automation_contract.py -q --tb=short`
+  passed 28. `python -I scripts/forward_v2/guard_schedules.py --hosted`
+  at 17:18 UTC correctly identified the overdue regular and settlement
+  jobs while skipping the in-progress watcher and recent import.
+  Next check actual hosted handoff, launch count and lease ownership.
+  An event-dependent safeguard does not guarantee precise cron delivery.
+
 ### 2026-12-20 - Distinguish strategy results and enforce causal CLV
 
 Status: `VERIFIED` default production /modell and regression correction.
