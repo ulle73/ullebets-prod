@@ -2,7 +2,7 @@ name: V2 Match-Aware Odds Scheduler
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "16 * * * *"
   workflow_dispatch:
     inputs:
       days_ahead:

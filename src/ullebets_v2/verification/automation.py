@@ -37,7 +37,7 @@ FORBIDDEN_DIRECT_WORKFLOW_FRAGMENTS = ["npm ", "pnpm ", "yarn ", "node ", "pages
 HELPER_WORKFLOW_RULES = {
     "ev-shadow-settlement.yml": {
         "required_fragments": [
-            'cron: "17 * * * *"',
+            'cron: "37 * * * *"',
             "group: ullebets-v2-postmatch",
             "uses: ./.github/workflows/v2-python-job.yml",
             "ingest_match_enrichment.py",
@@ -51,7 +51,7 @@ HELPER_WORKFLOW_RULES = {
     },
     "v2-odds-scheduler.yml": {
         "required_fragments": [
-            'cron: "23 * * * *"',
+            'cron: "16 * * * *"',
             "actions/checkout@v7",
             "actions/setup-python@v7",
             "capture_odds_checkpoints.py",
@@ -115,7 +115,7 @@ WORKFLOW_CONTENT_RULES = {
     },
     "run-unibet-closing.yml": {
         "required_fragments": [
-            'cron: "7,22,37,52 * * * *"',
+            'cron: "11,26,41,56 * * * *"',
             "watch_closing_window.py",
             "timeout_minutes: 330",
             "dependency_profile: full",

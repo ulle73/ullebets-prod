@@ -7,6 +7,27 @@ Database: `ullebets_v2`
 
 ## 2026-12-20 production recovery
 
+### Public timeline, scheduling and settlement recovery
+
+Vercel production bed6321 READY. Chrome at 1400x920 and 390x844 verified
+the Serie A auto page and its JSON endpoint returned 200. Fiorentina under
+9.5 corners showed 1.80, 1.84, 1.84 and the corresponding three stored EVs.
+The selected 1.84 vs 1.84 close returned 0%. No page exception, overlay or
+horizontal page overflow. The external chat widget returned 404.
+
+At 12:20 UTC the four core workflows had run via dispatch only since the
+08:02 reactivation. Staggered UTC schedules for regular odds (:16), closing
+(:11/:26/:41/:56), fixture import (:49 every four hours), settlement (:37)
+and support work (team stats 05:09, D+7 05:23, training export 06:32,
+Opta 08:07). Three daily jobs previously started at 05:00 and two shared
+the same concurrency group. Native trigger performance remains unproven.
+
+The bounded result queue previously used the end of settlement to judge
+input freshness. An update made between reading the input and completing
+the batch could disappear from the next pass. It now checks the start
+watermark and actual publication completion, with recent results ahead of
+closing prices, other incoming prices and archival catch-up.
+
 ### Concurrency and source budget
 
 Run 50621948345 and local recovery overlapped on Getafe 16462562.

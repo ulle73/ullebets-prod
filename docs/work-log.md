@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Public EV history and concurrent result recovery
+
+Status: `VERIFIED` public EV history and local queue regression.
+Native scheduling and archive catch-up remain `PARTIAL`.
+
+- Vercel bed6321 production. Chrome Playwright on
+  `/auto?date=2026-12-20&league=serie-a` passed hover and tap, Escape and
+  close at 1400x920 and 390x844. API 200 twice, +1.3%, +3.1%, +3.0%,
+  CLV 0%. Unrelated chat widget 404 on both sizes.
+- `gh run view 50602761195` confirmed cancellation. Reconciled only
+  the matching running archive import in V2 job_runs as interrupted
+  at 08:43:24 UTC. One updated, no fixture or prediction changes.
+- `python -m pytest tests/v2/test_formula_journal_results.py -k settlement_queue -q --tb=short`
+  failed before repair, omitting both concurrent updates. Fixed queue
+  timing and priorities. The file passed 11 tests. Staggered eight
+  schedules and updated automation contract checks. After edits
+  `python -m pytest tests/v2 -q --tb=short` passed 623 in 22.47 s.
+  The queue had 1,291 fixtures, including scopes with no observations.
+  Next check bounded recovery, actual trigger provenance and Rayo prices.
+  [Details](v2-backend-verification-status.md).
+
 ### 2026-12-20 - Same-market EV timeline and hosted recovery
 
 Status: `VERIFIED` locally for stored EV on the existing odds timeline.

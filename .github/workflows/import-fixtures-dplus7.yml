@@ -2,7 +2,7 @@ name: V2 Import fixtures (D+7 only)
 
 on:
   schedule:
-    - cron: "0 5 * * *"
+    - cron: "23 5 * * *"
   workflow_dispatch:
     inputs:
       date:

@@ -2,7 +2,7 @@ name: V2 Update teamstats and teamprofiles
 
 on:
   schedule:
-    - cron: "0 5 * * *"
+    - cron: "9 5 * * *"
   workflow_dispatch:
     inputs:
       date:

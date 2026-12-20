@@ -7,6 +7,7 @@ import time
 from typing import Any
 
 from ullebets_v2.formula_journal.results import refresh_formula_results
+from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.retry import retry_idempotent
 
 JOB = "formula_result_match_v1"
@@ -24,22 +25,42 @@ def pending_matches(database: Any, now: datetime) -> list[str]:
     finished = {
         row["match_key"]: row
         for row in database["job_runs"].find({"job_name": JOB}, projection={
-            "match_key": 1, "finished_at": 1, "pending": 1, "kickoff": 1,
+            "match_key": 1, "started_at": 1, "finished_at": 1, "pending": 1, "kickoff": 1,
         })
     }
+    # Inputs are read before result persistence, which can take minutes.
+    # A publication during that interval may not be in the read snapshot.
+    def newer(key: str, timestamp: datetime) -> bool:
+        marker = finished.get(key)
+        return not marker or timestamp >= (marker.get("started_at") or marker["finished_at"])
+
     dirty = set()
     for row in database["job_runs"].find(
         {"job_name": "materialize_formula_journal"},
         projection={"target_window": 1, "started_at": 1, "finished_at": 1},
     ):
         for key in row["target_window"].get("requested_match_keys", []):
-            if key not in finished or (row.get("finished_at") or row["started_at"]) > finished[key]["finished_at"]:
+            if newer(key, row.get("finished_at") or row["started_at"]):
                 dirty.add(key)
-    for name, field in (("match_results_canonical", "fetched_at"), ("closing_lines", "refreshed_at")):
-        for row in database[name].find({}, projection={"match_key": 1, field: 1}):
-            key = row["match_key"]
-            if key in finished and isinstance(row.get(field), datetime) and row[field] > finished[key]["finished_at"]:
-                dirty.add(key)
+    for row in database["job_runs"].find(
+        {"job_name": "formula_publication"}, projection={"match_key": 1, "finished_at": 1},
+    ):
+        if row.get("finished_at") and newer(row["match_key"], row["finished_at"]):
+            dirty.add(row["match_key"])
+    actuals, closing = set(), set()
+    for row in database["match_results_canonical"].find({}, projection={
+        "match_key": 1, "fetched_at": 1, "home_score": 1, "away_score": 1,
+    }):
+        key = row["match_key"]
+        if result_is_finished(row):
+            actuals.add(key)
+        if key in finished and isinstance(row.get("fetched_at"), datetime) and newer(key, row["fetched_at"]):
+            dirty.add(key)
+    for row in database["closing_lines"].find({}, projection={"match_key": 1, "refreshed_at": 1}):
+        key = row["match_key"]
+        closing.add(key)
+        if isinstance(row.get("refreshed_at"), datetime) and newer(key, row["refreshed_at"]):
+            dirty.add(key)
 
     def needs_work(key: str) -> bool:
         marker = finished.get(key)
@@ -47,19 +68,22 @@ def pending_matches(database: Any, now: datetime) -> list[str]:
             return True
         # A concurrent capture may finish after the journal job was started.
         # Always reconcile once after kickoff, and retry incomplete actuals.
-        if marker["finished_at"] < fixtures[key] <= now:
+        if (marker.get("started_at") or marker["finished_at"]) < fixtures[key] <= now:
             return True
         return bool(marker["pending"] and fixtures[key] < now
                     and now - marker["finished_at"] >= timedelta(hours=6))
 
     candidates = [key for key in fixtures if needs_work(key)]
-    # Recent new work first. Pending old matches cannot starve the backlog.
-    return sorted(candidates, key=lambda key: (
-        # Do not let hundreds of unvisited archival fixtures delay today's
-        # new closing prices or actuals just because they have an old marker.
-        not (key in dirty and fixtures[key] >= now - timedelta(days=2)),
-        key not in dirty, key in finished, -fixtures[key].timestamp(), key,
-    ))
+    def priority(key: str) -> tuple:
+        # Settle recent finals before CLV, new prices and archive catch-up.
+        if fixtures[key] >= now - timedelta(days=2):
+            if key in actuals:
+                return (0, -fixtures[key].timestamp(), key)
+            if key in dirty:
+                return (1 if key in closing else 2, fixtures[key].timestamp(), key)
+        return (3, key not in dirty, key in finished, -fixtures[key].timestamp(), key)
+
+    return sorted(candidates, key=priority)
 
 
 def resume_formula_results(

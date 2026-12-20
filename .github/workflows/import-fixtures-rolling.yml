@@ -2,7 +2,7 @@ name: V2 Import fixtures (rolling D0-D7)
 
 on:
   schedule:
-    - cron: "15 */4 * * *"
+    - cron: "49 */4 * * *"
   workflow_dispatch:
     inputs:
       start_date:

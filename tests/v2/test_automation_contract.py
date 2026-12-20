@@ -35,7 +35,7 @@ def test_closing_workflow_seeds_bounded_durable_sessions() -> None:
         / "run-unibet-closing.yml"
     ).read_text(encoding="utf-8")
 
-    assert 'cron: "7,22,37,52 * * * *"' in workflow
+    assert 'cron: "11,26,41,56 * * * *"' in workflow
     assert "dependency_profile: full" in workflow
     assert "timeout_minutes: 330" in workflow
     assert "watch_closing_window.py" in workflow
@@ -67,7 +67,7 @@ def test_match_aware_odds_scheduler_owns_only_regular_production_checkpoints() -
         / "v2-odds-scheduler.yml"
     ).read_text(encoding="utf-8")
 
-    assert 'cron: "23 * * * *"' in workflow
+    assert 'cron: "16 * * * *"' in workflow
     assert "actions: write" not in workflow
     assert "actions/checkout@v7" in workflow
     assert "actions/setup-python@v7" in workflow

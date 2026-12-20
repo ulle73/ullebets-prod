@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from ullebets_v2.formula_journal.recovery import JOB, pending_matches
 from ullebets_v2.formula_journal.results import (
     FormulaResultConflict,
     build_formula_result_docs,
@@ -107,6 +108,42 @@ def _closing() -> list[dict]:
             "price_history": [],
         }
     ]
+
+
+def test_settlement_queue_prioritizes_actuals_and_prices_and_rechecks_overlaps():
+    now = datetime(2026, 12, 20, 15, tzinfo=UTC)
+    starts = {
+        "new_quote": now + timedelta(hours=5),
+        "close": now + timedelta(minutes=9),
+        "actual": now - timedelta(hours=3),
+        "archive": now - timedelta(days=30),
+        "stable": now - timedelta(hours=4),
+    }
+    before = now - timedelta(minutes=5)
+    during = now - timedelta(minutes=3)
+    after = now - timedelta(minutes=1)
+    db = {
+        "fixtures_canonical": FakeCollection([
+            {"match_key": k, "start_time": v} for k, v in starts.items()
+        ]),
+        "job_runs": FakeCollection([
+            *[{"job_name": JOB, "match_key": k, "kickoff": starts[k],
+               "started_at": before, "finished_at": after, "pending": 0}
+              for k in ("actual", "close", "stable")],
+            {"job_name": "formula_publication", "match_key": "close", "finished_at": during},
+            {"job_name": "materialize_formula_journal", "started_at": before,
+             "target_window": {"requested_match_keys": ["new_quote"]}},
+        ]),
+        "match_results_canonical": FakeCollection([
+            {"match_key": k, "home_score": 0, "away_score": 1, "fetched_at": ts}
+            for k, ts in (("actual", during), ("stable", before - timedelta(seconds=1)))
+        ]),
+        "closing_lines": FakeCollection([{"match_key": "close", "refreshed_at": before}]),
+    }
+    assert pending_matches(db, now) == ["actual", "close", "new_quote", "archive"]
+    db["job_runs"].rows[0]["started_at"] = after
+    db["job_runs"].rows[1]["started_at"] = after
+    assert pending_matches(db, now) == ["new_quote", "archive"]
 
 
 class FakeCollection:

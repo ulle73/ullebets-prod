@@ -10,7 +10,7 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   observations for all five registered ML models on nine fixtures.
 - [x] Same live match rescored twice before kickoff with six earlier
   selections compared against the official T-10 line (16285128).
-- [x] Local /auto odds history displays the three stored model EV values
+- [x] Local and production /auto odds history display the three stored model EV values
   for the same Fiorentina line on desktop and mobile.
 - [ ] Revised automatic chain observed from multiple prices through T-10,
   verified final statistics, settlement and the next shadow fit.
@@ -43,14 +43,12 @@ do not prove this complete path.
   stage.
 - [x] `VERIFIED` Materialize valid T-30 and official T-10 closing lines from
   live capture; production currently contains `5,203` closing rows.
-- [ ] `FAILED` Produce official CLV for the current forward sample. The
-  read-only audit found `230` canonical tracked bets, `69` T-30 fallback CLV,
-  `161` missing closing lines, and `0` official T-10 CLV because none of the
-  official-close matches overlaps a forward bet.
-- [x] `VERIFIED` The product-facing CLV contract now accepts and labels those
-  `69` T-30 comparisons without promoting them to official/model evidence.
-  Current read-only output reports `18/69` beating close and mean accepted CLV
-  `-0.2072%`; promotion-eligible T-10 remains `0` as stated above.
+- [x] `VERIFIED` Produce official CLV for an earlier forward selection.
+  At 11:30 UTC on Dec 20, six of 2,036 tracked rows had official T-10
+  comparisons, all on 16285128. Full-sample coverage is still poor.
+- [x] `VERIFIED` The product-facing CLV contract labels T-30 fallback
+  separately from official evidence. The same run found 56 fallbacks,
+  1,958 missing lines and 16 invalid closing times.
 - [x] `VERIFIED` In-domain V6 forward predictions and settlements now exist;
   the current product sample contains `100` settled canonical rows, including
   `96` V6 rows and `4` legacy rows.

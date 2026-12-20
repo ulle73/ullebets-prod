@@ -2,7 +2,7 @@ name: V2 Daily ML Training Export
 
 on:
   schedule:
-    - cron: "0 5 * * *"
+    - cron: "32 6 * * *"
   workflow_dispatch:
     inputs:
       skip_correction:
