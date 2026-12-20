@@ -30,6 +30,34 @@ function units(value: number | null | undefined): string {
   return `${prefix}${Math.abs(value).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} u`;
 }
 
+function PolicyReview({ data }: { data: NonNullable<FormulaPerformanceResponse['policyReview']> }) {
+  return (
+    <section className="runtime-proof adaptive-evidence" aria-labelledby="policy-review-heading">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">Alla matcher oavsett filter · {new Date(data.asOf).toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short' })}</p>
+          <h2 id="policy-review-heading">Förregistrerade strategier på nya matcher</h2>
+        </div>
+      </div>
+      <p className="proof-caveat">
+        {data.passed} av {data.evaluated} strategier klarar kraven. Här visas huvudstrategin och dess förvalda utmanare.
+        {' '}Intervallet för ROI tar hänsyn till att flera spel kan gälla samma match.
+      </p>
+      <div className="policy-comparison">
+        {data.policies.map((row) => (
+          <article key={row.id}>
+            <h3>{row.label}</h3>
+            <strong className={row.roiPct !== null && row.roiPct < 0 ? 'is-negative' : ''}>ROI {percentage(row.roiPct)}</strong>
+            <p>{row.settled} rättade spel på {row.matches} matcher</p>
+            <p>95 % intervall {percentage(row.lowPct)} till {percentage(row.highPct)}</p>
+            <p>{row.official === null ? 'Väntar på ny kontroll av CLV' : `CLV ${percentage(row.meanClvPct)} · ${row.official} av ${row.selected} val med officiell closing`}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function AdaptiveEvidence({ data }: { data: NonNullable<FormulaPerformanceResponse['adaptive']> }) {
   const report = data.evaluation;
   const time = (iso: string) => new Date(iso).toLocaleString('sv-SE', {
@@ -137,6 +165,10 @@ export function ModelPage() {
         <StateNotice state="failed" title="Modelljämförelsen kunde inte läsas" detail="Ingen lokal beräkning eller reserv-ROI visas när journal-API:t saknas." />
       ) : (
         <>
+          {performance.data.policyReview && <PolicyReview data={performance.data.policyReview} />}
+          {performance.data.adaptive && <AdaptiveEvidence data={performance.data.adaptive} />}
+          <h2 className="formula-results-heading">Formler och modeller i valt urval</h2>
+          <p className="formula-results-note">Här summeras virtuella spel från flera modeller och tidpunkter. Samma marknad kan räknas flera gånger.</p>
           <section className="formula-performance-summary" aria-label="Sammanfattning av formeljämförelsen">
             <MetricTile label="Virtuella +EV-spel" value={performance.data.summary.shadowBets} detail={`${performance.data.summary.observations} scorer · ${performance.data.summary.uniqueMatches} matcher`} tone="brand" icon={<BrainCircuit size={14} />} />
             <MetricTile label="Rättade spel" value={performance.data.summary.settledBets} detail={`${performance.data.summary.wins} vunna · ${performance.data.summary.losses} förlorade · ${performance.data.summary.pushes} push`} icon={<Scale size={14} />} />
@@ -144,7 +176,6 @@ export function ModelPage() {
             <MetricTile label="Officiell CLV" value={percentage(performance.data.summary.averageClvPct)} detail={performance.data.summary.averageClvPct === null ? 'Väntar på officiell T-10-closing' : `${percentage(performance.data.summary.clvBeatRatePct)} slår closing · ${performance.data.summary.officialClvObservations} obs`} tone={performance.data.summary.averageClvPct === null ? 'neutral' : performance.data.summary.averageClvPct >= 0 ? 'good' : 'bad'} icon={<Target size={14} />} />
           </section>
 
-          {performance.data.adaptive && <AdaptiveEvidence data={performance.data.adaptive} />}
           <FormulaPerformanceFilters query={readQuery} facets={performance.data.facets} onChange={changeFilter} />
 
           <div className="formula-performance-explainer" role="note">

@@ -5,10 +5,52 @@ from typing import Any
 
 from ullebets_v2.ev_model.adaptive import FORMULA, VERSION
 from ullebets_v2.formula_journal.performance import _Accumulator, load_performance
-from ullebets_v2.storage.collections import ADAPTIVE_EV_MODELS, JOB_RUNS
+from ullebets_v2.storage.collections import ADAPTIVE_EV_MODELS, AUDIT_REPORTS, JOB_RUNS
 
 
 MAX_PAGE_LIMIT = 200
+
+
+def _policy_evidence(database: Any) -> dict[str, Any] | None:
+    source = database[AUDIT_REPORTS].find_one(
+        {"audit_type": "ev_score_policy_evaluation", "scope_key": "v3_vs_v4_shadow"},
+        projection={"metrics.registered_policy_evaluation": 1, "generated_at": 1},
+        sort=[("generated_at", -1)],
+    )
+    if not source:
+        return None
+    registry = source["metrics"].get("registered_policy_evaluation") or {}
+    policies = registry.get("policies", [])
+    # Show the prespecified primary and primary challenger regardless of
+    # their ranking. Never turn a missing promotion decision into approval.
+    by_id = {row["policy_id"]: row for row in policies}
+    items = []
+    for key, label in (
+        ("v3_all_targets_primary", "V3 · Alla marknader"),
+        ("v6_scope_interaction_corners_away_total_primary_challenger", "V6 · Hörnor, borta och totalt"),
+    ):
+        row = by_id.get(key)
+        if not row:
+            continue
+        interval = row["cluster_bootstrap"]
+        clv = row.get("clv") or {}
+        strict = "non_forward_comparisons" in clv
+        items.append({
+            "id": key, "label": label, "settled": row["settlement"]["settled"],
+            "matches": interval["clusters"], "roiPct": row["performance"]["roi_pct"],
+            "lowPct": interval["low_95_pct"], "highPct": interval["high_95_pct"],
+            "official": clv.get("rows_with_clv") if strict else None,
+            "meanClvPct": clv.get("mean_clv_pct") if strict else None,
+            "selected": row["selected_bets"],
+        })
+    if not items:
+        return None
+    return {
+        "asOf": source["generated_at"].isoformat(), "policies": items,
+        "evaluated": len(policies),
+        "passed": sum((r.get("promotion_gate") or {}).get("eligible_for_promotion") is True
+                      for r in policies),
+    }
 
 
 def _adaptive_evidence(database: Any) -> dict[str, Any] | None:
@@ -208,6 +250,7 @@ def read_formula_performance(
         "generatedAt": datetime.now(tz=UTC).isoformat().replace("+00:00", "Z"),
         "mode": normalized_mode,
         "adaptive": _adaptive_evidence(database),
+        "policyReview": _policy_evidence(database),
         "summary": _render_accumulator(overall),
         "facets": {
             name: _facet_rows(counts)

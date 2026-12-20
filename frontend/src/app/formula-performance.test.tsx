@@ -58,6 +58,11 @@ describe('formula performance', () => {
       '/api/v1/model': { modelIds: [], policyIds: [], scoreCount: 0 },
       '/api/v1/formula-performance': {
         ...formulaPerformance,
+        policyReview: {
+          asOf: '2026-12-20T16:16:00Z', passed: 0, evaluated: 20,
+          policies: [{ id: 'v3', label: 'V3', settled: 709, matches: 247, selected: 737,
+            roiPct: -15.13, lowPct: -24.56, highPct: -5.70, official: null, meanClvPct: null }],
+        },
         adaptive: {
           fittedAt: '2026-12-20T16:00:00Z', trainingRows: 5396, trainingMatches: 130, v6Weight: 0,
           evaluation: {
@@ -75,6 +80,10 @@ describe('formula performance', () => {
     expect(section).toHaveTextContent('Marknaden 0,2527 · V6 0,2883');
     expect(section).toHaveTextContent('ROI för skuggspel—');
     expect(section).toHaveTextContent('Ingen statistiskt säkerställd fördel');
+    const policy = screen.getByRole('region', { name: 'Förregistrerade strategier på nya matcher' });
+    expect(policy).toHaveTextContent('0 av 20 strategier klarar kraven');
+    expect(policy).toHaveTextContent('ROI −15,1 %');
+    expect(policy).toHaveTextContent('Väntar på ny kontroll av CLV');
   });
 
   it('shows the simple comparison and sends URL-backed stat filters', async () => {

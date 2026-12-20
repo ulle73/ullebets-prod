@@ -7,6 +7,28 @@ Database: `ullebets_v2`
 
 ## 2026-12-20 production recovery
 
+### Registered policy integrity and public comparison
+
+Production 16f3fca returned HTTP 200 on /modell at both 1400x920 and
+390x844. Initial comparison completed in 2.0 and 0.8 seconds respectively.
+Desktop corner filter returned 226,193 observations. Dashboard and model
+API calls succeeded on both devices. External chat widget still 404.
+
+The V6 model-wide exposure audit flagged 909 repeated exposures at 16:16
+UTC. The frozen score archive contained 27,052 valid scores and zero
+invalid scores. The later 17:12 read found 2,098 V6 predictions, 920
+repeated market exposures, zero duplicate prediction keys or canonical
+evaluation keys. Four overlapping quote times crossed two policy versions.
+This is why the interface separates the registered policy cohort, the
+adaptive model and the aggregate journal. Duplicate exposure still blocks
+model-wide promotion. V2's three older timing violations remain reported.
+
+The registered score-policy comparator now excludes a closing quote at or
+before score creation, even when both occurred pre-kickoff. It retains
+the selection in the denominator. The new panel suppresses prior CLV
+summaries without this check and shows the original fixed primary and
+challenger regardless of rank. No thresholds changed.
+
 ### First completed lifecycle and comparison API, 17:03 UTC
 
 - 17 of 18 Dec 20 fixtures have 3,561 snapshots and 5,160 ML scores.

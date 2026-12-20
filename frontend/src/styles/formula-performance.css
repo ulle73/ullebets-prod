@@ -15,6 +15,13 @@
 .adaptive-evidence .section-heading { margin: 0; }
 .adaptive-evidence .proof-caveat { margin: 0; font-size: 13px; line-height: 1.55; }
 .adaptive-evidence .metric-tile p { font-size: 11px; }
+.policy-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.policy-comparison article { display: grid; gap: 5px; padding: 16px; border: 1px solid var(--color-border); background: rgba(16, 28, 41, .5); border-radius: 12px; }
+.policy-comparison h3 { margin: 0; font-size: 13px; }
+.policy-comparison strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.policy-comparison .is-negative { color: var(--color-under); }
+.policy-comparison p, .formula-results-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary, #a5b4c6); }
+.formula-results-heading { margin: 8px 0 0; font-size: 18px; }
 @media (min-width: 360px) and (max-width: 780px) {
   .adaptive-evidence .formula-performance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adaptive-evidence .metric-tile { padding: 12px; }

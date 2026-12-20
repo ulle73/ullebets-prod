@@ -332,6 +332,7 @@ def _evaluate_selection_clv(
     beat_close = 0
     fallback_t30_beat_close = 0
     invalid_closing_timing = 0
+    non_forward_comparisons = 0
     for selection in selections:
         closing = closing_by_offer.get(
             str(selection.get("offer_key") or "")
@@ -376,6 +377,15 @@ def _evaluate_selection_clv(
             )
         )
         if not official_closing and not fallback_t30:
+            continue
+        if not _valid_timing(selection):
+            invalid_closing_timing += 1
+            continue
+        created_at = pd.to_datetime(selection["score_created_at"], utc=True)
+        if created_at >= closing_time:
+            # A T-10 decision remains in the sample and denominator, but
+            # its own quote or a previous quote cannot validate its price.
+            non_forward_comparisons += 1
             continue
         direction = str(selection.get("direction"))
         closing_odds = pd.to_numeric(
@@ -443,6 +453,7 @@ def _evaluate_selection_clv(
         "invalid_closing_timing": (
             invalid_closing_timing
         ),
+        "non_forward_comparisons": non_forward_comparisons,
     }
 
 

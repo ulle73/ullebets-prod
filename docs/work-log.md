@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Distinguish strategy results and enforce causal CLV
+
+Status: `VERIFIED` default production /modell and regression correction.
+Strict hosted policy comparison `UNPROVEN` until the next report.
+
+- Playwright on 16f3fca at 1400x920 and 390x844 verified HTTP 200 on
+  model, dashboard and performance. Desktop filter on corners returned
+  226,193. The chat widget 404 is independent of these APIs.
+- The 16:16 UTC audit disqualified all 20 strategies. V3 primary ROI
+  -15.13%, V6 challenger -13.63%. See [experiments](ev-model-experiments.md)
+  and [exposure audit](v2-backend-verification-status.md). Added both
+  prespecified strategies to /modell separately from all-formula totals.
+- Three tests initially accepted self or stale closing prices.
+  Corrected the score-policy CLV comparator. Afterward
+  `python -m pytest tests/v2/test_ev_score_evaluation.py -q --tb=short`
+  passed 12. `python -m pytest tests/v2 -q --tb=short` 629 passed.
+  In frontend, `npm test -- --run` 80 passed in 23 files and the build
+  passed. Next check the new report, public policy panel and watch handoff.
+
 ### 2026-12-20 - First complete lifecycle and scalable formula comparison
 
 Status: `VERIFIED` one real price-to-settlement-to-refit chain, `PARTIAL`

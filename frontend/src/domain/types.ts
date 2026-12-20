@@ -602,6 +602,23 @@ export interface FormulaPerformanceFacet {
 }
 
 export interface FormulaPerformanceResponse {
+  policyReview?: {
+    asOf: string;
+    evaluated: number;
+    passed: number;
+    policies: {
+      id: string;
+      label: string;
+      settled: number;
+      matches: number;
+      roiPct: number | null;
+      lowPct: number | null;
+      highPct: number | null;
+      selected: number;
+      official: number | null;
+      meanClvPct: number | null;
+    }[];
+  } | null;
   adaptive?: {
     fittedAt: string;
     trainingMatches: number;

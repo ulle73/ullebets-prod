@@ -13,6 +13,20 @@ from ullebets_v2.ev_model.score_evaluation import (
 )
 
 
+@pytest.mark.parametrize("hour", [9, 10, 11])
+def test_policy_clv_must_follow_the_actual_score_creation(hour):
+    row = _score(model_id="v3", direction="over", probability=0.6, odds=2.0)
+    report = _evaluate_selection_clv([row], closing_lines=[{
+        "offer_key": row["offer_key"], "closing_over_odds": 1.8,
+        "closing_snapshot_time": datetime(2026, 7, 30, hour, tzinfo=UTC),
+        "closing_snapshot_label": "T_MINUS_10M",
+    }])
+    assert report["rows_with_clv"] == 0
+    assert report["selected_bets"] == 1
+    assert report["mean_clv_pct"] is None
+    assert report["non_forward_comparisons"] == 1
+
+
 def test_score_evaluation_reports_t30_without_using_it_for_official_clv() -> None:
     report = _evaluate_selection_clv(
         [
@@ -20,6 +34,8 @@ def test_score_evaluation_reports_t30_without_using_it_for_official_clv() -> Non
                 "offer_key": "offer-1",
                 "direction": "over",
                 "offered_odds": 2.0,
+                "odds_snapshot_time": datetime(2026, 7, 30, 11, tzinfo=UTC),
+                "score_created_at": datetime(2026, 7, 30, 12, tzinfo=UTC),
                 "match_start_time": datetime(2026, 7, 30, 14, tzinfo=UTC),
             }
         ],
@@ -47,6 +63,8 @@ def test_score_evaluation_respects_explicit_promotion_clv_eligibility() -> None:
                 "offer_key": "offer-1",
                 "direction": "over",
                 "offered_odds": 2.0,
+                "odds_snapshot_time": datetime(2026, 7, 30, 11, tzinfo=UTC),
+                "score_created_at": datetime(2026, 7, 30, 12, tzinfo=UTC),
                 "match_start_time": datetime(2026, 7, 30, 14, tzinfo=UTC),
             }
         ],

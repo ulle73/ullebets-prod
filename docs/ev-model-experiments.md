@@ -6,6 +6,16 @@ historical ROI is positive.
 
 ## 078 — Prospective V6 and market calibration, 2026-12-20
 
+The independent registered policy audit at 16:16:16 UTC on Dec 20 had
+0/20 eligible for promotion. V3 primary had 709 settled on 247 matches,
+ROI -15.13% (clustered 95% interval -24.56% to -5.70%). The V6 corners
+away/total primary challenger had 135 on 94 matches, ROI -13.63%
+(-34.28% to +7.07%). These figures concern the frozen online policies,
+not the all-formula totals or the 078 shadow. Earlier registered CLV
+summaries did not require a strictly later closing timestamp and should
+not be used as evidence. Supersede them with the next strict evaluation.
+No outcomes, score thresholds, models or policies changed.
+
 First prospective outcome, 2026-12-20 16:13 UTC. The hosted evaluation on
 50646989438 recorded 36 paired forecasts from one fixture, 522 pending,
 zero invalid and no positive-EV selections. Match-weighted Brier loss

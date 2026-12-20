@@ -173,6 +173,31 @@ def test_adaptive_forward_evidence_is_separate_from_filtered_formula_results():
     assert data["evaluation"]["roi"] is None and not data["evaluation"]["reviewRequired"]
 
 
+def test_policy_panel_uses_registered_roles_and_ignores_legacy_close_metrics():
+    from datetime import UTC, datetime
+    from ullebets_v2.read_api.formula_performance import _policy_evidence
+    from tests.v2.test_read_api_contracts import MemoryCollection, MemoryDatabase
+
+    row = {
+        "policy_id": "v3_all_targets_primary", "selected_bets": 8, "settlement": {"settled": 7},
+        "performance": {"roi_pct": -10}, "clv": {"mean_clv_pct": 1.0, "rows_with_clv": 2},
+        "cluster_bootstrap": {"clusters": 4, "low_95_pct": -30, "high_95_pct": 10},
+        "promotion_gate": {"eligible_for_promotion": False},
+    }
+    db = MemoryDatabase(audit_reports=MemoryCollection([{
+        "audit_type": "ev_score_policy_evaluation", "scope_key": "v3_vs_v4_shadow",
+        "generated_at": datetime.now(UTC), "metrics": {"registered_policy_evaluation": {
+            "policies": [dict(row, policy_id="diagnostic", performance={"roi_pct": 50}), row],
+        }},
+    }]))
+    data = _policy_evidence(db)
+    assert data["evaluated"] == 2 and data["passed"] == 0
+    assert len(data["policies"]) == 1 and data["policies"][0]["roiPct"] == -10
+    assert data["policies"][0]["official"] is None
+    row["clv"]["non_forward_comparisons"] = 1
+    assert _policy_evidence(db)["policies"][0]["official"] == 2
+
+
 def test_formula_performance_filters_checkpoint_and_reports_clustered_evidence() -> None:
     status, payload = dispatch_get(
         _database(),
