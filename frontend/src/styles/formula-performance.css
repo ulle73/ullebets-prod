@@ -12,3 +12,10 @@
 @media(max-width:1100px){.formula-performance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.formula-filter-panel__main{grid-template-columns:repeat(3,minmax(130px,1fr))}.formula-performance-table{overflow-x:auto}.formula-performance-table__head,.formula-performance-table__row{min-width:900px}}
 @media(max-width:780px){.formula-performance-summary,.formula-performance-explainer,.runtime-proof__identities{grid-template-columns:1fr}.formula-filter-panel{padding:12px}.formula-filter-panel__main,.formula-filter-panel__more>div{grid-template-columns:1fr}.formula-filter-panel__view{width:100%}.formula-filter-panel__view button{flex:1}.formula-performance-table{overflow:visible}.formula-performance-table__head{display:none}.formula-performance-table__row{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:15px}.formula-performance-cell{padding-top:13px;border-top:1px solid var(--color-border)}.formula-performance-cell::before{content:attr(data-label);color:var(--color-text-muted);font-size:7px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.formula-performance-cell--identity{grid-column:1/-1;padding-top:0;border-top:0}.formula-performance-cell--identity::before{display:none}}
 @media(max-width:480px){.formula-performance-summary{grid-template-columns:1fr}.formula-performance-table__row{grid-template-columns:1fr}.formula-performance-cell--identity{grid-column:auto}}
+.adaptive-evidence .section-heading { margin: 0; }
+.adaptive-evidence .proof-caveat { margin: 0; font-size: 13px; line-height: 1.55; }
+.adaptive-evidence .metric-tile p { font-size: 11px; }
+@media (min-width: 360px) and (max-width: 780px) {
+  .adaptive-evidence .formula-performance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adaptive-evidence .metric-tile { padding: 12px; }
+}

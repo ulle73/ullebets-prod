@@ -19,6 +19,38 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - First complete lifecycle and scalable formula comparison
+
+Status: `VERIFIED` one real price-to-settlement-to-refit chain, `PARTIAL`
+automation and comparison page, `UNPROVEN` profitability.
+
+- `python -u scripts/forward_v2/refresh_formula_results.py --max-seconds 840`
+  completed 40 scopes. 117,745 inserts, 108,011 settled, 9,384 pending,
+  350 excluded, zero conflicts. 1,251 scopes left. Hosted 50646989438
+  later reached 1,217. The 17:03 UTC read confirmed today's 53 official
+  earlier comparisons, nine losses for 16285128, 7,068 graded observations
+  and a new fit. [Backend evidence](v2-backend-verification-status.md)
+  and [078 comparison](ev-model-experiments.md). No native GitHub schedule
+  start observed for the four core workflows despite the cron change.
+- Production comparison GET timed out at 31.7 s. Added match projections,
+  archive rebuild, indexed per-match refresh, comparison API and a separate
+  forward calibration panel. Two database-wide inventories timed out
+  (code 50). Streaming only the required fields in unsorted batches worked.
+  `python -u scripts/forward_v2/rebuild_formula_performance.py --apply`
+  checked 792,562 rows across 181 matches. After more hosted settlements
+  the same command with `--force` verified 1,073,763 rows across 224 matches.
+  Comparing summaries, all facets and every displayed metric against
+  full detail iteration gave zero differences, both all scores (22 groups)
+  and 298,934 valid positive EV observations (19 groups). Summaries took
+  0.62 and 0.25 s respectively. Filtered requests still read compact rows.
+- `python -m pytest tests/v2 -q --tb=short` 625 passed in 31.84 s.
+  Frontend `npm test -- --run` 80 passed in 23 files. Build and lint passed.
+  Playwright on localhost /modell at 1400x920 and 390x844 verified
+  the training and prospective counts, no page overflow or error overlays.
+  Filtering on corners returned 226,193 observations. Fixed singular labels
+  and tightened the mobile layout. Next verify public /modell, the next
+  incremental settlement and the handoff of the 320-minute watch lease.
+
 ### 2026-12-20 - Public EV history and concurrent result recovery
 
 Status: `VERIFIED` public EV history and local queue regression.

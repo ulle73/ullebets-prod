@@ -6,6 +6,15 @@ historical ROI is positive.
 
 ## 078 — Prospective V6 and market calibration, 2026-12-20
 
+First prospective outcome, 2026-12-20 16:13 UTC. The hosted evaluation on
+50646989438 recorded 36 paired forecasts from one fixture, 522 pending,
+zero invalid and no positive-EV selections. Match-weighted Brier loss
+was 0.252660 for both 078 and market, 0.288298 for V6. ROI and mean
+official CLV for 078 are undefined. Fit at 16:00:46 UTC used 5,396 rows,
+130 matches, V6 coefficient 0. The sample, Brier, closing and ROI gates
+were not met. The integrity check passed. Never infer skill from this
+single match or treat correlated market snapshots as independent.
+
 Status: UNPROVEN. Predeclared before fitting. Test whether shrinking V6
 probabilities toward the same snapshot's two-sided no-vig market reduces
 future Brier loss versus both inputs. Use only in-domain, timing-valid V6

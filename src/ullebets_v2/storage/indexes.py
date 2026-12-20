@@ -16,6 +16,7 @@ from ullebets_v2.storage.collections import (
     ADAPTIVE_EV_MODELS,
     FORMULA_OBSERVATIONS,
     FORMULA_RESULTS,
+    FORMULA_PERFORMANCE,
     FIXTURES_CANONICAL,
     FIXTURE_SOURCE_LINKS,
     FORWARD_BETS,
@@ -431,6 +432,13 @@ def build_core_index_plan() -> list[dict[str, Any]]:
                     ],
                     "name": "formula_settlement_match",
                 },
+                {"keys": [("match_key", 1)], "name": "formula_result_match"},
+            ],
+        },
+        {
+            "collection": FORMULA_PERFORMANCE,
+            "indexes": [
+                {"keys": [("version", 1)], "name": "formula_performance_version"},
             ],
         },
         {
@@ -542,7 +550,7 @@ def build_core_index_plan() -> list[dict[str, Any]]:
 
 def build_formula_journal_index_plan() -> list[dict[str, Any]]:
     """Return only the indexes required by the independently runnable journal jobs."""
-    formula_collections = {FORMULA_OBSERVATIONS, FORMULA_RESULTS}
+    formula_collections = {FORMULA_OBSERVATIONS, FORMULA_RESULTS, FORMULA_PERFORMANCE}
     return [
         collection_plan
         for collection_plan in build_core_index_plan()

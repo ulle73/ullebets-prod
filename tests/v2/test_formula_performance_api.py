@@ -3,8 +3,9 @@ from __future__ import annotations
 from copy import deepcopy
 from http import HTTPStatus
 
+from ullebets_v2.formula_journal.performance import VERSION, build_projection
 from ullebets_v2.read_api.http import dispatch_get
-from ullebets_v2.storage.collections import FORMULA_RESULTS
+from ullebets_v2.storage.collections import FORMULA_PERFORMANCE, FORMULA_RESULTS
 
 
 class FakeCursor(list):
@@ -39,6 +40,9 @@ class FakeCollection:
             if included:
                 rows = [{key: row.get(key) for key in included} for row in rows]
         return FakeCursor(rows)
+
+    def find_one(self, query, projection=None, sort=None):
+        return next(iter(self.find(query, projection).sort(sort or [])), None)
 
 
 class FakeDatabase(dict):
@@ -118,6 +122,55 @@ def _database() -> FakeDatabase:
             )
         }
     )
+
+
+def test_read_projection_has_full_parity_including_filters_and_unique_matches():
+    database = _database()
+    rows = database[FORMULA_RESULTS].rows
+    rows += [
+        {**rows[1], "stake_units": 0.0, "pnl_units": 0.0, "valid_for_performance": False},
+        {**rows[2], "match_key": "match-a", "clv_pct": None, "official_clv": False},
+        {**rows[0], "settlement_status": "pending_result", "settlement_result": None,
+         "settlement_valid_for_calibration": False, "pnl_units": 0},
+    ]
+    documents = [build_projection(key, [r for r in rows if r["match_key"] == key])
+                 for key in ("match-a", "match-b", "match-c")]
+    views = FakeDatabase({FORMULA_PERFORMANCE: FakeCollection([
+        *documents, {"_id": VERSION, "complete": True},
+    ])})
+    for query in ({}, {"mode": ["all_scores"]}, {"mode": ["all_scores"], "stat": ["cornerKicks"]},
+                  {"status": ["open"]}, {"status": ["won"], "checkpoint": ["T_MINUS_2H"]},
+                  {"formula": ["ml:v6"]}, {"offset": ["1"], "limit": ["1"]}):
+        _, expected = dispatch_get(database, "/api/v1/formula-performance", query)
+        _, actual = dispatch_get(views, "/api/v1/formula-performance", query)
+        assert actual == {**expected, "generatedAt": actual["generatedAt"]}
+
+
+def test_adaptive_forward_evidence_is_separate_from_filtered_formula_results():
+    from datetime import UTC, datetime
+    from ullebets_v2.ev_model.adaptive import FORMULA, VERSION as fit_version
+    from ullebets_v2.read_api.formula_performance import _adaptive_evidence
+    from tests.v2.test_read_api_contracts import MemoryCollection, MemoryDatabase
+
+    now = datetime.now(UTC)
+    db = MemoryDatabase(adaptive_ev_models=MemoryCollection([{
+        "version": fit_version, "status": "shadow_only", "fitted_at": now,
+        "matches": 130, "rows": 5396, "v6_weight": 0.0,
+    }]))
+    assert _adaptive_evidence(db)["evaluation"] is None
+    db["job_runs"] = MemoryCollection([{
+        "job_name": "refresh_formula_results", "status": "succeeded", "started_at": now,
+        "metrics": {"adaptive_forward": {
+            "formula_id": FORMULA, "as_of": now, "paired_matches": 1, "paired_rows": 36,
+            "selections": 0, "selection_matches": 0, "roi_units": None, "mean_clv_pct": None,
+            "brier": {"adaptive": 0.25, "market": 0.25, "v6": 0.28}, "invalid": 0,
+            "pending": 522, "status": "unproven",
+        }},
+    }])
+    data = _adaptive_evidence(db)
+    assert data["trainingMatches"] == 130 and data["v6Weight"] == 0
+    assert data["evaluation"]["pairedMatches"] == 1
+    assert data["evaluation"]["roi"] is None and not data["evaluation"]["reviewRequired"]
 
 
 def test_formula_performance_filters_checkpoint_and_reports_clustered_evidence() -> None:

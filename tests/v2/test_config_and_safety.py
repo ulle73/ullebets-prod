@@ -12,6 +12,7 @@ from ullebets_v2.storage.collections import (
     CANONICAL_COLLECTION_NAMES,
     FORMULA_OBSERVATIONS,
     FORMULA_RESULTS,
+    FORMULA_PERFORMANCE,
     MARKET_BIAS_OBSERVATIONS,
     MARKET_BIAS_PROFILES,
 )
@@ -27,6 +28,7 @@ def test_formula_journal_has_a_focused_bootstrap_index_plan() -> None:
     assert [row["collection"] for row in plan] == [
         FORMULA_OBSERVATIONS,
         FORMULA_RESULTS,
+        FORMULA_PERFORMANCE,
     ]
     assert plan[0]["indexes"][0] == {
         "keys": [("observation_key", 1)],

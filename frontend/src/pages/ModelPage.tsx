@@ -10,7 +10,7 @@ import { formulaPerformanceQueryFromSearch } from '../data/formula-performance-q
 import { useFormulaPerformance, useModel } from '../data/queries';
 import { patchSearchParams } from '../data/workflow-query';
 import type { FormulaPerformanceQuery } from '../data/api';
-import type { ModelResponse } from '../domain/types';
+import type { FormulaPerformanceResponse, ModelResponse } from '../domain/types';
 
 
 function humanizeStatus(value: string): string {
@@ -28,6 +28,49 @@ function units(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—';
   const prefix = value > 0 ? '+' : value < 0 ? '−' : '';
   return `${prefix}${Math.abs(value).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} u`;
+}
+
+function AdaptiveEvidence({ data }: { data: NonNullable<FormulaPerformanceResponse['adaptive']> }) {
+  const report = data.evaluation;
+  const time = (iso: string) => new Date(iso).toLocaleString('sv-SE', {
+    timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short',
+  });
+  const brier = (score: number | null) => score?.toLocaleString('sv-SE', {
+    minimumFractionDigits: 4, maximumFractionDigits: 4,
+  }) ?? '—';
+  const weight = (value: number) => value.toLocaleString('sv-SE', {
+    style: 'percent', maximumFractionDigits: 2,
+  });
+  return (
+    <section className="runtime-proof adaptive-evidence" aria-labelledby="adaptive-heading">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">Skuggtest · Hörnor på halvlinor · Alla matcher oavsett filter</p>
+          <h2 id="adaptive-heading">Självlärande modell mot marknaden</h2>
+        </div>
+      </div>
+      <p className="proof-caveat">
+        Senaste träningen {time(data.fittedAt)} byggde på {data.trainingRows} prognoser från {data.trainingMatches} matcher.
+        {' '}V6 väger {weight(data.v6Weight)} och marknaden {weight(1 - data.v6Weight)} efter avdrag för spelbolagets marginal.
+        {data.v6Weight === 0 && ' Modellen ger just nu samma sannolikhet som marknaden.'}
+      </p>
+      {report ? (
+        <>
+          <div className="formula-performance-summary">
+            <MetricTile label="Rättade prognoser" value={report.pairedRows} detail={`${report.pairedMatches === 1 ? '1 match' : report.pairedMatches + ' unika matcher'} · ${report.pending} väntar`} />
+            <MetricTile label="Brier för modellen" value={brier(report.brier.adaptive)} detail={`Marknaden ${brier(report.brier.market)} · V6 ${brier(report.brier.v6)}`} />
+            <MetricTile label="Rättade +EV-spel" value={report.selections} detail={`${report.selectionMatches === 1 ? '1 match' : report.selectionMatches + ' matcher'} · Mål 300 spel på minst 150 matcher`} />
+            <MetricTile label="ROI för skuggspel" value={percentage(report.roi === null ? null : report.roi * 100)} detail={`Officiell CLV ${percentage(report.meanClvPct)}`} />
+          </div>
+          <p className="proof-caveat">
+            Utvärderad {time(report.asOf)} på nya matcher. Varje match väger lika i Brier-måttet. Lägre är bättre.
+            {report.invalid > 0 && ` Ogiltiga observationer i kontrollen ${report.invalid}.`}
+            {report.reviewRequired ? ' Resultatet kräver manuell granskning.' : ' Ingen statistiskt säkerställd fördel mot marknaden.'}
+          </p>
+        </>
+      ) : <p className="proof-caveat">Väntar på första utvärderingen av nya matcher.</p>}
+    </section>
+  );
 }
 
 function RuntimeProof({ data }: { data: ModelResponse }) {
@@ -101,6 +144,7 @@ export function ModelPage() {
             <MetricTile label="Officiell CLV" value={percentage(performance.data.summary.averageClvPct)} detail={performance.data.summary.averageClvPct === null ? 'Väntar på officiell T-10-closing' : `${percentage(performance.data.summary.clvBeatRatePct)} slår closing · ${performance.data.summary.officialClvObservations} obs`} tone={performance.data.summary.averageClvPct === null ? 'neutral' : performance.data.summary.averageClvPct >= 0 ? 'good' : 'bad'} icon={<Target size={14} />} />
           </section>
 
+          {performance.data.adaptive && <AdaptiveEvidence data={performance.data.adaptive} />}
           <FormulaPerformanceFilters query={readQuery} facets={performance.data.facets} onChange={changeFilter} />
 
           <div className="formula-performance-explainer" role="note">

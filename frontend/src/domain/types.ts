@@ -602,6 +602,25 @@ export interface FormulaPerformanceFacet {
 }
 
 export interface FormulaPerformanceResponse {
+  adaptive?: {
+    fittedAt: string;
+    trainingMatches: number;
+    trainingRows: number;
+    v6Weight: number;
+    evaluation: {
+      asOf: string;
+      pairedMatches: number;
+      pairedRows: number;
+      brier: { adaptive: number | null; v6: number | null; market: number | null };
+      selections: number;
+      selectionMatches: number;
+      roi: number | null;
+      meanClvPct: number | null;
+      invalid: number;
+      pending: number;
+      reviewRequired: boolean;
+    } | null;
+  } | null;
   generatedAt: string;
   mode: 'positive_ev' | 'all_scores';
   summary: FormulaPerformanceMetrics;

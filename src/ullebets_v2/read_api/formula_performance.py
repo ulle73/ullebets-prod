@@ -1,107 +1,45 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
-import math
 from typing import Any
 
-from ullebets_v2.storage.collections import FORMULA_RESULTS
+from ullebets_v2.ev_model.adaptive import FORMULA, VERSION
+from ullebets_v2.formula_journal.performance import _Accumulator, load_performance
+from ullebets_v2.storage.collections import ADAPTIVE_EV_MODELS, JOB_RUNS
 
 
 MAX_PAGE_LIMIT = 200
 
 
-@dataclass
-class _Accumulator:
-    formula_id: str | None = None
-    formula_label: str | None = None
-    formula_family: str | None = None
-    observations: int = 0
-    shadow_bets: int = 0
-    settled: int = 0
-    settled_bets: int = 0
-    wins: int = 0
-    losses: int = 0
-    pushes: int = 0
-    stake_units: float = 0.0
-    pnl_units: float = 0.0
-    matches: set[str] = field(default_factory=set)
-    settled_bet_matches: set[str] = field(default_factory=set)
-    probability_sum: float = 0.0
-    probability_count: int = 0
-    ev_sum: float = 0.0
-    ev_count: int = 0
-    brier_sum: float = 0.0
-    log_loss_sum: float = 0.0
-    calibration_count: int = 0
-    official_clv_count: int = 0
-    clv_sum: float = 0.0
-    beat_closing_count: int = 0
-
-    def add(self, row: dict[str, Any]) -> None:
-        self.observations += 1
-        match_key = str(row.get("match_key") or "")
-        if match_key:
-            self.matches.add(match_key)
-        stake = _number(row.get("stake_units")) or 0.0
-        pnl = _number(row.get("pnl_units")) or 0.0
-        if stake > 0.0:
-            self.shadow_bets += 1
-
-        settlement_status = row.get("settlement_status")
-        settlement_result = row.get("settlement_result")
-        if settlement_status == "settled":
-            self.settled += 1
-            if stake > 0.0:
-                self.settled_bets += 1
-                self.stake_units += stake
-                self.pnl_units += pnl
-                if match_key:
-                    self.settled_bet_matches.add(match_key)
-                if settlement_result == "win":
-                    self.wins += 1
-                elif settlement_result == "loss":
-                    self.losses += 1
-                elif settlement_result == "push":
-                    self.pushes += 1
-
-        probability = _number(row.get("predicted_win_probability"))
-        if probability is not None and 0.0 <= probability <= 1.0:
-            self.probability_sum += probability
-            self.probability_count += 1
-        expected_roi = _number(row.get("expected_roi_units"))
-        if expected_roi is not None:
-            self.ev_sum += expected_roi
-            self.ev_count += 1
-        if (
-            row.get("settlement_valid_for_calibration") is True
-            and probability is not None
-            and settlement_result in {"win", "loss"}
-        ):
-            outcome = 1.0 if settlement_result == "win" else 0.0
-            self.brier_sum += (probability - outcome) ** 2
-            clipped = min(max(probability, 1e-12), 1.0 - 1e-12)
-            self.log_loss_sum += -(
-                outcome * math.log(clipped)
-                + (1.0 - outcome) * math.log(1.0 - clipped)
-            )
-            self.calibration_count += 1
-        clv = _number(row.get("clv_pct"))
-        if row.get("official_clv") is True and clv is not None:
-            self.official_clv_count += 1
-            self.clv_sum += clv
-            if row.get("beat_closing_line") is True:
-                self.beat_closing_count += 1
-
-
-def _number(value: Any) -> float | None:
-    if isinstance(value, bool):
+def _adaptive_evidence(database: Any) -> dict[str, Any] | None:
+    """Keep global prospective evidence separate from retrospective UI filters."""
+    fit = database[ADAPTIVE_EV_MODELS].find_one(
+        {"version": VERSION, "status": "shadow_only"},
+        projection={"fitted_at": 1, "matches": 1, "rows": 1, "v6_weight": 1},
+        sort=[("fitted_at", -1)],
+    )
+    if not fit:
         return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if math.isfinite(number) else None
+    data = {
+        "fittedAt": fit["fitted_at"].isoformat(), "trainingMatches": fit["matches"],
+        "trainingRows": fit["rows"], "v6Weight": fit["v6_weight"], "evaluation": None,
+    }
+    job = database[JOB_RUNS].find_one(
+        {"job_name": "refresh_formula_results", "status": "succeeded",
+         "metrics.adaptive_forward.formula_id": FORMULA},
+        projection={"metrics.adaptive_forward": 1}, sort=[("started_at", -1)],
+    )
+    if job:
+        report = job["metrics"]["adaptive_forward"]
+        data["evaluation"] = {
+            "asOf": report["as_of"].isoformat(), "pairedMatches": report["paired_matches"],
+            "pairedRows": report["paired_rows"], "brier": report["brier"],
+            "selections": report["selections"], "selectionMatches": report["selection_matches"],
+            "roi": report["roi_units"], "meanClvPct": report["mean_clv_pct"],
+            "invalid": report["invalid"], "pending": report["pending"],
+            "reviewRequired": report["status"] == "review_required",
+        }
+    return data
 
 
 def _round(value: float | None, digits: int = 2) -> float | None:
@@ -252,80 +190,7 @@ def read_formula_performance(
         status=status,
         mode=normalized_mode,
     )
-    projection = {
-        "_id": 0,
-        "formula_id": 1,
-        "formula_label": 1,
-        "formula_family": 1,
-        "match_key": 1,
-        "league_key": 1,
-        "league_name": 1,
-        "stat_key": 1,
-        "scope": 1,
-        "period": 1,
-        "direction": 1,
-        "snapshot_label": 1,
-        "settlement_status": 1,
-        "settlement_result": 1,
-        "settlement_valid_for_calibration": 1,
-        "predicted_win_probability": 1,
-        "expected_roi_units": 1,
-        "stake_units": 1,
-        "pnl_units": 1,
-        "official_clv": 1,
-        "clv_pct": 1,
-        "beat_closing_line": 1,
-    }
-    rows = database[FORMULA_RESULTS].find(query, projection=projection)
-    overall = _Accumulator()
-    groups: dict[str, _Accumulator] = {}
-    facet_counts: dict[str, dict[tuple[str, str], int]] = {
-        "formulas": {},
-        "families": {},
-        "stats": {},
-        "scopes": {},
-        "periods": {},
-        "directions": {},
-        "leagues": {},
-        "checkpoints": {},
-    }
-    for row in rows:
-        overall.add(row)
-        current_formula_id = str(row.get("formula_id") or "unknown")
-        group = groups.setdefault(
-            current_formula_id,
-            _Accumulator(
-                formula_id=current_formula_id,
-                formula_label=str(row.get("formula_label") or current_formula_id),
-                formula_family=str(row.get("formula_family") or "unknown"),
-            ),
-        )
-        group.add(row)
-        facet_values = {
-            "formulas": (
-                current_formula_id,
-                str(row.get("formula_label") or current_formula_id),
-            ),
-            "families": (
-                str(row.get("formula_family") or ""),
-                str(row.get("formula_family") or ""),
-            ),
-            "stats": (str(row.get("stat_key") or ""), str(row.get("stat_key") or "")),
-            "scopes": (str(row.get("scope") or ""), str(row.get("scope") or "")),
-            "periods": (str(row.get("period") or ""), str(row.get("period") or "")),
-            "directions": (str(row.get("direction") or ""), str(row.get("direction") or "")),
-            "leagues": (
-                str(row.get("league_key") or ""),
-                str(row.get("league_name") or row.get("league_key") or ""),
-            ),
-            "checkpoints": (
-                str(row.get("snapshot_label") or ""),
-                str(row.get("snapshot_label") or ""),
-            ),
-        }
-        for facet_name, facet_key in facet_values.items():
-            counts = facet_counts[facet_name]
-            counts[facet_key] = counts.get(facet_key, 0) + 1
+    overall, groups, facet_counts = load_performance(database, query)
 
     rendered_groups = [_render_accumulator(group) for group in groups.values()]
     rendered_groups.sort(
@@ -342,6 +207,7 @@ def read_formula_performance(
     return {
         "generatedAt": datetime.now(tz=UTC).isoformat().replace("+00:00", "Z"),
         "mode": normalized_mode,
+        "adaptive": _adaptive_evidence(database),
         "summary": _render_accumulator(overall),
         "facets": {
             name: _facet_rows(counts)

@@ -40,6 +40,7 @@ EV_MODEL_SCORES = "ev_model_scores"
 ADAPTIVE_EV_MODELS = "adaptive_ev_models"
 FORMULA_OBSERVATIONS = "formula_observations"
 FORMULA_RESULTS = "formula_results"
+FORMULA_PERFORMANCE = "formula_performance"
 
 SETTLED_BETS = "settled_bets"
 CLOSING_LINES = "closing_lines"
@@ -88,6 +89,7 @@ CANONICAL_COLLECTION_NAMES = (
     ADAPTIVE_EV_MODELS,
     FORMULA_OBSERVATIONS,
     FORMULA_RESULTS,
+    FORMULA_PERFORMANCE,
     SETTLED_BETS,
     CLOSING_LINES,
     CLOSING_WATCH_SESSIONS,

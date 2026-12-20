@@ -7,6 +7,32 @@ Database: `ullebets_v2`
 
 ## 2026-12-20 production recovery
 
+### First completed lifecycle and comparison API, 17:03 UTC
+
+- 17 of 18 Dec 20 fixtures have 3,561 snapshots and 5,160 ML scores.
+  Adelaide had already started at 08:00 UTC when restoration ran.
+  Twelve fixtures had three sets of 120 scores. Rayo's 89 / 91 / 91
+  quotes yielded six official earlier comparisons. Of 96 canonical
+  selections across today's matches, 53 had official T-10 comparisons.
+  No post-kickoff quote was counted. The watcher still owned its lease
+  at 17:02 UTC and targeted the next two fixtures at 17:20 UTC.
+- 50646989438 retrieved 264 canonical stats for 16285128, score 1-3 and
+  5-5 corners, at 15:59:03 UTC. Nine graded losses across three repeated
+  markets, 7,068 settled formula observations. All 36 forecasts in the
+  first prospective 078 comparison came from this match. The frozen V6
+  and registry were unchanged. See [078](ev-model-experiments.md).
+- The public comparison endpoint returned 504 after 31.7 s. Its 30 s
+  runtime limit was incompatible with a transfer of the entire archive.
+  The new projections store unrounded counters and compressed rows per
+  fixture. The same filters and denominators apply in both read paths.
+  The nightly and hourly production jobs must not depend on a full rebuild.
+  To rebuild from persisted formula results after a migration run
+  `python scripts/forward_v2/rebuild_formula_performance.py --apply --force`.
+  The comparison read path switches after all fixture counts and the
+  full row count agree. A newer published fixture cannot be overwritten
+  by an older rebuild. The normal settlement path refreshes each
+  projection before committing its completion marker.
+
 ### Public timeline, scheduling and settlement recovery
 
 Vercel production bed6321 READY. Chrome at 1400x920 and 390x844 verified

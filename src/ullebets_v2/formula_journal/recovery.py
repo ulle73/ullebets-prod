@@ -7,6 +7,7 @@ import time
 from typing import Any
 
 from ullebets_v2.formula_journal.results import refresh_formula_results
+from ullebets_v2.formula_journal.performance import PROJECTION, build_projection, publish_projection
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.retry import retry_idempotent
 
@@ -111,6 +112,17 @@ def resume_formula_results(
         totals.update({field: report[field] for field in totals})
         writes.update(report["persistence"])
         if not dry_run:
+            if report["result_docs"]:
+                # Read only committed results. Include prior rows for this
+                # match, even when today's input covers a smaller scope.
+                read_at = datetime.now(UTC)
+                rows = retry_idempotent(lambda: list(database["formula_results"].find(
+                    {"match_key": key}, projection=PROJECTION,
+                )))
+                if len(rows) < report["result_docs"]:
+                    raise RuntimeError(f"Incomplete formula results for {key}")
+                projection = build_projection(key, rows)
+                retry_idempotent(lambda: publish_projection(database, projection, started_at=read_at))
             identity = f"{JOB}:{key}"
             marker = {
                 "run_id": identity, "job_name": JOB, "match_key": key,

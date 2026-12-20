@@ -52,6 +52,31 @@ const formulaPerformance = {
 };
 
 describe('formula performance', () => {
+  it('separates prospective results from training and distinguishes zero selections from zero ROI', async () => {
+    renderApp('/modell', {
+      '/api/v1/dashboard': dashboard,
+      '/api/v1/model': { modelIds: [], policyIds: [], scoreCount: 0 },
+      '/api/v1/formula-performance': {
+        ...formulaPerformance,
+        adaptive: {
+          fittedAt: '2026-12-20T16:00:00Z', trainingRows: 5396, trainingMatches: 130, v6Weight: 0,
+          evaluation: {
+            asOf: '2026-12-20T16:13:00Z', pairedMatches: 1, pairedRows: 36,
+            brier: { adaptive: 0.25266, market: 0.25266, v6: 0.2883 },
+            selections: 0, selectionMatches: 0, roi: null, meanClvPct: null,
+            pending: 522, invalid: 0, reviewRequired: false,
+          },
+        },
+      },
+    });
+    const section = await screen.findByRole('region', { name: 'Självlärande modell mot marknaden' });
+    expect(section).toHaveTextContent('5396 prognoser från 130 matcher');
+    expect(section).toHaveTextContent('samma sannolikhet som marknaden');
+    expect(section).toHaveTextContent('Marknaden 0,2527 · V6 0,2883');
+    expect(section).toHaveTextContent('ROI för skuggspel—');
+    expect(section).toHaveTextContent('Ingen statistiskt säkerställd fördel');
+  });
+
   it('shows the simple comparison and sends URL-backed stat filters', async () => {
     const { fetchMock } = renderApp('/modell', {
       '/api/v1/dashboard': dashboard,

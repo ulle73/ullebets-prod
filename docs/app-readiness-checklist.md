@@ -12,8 +12,12 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   selections compared against the official T-10 line (16285128).
 - [x] Local and production /auto odds history display the three stored model EV values
   for the same Fiorentina line on desktop and mobile.
-- [ ] Revised automatic chain observed from multiple prices through T-10,
-  verified final statistics, settlement and the next shadow fit.
+- [x] Revised automatic chain observed for 16285128 from multiple prices
+  through T-10, final statistics, settlement and the next shadow fit.
+  At 17:03 UTC, 12 fixtures had three sets of 120 scores. The first
+  finished fixture had 9 settled virtual selections and 7,068 graded
+  formula rows. This verifies the lifecycle on one fixture.
+- [ ] Native hosted scheduling operates independently of Windows fallback.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
 - [ ] Prospective comparison passes the [078 gate](ev-model-experiments.md).
 
