@@ -200,6 +200,28 @@ def test_adaptive_forward_evidence_is_separate_from_filtered_formula_results():
     assert data["evaluation"]["roi"] is None and not data["evaluation"]["reviewRequired"]
 
 
+def test_shot_fit_and_control_use_only_their_own_forward_report():
+    from datetime import UTC, datetime
+    from ullebets_v2.ev_model import shot_calibration as shots
+    from ullebets_v2.ev_model.adaptive_evaluation import evaluate
+    from ullebets_v2.read_api.formula_performance import _adaptive_evidence
+    from tests.v2.test_read_api_contracts import MemoryCollection, MemoryDatabase
+
+    now = datetime.now(UTC)
+    db = MemoryDatabase(adaptive_ev_models=MemoryCollection([{
+        "version": shots.VERSION, "status": "shadow_only", "fitted_at": now,
+        "matches": 115, "rows": 1000, "trained_stats": ["shotsOnGoal"],
+    }]), job_runs=MemoryCollection([{
+        "job_name": "refresh_formula_results", "status": "succeeded", "started_at": now,
+        "metrics": {"shot_forward": evaluate([], now=now, formula=shots.FORMULA)},
+    }]))
+    assert _adaptive_evidence(db) is None
+    data = _adaptive_evidence(db, shot_model=True)
+    assert data["v6Weight"] is None and data["trainedStats"] == ["shotsOnGoal"]
+    assert data["evaluation"]["brier"]["control"] is None
+    assert data["evaluation"]["roi"] is None
+
+
 def test_policy_panel_uses_registered_roles_and_ignores_legacy_close_metrics():
     from datetime import UTC, datetime
     from ullebets_v2.read_api.formula_performance import _policy_evidence

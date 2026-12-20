@@ -89,7 +89,8 @@ def test_canonical_market_uses_latest_prematch_snapshot_and_balanced_line() -> N
     assert canonical.iloc[0]["line"] == 9.5
 
 
-def test_forward_features_use_only_prior_canonical_match_stats() -> None:
+@pytest.mark.parametrize("stat_key", ["cornerKicks", "totalShots", "shotsOnGoal"])
+def test_forward_features_use_only_prior_canonical_match_stats(stat_key) -> None:
     fixtures = pd.DataFrame(
         [
             {
@@ -152,7 +153,7 @@ def test_forward_features_use_only_prior_canonical_match_stats() -> None:
         [
             {
                 "match_key": match_key,
-                "stat_key": "cornerKicks",
+                "stat_key": stat_key,
                 "period": "ALL",
                 "scope": scope,
                 "actual_value": value,
@@ -180,7 +181,7 @@ def test_forward_features_use_only_prior_canonical_match_stats() -> None:
                 "snapshot_type": "research",
                 "offer_key": "current-line",
                 "match_key": "current",
-                "stat_key": "cornerKicks",
+                "stat_key": stat_key,
                 "period": "ALL",
                 "scope": "home",
                 "line": 5.5,

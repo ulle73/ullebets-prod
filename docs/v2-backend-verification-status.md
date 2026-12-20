@@ -7,6 +7,26 @@ Database: `ullebets_v2`
 
 ## 2026-12-20 production recovery
 
+### Dec 20 evening, 22:18 UTC
+
+On 2a59404 the public /api/v1/dashboard returned the 14 stored finals
+as finished. 50686844658 fetched Schalke 2-1 and Adelaide 1-1 at
+22:13:22 UTC. Both subsequently appeared as finished in the public API.
+Adelaide had no forecasts. Rechecked 288 relevant stats across 16 finals.
+97 virtual selections on 15 matches, 25 wins and 72 losses, 26 pending.
+All 84 official CLVs, score directions, actual values and P&L matched.
+
+V2 shot features queried the legacy field name from canonical storage.
+New queries and history grouping use canonical keys before translating
+to the training schema. Previously frozen total-shot histories are reused
+for matching match, snapshot, model and artifact only. The original
+immutable score comparison is unchanged. Read-only Chelsea T-1D replay
+for 16363726 using 630 stat rows found role expectations home 14.3125,
+away 11.575, total 25.8875. Fifteen frozen shot inputs were restored.
+All five bundles reproduced their original 24 scores each without any
+differences. First verification stopped on an absent manifest checksum
+field. The complete comparison hashed each actual artifact.
+
 ### Dec 20 evening, 22:04 UTC
 
 - 17/17 remaining fixtures had T-2H, T-30 and T-10, 4,229 quotes,

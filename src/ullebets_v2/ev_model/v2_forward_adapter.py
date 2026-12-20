@@ -135,11 +135,13 @@ def _build_history_groups(
         errors="coerce",
         utc=True,
     )
-    source_stats = set(TEAM_STATS_KEYS.values())
+    # V2 stores canonical stat keys. The frozen feature builder uses the
+    # original training columns (notably totalShotsOnGoal for totalShots).
     stats = match_stats[
-        match_stats["stat_key"].isin(source_stats)
-        & match_stats["scope"].isin({"home", "away", "total"})
+        match_stats["stat_key"].isin(TEAM_STATS_KEYS.keys())
+        & match_stats["scope"].isin({"home", "away"})
     ].copy()
+    stats["stat_key"] = stats["stat_key"].map(TEAM_STATS_KEYS)
     stats["actual_value"] = pd.to_numeric(
         stats["actual_value"],
         errors="coerce",
@@ -150,6 +152,8 @@ def _build_history_groups(
         values="actual_value",
         aggfunc="last",
     ).reset_index()
+    if not {"home", "away"}.issubset(pivot.columns):
+        return {}, {}
     history = pivot.merge(
         fixture_frame,
         on="match_key",

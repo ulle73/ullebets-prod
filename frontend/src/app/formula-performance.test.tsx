@@ -63,6 +63,16 @@ describe('formula performance', () => {
           policies: [{ id: 'v3', label: 'V3', settled: 709, matches: 247, selected: 737,
             roiPct: -15.13, lowPct: -24.56, highPct: -5.70, official: null, meanClvPct: null }],
         },
+        shotCalibration: {
+          fittedAt: '2026-12-20T16:00:00Z', trainingRows: 1000, trainingMatches: 120,
+          v6Weight: null, trainedStats: ['shotsOnGoal'],
+          evaluation: {
+            asOf: '2026-12-20T16:13:00Z', pairedMatches: 1, pairedRows: 3,
+            brier: { adaptive: 0.26, market: 0.25, v6: 0.27, control: 0.254 },
+            selections: 0, selectionMatches: 0, roi: null, meanClvPct: null,
+            pending: 6, invalid: 0, reviewRequired: false,
+          },
+        },
         adaptive: {
           fittedAt: '2026-12-20T16:00:00Z', trainingRows: 5396, trainingMatches: 130, v6Weight: 0,
           evaluation: {
@@ -80,6 +90,10 @@ describe('formula performance', () => {
     expect(section).toHaveTextContent('Marknaden 0,2527 · V6 0,2883');
     expect(section).toHaveTextContent('ROI för skuggspel—');
     expect(section).toHaveTextContent('Ingen statistiskt säkerställd fördel');
+    const shots = screen.getByRole('region', { name: 'Skottmodellen mot oddset' });
+    expect(shots).toHaveTextContent('Kontroll 0,2540 · Brytpunkt 0,2500 · V6 0,2700');
+    expect(shots).toHaveTextContent('Totalt antal skott väntar');
+    expect(shots).not.toHaveTextContent('samma sannolikhet som marknaden');
     const policy = screen.getByRole('region', { name: 'Förregistrerade strategier på nya matcher' });
     expect(policy).toHaveTextContent('0 av 20 strategier klarar kraven');
     expect(policy).toHaveTextContent('ROI −15,1 %');

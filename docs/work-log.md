@@ -19,6 +19,34 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Shot history, first fit and live settlement
+
+Status: `VERIFIED` first 079 fit and 120-score replay, `PARTIAL` automatic
+learning coverage, `UNPROVEN` prospective advantage.
+
+- GET /api/v1/dashboard?date=2026-12-20 confirmed both additional finals
+  on 2a59404. A V2 read-only outcome and timing audit verified 97 graded
+  and 26 pending virtual selections. See [backend](v2-backend-verification-status.md).
+- `python -m pytest tests/v2/test_ev_v2_forward_adapter.py -q --tb=short`
+  initially failed on the canonical totalShots test with KeyError home.
+  Corrected V2 history mapping, retained exact original replay features
+  and validated all 120 Chelsea T-1D scores with five real artifacts.
+- Implemented the [079 protocol](ev-model-experiments.md) in ev_model,
+  hosted training, journal, settlement, comparison API and /modell.
+  First paired tests failed on an absolute slope difference below 1e-10
+  around zero. Used 1e-9 absolute tolerance for that numerical test.
+  `python scripts/forward_v2/train_adaptive_ev.py --shots --dry-run`
+  checked 2,374 rows. After Schalke, repeated the dry run and ran with
+  writes by omitting --dry-run. Both had 1,062 eligible rows, 143 matches,
+  zero integrity failures. Read back the fit and verified its full digest.
+  All 12 existing future-event shot quotes preceded the fit and produced
+  zero new forecasts. Totals need new data before they can qualify.
+- `python -m compileall -q src/ullebets_v2 scripts/forward_v2` and
+  `python -m pytest tests/v2 -q --tb=short` passed (650 in 28.47 s).
+  Frontend `npm test -- --run` passed 80 in 23 files. `npm run build`
+  and `npm run lint` passed. Next verify public 079, hosted refit,
+  remaining two finals and genuinely future forecasts.
+
 ### 2026-12-20 - Register a one-sided shot calibration test
 
 Status: `UNPROVEN`. Queried 16285128 T-2H V6 scores and corresponding

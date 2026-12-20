@@ -29,6 +29,11 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [ ] Sustained timely scheduling of every core job without the local fallback.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
 - [ ] Prospective comparison passes the [078 gate](ev-model-experiments.md).
+- [x] First [079](ev-model-experiments.md) shot fit stored and verified
+  for shots on goal, without generating predictions for earlier prices.
+- [ ] Observe a newly captured total-shot price with pre-match history,
+  subsequent grading and inclusion in a later 079 fit.
+- [ ] Prospective 079 beats all three controls and passes the ROI and CLV gates.
 
 Only fully evidenced behavior gets `[x]`. Implemented code, unit tests, or a
 successful dry-run is not enough when the requirement needs a real live

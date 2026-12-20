@@ -32,6 +32,7 @@ from ullebets_v2.ev_model.forward_predictions import (
     validate_model_runtime,
 )
 from ullebets_v2.ev_model.forward_scores import (
+    audit_forward_score_docs,
     build_forward_score_docs,
     persist_forward_score_docs,
 )
@@ -175,9 +176,9 @@ def _load_rows(
         stats.extend(database[MATCH_STATS_CANONICAL].find(
             {
                 "match_key": {"$in": history_keys[offset:offset + 100]},
-                "stat_key": {"$in": sorted(set(TEAM_STATS_KEYS.values()))},
+                "stat_key": {"$in": sorted(TEAM_STATS_KEYS)},
                 "period": {"$in": ["ALL", "1ST", "2ND"]},
-                "scope": {"$in": ["home", "away", "total"]},
+                "scope": {"$in": ["home", "away"]},
             },
             projection={
                 "_id": 0,
@@ -191,6 +192,35 @@ def _load_rows(
     for row in fixtures:
         row["history_fetched_at"] = fetched.get(row["match_key"])
     return snapshots, fixtures, [row for row in stats if row["match_key"] in fetched]
+
+
+def _restore_shot_history(database, frame: pd.DataFrame, *, model_id: str, digest: str) -> int:
+    """Keep the original history inputs on replay of an already scored shot quote."""
+    if frame.empty:
+        return 0
+    shots = frame.loc[frame["stat_key"].eq("totalShots")]
+    if shots.empty:
+        return 0
+    rows = list(database[EV_MODEL_SCORES].find({
+        "model_id": model_id, "artifact_sha256": digest, "stat_key": "totalShots",
+        "match_key": {"$in": sorted(set(shots["match_key"]))},
+        "snapshot_key": {"$in": sorted(set(shots["snapshot_key"]))},
+    }, projection={"_id": 0}))
+    if not rows:
+        return 0
+    if audit_forward_score_docs(rows, model_id=model_id)["invalid_scores"]:
+        raise ValueError("Invalid frozen shot inputs")
+    history = [k for k in frame if k.startswith("history_") or k == "baseline_lambda"]
+    stored = {(r["match_key"], r["snapshot_key"]): r["feature_values"] for r in rows}
+    if len(stored) != len(rows):
+        raise ValueError("Ambiguous frozen shot inputs")
+    for index, row in shots.iterrows():
+        features = stored.get((row["match_key"], row["snapshot_key"]))
+        if features is not None:
+            for name in history:
+                if name in features:
+                    frame.at[index, name] = features[name] if features[name] is not None else float("nan")
+    return len(stored)
 
 
 def _history_match_keys(fixtures: list[dict[str, Any]], target_keys: list[str]) -> list[str]:
@@ -397,6 +427,9 @@ def score_model(args: argparse.Namespace, *, input_cache: dict | None = None) ->
         )
         bundle = joblib.load(artifact)
         artifact_sha256 = _sha256_file(artifact)
+        feature_audit["reused_shot_histories"] = _restore_shot_history(
+            database, model_frame, model_id=str(manifest["model_id"]), digest=artifact_sha256,
+        )
         minimum_ev = float(manifest["configuration"]["minimum_ev"])
         maximum_ev_value = manifest["configuration"].get("maximum_ev")
         maximum_ev = (

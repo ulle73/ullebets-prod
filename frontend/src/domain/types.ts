@@ -619,16 +619,18 @@ export interface FormulaPerformanceResponse {
       meanClvPct: number | null;
     }[];
   } | null;
+  shotCalibration?: FormulaPerformanceResponse['adaptive'];
   adaptive?: {
     fittedAt: string;
     trainingMatches: number;
     trainingRows: number;
-    v6Weight: number;
+    v6Weight: number | null;
+    trainedStats?: string[];
     evaluation: {
       asOf: string;
       pairedMatches: number;
       pairedRows: number;
-      brier: { adaptive: number | null; v6: number | null; market: number | null };
+      brier: { adaptive: number | null; v6: number | null; market: number | null; control?: number | null };
       selections: number;
       selectionMatches: number;
       roi: number | null;

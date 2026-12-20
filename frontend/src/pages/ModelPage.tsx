@@ -21,7 +21,8 @@ function humanizeStatus(value: string): string {
 function percentage(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—';
   const prefix = value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${prefix}${Math.abs(value).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+  const digits = value !== 0 && Math.abs(value) < 0.05 ? 4 : 1;
+  return `${prefix}${Math.abs(value).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: digits })} %`;
 }
 
 function units(value: number | null | undefined): string {
@@ -60,6 +61,8 @@ function PolicyReview({ data }: { data: NonNullable<FormulaPerformanceResponse['
 
 function AdaptiveEvidence({ data }: { data: NonNullable<FormulaPerformanceResponse['adaptive']> }) {
   const report = data.evaluation;
+  const shots = data.v6Weight === null;
+  const heading = shots ? 'shot-heading' : 'adaptive-heading';
   const time = (iso: string) => new Date(iso).toLocaleString('sv-SE', {
     timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short',
   });
@@ -70,23 +73,29 @@ function AdaptiveEvidence({ data }: { data: NonNullable<FormulaPerformanceRespon
     style: 'percent', maximumFractionDigits: 2,
   });
   return (
-    <section className="runtime-proof adaptive-evidence" aria-labelledby="adaptive-heading">
+    <section className="runtime-proof adaptive-evidence" aria-labelledby={heading}>
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Skuggtest · Hörnor på halvlinor · Alla matcher oavsett filter</p>
-          <h2 id="adaptive-heading">Självlärande modell mot marknaden</h2>
+          <p className="eyebrow">Skuggtest · {shots ? 'Skott och skott på mål' : 'Hörnor på halvlinor'} · Alla matcher oavsett filter</p>
+          <h2 id={heading}>{shots ? 'Skottmodellen mot oddset' : 'Självlärande modell mot marknaden'}</h2>
         </div>
       </div>
       <p className="proof-caveat">
         Senaste träningen {time(data.fittedAt)} byggde på {data.trainingRows} prognoser från {data.trainingMatches} matcher.
-        {' '}V6 väger {weight(data.v6Weight)} och marknaden {weight(1 - data.v6Weight)} efter avdrag för spelbolagets marginal.
+        {data.v6Weight === null
+          ? ' Bara överoddset finns. Vi jämför laghistorik och V6 med en kontrollmodell som bara använder odds och skottyp. Brytpunkten är 1 delat med oddset och innehåller spelbolagets marginal.'
+          : ` V6 väger ${weight(data.v6Weight)} och marknaden ${weight(1 - data.v6Weight)} efter avdrag för spelbolagets marginal.`}
         {data.v6Weight === 0 && ' Modellen ger just nu samma sannolikhet som marknaden.'}
+        {shots && !data.trainedStats?.includes('totalShots') && ' Totalt antal skott väntar på rättade prognoser med laghistorik.'}
+        {shots && !data.trainedStats?.includes('shotsOnGoal') && ' Skott på mål väntar på rättade prognoser med laghistorik.'}
       </p>
-      {report ? (
+      {report && report.pairedRows > 0 ? (
         <>
           <div className="formula-performance-summary">
             <MetricTile label="Rättade prognoser" value={report.pairedRows} detail={`${report.pairedMatches === 1 ? '1 match' : report.pairedMatches + ' unika matcher'} · ${report.pending} väntar`} />
-            <MetricTile label="Brier för modellen" value={brier(report.brier.adaptive)} detail={`Marknaden ${brier(report.brier.market)} · V6 ${brier(report.brier.v6)}`} />
+            <MetricTile label="Brier för modellen" value={brier(report.brier.adaptive)} detail={shots
+              ? `Kontroll ${brier(report.brier.control ?? null)} · Brytpunkt ${brier(report.brier.market)} · V6 ${brier(report.brier.v6)}`
+              : `Marknaden ${brier(report.brier.market)} · V6 ${brier(report.brier.v6)}`} />
             <MetricTile label="Rättade +EV-spel" value={report.selections} detail={`${report.selectionMatches === 1 ? '1 match' : report.selectionMatches + ' matcher'} · Mål 300 spel på minst 150 matcher`} />
             <MetricTile label="ROI för skuggspel" value={percentage(report.roi === null ? null : report.roi * 100)} detail={`Officiell CLV ${percentage(report.meanClvPct)}`} />
           </div>
@@ -96,7 +105,11 @@ function AdaptiveEvidence({ data }: { data: NonNullable<FormulaPerformanceRespon
             {report.reviewRequired ? ' Resultatet kräver manuell granskning.' : ' Ingen statistiskt säkerställd fördel mot marknaden.'}
           </p>
         </>
-      ) : <p className="proof-caveat">Väntar på första utvärderingen av nya matcher.</p>}
+      ) : <p className="proof-caveat">
+        Väntar på första utvärderingen av nya matcher.
+        {report && report.pending > 0 && ` ${report.pending} prognoser väntar på rättning.`}
+        {report && report.invalid > 0 && ` Ogiltiga observationer i kontrollen ${report.invalid}.`}
+      </p>}
     </section>
   );
 }
@@ -167,6 +180,7 @@ export function ModelPage() {
         <>
           {performance.data.policyReview && <PolicyReview data={performance.data.policyReview} />}
           {performance.data.adaptive && <AdaptiveEvidence data={performance.data.adaptive} />}
+          {performance.data.shotCalibration && <AdaptiveEvidence data={performance.data.shotCalibration} />}
           <h2 className="formula-results-heading">Formler och modeller i valt urval</h2>
           <p className="formula-results-note">Här summeras virtuella spel från flera modeller och tidpunkter. Samma marknad kan räknas flera gånger.</p>
           <section className="formula-performance-summary" aria-label="Sammanfattning av formeljämförelsen">

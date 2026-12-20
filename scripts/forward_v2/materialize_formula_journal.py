@@ -16,6 +16,7 @@ import joblib
 
 from ullebets_v2.config import V2Config
 from ullebets_v2.ev_model.adaptive import VERSION
+from ullebets_v2.ev_model.shot_calibration import VERSION as SHOT_VERSION
 from ullebets_v2.ev_model.domain import extract_categorical_training_domain
 from ullebets_v2.formula_journal.materialize import (
     fingerprint_js_runtime,
@@ -176,7 +177,7 @@ def main() -> int:
                 training_domains_by_model=training_domains,
                 publication_jobs=database[JOB_RUNS],
                 adaptive_models=list(database[ADAPTIVE_EV_MODELS].find(
-                    {"version": VERSION, "fitted_at": {"$lt": now}},
+                    {"version": {"$in": [VERSION, SHOT_VERSION]}, "fitted_at": {"$lt": now}},
                     sort=[("fitted_at", -1)],
                 )),
                 dry_run=args.dry_run,

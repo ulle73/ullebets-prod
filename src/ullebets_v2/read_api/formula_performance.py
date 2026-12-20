@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ullebets_v2.ev_model.adaptive import FORMULA, VERSION
+from ullebets_v2.ev_model import shot_calibration as shots
 from ullebets_v2.formula_journal.performance import _Accumulator, load_performance
 from ullebets_v2.storage.collections import ADAPTIVE_EV_MODELS, AUDIT_REPORTS, JOB_RUNS
 
@@ -53,26 +54,31 @@ def _policy_evidence(database: Any) -> dict[str, Any] | None:
     }
 
 
-def _adaptive_evidence(database: Any) -> dict[str, Any] | None:
+def _adaptive_evidence(database: Any, *, shot_model: bool = False) -> dict[str, Any] | None:
     """Keep global prospective evidence separate from retrospective UI filters."""
+    version = shots.VERSION if shot_model else VERSION
+    formula = shots.FORMULA if shot_model else FORMULA
+    field = "shot_forward" if shot_model else "adaptive_forward"
     fit = database[ADAPTIVE_EV_MODELS].find_one(
-        {"version": VERSION, "status": "shadow_only"},
-        projection={"fitted_at": 1, "matches": 1, "rows": 1, "v6_weight": 1},
+        {"version": version, "status": "shadow_only"},
+        projection={"fitted_at": 1, "matches": 1, "rows": 1, "v6_weight": 1, "trained_stats": 1},
         sort=[("fitted_at", -1)],
     )
     if not fit:
         return None
     data = {
         "fittedAt": fit["fitted_at"].isoformat(), "trainingMatches": fit["matches"],
-        "trainingRows": fit["rows"], "v6Weight": fit["v6_weight"], "evaluation": None,
+        "trainingRows": fit["rows"], "v6Weight": None if shot_model else fit["v6_weight"], "evaluation": None,
     }
+    if shot_model:
+        data["trainedStats"] = fit["trained_stats"]
     job = database[JOB_RUNS].find_one(
         {"job_name": "refresh_formula_results", "status": "succeeded",
-         "metrics.adaptive_forward.formula_id": FORMULA},
-        projection={"metrics.adaptive_forward": 1}, sort=[("started_at", -1)],
+         f"metrics.{field}.formula_id": formula},
+        projection={f"metrics.{field}": 1}, sort=[("started_at", -1)],
     )
     if job:
-        report = job["metrics"]["adaptive_forward"]
+        report = job["metrics"][field]
         data["evaluation"] = {
             "asOf": report["as_of"].isoformat(), "pairedMatches": report["paired_matches"],
             "pairedRows": report["paired_rows"], "brier": report["brier"],
@@ -250,6 +256,7 @@ def read_formula_performance(
         "generatedAt": datetime.now(tz=UTC).isoformat().replace("+00:00", "Z"),
         "mode": normalized_mode,
         "adaptive": _adaptive_evidence(database),
+        "shotCalibration": _adaptive_evidence(database, shot_model=True),
         "policyReview": _policy_evidence(database),
         "summary": _render_accumulator(overall),
         "facets": {

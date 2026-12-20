@@ -58,6 +58,28 @@ def _score_frame() -> pd.DataFrame:
     )
 
 
+def test_frozen_shot_history_is_reused_only_for_exact_quote_and_model() -> None:
+    from scripts.forward_v2.score_ev_shadow_model import _restore_shot_history
+    from tests.v2.test_read_api_contracts import MemoryCollection
+
+    original = _score_frame().assign(stat_key="totalShots", direction="over", history_role_attack_10=math.nan)
+    docs = build_forward_score_docs(
+        original, model_id="model-v3", artifact_sha256="hash", training_end="2026-05-24",
+        feature_columns=["history_role_attack_10"], created_at=datetime(2026, 7, 30, 11, tzinfo=UTC),
+    )
+    db = {"ev_model_scores": MemoryCollection(docs)}
+    new = original.assign(history_role_attack_10=12.0, offered_odds=1.98)
+    frame = pd.concat([new, new.assign(snapshot_key="new")], ignore_index=True)
+    assert _restore_shot_history(db, frame, model_id="model-v3", digest="other") == 0
+    assert _restore_shot_history(db, frame, model_id="model-v3", digest="hash") == 1
+    assert pd.isna(frame.iloc[0].history_role_attack_10)
+    assert frame.iloc[1].history_role_attack_10 == 12.0
+    assert frame.iloc[0].offered_odds == 1.98
+    db["ev_model_scores"].rows[0]["predicted_win_probability"] = 0.99
+    with pytest.raises(ValueError, match="Invalid frozen shot inputs"):
+        _restore_shot_history(db, frame, model_id="model-v3", digest="hash")
+
+
 def test_forward_score_docs_freeze_features_without_outcomes() -> None:
     docs = build_forward_score_docs(
         _score_frame(),

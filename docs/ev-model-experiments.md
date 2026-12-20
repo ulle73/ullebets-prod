@@ -42,6 +42,24 @@ and a clean audit. No automatic promotion. Interim monitoring requires
 an independent confirmation period before any policy decision.
 No changes to 078 or the registered production policies.
 
+First live activation 22:18:09.023 UTC, fit
+`b98c615d955bfb7a36d4c865e18e5e5eefd0ad1bc70582b2c65f5ce5aee85d96`.
+Protocol committed in c3bc1c8. Dry and write runs agreed on the training
+digest, 1,062 scores across 143 matches, all shots on goal. The pre-fit
+audit checked 2,374 score fingerprints with zero errors. All 12 current
+future-match shot quotes predated the fit and yielded zero predictions.
+No prospective ROI, Brier or CLV evidence yet.
+
+The first dry run at 22:12:36 UTC had 1,053 eligible scores from 142
+matches. Input coverage investigation found all 693 in-domain totalShots
+scores missing role history. The V2 DB key is totalShots, the historical
+model column uses totalShotsOnGoal. Corrected the new-quote loader,
+preserving all old scores. No scoring of a category absent from a fit.
+The first 079 fit therefore cannot predict total shots. New full-time
+total-shot prices with histories and subsequent finished outcomes are
+required before that category can enter future fits. Do not mix the
+old missing-history cohort with corrected inputs as homogeneous evidence.
+
 ## 078 — Prospective V6 and market calibration, 2026-12-20
 
 The 20:59:41 UTC hosted report on 50677506630 supersedes the first
