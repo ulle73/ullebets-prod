@@ -4,6 +4,44 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 079 — One-sided shot prices, 2026-12-20
+
+Status: UNPROVEN. Prospective shadow protocol locked before fitting.
+The live T-2H snapshot for 16285128 had an over price and no under
+price for all six shot markets. Its 1/odds is the break-even probability.
+With only one side there is no directly observable no-vig market. The
+078 two-sided corner learner does not cover this source contract.
+
+Hypothesis: after correcting the quoted break-even probability for
+systematic bias, the stored pre-match V6 forecast and team history
+improve prospective shot probabilities over a price-only control.
+Primary risk: a model can beat the raw implied probability merely by
+estimating the margin and still have no profitable signal.
+
+Freeze one pair of ridge logistic fits with offset logit(1/decimal odds).
+Control features are intercept and shot type (+1 shots on goal, -1
+total shots). Add two features for the challenger: V6 probability
+minus break-even probability divided by 0.1 and the difference between
+the stored ten-match role expectation and the line divided by sqrt(line).
+Clip each added feature to [-2,2]. Require both features. Minimize
+the sum of weighted log losses plus half the squared coefficient norm
+with penalties 1,4,4,4 respectively. No feature or threshold search.
+Use verified in-domain V6 scores, full time over half-lines with no
+under quote, from 90 days of already completed and fetched matches.
+Weights sum to one per fixture before a 45-day half-life. At least
+100 distinct matches required. Persist each fit before using it on a
+new snapshot. Never back-score the training data for evidence.
+
+Assess paired future Brier against all three controls: raw break-even,
+calibrated price-only and frozen V6. Require improvement over each.
+All strictly positive EVs carry a virtual 1u. Require at least 300
+graded selections across 150 matches, positive mean official T-10 CLV
+with >=80% coverage on earlier selections, positive match-clustered
+95% ROI lower bound, one-sided adjusted p < 0.05 (456 comparisons)
+and a clean audit. No automatic promotion. Interim monitoring requires
+an independent confirmation period before any policy decision.
+No changes to 078 or the registered production policies.
+
 ## 078 — Prospective V6 and market calibration, 2026-12-20
 
 The 20:59:41 UTC hosted report on 50677506630 supersedes the first

@@ -19,6 +19,15 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Register a one-sided shot calibration test
+
+Status: `UNPROVEN`. Queried 16285128 T-2H V6 scores and corresponding
+market_snapshots by snapshot_key. All six full-time over-only shot
+markets had no under price. The inverse odds included any margin.
+Locked [079](ev-model-experiments.md) with an independent calibrated
+price control before fitting. Next verify exclusion, timing, training,
+replay and untouched future predictions. No model or policy edits yet.
+
 ### 2026-12-20 - Evening settlement, status precedence and guard recovery
 
 Status: `VERIFIED` 17 complete price sequences, 14 settled fixtures and
