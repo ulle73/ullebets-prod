@@ -7,6 +7,55 @@ Database: `ullebets_v2`
 
 ## 2026-12-20 production recovery
 
+### Real handoff, incremental results and comparison cost
+
+- Production 114bbb4 on /modell (1400x920, 390x844) showed the two
+  registered policies. API 200, comparison in 3.2 and 0.7 seconds.
+  No overlay or page overflow. The external chat widget still returned 404.
+- 50622683449 ran for 5h20m29s, 11 closing captures, 2,159 upserts,
+  11 successful downstream runs, zero errors and no unfinished processing.
+  The simultaneous Getafe and Alavés kickoffs at 17:30 UTC received 87
+  and 90 T-10 quotes at 17:20:01.584 and 17:20:02.076. All 240 ML scores
+  were produced by 17:20:22.373. The T-10 journal contained 2,346 and
+  2,394 observations. Nine earlier selections had official comparisons,
+  three at the final checkpoint did not compare to themselves.
+- The previous lease was released. On 8316f8b, workflow_run 50656444129
+  started at 17:25:01 UTC and launched 50656465641 (20 targets, no
+  additional regular prices), 50656469061 (lease owned, next 17:55)
+  and 50656472022 (settlement) between 17:25:13 and 17:25:17.
+  The Windows check at 17:26:56 dispatched nothing. Native schedule events
+  50656590093 and 50656905690 queued behind the watcher and settlement.
+  Rolling import 50657018676 completed on a native schedule.
+- The hosted enrichment retrieved six more finals with 1,628 stats and
+  zero errors. By 17:30 UTC the canonical journal contained 2,042 settled
+  and 63 pending. Independent Dec 20 check of 126 stats for corners and
+  shots on goal across seven fixtures verified all 44 outcomes, including
+  33 corners and 11 shots on goal, and P&L. 12 wins and 32 losses.
+  All 62 official comparisons on 14 fixtures had strictly later pre-match
+  prices. 14 beat close. Direct unrounded comparisons differed 36 times
+  (maximum 0.048718 percentage points). Zero differences at the specified
+  one decimal precision. Six more finals entered fit 078 at 17:30:21 UTC.
+- The read-only app reference had 5,815 match-for-date entries, latest
+  Oct 6. No match-for-date, unibet-backtest.matchDate or teamstats dates
+  (full.date, matches.date, date) for Nov 9 to Dec 18. The 40-day source
+  gap remains unresolved. No synthetic fixtures or outcomes inserted.
+- Public all_scores with status=settled took 29 s for 957,690 observations
+  before optimization. A fixed snapshot of 224 projections (1,073,763
+  observations) measured 30.361 to 7.707 s for all 964,438 settled,
+  6.640 to 3.908 s for 226,193 positive corner observations, and 3.411
+  to 3.442 s for 17,834 winning frozen ML rows on the local host.
+  The serialized overall summary, every group and each sorted facet
+  matched exactly in all three tests. No database schema change.
+
+Independent 16285128 audit compared all 7,068 formula results against
+matching observation fingerprints, market statistics by period and scope,
+offer direction and line, P&L, and earlier timestamps and closing odds.
+6,672 JS, 360 frozen ML and 36 adaptive rows settled. All were journaled
+before kickoff and all 4,621 official comparisons preceded their close.
+Recomputing counts, ROI, Brier and mean CLV per formula matched 22 groups
+for all scores and 19 groups for 1,347 positive EV rows (890 official).
+Zero discrepancies. One fixture is not a sample of 7,068 independent bets.
+
 ### Registered policy integrity and public comparison
 
 Production 16f3fca returned HTTP 200 on /modell at both 1400x920 and

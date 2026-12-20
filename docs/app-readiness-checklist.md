@@ -17,7 +17,10 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   At 17:03 UTC, 12 fixtures had three sets of 120 scores. The first
   finished fixture had 9 settled virtual selections and 7,068 graded
   formula rows. This verifies the lifecycle on one fixture.
-- [ ] Native hosted scheduling operates independently of Windows fallback.
+- [x] A successful GitHub watch triggered the next hosted watch,
+  regular scheduler and settlement without a Windows dispatch.
+- [x] Native scheduled rolling import completed (50657018676).
+- [ ] Sustained timely scheduling of every core job without the local fallback.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
 - [ ] Prospective comparison passes the [078 gate](ev-model-experiments.md).
 
@@ -31,11 +34,10 @@ Status details and evidence:
 - [Backend verification](v2-backend-verification-status.md)
 - [Model experiments](ev-model-experiments.md)
 
-Cron reliability: `PARTIAL` as of 2026-09-06. New scheduler failures exposed
-unindexed per-row snapshot writes and non-resumable downstream work. The repair
-passes local recovery tests; hosted nonempty processing and replay verification
-remain required. See the latest work-log entry. Earlier successful empty runs
-do not prove this complete path.
+Cron reliability remains `PARTIAL` on Dec 20. Hosted 50622683449 completed
+11 captures with all 11 downstream runs successful. Concurrent replay on
+16462562 produced no new rows or conflicts. The first automatic handoff
+was successful. Delayed native schedules still need ongoing monitoring.
 
 ## Critical blockers
 
@@ -48,8 +50,8 @@ do not prove this complete path.
 - [x] `VERIFIED` Materialize valid T-30 and official T-10 closing lines from
   live capture; production currently contains `5,203` closing rows.
 - [x] `VERIFIED` Produce official CLV for an earlier forward selection.
-  At 11:30 UTC on Dec 20, six of 2,036 tracked rows had official T-10
-  comparisons, all on 16285128. Full-sample coverage is still poor.
+  By 17:30 UTC on Dec 20, 62 earlier selections across 14 of today's
+  fixtures had official T-10 comparisons. Historical coverage is still poor.
 - [x] `VERIFIED` The product-facing CLV contract labels T-30 fallback
   separately from official evidence. The same run found 56 fallbacks,
   1,958 missing lines and 16 invalid closing times.
@@ -61,9 +63,11 @@ do not prove this complete path.
   oracle so V2 can run independently.
 - [ ] `PARTIAL` Production Vercel hosting and the server-side V2 read API are
   verified; monitoring, alerting, and full operational acceptance remain.
-- [ ] `UNPROVEN` Settle the first active all-formula `js-v3`/frozen-ML shadow
+- [x] `VERIFIED` Settle the first active all-formula `js-v3`/frozen-ML shadow
   observations after their real matches finish and verify comparative ROI,
   calibration, and any available official CLV without altering captured rows.
+  16285128 had 7,068 verified outcomes across 22 groups, with 1,347
+  positive-EV virtual stakes and 890 official comparisons on those stakes.
 
 ## 1. Database and safety
 

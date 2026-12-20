@@ -146,6 +146,33 @@ def test_read_projection_has_full_parity_including_filters_and_unique_matches():
         assert actual == {**expected, "generatedAt": actual["generatedAt"]}
 
 
+def test_filtered_totals_count_shared_fixture_once_across_formulas():
+    rows = [
+        _row(key="a", match_key="shared", probability=0.8),
+        _row(key="b", match_key="shared", formula_id="ml:v6", formula_label="V6",
+             probability=0.3, result="loss", pnl=-1.0, clv=-1.0, beat_closing=False),
+        _row(key="c", match_key="different", stat_key="totalShots"),
+    ]
+    views = FakeDatabase({FORMULA_PERFORMANCE: FakeCollection([
+        build_projection("shared", rows[:2]), build_projection("different", rows[2:]),
+        {"_id": VERSION, "complete": True},
+    ])})
+    status, payload = dispatch_get(
+        views, "/api/v1/formula-performance", {"stat": ["cornerKicks"], "status": ["settled"]},
+    )
+    assert status == HTTPStatus.OK
+    summary = payload["summary"]
+    assert len(payload["groups"]) == 2
+    assert summary["uniqueMatches"] == 1
+    assert summary["settledBets"] == 2
+    assert summary["roiPct"] == 0.0
+    assert summary["averageClvPct"] == 2.0
+    assert summary["brierScore"] == 0.065
+    assert payload["facets"]["leagues"] == [
+        {"value": "premier-league", "label": "Premier League", "count": 2},
+    ]
+
+
 def test_adaptive_forward_evidence_is_separate_from_filtered_formula_results():
     from datetime import UTC, datetime
     from ullebets_v2.ev_model.adaptive import FORMULA, VERSION as fit_version

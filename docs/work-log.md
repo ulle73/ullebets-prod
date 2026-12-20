@@ -19,6 +19,32 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-20 - Automatic handoff, settlement audit and broad filters
+
+Status: `VERIFIED` hosted handoff and seven Dec 20 settlements, `PARTIAL`
+cadence and public filter latency. [Backend evidence](v2-backend-verification-status.md).
+
+- Playwright /modell at 1400x920 and 390x844 verified policy display on
+  114bbb4. `gh workflow run v2-schedule-guard.yml --ref main -f apply=false`
+  (50655843072) found two overdue jobs without dispatch. `gh run watch 50622683449`
+  succeeded, 11/11 downstream runs. Hosted 50656444129 then dispatched
+  all three overdue jobs, leaving the recent import alone. Native rolling
+  import succeeded. Windows dispatched nothing during this handoff.
+- V2 read-only Dec 20 checks of forward_results against canonical stats
+  and closing prices verified 44 outcomes, 62 official comparisons and
+  zero errors after contract rounding. Separately checked all 7,068
+  observations and results on 16285128, their immutable fingerprints,
+  timing, outcomes, ROI, Brier and CLV in both modes. Zero differences.
+  The legacy date inventory cannot repair the 40-day fixture gap.
+- The widest public filter was only 1 s below timeout. Changed formula
+  performance aggregation to compute losses once and merge match sets.
+  Fixed-input comparison of settled, positive corners and frozen ML wins
+  had identical output for 22, 19 and 5 groups. Settled time fell from
+  30.361 to 7.707 s locally. Added a shared-fixture regression test.
+  `python -m compileall -q src/ullebets_v2 scripts/forward_v2` passed.
+  `python -m pytest tests/v2 -q --tb=short` passed 631 in 19.36 s.
+  Next test the public settled filter and hosted strict policy report.
+
 ### 2026-12-20 - Hosted recovery for late schedule events
 
 Status: `PARTIAL`. Vercel 114bbb4 READY. The 17:17 UTC Windows fallback

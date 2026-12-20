@@ -1,8 +1,8 @@
 """Lossless per-fixture projections for the formula comparison read API."""
 from __future__ import annotations
 
+from collections import defaultdict, namedtuple
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 import math
 from typing import Any
 import json
@@ -38,18 +38,18 @@ class _Accumulator:
     clv_sum: float = 0.0
     beat_closing_count: int = 0
 
-    def add(self, row: dict[str, Any]) -> None:
+    def add(self, row: _Row) -> None:
         self.observations += 1
-        match_key = str(row.get("match_key") or "")
+        match_key = str(row.match_key or "")
         if match_key:
             self.matches.add(match_key)
-        stake = _number(row.get("stake_units")) or 0.0
-        pnl = _number(row.get("pnl_units")) or 0.0
+        stake = _number(row.stake_units) or 0.0
+        pnl = _number(row.pnl_units) or 0.0
         if stake > 0.0:
             self.shadow_bets += 1
 
-        settlement_status = row.get("settlement_status")
-        settlement_result = row.get("settlement_result")
+        settlement_status = row.settlement_status
+        settlement_result = row.settlement_result
         if settlement_status == "settled":
             self.settled += 1
             if stake > 0.0:
@@ -65,16 +65,16 @@ class _Accumulator:
                 elif settlement_result == "push":
                     self.pushes += 1
 
-        probability = _number(row.get("predicted_win_probability"))
+        probability = _number(row.predicted_win_probability)
         if probability is not None and 0.0 <= probability <= 1.0:
             self.probability_sum += probability
             self.probability_count += 1
-        expected_roi = _number(row.get("expected_roi_units"))
+        expected_roi = _number(row.expected_roi_units)
         if expected_roi is not None:
             self.ev_sum += expected_roi
             self.ev_count += 1
         if (
-            row.get("settlement_valid_for_calibration") is True
+            row.settlement_valid_for_calibration is True
             and probability is not None
             and settlement_result in {"win", "loss"}
         ):
@@ -86,16 +86,16 @@ class _Accumulator:
                 + (1.0 - outcome) * math.log(1.0 - clipped)
             )
             self.calibration_count += 1
-        clv = _number(row.get("clv_pct"))
-        if row.get("official_clv") is True and clv is not None:
+        clv = _number(row.clv_pct)
+        if row.official_clv is True and clv is not None:
             self.official_clv_count += 1
             self.clv_sum += clv
-            if row.get("beat_closing_line") is True:
+            if row.beat_closing_line is True:
                 self.beat_closing_count += 1
 
 
 def _number(value: Any) -> float | None:
-    if isinstance(value, bool):
+    if value is None or isinstance(value, bool):
         return None
     try:
         number = float(value)
@@ -134,58 +134,51 @@ FIELDS = tuple(key for key in PROJECTION if key != "_id")
 VERSION = "comparison_v1"
 
 
-def accumulate(rows):
-    overall = _Accumulator()
-    groups: dict[str, _Accumulator] = {}
-    facet_counts: dict[str, dict[tuple[str, str], int]] = {
-        "formulas": {},
-        "families": {},
-        "stats": {},
-        "scopes": {},
-        "periods": {},
-        "directions": {},
-        "leagues": {},
-        "checkpoints": {},
-    }
-    for row in rows:
-        overall.add(row)
-        current_formula_id = str(row.get("formula_id") or "unknown")
-        group = groups.setdefault(
-            current_formula_id,
-            _Accumulator(
-                formula_id=current_formula_id,
-                formula_label=str(row.get("formula_label") or current_formula_id),
-                formula_family=str(row.get("formula_family") or "unknown"),
-            ),
-        )
-        group.add(row)
-        facet_values = {
-            "formulas": (
-                current_formula_id,
-                str(row.get("formula_label") or current_formula_id),
-            ),
-            "families": (
-                str(row.get("formula_family") or ""),
-                str(row.get("formula_family") or ""),
-            ),
-            "stats": (str(row.get("stat_key") or ""), str(row.get("stat_key") or "")),
-            "scopes": (str(row.get("scope") or ""), str(row.get("scope") or "")),
-            "periods": (str(row.get("period") or ""), str(row.get("period") or "")),
-            "directions": (str(row.get("direction") or ""), str(row.get("direction") or "")),
-            "leagues": (
-                str(row.get("league_key") or ""),
-                str(row.get("league_name") or row.get("league_key") or ""),
-            ),
-            "checkpoints": (
-                str(row.get("snapshot_label") or ""),
-                str(row.get("snapshot_label") or ""),
-            ),
-        }
-        for facet_name, facet_key in facet_values.items():
-            counts = facet_counts[facet_name]
-            counts[facet_key] = counts.get(facet_key, 0) + 1
+# Decode the fixed-width projection directly. Avoid building a dictionary
+# per score and computing each calibration loss a second time for totals.
+_Row = namedtuple("_Row", FIELDS)
 
-    return overall, groups, facet_counts
+
+def accumulate(rows):
+    return _aggregate(_Row._make(row.get(k) for k in FIELDS) for row in rows)
+
+
+def _aggregate(rows):
+    groups: dict[str, _Accumulator] = {}
+    formulas, leagues = defaultdict(int), defaultdict(int)
+    families, stats, scopes = defaultdict(int), defaultdict(int), defaultdict(int)
+    periods, directions, checkpoints = defaultdict(int), defaultdict(int), defaultdict(int)
+    for row in rows:
+        ident = row.formula_id or "unknown"
+        label = row.formula_label or ident
+        group = groups.get(ident)
+        if group is None:
+            group = groups[ident] = _Accumulator(ident, label, row.formula_family or "unknown")
+        group.add(row)
+        formulas[ident, label] += 1
+        leagues[row.league_key or "", row.league_name or row.league_key or ""] += 1
+        families[row.formula_family or ""] += 1
+        stats[row.stat_key or ""] += 1
+        scopes[row.scope or ""] += 1
+        periods[row.period or ""] += 1
+        directions[row.direction or ""] += 1
+        checkpoints[row.snapshot_label or ""] += 1
+
+    overall = _Accumulator()
+    for group in groups.values():
+        for name in COUNTERS:
+            setattr(overall, name, getattr(overall, name) + getattr(group, name))
+        overall.matches.update(group.matches)
+        overall.settled_bet_matches.update(group.settled_bet_matches)
+
+    def labels(counts):
+        return {(value, value): count for value, count in counts.items()}
+
+    return overall, groups, {
+        "formulas": dict(formulas), "leagues": dict(leagues),
+        "families": labels(families), "stats": labels(stats), "scopes": labels(scopes),
+        "periods": labels(periods), "directions": labels(directions), "checkpoints": labels(checkpoints),
+    }
 
 
 # Only unrounded, additive fields can be merged across disjoint matches.
@@ -253,6 +246,11 @@ def _totals(documents, mode):
 
 
 def _filtered(documents, query):
+    for row in _matching_rows(documents, query):
+        yield row._asdict()
+
+
+def _matching_rows(documents, query):
     checks = [
         (FIELDS.index(k), set(v["$in"]) if isinstance(v, dict) else {v})
         for k, v in query.items()
@@ -266,7 +264,7 @@ def _filtered(documents, query):
                 if row[index] not in values:
                     break
             else:
-                yield dict(zip(FIELDS, row, strict=True))
+                yield _Row._make(row)
 
 
 def load_performance(database, query):
@@ -279,4 +277,4 @@ def load_performance(database, query):
         mode = "positive" if query else "all"
         return _totals(collection.find(scope, projection={"match_key": 1, mode: 1}), mode)
     docs = collection.find(scope, projection={"detail": 1, "count": 1})
-    return accumulate(_filtered(docs, query))
+    return _aggregate(_matching_rows(docs, query))
