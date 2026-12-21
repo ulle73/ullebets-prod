@@ -22,6 +22,15 @@ statistics as sensitivity diagnostics only. Repeated positive prices
 remain correlated. This reuses inspected outcomes and cannot qualify
 a model for deployment.
 
+### 089 source inventory before replay
+
+The frozen table also contains Mongo-only fixtures. Verify the app
+teamstats reference read-only, restricting it to previously archived
+fixtures and records saved before July 1. Require Mongo-only values
+to match the pinned June archive exactly. A later read can corroborate
+or exclude an old count, never introduce a new count for these games.
+Apply the same copy checks. Capture no personal or betting information.
+
 ## 088 — Conditional shot accuracy across two simultaneous prices, 2026-12-21
 
 Before outcome evaluation. Test whether historical finishing accuracy
