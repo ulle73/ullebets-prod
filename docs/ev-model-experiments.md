@@ -4,6 +4,30 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 090 — Pre-match score paths implied by 1X2 and goal totals, 2026-12-21
+
+Before outcome evaluation. Test whether the expected fraction of time
+with a team ahead or behind adds predictive information for the three
+full-match statistics. Use no in-play information. Only target markets
+are selectable. Require exact raw receipt, match identity, participant
+orientation, open prices, no future updates, a unique regular 1X2 and
+one main total-goals half-line from the same raw pre-match event.
+
+Remove proportional margin on both auxiliary markets. Infer total
+Poisson intensity from the goals tail, then solve for the home share
+that reproduces the home-win probability plus half a draw. Reject
+infeasible combinations. Integrate the resulting independent Poisson
+score difference over 90 equal midpoint intervals. Predictors added:
+goal intensity, expected non-level fraction, signed time behind minus
+ahead for the selected team (zero for totals). These are proxies for
+game state, not observed score paths. No parameter tuning.
+
+Use the 089 verified archive strength input on identical supported keys.
+Control for team/total, own market logit, time to kickoff and strength.
+Same 083 daily logistic fit after 50 previously graded matches per
+statistic. Apply 081 selection, interval and rejection rules unchanged.
+No new qualification or deployment on this reused history.
+
 ## 089 — Source reconciliation and 080 sensitivity, 2026-12-21
 
 Before replay. Reconstruct the 080 archive universe by exact fixture,
