@@ -22,16 +22,18 @@ FOLDER = ROOT / "data/v2/research_081"
 ARCHIVE_HASH = "0ff45e71f61625996c7f463b2c67af616f8eabae82cda5753a71559327775e07"
 
 
-def capture():
+def capture(*, corner_halves=False):
     config = V2Config.from_env(ROOT)
     ensure_v2_database(config)
     db = get_database(config)
     try:
-        data = read_live(db, ROOT, CUTOFF, include_offer_details=True)
+        data = read_live(db, ROOT, CUTOFF, include_offer_details=True, corner_halves=corner_halves)
         keys = sorted({row["match_key"] for row in data["prices"]})
         closes = db.closing_lines.find({
-            "match_key": {"$in": keys}, "stat_key": {"$in": list(STATS)},
-            "period": "ALL", "closing_is_official": True, "closing_quality": "t10",
+            "match_key": {"$in": keys},
+            "stat_key": "cornerKicks" if corner_halves else {"$in": list(STATS)},
+            "period": {"$in": ["1ST", "2ND"]} if corner_halves else "ALL",
+            "closing_is_official": True, "closing_quality": "t10",
             "closing_snapshot_label": "T_MINUS_10M", "closing_snapshot_time": {"$lt": CUTOFF},
         }, {"_id": 0, "price_history": 0})
         data["closes"] = [
@@ -46,9 +48,9 @@ def capture():
         db.client.close()
 
 
-def inputs(reuse):
-    FOLDER.mkdir(parents=True, exist_ok=True)
-    file = FOLDER / "input.json"
+def inputs(reuse, *, folder=FOLDER, corner_halves=False):
+    folder.mkdir(parents=True, exist_ok=True)
+    file = folder / "input.json"
     if reuse:
         content = file.read_bytes()
         if sha256(content).hexdigest() != reuse:
@@ -57,7 +59,7 @@ def inputs(reuse):
     else:
         if file.exists():
             raise FileExistsError("Use --reuse-sha256 to verify existing capture")
-        data = capture()
+        data = capture(corner_halves=corner_halves)
         content = json.dumps(data, sort_keys=True, allow_nan=False).encode()
         with file.open("xb") as out:
             out.write(content)

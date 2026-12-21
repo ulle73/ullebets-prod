@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [082](ev-model-experiments.md) verified half-time corner data
+  consistency and evaluated a conditional timing model. Rejected,
+  no positive estimated prices across 3,502 observations.
 - [x] Independent full-time price consistency tests for the three target
   statistics finished. [081](ev-model-experiments.md) rejected all three.
 - [x] [080 multi-season strength test](ev-model-experiments.md) completed

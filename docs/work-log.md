@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - First and second half corner timing model
+
+Status: `VERIFIED` historical evaluation. [082](ev-model-experiments.md)
+`REJECTED`. Long-term edge `UNPROVEN`.
+
+- Added half_corners and run_half_corners, shared balance and capture
+  helpers, tests and both checklist updates. Predeclared in a096d6a.
+  No production writes. Earlier 080 archive default retained 18,279 rows.
+- `python scripts/offline_v2/run_half_corners.py --reuse-sha256 f52fc12426fbc5d7a317c011e7b57f0ecabac5693710671efee89f2a2fe2abbb`
+  used 6,050 archive games and 628 complete newer results. Excluded 43
+  archival inconsistencies after filtering plus two newer results.
+  3,426 graded prices on 242 matches. Brier 0.246298 vs market 0.246291.
+  No positive prices. Independent DuckDB reconstruction matched all four
+  Briers, zero unmatched halves, grade errors, duplicate keys or late inputs.
+- Fixed two synthetic test assumptions about string-ID sort and learning
+  after grade release. Four focused tests passed. `python -m pytest tests/v2 -q --tb=short`
+  passed 681 in 21.01s. A read-only MongoDB sample of every 15th sorted
+  match in 081 had 66/66 timestamp matches with a linked player price
+  for shots on target and 37/66 for shots. Next verify exact hash and
+  team alignment before a new shot hypothesis.
+
 ### 2026-12-21 - Three separate Unibet price coherence tests
 
 Status: `VERIFIED` historical replay. [081](ev-model-experiments.md)

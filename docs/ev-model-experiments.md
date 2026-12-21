@@ -32,6 +32,44 @@ negative upper paired bound versus control. No searches over halves,
 teams or thresholds. The existing stricter forward approval requirements
 remain mandatory for any eventual candidate.
 
+### 082 result — REJECTED
+
+Protocol a096d6a. Of 6,171 archived fixtures with corner statistics,
+48 had a discrepancy between halves and full time for at least one
+team. After the archive identity and extra-time exclusions, 43 of
+6,093 failed this check. Seed 6,050. Excluded one incomplete and one
+inconsistent V2 result from 630 available. Never delete a forecast
+because its later result is invalid.
+
+20:10 UTC input, 10,741 V6 over scores audited with zero errors.
+Excluded 2,849 outside domain and 27 fixture mismatches. From 7,865
+full and half quotes, 3,502 half-time prices qualified after aligning
+timestamps, team coverage and calibration warm-up. 3,426 graded on
+242 matches, 76 ungraded. Per half, 562 home, 562 away and 589 total
+graded. All prices occurred in matched pairs, 51 UTC pricing days.
+
+Match-weighted Brier 0.246298 vs market 0.246291, venue-only control
+0.246367, frozen V6 0.249656. The paired interval against control was
+[-0.000274, +0.000135]. The fitted weight ranged from 0 to 0.05177.
+Best estimated EV across both sides was -6.05%, mean two-sided
+overround 10.18%. Zero positive prices, no virtual ROI or CLV.
+No evidence that a team-specific split overcomes the price margin.
+
+Reproduce using `python scripts/offline_v2/run_half_corners.py --reuse-sha256 f52fc12426fbc5d7a317c011e7b57f0ecabac5693710671efee89f2a2fe2abbb`.
+No model promotion, no half or team selected from the observed outcomes.
+
+### Other input availability, no outcome test
+
+Systematic sample of every fifteenth sorted match ID in 081, 24 matches.
+All 66 unique match and timestamp pairs matched a Kambi event capture
+with matching event ID and NOT_STARTED state. At least one open player
+shot-on-target offer linked by participant IDs in 66/66, total player
+shots in 37/66. Most shots on target present in 42/66, most corners
+in 66/66. This says nothing about either side's roster completeness,
+lineup status, participant orientation, or predictive value. Before
+modeling, verify the raw payload hash, event, time and both team IDs
+for each target quote. Never grade player props as team markets.
+
 ## 081 — Home, away and match total coherence, 2026-12-21
 
 Separate fixed research models for total shots, shots on goal and

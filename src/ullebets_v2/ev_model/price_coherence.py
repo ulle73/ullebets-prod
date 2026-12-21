@@ -11,7 +11,7 @@ GROUP = ["match_key", "stat", "start", "observed"]
 SCOPES = ["home", "away", "all"]
 
 
-def triples(prices: pd.DataFrame) -> pd.DataFrame:
+def balanced(prices: pd.DataFrame) -> pd.DataFrame:
     """Choose one balanced line per scope without using the final result."""
     if (not prices.scope.isin(SCOPES).all() or not prices.stat.isin(STATS).all()
             or not (prices.observed < prices.start).all()
@@ -27,8 +27,12 @@ def triples(prices: pd.DataFrame) -> pd.DataFrame:
     p = p.where(~corner, p / (p + 1 / prices.under))
     if "price" in prices and not np.allclose(p, prices.price, atol=1e-10, rtol=0):
         raise ValueError("Mismatched market probability")
-    frame = (prices.assign(price=p, distance=(p - .5).abs())
-             .sort_values(["distance", "line"]).drop_duplicates(GROUP + ["scope"]))
+    return (prices.assign(price=p, distance=(p - .5).abs())
+            .sort_values(["distance", "line"]).drop_duplicates(GROUP + ["scope"]))
+
+
+def triples(prices: pd.DataFrame) -> pd.DataFrame:
+    frame = balanced(prices)
     complete = frame.groupby(GROUP).scope.transform("size") == 3
     frame = frame[complete].copy()
     # Invert the Poisson tail only as a common scale for quoted half-lines.

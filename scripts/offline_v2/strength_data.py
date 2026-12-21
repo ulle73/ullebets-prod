@@ -24,7 +24,7 @@ ARCHIVE = {
 }
 
 
-def archive_counts(root: Path):
+def archive_counts(root: Path, *, include_halves=False):
     # Reject rebuilt files. A newer archive cannot inherit this availability date.
     with duckdb.connect() as conn:
         for name, digest in ARCHIVE.items():
@@ -42,14 +42,17 @@ def archive_counts(root: Path):
                    t.home_team_id AS home, t.away_team_id AS away,
                    CASE WHEN stat_item_key = 'totalShotsOnGoal' THEN 'totalShots'
                         ELSE stat_item_key END AS stat,
-                   team_value AS h, opponent_value AS a
+                   team_value AS h, opponent_value AS a, period
             FROM team_stats_long s JOIN teams t USING (match_id, kickoff_ts)
-            WHERE period = 'ALL' AND team_role = 'home'
+            WHERE (period='ALL' OR ($1 AND period IN ('1ST','2ND') AND stat_item_key='cornerKicks'))
+              AND team_role = 'home'
               AND stat_item_key IN ('cornerKicks', 'shotsOnGoal', 'totalShotsOnGoal')
               AND NOT EXISTS (SELECT 1 FROM team_stats_long e
                               WHERE e.match_id=s.match_id AND e.period LIKE 'ET%')
-            ORDER BY match_key, stat
-        """).df().assign(available=START.timestamp())
+            ORDER BY match_key, stat, period
+        """, params=[include_halves]).df().drop(
+            columns=[] if include_halves else ["period"]
+        ).assign(available=START.timestamp())
 
 
 def teams(row):
@@ -109,7 +112,10 @@ def quote(row, fixture):
                 v6=row["predicted_win_probability"], key=row["score_key"])
 
 
-def read_live(db, root: Path, until: datetime, *, include_offer_details=False):
+def read_live(db, root: Path, until: datetime, *, include_offer_details=False,
+              corner_halves=False):
+    stat_filter = "cornerKicks" if corner_halves else {"$in": list(STATS)}
+    periods = ("ALL", "1ST", "2ND") if corner_halves else ("ALL",)
     folder = root / "models/ev" / BASE
     manifest = json.loads((folder / "model_manifest.json").read_text(encoding="utf-8"))
     path = folder / manifest["artifact"]
@@ -120,8 +126,9 @@ def read_live(db, root: Path, until: datetime, *, include_offer_details=False):
     if not domain:
         raise ValueError("Missing domain")
     scores = list(db.ev_model_scores.find({
-        "model_id": BASE, "stat_key": {"$in": list(STATS)}, "direction": "over",
-        "period": "ALL", "odds_snapshot_time": {"$gte": START}, "score_created_at": {"$lt": until},
+        "model_id": BASE, "stat_key": stat_filter, "direction": "over",
+        "period": {"$in": list(periods)}, "odds_snapshot_time": {"$gte": START},
+        "score_created_at": {"$lt": until},
     }, {"_id": 0}))
     audit = audit_forward_score_docs(scores, model_id=BASE)
     if not scores or audit["invalid_scores"]:
@@ -141,6 +148,8 @@ def read_live(db, root: Path, until: datetime, *, include_offer_details=False):
         elif not fixture or row["match_start_time"] != fixture["start_time"]:
             excluded["fixture"] += 1
         elif (item := quote(row, fixture)) is not None:
+            if corner_halves:
+                item["period"] = row["period"]
             if include_offer_details:
                 item.update(under=row["feature_values"]["under_odds"], offer=row["offer_key"],
                             created=row["score_created_at"].timestamp())
@@ -150,8 +159,15 @@ def read_live(db, root: Path, until: datetime, *, include_offer_details=False):
 
     results = list(db.match_results_canonical.find({
         "start_time": {"$gte": START}, "fetched_at": {"$lt": until}}))
-    stats = db.match_stats_canonical.find({
+    stats = list(db.match_stats_canonical.find({
         "match_key": {"$in": [r["match_key"] for r in results]},
-        "period": "ALL", "stat_key": {"$in": list(STATS)}})
+        "period": {"$in": list(periods)}, "stat_key": stat_filter}))
+    counts = []
+    for period in periods:
+        rows = (r for r in stats if r["period"] == period)
+        for item in live_counts(results, rows):
+            if corner_halves:
+                item["period"] = period
+            counts.append(item)
     return dict(audit=audit, excluded=dict(excluded), prices=prices,
-                counts=list(live_counts(results, stats)), until=until.timestamp())
+                counts=counts, until=until.timestamp())
