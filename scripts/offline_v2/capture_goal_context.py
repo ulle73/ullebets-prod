@@ -13,25 +13,25 @@ FOLDER = ROOT / "data/v2/research_090"
 CRITERIA = [1001159858, 1001159926]
 
 
-def digest():
-    return sha256(b"".join(p.read_bytes() for p in sorted(FOLDER.glob("context-*.json.gz")))).hexdigest()
+def digest(folder=FOLDER):
+    return sha256(b"".join(p.read_bytes() for p in sorted(folder.glob("context-*.json.gz")))).hexdigest()
 
 
-def main():
+def capture_context(folder, criteria):
     data, _ = inputs(SOURCE)
     wanted = {(p["match_key"], p["observed"]) for p in data["prices"]}
     matches = sorted({m for m, _ in wanted})
-    FOLDER.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     config = V2Config.from_env(ROOT)
     ensure_v2_database(config)
     db = get_database(config)
     try:
         for i in range(0, len(matches), 32):
             keys = matches[i:i+32]
-            file = FOLDER / f"context-{i:03}.json.gz"
+            file = folder / f"context-{i:03}.json.gz"
             if file.exists():
                 continue
-            batch = [r for r in raw_receipts(db, keys, criteria=CRITERIA)
+            batch = [r for r in raw_receipts(db, keys, criteria=criteria)
                      if (r["match_key"], r["fetched_at"]) in wanted]
             payload = json.dumps(batch, sort_keys=True, allow_nan=False).encode()
             temp = file.with_suffix(".partial")
@@ -40,7 +40,11 @@ def main():
             print(file.name, len(batch), flush=True)
     finally:
         db.client.close()
-    print("Capture digest", digest())
+    print("Capture digest", digest(folder))
+
+
+def main():
+    capture_context(FOLDER, CRITERIA)
 
 
 if __name__ == "__main__":

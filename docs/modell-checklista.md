@@ -35,10 +35,12 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 
 - [x] Testa hörnor per halvlek i 093. Första halvlek gav −25,43 % på 58 virtuella spel och andra halvlek −3,75 % på 190.
 
+- [x] Återskapa lagens hörnpriser med handikapp och totalodds. Modell 094 gav −17,48 % på 162 virtuella spel.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
-- [ ] **Hörnor per lag.** Pröva om hörnhandikapp och matchens totala hörnantal tillsammans ger en bättre prognos för lagets hörnor.
+- [ ] **Spelarnas skott.** Kontrollera vilka spelare i oddslistan som säkert kan kopplas till tidigare skott i samma lag.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

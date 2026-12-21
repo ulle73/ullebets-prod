@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [094](ev-model-experiments.md) verified corner reconstruction
+  from totals and three-way handicaps. Candidate rejected.
 - [x] [093](ev-model-experiments.md) verified pre-match pressure
   estimation for each half of corners. Neither model qualified.
 - [x] [092](ev-model-experiments.md) pressure model evaluation

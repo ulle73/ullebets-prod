@@ -16,22 +16,30 @@ STRENGTH = "3500506c659f455e66e8f9a9c78d6e95a10d9e6b46899c8e59b18458990b3941"
 CAPTURE = "067229b172d47deaaf8d1afa4e86bb835f8a37f13a19d6409c369265dcbb3db9"
 
 
-def link(prices):
-    if digest() != CAPTURE or receipt_digest() != RAW_HASH:
+def context_receipts(prices, folder, expected):
+    if digest(folder) != expected or receipt_digest() != RAW_HASH:
         raise ValueError("Unexpected source")
     raw, snapshots, roles = receipt_index(prices)
-    rows = [r for file in sorted(FOLDER.glob("context-*.json.gz"))
+    rows = [r for file in sorted(folder.glob("context-*.json.gz"))
             for r in json.loads(gzip.decompress(file.read_bytes()))]
     receipts = index(rows, lambda r: (r["match_key"], r["fetched_at"]))
     if receipts.keys() != raw.keys():
         raise ValueError("Receipt universe mismatch")
-    markets = []
+    checked = {}
     for key, row in receipts.items():
         fields = ["payload_hash", "event_id", "match_start_time"]
         if any(row[k] != raw[key][k] for k in fields):
             raise ValueError("Different receipt")
         if not roles[key] or receipt_teams(row) != roles[key]:
             continue
+        checked[key] = row
+    return checked, snapshots, roles, len(receipts)
+
+
+def link(prices):
+    receipts, snapshots, roles, total = context_receipts(prices, FOLDER, CAPTURE)
+    markets = []
+    for key, row in receipts.items():
         result = context(row["offers"], roles[key])
         if result is not None:
             markets.append(dict(match_key=key[0], observed=key[1], event_id=row["event_id"],
@@ -40,14 +48,14 @@ def link(prices):
     anchors = []
     for price in prices:
         key = price["match_key"], price["observed"]
-        if not roles.get(key):
+        if key not in receipts:
             continue
         if not aligned(price, snapshots.get(price["key"]), receipts[key]):
             raise ValueError("Mismatched price")
         anchors.append(price)
     joined = pd.DataFrame(anchors).merge(states, on=["match_key", "observed"], validate="many_to_one")
     frame = attach_history(joined, path=ROOT / "data/v2/research_089/replay.parquet", digest=STRENGTH)
-    return frame, dict(receipts=len(receipts), valid=len(markets), feasible=len(states),
+    return frame, dict(receipts=total, valid=len(markets), feasible=len(states),
                        anchored=len(joined), with_history=len(frame))
 
 

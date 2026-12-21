@@ -29,6 +29,24 @@ Use exact in-domain 081 team prices and only 091 verified releases,
 per match, 081 rejection requirements, report price-only official CLV
 independently. No tuning or new policy based on inspected returns.
 
+### 094 result — REJECTED
+
+Protocol 7cb6a62. `python -u scripts/offline_v2/capture_corner_distribution.py`
+then `python -u scripts/offline_v2/run_corner_distribution.py`. Of 902
+receipts, 897 passed source checks, 896 supported reconstruction and
+1,784 team prices were linked. The original 5,828 historical pairs lay
+within the grid. After warm-up, 1,367 predictions, 1,181 graded over
+243 matches. Correlation between reconstructed and quoted team tails
+was .9831 vs .3637 with totals alone. The absolute probability errors
+against the market averaged .00945 vs .08752. This is reconstruction
+of a quote, not verification of true probabilities.
+
+Brier .249873 vs price .247734, control .249889, V6 .252771. Paired
+interval vs control [-.000234,+.000211]. 169 selections, 162 graded,
+68 wins, -28.32 units, ROI -17.48% (95% interval -32.43% to -2.38%).
+Zero official comparisons among 164 early prices. The reconstructed
+probability adds little independent information. No deployment.
+
 ## 093 — Historical pressure by half for corner pricing, 2026-12-21
 
 Before outcome evaluation. The 082 simultaneous quote universe contains

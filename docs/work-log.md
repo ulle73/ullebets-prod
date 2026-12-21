@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Joint team corner distribution from handicap and total prices
+
+Status: `VERIFIED` historical reconstruction. [094](ev-model-experiments.md)
+`REJECTED` as a model.
+
+- Added capture_corner_distribution, run_corner_distribution,
+  corner_distribution, tests and checklist entries. Shared receipt
+  handling with 090. Protocol 7cb6a62.
+  `python -u scripts/offline_v2/capture_corner_distribution.py` read
+  902 receipts. `python -u scripts/offline_v2/run_corner_distribution.py`
+  reconstructed 896 distributions. Independent DuckDB audit matched
+  1,181 grades, 68/162 wins and -28.32 units. No duplicate, grade,
+  timing or selection errors. `python -m pytest tests/v2/test_corner_distribution.py -q --tb=short`
+  passed 2. `python -m pytest tests/v2 -q --tb=short` passed 722 in 21.19 s.
+- Team probabilities largely recoverable from total and handicap
+  quotes, mean absolute difference .00945. No predictive advantage.
+  Read-only source samples show Kambi participant names and shotmap
+  player identities but different provider IDs. Next test unambiguous
+  prior player linkage within a team, using only historical shot events.
+
 ### 2026-12-21 - Test pre-match pressure by half for corners
 
 Status: `VERIFIED` historical replay, [093](ev-model-experiments.md)
