@@ -4,6 +4,28 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## Offline V1 coverage audit, 2026-12-21
+
+Read-only DuckDB counts in `data/derived/offline_v1/normalized`.
+The 1,397,038 team_stats_long rows cover 6,172 distinct match IDs
+(2023-12-10 through 2026-05-31). The 166,816 market_lines rows and
+981,400 market_snapshots rows each cover 1,071 distinct match IDs.
+The primary-market intersection in source_coverage was measured with
+
+```sql
+SELECT count(DISTINCT resolved_teamstats_match_id), count(*),
+       count(DISTINCT resolved_teamstats_match_id) FILTER (WHERE has_clv)
+FROM read_parquet('data/derived/offline_v1/normalized/source_coverage.parquet')
+WHERE is_primary_target AND has_teamstats_match
+  AND has_latest_prematch_snapshot AND has_authoritative_teamstats_outcome;
+```
+
+Result: 1,038 IDs, 122,322 rows, 23 IDs linked to CLV. Overlapping
+counts were 1,038 for corners, 869 for shots on goal and 825 for total
+shots. These are coverage counts only. Earlier statistics may support
+team estimates after availability checks. Historical CLV links do not
+establish official close quality. No new holdout or model fit.
+
 ## 079 — One-sided shot prices, 2026-12-20
 
 15:10 UTC Dec 21, 50830405696, first corrected totalShots prices.

@@ -1,0 +1,32 @@
+# Ullebets – vägen till en vinnande modell
+
+Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven ännu.** Alla insatser är virtuella.
+
+## Klart och kontrollerat
+
+- [x] Hämta kommande matcher och odds automatiskt. Reservjobb minskar risken vid förseningar. Den 20 december fick 17 av 18 matcher odds. Adelaide hade redan startat när insamlingen kom igång.
+- [x] Räkna om EV vid nya priser med fem fasta ML-modeller där marknaden stöds.
+- [x] Visa pris, sannolikhet, EV, stängningsodds och utfall under **Lag & odds**.
+- [x] Jämför tidigare priser mot samma lina nära avspark. Uteslut jämförelser med det egna stängningspriset.
+- [x] Rätta prognoser med slutlig matchstatistik. Återhämtningen rättade 11 702 äldre rader på fyra matcher.
+- [x] Uppdatera modeller för hörnor och skott automatiskt. Skott på mål har gått igenom hela flödet.
+- [x] Rätta gamla lagprofiler, tidsgränser och saknad historik för totala skott vid nya prognoser.
+- [x] Särredovisa prisobservationer, spelmarknader och matcher. Visa modellernas fem granskningskrav under **Modell**.
+
+## Kvar i prioriterad ordning
+
+- [ ] **Bättre modell.** Testa en förhandsbestämd modell som lär lagens anfalls- och försvarsstyrka över flera säsonger med hänsyn till motstånd, hemma/borta och hur gammal matchen är. Mät om den ger bättre sannolikheter än V6 och oddset efter marginaljustering där båda sidor finns.
+- [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
+- [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
+- [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.
+- [ ] **Godkännande.** Minst 300 rättade positiva EV-observationer på minst 150 matcher, bättre Brier än samtliga jämförelser, positiv genomsnittlig CLV och minst 80 % täckning på tidigare priser. Den nedre 95-procentsgränsen för ROI ska vara positiv, justerat p-värde under 0,05 och datakontrollerna godkända. Därefter krävs en oberoende bekräftelse och manuell granskning.
+
+## Vad underlaget räcker till
+
+I det lokala Offline V1-arkivet finns 6 172 unika match-ID:n med lagstatistik från december 2023 till maj 2026. För 1 038 finns minst en primär marknad med matchad statistik, odds före avspark och verifierat utfall. Bara 23 har också en CLV-koppling i det äldre arkivet. En sådan koppling bevisar inte att dagens krav på stängningspris uppfylls.
+
+V6 för bortalagets eller matchens hörnor gav +28,65 % ROI på 156 historiska val över 99 matcher. På 138 senare rättade val över 97 matcher blev det −14,04 %. Två modeller med gradientboosting gav −8,42 % respektive −12,20 % i det historiska testet.
+
+Den nya skottmodellens första tre positiva priser gällde samma spel i samma match. Spelet vann men gav −2,4 % i genomsnittlig CLV på de två tidigare priserna. Bara datakvaliteten klarar granskningen hittills, ett av fem krav.
+
+[Experiment och jämförelser](ev-model-experiments.md) · [Drift och verifiering](v2-backend-verification-status.md) · [Arbetslogg](work-log.md)

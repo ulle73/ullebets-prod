@@ -19,10 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Model checklist and historical coverage
+
+Status: `VERIFIED` public reporting and archive counts. Profitability
+`UNPROVEN`. Added the [Swedish checklist](modell-checklista.md) and
+updated app readiness.
+
+- Vercel 2b0d609 READY. Playwright opened and collapsed the checks on
+  /modell?date=2026-12-21 at 390 and 1400 px. Both dashboard and
+  formula-performance returned 200 at each width, no horizontal overflow.
+  079 showed three positive prices, one market, one match, two official
+  earlier closes, only data integrity passed (1/5). The unrelated
+  external chatbot script returned 404 at both widths.
+- [Read-only DuckDB audit](ev-model-experiments.md) found 6,172 IDs
+  with team statistics but 1,038 with aligned primary prematch prices
+  and outcomes. Only 23 had any CLV linkage. No historical reruns.
+  Next check point-in-time availability for multi-season team features
+  before a new comparison with V6. Verify 079 total-shot refit when
+  corresponding graded inputs become available.
+
 ### 2026-12-21 - Distinguish repeated prices from market exposures
 
 Status: `VERIFIED` report computation, API contract and UI tests.
-Deployment check pending, profitability `UNPROVEN`.
+Deployment checked above, profitability `UNPROVEN`.
 
 - Added distinct positive-EV market count to adaptive_evaluation, surfaced
   the registered gates, adjusted p-value and lower confidence bound in

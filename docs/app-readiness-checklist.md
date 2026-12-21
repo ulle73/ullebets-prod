@@ -14,6 +14,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   Future data is still needed for a performance judgment.
 - [x] Adaptive evaluation separates repeated positive prices from
   distinct markets and matches. Three prices on one market were verified.
+  Public Modell at 390 and 1400 px showed one of five checks passed.
+  See the [Swedish model checklist](modell-checklista.md).
 - [x] Recovered the four older missing finals with 11,702 graded
   observations. Missing individual statistics and postponed matches
   remain unresolved.
