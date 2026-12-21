@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Earlier shooter production and evening forward prices
+
+Status: `VERIFIED` linkage and live price checks, [095](ev-model-experiments.md)
+`REJECTED` for both targets. 079 still `UNPROVEN`.
+
+- Added capture_shooters, run_shooters, shooters, tests, shared 083
+  player ladders and updated checklists. Protocol 14bedb5.
+  `python -u scripts/offline_v2/capture_shooters.py` linked 3,098
+  complete maps. `python scripts/offline_v2/run_shooters.py` with
+  --coverage-only then full produced 2,639 predictions and 2,187 grades.
+  DuckDB independently reproduced Brier, ROI and price CLV with no
+  timing, duplicate, grade, share or first-choice errors.
+  `python -m pytest tests/v2/test_shooters.py tests/v2/test_player_signal.py -q --tb=short`
+  passed 7. `python -m pytest tests/v2 -q --tb=short` passed 725 in 21.76 s.
+- Read-only 079 query on formula_observations for Dec 21 20:00 UTC
+  kickoffs matched closing_lines by exact market, scope, line, kickoff
+  and offer. 12/12 early prices comparable, four positive with +4.49%
+  mean CLV across three markets, two games. Six T-10 self-comparisons
+  excluded. Results not due under the three-hour rule at this check.
+  Next verify those final receipts once available. Check the distinct
+  exposure count for the new total-shot training cohort before fitting.
+
 ### 2026-12-21 - Joint team corner distribution from handicap and total prices
 
 Status: `VERIFIED` historical reconstruction. [094](ev-model-experiments.md)

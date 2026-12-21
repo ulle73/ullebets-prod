@@ -31,6 +31,28 @@ Only 091 confirmed outcomes. Apply 081 selection and rejection rules
 unchanged. Report T-10 prices separately. Assess coverage before
 replay. A small or missing sample cannot qualify a model.
 
+### 095 result — REJECTED
+
+Protocol 14bedb5. `python -u scripts/offline_v2/capture_shooters.py`
+then `python scripts/offline_v2/run_shooters.py --coverage-only`
+and `python scripts/offline_v2/run_shooters.py`. 9,678 pre-July copies,
+527 later maps and 902 price lists projected without names. Of 6,395
+verified team-stat fixtures, 3,098 met shotmap checks, 2,804 lacked
+maps, 484 incomplete, eight conflicts and one attempt mismatch.
+Within-team exact normalized name matches remain proxies for player
+identity. Two providers do not share player IDs. No confirmed minutes
+or starting lineup. Pre-July availability inferred from historic file
+metadata or savedAt, not original feed receipts.
+
+| Target | Linked / matches | Mean matched fraction | Graded / matches | Brier model / price / control / V6 | Wins / graded picks | ROI [95% interval] | Price-only CLV / early picks |
+|---|---:|---:|---:|---|---:|---:|---:|
+| Shots on goal | 2,394 / 325 | 73.17% | 1,564 / 228 | .256686 / .249777 / .255634 / .255617 | 92 / 190 | +1.90% [-13.04%, +16.98%] | +2.73% on 12 / 203 |
+| Shots | 1,207 / 249 | 77.81% | 623 / 151 | .258161 / .252512 / .255083 / .264909 | 45 / 104 | -12.38% [-31.57%, +7.14%] | +3.36% on 6 / 111 |
+
+Paired intervals vs the control [-.002536,.004651] and
+[-.001638,.007975]. 209 and 114 picks before grading. No graded
+pick had official CLV. Neither improved over price or control.
+
 ## 094 — Recover team corner tails from totals and handicaps, 2026-12-21
 
 Before outcome evaluation. One full-time team corner candidate, home
@@ -915,6 +937,14 @@ team estimates after availability checks. Historical CLV links do not
 establish official close quality. No new holdout or model fit.
 
 ## 079 — One-sided shot prices, 2026-12-20
+
+Dec 21 evening read, fixtures 16363726 and 16462550 at 20:00 UTC.
+18 in-domain predictions, six each T-2h, T-30 and T-10. EV reproduced
+to 1e-10. Official later exact-line comparisons on all 12 early prices,
+six self-comparisons excluded. Five positive EV observations including
+one at T-10. Four earlier positives spanning three offers and two
+fixtures had +4.49% mean CLV. This is observation-weighted, pre-grade
+evidence only. No 079 predictions for total shots.
 
 15:10 UTC Dec 21, 50830405696, first corrected totalShots prices.
 For each side, used at most ten preceding matches in the same role

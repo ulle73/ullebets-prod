@@ -89,7 +89,7 @@ def aligned(quote, snapshot, raw):
                                (event["homeName"], event["awayName"])))
 
 
-def player_summary(offers, roles, stat):
+def player_ladders(offers, roles, stat):
     by_player = defaultdict(dict)
     owner = {}
     for offer in offers:
@@ -108,6 +108,14 @@ def player_summary(offers, roles, stat):
                 return None
             if by_player[pid].setdefault(line, odds) != odds:
                 return None
+    return by_player, owner
+
+
+def player_summary(offers, roles, stat):
+    ladders = player_ladders(offers, roles, stat)
+    if ladders is None:
+        return None
+    by_player, owner = ladders
     rates = {"home": [], "away": []}
     for player, ladder in by_player.items():
         line, odds = min(ladder.items(), key=lambda item: (abs(1000 / item[1] - .5), item[0]))

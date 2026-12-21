@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [095](ev-model-experiments.md) verified historical player
+  production replay and 12/12 evening 079 early price comparisons.
+  Both offline targets rejected. 079 remains unproven.
 - [x] [094](ev-model-experiments.md) verified corner reconstruction
   from totals and three-way handicaps. Candidate rejected.
 - [x] [093](ev-model-experiments.md) verified pre-match pressure
