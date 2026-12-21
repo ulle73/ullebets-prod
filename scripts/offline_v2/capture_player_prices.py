@@ -15,11 +15,11 @@ CRITERIA = [1002035662, 1004544421, 1002035664, 1001159807]
 FIELDS = ("type", "participantId", "eventParticipantId", "odds", "line", "status", "changedDate")
 
 
-def raw_receipts(db, matches):
+def raw_receipts(db, matches, *, criteria=CRITERIA):
     projection = {"_id": 0, "match_key": 1, "event_id": 1, "match_start_time": 1,
                   "payload_hash": 1, "fetched_at": 1, "events": "$payload.events",
                   "offers": {"$filter": {"input": "$payload.betOffers", "as": "o",
-                                         "cond": {"$in": ["$$o.criterion.id", CRITERIA]}}}}
+                                         "cond": {"$in": ["$$o.criterion.id", criteria]}}}}
     pipeline = [{"$match": {"payload_kind": "event_odds", "source_provider": "kambi",
                             "match_key": {"$in": matches}}}, {"$project": projection}]
     for row in db.raw_odds_kambi.aggregate(pipeline, maxTimeMS=60000):

@@ -25,9 +25,11 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 
 - [x] Jämföra 16 253 källposter. Med 5 828 verifierade historiska matcher i 089 gav den omtränade lagstyrkemodellen −2,09 % per positivt EV-pris. Flera priser kan gälla samma spel.
 
+- [x] Testa matchvinnare och mållina som indata i 090. Skott på mål gav +4,62 % på 226 virtuella spel. Bara 9 av 222 tidiga spel hade giltig CLV. Alla tre marknaderna fick sämre sannolikheter än oddsen.
+
 ## Kvar i prioriterad ordning
 
-- [ ] **Slå oddsen.** Testa om samtidiga odds på matchvinnare och antal mål förbättrar prognoserna för skott, skott på mål eller hörnor.
+- [ ] **Kontrollera rättningen.** Kontrollera slutstatus och jämför V2-utfall med uppgifterna som hämtades samtidigt. Separera källans utfall från Unibets egna rättningar.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

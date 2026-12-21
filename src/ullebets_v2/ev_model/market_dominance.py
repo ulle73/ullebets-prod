@@ -12,7 +12,11 @@ TARGETS = {"cornerKicks": 1001159807, "shotsOnGoal": 1002035664}
 
 
 def dominance(offers, roles, stat):
-    rows = [o for o in offers if o["criterion"] == TARGETS[stat] and o["kind"] == 2
+    return three_way(offers, roles, TARGETS[stat])
+
+
+def three_way(offers, roles, criterion):
+    rows = [o for o in offers if o["criterion"] == criterion and o["kind"] == 2
             and o["lifetime"] == "FULL_TIME" and "OFFERED_PREMATCH" in o["tags"]]
     if len(rows) != 1 or len(rows[0]["outcomes"]) != 3:
         return None

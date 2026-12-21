@@ -65,10 +65,9 @@ def linked_prices(prices, targets, summarize, transform):
     return pd.DataFrame(records), counters
 
 
-def attach_history(linked):
-    path = ROOT / "data/v2/research_080/replay.parquet"
-    if sha256(path.read_bytes()).hexdigest() != STRENGTH_HASH:
-        raise ValueError("Need the audited 080 archive features")
+def attach_history(linked, *, path=ROOT / "data/v2/research_080/replay.parquet", digest=STRENGTH_HASH):
+    if sha256(path.read_bytes()).hexdigest() != digest:
+        raise ValueError("Need the audited archive features")
     join = ["key", "match_key", "stat", "home", "away", "scope", "line", "odds", "observed", "start"]
     earlier = pd.read_parquet(path, columns=join + ["signal", "latest_input", "day"])
     return linked.merge(earlier, on=join, validate="one_to_one")

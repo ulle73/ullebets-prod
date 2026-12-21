@@ -28,6 +28,34 @@ Same 083 daily logistic fit after 50 previously graded matches per
 statistic. Apply 081 selection, interval and rejection rules unchanged.
 No new qualification or deployment on this reused history.
 
+### 090 result — REJECTED
+
+Protocol 552f94d. `python -u scripts/offline_v2/capture_goal_context.py`
+then `python scripts/offline_v2/run_goal_context.py`. Of 902 raw receipts
+across 347 matches, 897 passed identity, clock and price tests. All
+897 were feasible. 6,967 aligned prices, 6,574 with strength inputs.
+57 pending after warm-up excluded from outcomes.
+
+| Target | Graded / matches | Brier model / price / control / V6 | Wins / picks | ROI [95% interval] | Official CLV |
+|---|---:|---|---:|---:|---:|
+| Corners | 1,932 / 260 | .249693 / .247537 / .249202 / .251819 | 111 / 238 | -10.37% [-22.91%, +1.73%] | 14 at -0.46% |
+| Shots on goal | 1,906 / 260 | .251870 / .249038 / .250762 / .253665 | 115 / 226 | +4.62% [-8.72%, +18.54%] | 9 at +2.29% |
+| Shots | 1,038 / 196 | .254829 / .251570 / .251970 / .266471 | 41 / 95 | -15.93% [-35.15%, +3.66%] | 0 |
+
+Paired intervals against control, in table order: [-.004957,.005755],
+[-.004204,.006550], [-.001486,.007870]. The model lost on Brier to
+price and control in all three cases. Of selections at least 15 minutes
+early, 14/231, 9/222 and 0/93 had usable official CLV. No deployment.
+
+Settlement provenance check: exact-ID archive rows with a pre-match
+snapshot and authoritative team statistics, all three targets. Compared
+94,251 legacy corner grades, 11,318 on-target grades and 11,800 shot
+grades. 12, 11 and 15 mismatches all occurred on 13472606. Legacy
+full-match home/away counts were exactly the first-half pairs (2/2,
+3/2 and 6/6). Verified full-time pairs are 3/4, 8/5 and 16/14.
+Legacy calculations are not independent sportsbook grades. The Opta
+support job concerns rankings, not an outcome feed.
+
 ## 089 — Source reconciliation and 080 sensitivity, 2026-12-21
 
 Before replay. Reconstruct the 080 archive universe by exact fixture,

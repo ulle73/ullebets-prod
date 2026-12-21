@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Pre-match 1X2 and goal total as context
+
+Status: `VERIFIED` historical calculation, [090](ev-model-experiments.md)
+`REJECTED` on all targets. Independent sportsbook settlement `UNPROVEN`.
+
+- Added capture_goal_context, run_goal_context, goal_context and tests.
+  Shared raw projection, strength link and three-way parsing. Updated
+  both checklists. Registered 552f94d. `python -u scripts/offline_v2/capture_goal_context.py`
+  read 902 receipts. `python scripts/offline_v2/run_goal_context.py`
+  used 897 valid receipts, 4,876 graded predictions, 559 selections.
+  DuckDB independently reproduced Brier, ROI and CLV, zero grade,
+  timestamp, earliest-selection, intensity or orientation errors.
+  `python -m pytest tests/v2/test_goal_context.py -q --tb=short` passed
+  3 and `python -m pytest tests/v2 -q --tb=short` passed 711 in 22.31 s.
+- Compared legacy_settlement_matches_verified on 117,369 exact-ID
+  archive grades with pre-match snapshots. All 38 mismatches involved
+  13472606, where legacy full time used first-half counts. No independent
+  Unibet grades found. Next verify V2 counts against same-receipt raw
+  fields, halves and finality before using them in further training.
+
 ### 2026-12-21 - Verify raw copies and isolate archive sensitivity
 
 Status: `VERIFIED` historical reconciliation, [089](ev-model-experiments.md)

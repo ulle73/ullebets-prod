@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [090](ev-model-experiments.md) verified pre-match game state
+  estimates and virtual results. No target passed the screen.
 - [x] [088](ev-model-experiments.md) verified conditional shot model
   with 73 inconsistent archive fixtures excluded. Both targets rejected.
 - [x] [089](ev-model-experiments.md) verified a new historical subset
