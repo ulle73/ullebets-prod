@@ -4,6 +4,24 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 089 — Source reconciliation and 080 sensitivity, 2026-12-21
+
+Before replay. Reconstruct the 080 archive universe by exact fixture,
+team IDs and kickoff using local raw files available before July 1.
+For each market require a complete numeric and display agreement in
+at least one copy for every team and period, including duplicate groups.
+Require all copies' display counts to agree. Check both half sums and
+on-target <= attempts again. Reject ambiguous identities, extra time
+and incomplete evidence. Never correct a value by guessing from text
+alone. Audit differences from the frozen archive, including previously
+undetected ones. Preserve the original.
+
+On changed input only, refit 080 with identical V2 cutoff, labels,
+settings and screening criterion. Report overall and individual
+statistics as sensitivity diagnostics only. Repeated positive prices
+remain correlated. This reuses inspected outcomes and cannot qualify
+a model for deployment.
+
 ## 088 — Conditional shot accuracy across two simultaneous prices, 2026-12-21
 
 Before outcome evaluation. Test whether historical finishing accuracy
