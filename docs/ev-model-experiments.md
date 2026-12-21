@@ -4,6 +4,33 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 092 — Learn attacking pressure from earlier matches, 2026-12-21
+
+Before outcome evaluation. Test nonlinear interactions among blocked
+attempts, shots inside the box and clearances as pre-match predictors
+for shots, shots on goal and corners. One fixed count model per target.
+Train on 089 verified historical fixtures with all three additional
+statistics from the pinned June table, exact period sums and plausible
+attempt counts. Use two team examples per game with venue and weighted
+for/against profiles for both sides. Prior 10 games, minimum five, 90-day
+half-life. Only use earlier games ending before the training fixture day
+(kickoff plus three hours). All historical examples used for fitting
+only after July 1. Archive receipt dates remain approximate.
+
+Fit once on the archive, paired Poisson histogram gradient boosting
+models with and without the added fields. Both see histories of all
+three targets. 80 rounds, learning rate .05, seven leaves, minimum 60
+rows per leaf, L2 penalty five, seed 92, no early stopping. Translate
+means into team or aggregate Poisson tails. For later supported 081
+prices, refresh team profiles daily only on released 091 results with
+the corresponding raw statistics verified. Always retain predictions
+on unconfirmed matches, withholding outcomes from fitting and metrics.
+
+Apply the 083 rolling logistic offset after 50 previously graded matches,
+team/total, own market logit and baseline tree logit deviation. Add
+only the change in logit from the richer trees. Apply the 081 rejection
+screen and selection unchanged. No tuning on returns or promotion.
+
 ## 091 — Verify V2 outcome releases, 2026-12-21
 
 Before any dependent training. Audit 081 historical V2 outcomes against
