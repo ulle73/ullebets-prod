@@ -12,6 +12,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   Adelaide began before recovery and had no captured prices.
 - [x] The hosted settlement refit 079 with 1,080 scores on 145 matches.
   Future data is still needed for a performance judgment.
+- [x] First prospective 079 cycle through closing, correct final grade,
+  automatic refit and paired Brier on one new match. No edge demonstrated.
 - [x] Second prospective 079 batch on the same three shots-on-goal lines.
 - [x] Confirmed hosted Dec 21 profiles and database-only fallback, all
   2,322 team contexts verified with no missing or extra matches.

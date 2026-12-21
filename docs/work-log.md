@@ -19,6 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - 079 settlement and recovery beyond the recent window
+
+Status: `VERIFIED` first prospective 079 grade and refit. Edge
+`UNPROVEN`. Older enrichment `PARTIAL`.
+
+- `gh run watch 50797837291 --interval 75 --compact --exit-status`
+  passed in 13m36s. Direct comparison of observation fingerprints,
+  actuals, direction, prices, PnL and CLV verified all 3,481 grades
+  for 16541569 including 2,463 official CLVs. Four operational rows
+  independently verified, zero errors. Chrome production at 390x844
+  showed all three away entries graded against six shots and retained
+  both earlier CLVs. [First paired result](ev-model-experiments.md)
+  is one match, worse Brier than each control.
+- The [archive](v2-backend-verification-status.md) reached zero queued
+  scopes but the 14-day recovery window missed four priced matches.
+  Extended ingest_match_enrichment and added fixture contradiction
+  checks in enrichment/live. Tests first reproduced omitted recovery
+  and mismatched event acceptance. `python -m pytest tests/v2 -q --tb=short`
+  passed 667 in 27.56s. Read-only load_unresolved_journal_targets with
+  cutoff 12:30 UTC minus three hours matched exactly those four.
+  Next confirm actual source availability, frozen scores and settlement
+  in the hosted job. No imputed stats. Total-shot learner still untested.
+
 ### 2026-12-21 - Daily recovery and four live odds windows
 
 Status: `VERIFIED` hosted profile build, read deployment and capture

@@ -369,6 +369,25 @@ def test_run_live_match_enrichment_window_recovers_scores_from_incidents() -> No
     assert summary["match_rows"][0]["has_scores"] == True
 
 
+def test_mismatched_event_never_grades_an_archived_prediction():
+    for fields in ({"id": 77}, {"homeTeam": {"id": 42210}}, {"awayTeam": {"id": 2946}},
+                   {"startTimestamp": 1797854400}):
+        calls = []
+
+        def transport(url, headers, timeout_seconds):
+            calls.append(url)
+            return HttpJsonResponse(status=200, headers={}, data={
+                "event": {"status": {"type": "finished"}, **fields}
+            })
+
+        result = build_live_match_enrichment_source_rows(
+            targets=[{**build_fixture_target(), "home_team_id": 2946, "away_team_id": 42210}],
+            transport=transport, source_config=EnrichmentSourceConfig.from_env({}),
+        )
+        assert len(calls) == 1 and not result["source_rows"]
+        assert result["match_rows"][0]["error"]["type"] == "fixture_mismatch"
+
+
 def test_nonfinal_fallback_event_never_settles_from_partial_stats():
     calls = []
 

@@ -6,6 +6,20 @@ historical ROI is positive.
 
 ## 079 — One-sided shot prices, 2026-12-20
 
+First postmatch evaluation at 12:23:18 UTC, 50797837291. Nine
+graded, zero invalid or pending. Independent Brier reconstruction
+matched 079 0.242527, V6 0.239709, raw implied 0.228968 and adjusted
+price control 0.234347. The challenger scored worst. Three positive
+observations on the same away over 3.5 won with six actual shots on
+goal, +2.58 virtual units on 3u observed stake, mean official CLV
+-2.4% on the two earlier prices. This is one exposure cluster.
+The 12:15:28 fit grew from 1,080 scores on 145 matches to 1,092
+on 146 and still covers shots on goal only. No promotion.
+
+078 at 12:23 UTC had 846 graded observations on 18 matches, Brier
+0.246733 for both 078 and market against 0.252639 for V6. 6,308
+training rows on 147 matches, weight on V6 zero, zero selections.
+
 Official closing capture 07:50:01.043 UTC, model scored by 07:50:18.
 Shots-on-goal away/home/total lines and odds matched the second batch,
 EV +1.361%, -5.356%, -4.010%. Earlier CLVs were -4.8%, -8.7%,

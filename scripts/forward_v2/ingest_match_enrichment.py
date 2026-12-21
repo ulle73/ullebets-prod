@@ -59,6 +59,44 @@ def load_fixture_targets_from_database(database, dates: list[str] | None) -> lis
     return list(database["fixtures_canonical"].find(query, projection={"_id": 0}))
 
 
+INACTIVE_STATUSES = {"postponed", "canceled", "cancelled", "abandoned"}
+
+
+def _archived_journal_targets(database, *, cutoff: datetime, limit: int) -> list[dict]:
+    """Revisit gaps after outages, without polling old partial statistics every hour."""
+    if limit <= 0:
+        return []
+    backlog = {
+        row["match_key"]: row["kickoff"]
+        for row in database["job_runs"].find(
+            {"job_name": "formula_result_match_v1", "pending": {"$gt": 0}, "metrics.match_results": 0},
+            projection={"match_key": 1, "kickoff": 1, "pending": 1, "metrics.match_results": 1},
+        )
+        if row.get("pending") and row.get("metrics", {}).get("match_results") == 0
+        and isinstance(row.get("kickoff"), datetime) and row["kickoff"] < cutoff - timedelta(days=14)
+    }
+    if not backlog:
+        return []
+    for run in database["job_runs"].find(
+        {"job_name": "ingest_match_enrichment", "started_at": {"$gte": cutoff - timedelta(days=1)}},
+        projection={"metrics.match_rows.match_key": 1},
+    ):
+        for attempt in run.get("metrics", {}).get("match_rows", []):
+            backlog.pop(attempt.get("match_key"), None)
+    if not backlog:
+        return []
+    query = {"match_key": {"$in": list(backlog)}}
+    existing = {row["match_key"] for row in database["match_results_canonical"].find(
+        query, projection={"match_key": 1},
+    )}
+    candidates = [
+        row for row in database["fixtures_canonical"].find(query, projection={"_id": 0})
+        if row["match_key"] not in existing and row.get("status_type") not in INACTIVE_STATUSES
+        and row.get("start_time") == backlog[row["match_key"]]
+    ]
+    return sorted(candidates, key=lambda row: row["start_time"], reverse=True)[:limit]
+
+
 def load_unresolved_journal_targets(database, *, cutoff: datetime, limit: int = 6) -> list[dict]:
     # Include fixtures with model evidence but no positive selection. A bounded
     # retry window also covers outages in the previous-day team stats import.
@@ -80,13 +118,14 @@ def load_unresolved_journal_targets(database, *, cutoff: datetime, limit: int = 
     candidates = [
         row for row in fixtures
         if row["match_key"] not in finished
-        and row.get("status_type") not in {"postponed", "canceled", "cancelled", "abandoned"}
+        and row.get("status_type") not in INACTIVE_STATUSES
         and (row["match_key"] in keys
              or (row.get("status_type") == "finished" and row["start_time"] >= recent))
     ]
-    return sorted(candidates, key=lambda row: (
+    selected = sorted(candidates, key=lambda row: (
         row["match_key"] in keys, row["start_time"],
     ), reverse=True)[:limit]
+    return selected + _archived_journal_targets(database, cutoff=cutoff, limit=limit - len(selected))
 
 
 def load_unresolved_forward_fixture_targets(

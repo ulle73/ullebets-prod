@@ -14,6 +14,13 @@ class FixtureCollection:
     def find(self, query: dict | None = None, projection: dict | None = None):  # noqa: ARG002
         query = query or {}
         rows = list(self.docs)
+        if "job_name" in query:
+            rows = [r for r in rows if r.get("job_name") == query["job_name"]]
+        for field in ("start_time", "started_at"):
+            if field in query:
+                window = query[field]
+                rows = [r for r in rows if field in r and
+                        window.get("$gte", r[field]) <= r[field] <= window.get("$lte", r[field])]
         for field_name in ("source_date", "fixture_date_stockholm"):
             if field_name in query:
                 allowed = set(query[field_name]["$in"])
@@ -83,8 +90,36 @@ def test_recent_finished_fixture_without_prices_uses_spare_recovery_capacity():
     }
     load = ingest_match_enrichment.load_unresolved_journal_targets
     assert [r["match_key"] for r in load(db, cutoff=cutoff)] == ["no-odds"]
-    db["job_runs"].docs.append({"target_window": {"requested_match_keys": ["with-prices", "postponed"]}})
+    db["job_runs"].docs.append({"job_name": "materialize_formula_journal",
+                                "target_window": {"requested_match_keys": ["with-prices", "postponed"]}})
     assert [r["match_key"] for r in load(db, cutoff=cutoff, limit=1)] == ["with-prices"]
+
+
+def test_archived_journal_recovers_missing_final_only_with_spare_capacity_and_cooldown():
+    cutoff = datetime(2026, 12, 21, 12, tzinfo=UTC)
+    old = cutoff - timedelta(days=51)
+    keys = ["missing", "rescheduled", "postponed", "final", "retried", "empty"]
+    db = {
+        "job_runs": FixtureCollection([
+            {"job_name": "formula_result_match_v1", "match_key": key, "kickoff": old,
+             "pending": 0 if key == "empty" else 45, "metrics": {"match_results": 0}}
+            for key in keys
+        ] + [
+            {"job_name": "ingest_match_enrichment", "started_at": cutoff - timedelta(hours=5),
+             "metrics": {"match_rows": [{"match_key": "retried"}]}},
+            {"job_name": "materialize_formula_journal", "target_window": {"requested_match_keys": ["fresh"]}},
+        ]),
+        "fixtures_canonical": FixtureCollection([
+            {"match_key": key, "start_time": old + timedelta(days=int(key == "rescheduled")),
+             "status_type": "postponed" if key == "postponed" else "notstarted"}
+            for key in keys
+        ] + [{"match_key": "fresh", "start_time": cutoff, "status_type": "finished"}]),
+        "match_results_canonical": FixtureCollection([{"match_key": "final", "home_score": 0, "away_score": 0}]),
+    }
+    load = ingest_match_enrichment.load_unresolved_journal_targets
+    assert [r["match_key"] for r in load(db, cutoff=cutoff, limit=1)] == ["fresh"]
+    assert [r["match_key"] for r in load(db, cutoff=cutoff)] == ["fresh", "missing"]
+    assert {r["match_key"] for r in load(db, cutoff=cutoff + timedelta(days=2))} == {"fresh", "missing", "retried"}
 
 
 def test_unresolved_forward_targets_are_old_unsettled_matches_deduplicated() -> None:

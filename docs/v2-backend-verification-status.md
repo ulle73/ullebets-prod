@@ -5,6 +5,25 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-21 — First 079 settlement and historical gaps
+
+50797837291 retrieved 16541569 at 12:13:44 UTC. Home 2-3 away,
+shots on goal 8-6. All 3,481 formula rows updated, zero conflicts.
+Of 1,414 fixture markers, zero immediately due at 12:28 UTC. This
+does not mean all outcomes exist. Per-match markers showed 1,949,984
+observations and as many result rows, 1,904,651 settled, 17,683
+excluded, 27,650 awaiting results or missing stats.
+
+Two future fixtures accounted for 3,331 pending. Another 6,181 on
+postponed 16416341 stay ungraded. Nineteen partly graded matches had
+6,436 missing rows including offsides and cards. The final 11,702
+belong to 16541582, 15238237, 16541526, 15238216. These had 510
+frozen ML scores and zero operational bets, zero canonical results,
+no raw incidents or shotmaps. The October/November gap bypassed
+both recovery paths. Use spare capacity within six journal targets,
+skip attempts over the previous day, skip inactive fixtures and
+require an unchanged kickoff. Reject conflicting provider identity.
+
 ## 2026-12-21 — Daily profiles
 
 Hosted fallback 50752855706 dispatched only profiles and health.

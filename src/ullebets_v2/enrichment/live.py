@@ -637,6 +637,22 @@ def _build_raw_source_meta(
     }
 
 
+def _fixture_mismatch(target: dict[str, Any], event: dict[str, Any]) -> str | None:
+    """Reject explicit contradictions before fetching stats for a frozen fixture."""
+    if event.get("id") is not None and str(event["id"]) != str(target["source_match_id"]):
+        return "event id"
+    for side in ("home", "away"):
+        expected = target.get(f"{side}_team_id")
+        observed = _extract_team_payload(event, f"{side}Team").get("id")
+        if expected is not None and observed is not None and str(expected) != str(observed):
+            return f"{side} team id"
+    kickoff = _resolve_timestamp_seconds(target.get("start_time"))
+    observed_kickoff = _resolve_timestamp_seconds(event.get("startTimestamp"))
+    if kickoff is not None and observed_kickoff is not None and kickoff != observed_kickoff:
+        return "kickoff"
+    return None
+
+
 def build_live_match_enrichment_source_rows(
     *,
     targets: list[dict[str, Any]],
@@ -681,6 +697,12 @@ def build_live_match_enrichment_source_rows(
             transport=transport,
         )
         event = event_result.data if isinstance(event_result.data, dict) else {}
+        mismatch = _fixture_mismatch(target, event)
+        if mismatch:
+            row["result_source"] = event_result.source_name
+            row["error"] = {"type": "fixture_mismatch", "message": f"Conflicting {mismatch}"}
+            match_rows.append(row)
+            continue
         status = event.get("status") or {}
         state = str(status.get("type") if isinstance(status, dict) else status).lower() if status else ""
         if state and state != "finished":
