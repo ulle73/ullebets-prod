@@ -77,7 +77,7 @@ def _resolve(records, identity, original):
     return "verified", evidence, mismatch
 
 
-def from_sources(archive, copies):
+def from_sources(archive, copies, *, all_periods=False):
     """Build new counts without modifying either the observations or old features."""
     baseline, _ = reconcile(archive)
     accepted = set(baseline.match_key)
@@ -99,8 +99,11 @@ def from_sources(archive, copies):
                                 available=meta.available, stat=stat, period=period, h=h, a=a))
     if not new:
         raise ValueError("No corroborated records")
-    verified, _ = reconcile(pd.DataFrame(new))
+    records = pd.DataFrame(new)
+    verified, _ = reconcile(records)
     log = pd.DataFrame(audit)
     invalid = log.status.eq("verified") & ~log.match_key.isin(verified.match_key)
     log.loc[invalid, "status"] = "count_contradiction"
+    if all_periods:
+        return records[records.match_key.isin(verified.match_key)].reset_index(drop=True), log
     return verified, log

@@ -30,6 +30,9 @@ def test_detect_inconsistent_duplicate_and_require_cross_copy_support():
     assert audit.changed.tolist() == [True, False]
     assert rows[rows.stat == "totalShots"].h.eq(6).all()
     assert archive.h.max() == 99
+    periods, _ = from_sources(archive, [bad, copy_of("a"), copy_of("b")], all_periods=True)
+    assert len(periods) == 18
+    assert periods[(periods.stat == "totalShots") & (periods.period == "1ST")].h.eq(3).all()
 
 
 def test_reject_different_kickoff_display_half_sum_or_mongo_revision():

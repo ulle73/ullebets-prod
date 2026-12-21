@@ -33,10 +33,12 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Träna sex modeller på 10 114 lagobservationer i 092. Skott på mål gav +0,05 % på 226 virtuella spel. Ingen av marknaderna klarade kraven.
 - [x] Mäta CLV även när matchresultat saknar godkänd rättning. 29 av 560 tidiga val i 092 hade officiella stängningsodds. Inget av dessa 29 hade ett verifierat utfall.
 
+- [x] Testa hörnor per halvlek i 093. Första halvlek gav −25,43 % på 58 virtuella spel och andra halvlek −3,75 % på 190.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
-- [ ] **Hörnor per halvlek.** Kontrollera vilka matcher som har tillräckligt bra underlag för att skilja lagens anfallstryck i första och andra halvlek.
+- [ ] **Hörnor per lag.** Pröva om hörnhandikapp och matchens totala hörnantal tillsammans ger en bättre prognos för lagets hörnor.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

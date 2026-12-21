@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Test pre-match pressure by half for corners
+
+Status: `VERIFIED` historical replay, [093](ev-model-experiments.md)
+`REJECTED` for both halves.
+
+- Added run_half_pressure. Extended pressure, run_pressure and
+  archive_integrity for half-specific histories and updated tests and
+  checklists. Registered 17a2bc7. Confirmed 1,701 raw corner pairs
+  on 567 matches. `python scripts/offline_v2/run_half_pressure.py`
+  produced 3,478 predictions, 3,008 grades, -14.75 and -7.12 units.
+  Independent DuckDB replay matched Brier, ROI and CLV with no timing,
+  period, duplicate, grade or first-selection errors.
+- `python -m pytest tests/v2/test_archive_integrity.py tests/v2/test_pressure.py -q --tb=short`
+  passed 7, `python -m pytest tests/v2 -q --tb=short` passed 720 in 21.07 s.
+  No reliable pressure gain. Three 081 receipt samples contained 20
+  three-way corner handicaps (1002483456). Next price team corners
+  independently from the total and handicap distributions.
+
 ### 2026-12-21 - Multiseason pressure trees and grade-independent CLV
 
 Status: `VERIFIED` [092](ev-model-experiments.md) replay. All three

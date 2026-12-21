@@ -15,7 +15,7 @@ FIELDS = STATS + EXTRA
 META = ["match_key", "home", "away", "start", "available"]
 
 
-def complete(counts, details):
+def complete(counts, details, *, period="ALL"):
     """Use only internally consistent histories, separate from evaluation labels."""
     if counts.duplicated(["match_key", "stat"]).any() or details.duplicated(
             ["match_key", "period", "stat"]).any():
@@ -25,10 +25,15 @@ def complete(counts, details):
         raise ValueError("Invalid history")
     primary = counts.pivot(index=META, columns="stat", values=["h", "a"])
     periods = details.pivot(index="match_key", columns=["period", "stat"], values=["h", "a"])
-    blocks = [periods.xs(p, level="period", axis=1) for p in ("ALL", "1ST", "2ND")]
+    names = ("ALL", "1ST", "2ND")
+    if period not in names:
+        raise ValueError("Invalid pressure period")
+    expected = pd.MultiIndex.from_product([["h", "a"], names, EXTRA], names=periods.columns.names)
+    periods = periods.reindex(columns=expected)
+    blocks = [periods.xs(p, level="period", axis=1) for p in names]
     good = blocks[0].eq(blocks[1] + blocks[2]).all(axis=1)
     good &= (periods.ge(0) & periods.mod(1).eq(0)).all(axis=1)
-    joined = primary.join(blocks[0][good], how="inner", on="match_key").dropna()
+    joined = primary.join(blocks[names.index(period)][good], how="inner", on="match_key").dropna()
     for side in ("h", "a"):
         shots = joined[side, "totalShots"]
         joined = joined[(joined[side, "blockedScoringAttempt"] <= shots)
@@ -38,6 +43,21 @@ def complete(counts, details):
     if out.match_key.duplicated().any():
         raise ValueError("Conflicting fixture metadata")
     return out
+
+
+def half_profiles(counts, details):
+    """Require the same compatible historical fixtures across the two halves."""
+    from ullebets_v2.ev_model.archive_integrity import reconcile
+
+    approved, _ = reconcile(counts)
+    full = complete(approved, details)
+    halves = {}
+    eligible = set(full.match_key)
+    for period in ("1ST", "2ND"):
+        part = counts[(counts.period == period) & counts.match_key.isin(eligible)]
+        halves[period] = complete(part, details, period=period)
+        eligible &= set(halves[period].match_key)
+    return {p: df[df.match_key.isin(eligible)].copy() for p, df in halves.items()}
 
 
 class Profiles:
@@ -80,7 +100,7 @@ class Profiles:
         return pd.DataFrame(rows)
 
 
-def trees(history, live, quotes):
+def trees(history, live, quotes, *, targets=STATS):
     if (set(history.match_key) & set(quotes.match_key)
             or set(history.match_key) & set(live.match_key)
             or history.available.max() >= quotes.day.min()):
@@ -94,7 +114,7 @@ def trees(history, live, quotes):
     current = Profiles(pd.concat([history, live], ignore_index=True)).design(tests)
     scores = []
     with threadpool_limits(limits=1):
-        for stat in STATS:
+        for stat in targets:
             y = np.where(train.venue == 1, counts["h_" + stat], counts["a_" + stat])
             forecast = current[["match_key", "day", "venue", "latest_input"]].copy()
             forecast["stat"] = stat
@@ -122,7 +142,7 @@ def features(quotes, scores):
                 + frame["away_" + model].where(frame.scope != "home", 0))
         frame[model] = logit(gammainc(np.floor(frame.line) + 1, mean).clip(1e-6, 1 - 1e-6))
     return frame.assign(delta=frame.rich - frame.base, signal=frame.base - logit(frame.price),
-                        total=(frame.scope == "all").astype(float), decision=frame.created)
+                        total=(frame.scope == "all").astype(float), decision=frame.get("decision", frame.created))
 
 
 def replay(frame):

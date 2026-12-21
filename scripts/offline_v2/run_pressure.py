@@ -18,10 +18,16 @@ DIGEST = "c5976a25ae508a071eb946f31db48b5a514ede3d12abe96ca21f29d515cb4dfa"
 
 def archive():
     base = ROOT / "data/v2/research_089/verified_counts.parquet"
-    path = ROOT / "data/derived/offline_v1/normalized/team_stats_long.parquet"
-    if sha256(base.read_bytes()).hexdigest() != OLD or sha256(path.read_bytes()).hexdigest() != ARCHIVE["team_stats_long"]:
+    if sha256(base.read_bytes()).hexdigest() != OLD:
         raise ValueError("Unverified archive")
     counts = pd.read_parquet(base)
+    return complete(counts, archive_details(counts))
+
+
+def archive_details(counts):
+    path = ROOT / "data/derived/offline_v1/normalized/team_stats_long.parquet"
+    if sha256(path.read_bytes()).hexdigest() != ARCHIVE["team_stats_long"]:
+        raise ValueError("Unverified archive")
     with duckdb.connect() as db:
         db.read_parquet(str(path)).create_view("stats")
         db.register("matches", counts[["match_key", "start"]].drop_duplicates())
@@ -30,18 +36,21 @@ def archive():
             FROM stats JOIN matches ON match_key='sofascore:' || match_id AND start=kickoff_ts
             WHERE period IN ('ALL','1ST','2ND') AND team_role='home' AND stat_item_key IN $1
         """, params=[list(EXTRA)]).df()
-    return complete(counts, extra)
+    return extra
 
 
-def main():
-    data, status = audited()
+def live_details():
     payload = FILE.read_bytes()
     batch = json.loads(payload)
     if sha256(payload).hexdigest() != DIGEST or batch["evidence"] != CAPTURE:
         raise ValueError("Bad supplementary statistics")
+    return pd.DataFrame([dict(row, match_key=k) for k, rows in batch["rows"].items() for row in rows])
+
+
+def main():
+    data, status = audited()
     labels = [r for r in data["counts"] if status[r["match_key"]] == "verified"]
-    extra = pd.DataFrame([dict(row, match_key=k) for k, rows in batch["rows"].items() for row in rows])
-    live = complete(pd.DataFrame(labels), extra)
+    live = complete(pd.DataFrame(labels), live_details())
     history = archive()
     quotes = pd.DataFrame(data["prices"])
     quotes["day"] = quotes.observed // DAY * DAY

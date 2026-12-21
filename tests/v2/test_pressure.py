@@ -4,7 +4,7 @@ import pytest
 from scipy.special import expit
 from scipy.stats import poisson
 
-from ullebets_v2.ev_model.pressure import DAY, EXTRA, STATS, Profiles, complete, features
+from ullebets_v2.ev_model.pressure import DAY, EXTRA, STATS, Profiles, complete, features, half_profiles
 
 
 def games():
@@ -43,6 +43,23 @@ def test_profiles_require_earlier_releases_and_last_ten_in_kickoff_order():
         p.team("H", 14 * DAY, "11")
 
 
+def test_half_specific_features_reject_inconsistent_halves_for_both_sides():
+    counts, extra = games()
+    full = counts.assign(period="ALL")
+    first = counts.assign(period="1ST", h=3, a=5)
+    second = counts.assign(period="2ND", h=counts.h - 3, a=counts.a - 5)
+    # A full-match sum can be correct even though a half has more blocks than attempts.
+    extra.loc[1, "h"], extra.loc[2, "h"] = 4, 1
+    second.loc[3, "h"] = 0
+    # Use feasible second-half values except for the first two fixtures.
+    first["a"] = 4
+    second["a"] = 4
+    halves = half_profiles(pd.concat([full, first, second], ignore_index=True), extra)
+    assert set(halves["1ST"].match_key) == set(halves["2ND"].match_key) == set(map(str, range(2, 13)))
+    assert halves["1ST"].h_blockedScoringAttempt.eq(2).all()
+    assert halves["2ND"].h_blockedScoringAttempt.eq(3).all()
+
+
 def test_tail_translation_for_each_scope():
     meta = dict(match_key="m", day=DAY, stat="cornerKicks")
     prices = pd.DataFrame([dict(meta, scope=s, line=4.5, created=DAY, price=.5)
@@ -50,5 +67,6 @@ def test_tail_translation_for_each_scope():
     rates = pd.DataFrame([dict(meta, venue=v, base=mu, rich=mu + 1, latest_input=10)
                           for v, mu in [(1, 4.), (0, 3.)]])
     result = features(prices, rates)
+    assert features(prices.assign(decision=DAY + 10), rates).decision.eq(DAY + 10).all()
     np.testing.assert_allclose(expit(result.signal), poisson.sf(4, [4, 3, 7]))
     np.testing.assert_allclose(expit(result.signal + result.delta), poisson.sf(4, [5, 4, 9]))

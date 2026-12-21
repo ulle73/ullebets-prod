@@ -29,6 +29,23 @@ screen separately to both halves. Preserve unresolved selections and
 measure exact later official closes independently as in 092. Never
 choose a team, threshold or period on inspected returns.
 
+### 093 result — REJECTED
+
+Protocol 17a2bc7. `python scripts/offline_v2/run_half_pressure.py`.
+Both halves used 5,772 archive fixtures, 530 confirmed later games
+for profile updates and 10,114 training rows. Per half, 2,324 supported
+prices, 1,739 after warm-up, 235 not yet graded or not confirmed.
+
+| Half | Graded / matches | Brier model / price / control / V6 | Wins / graded picks | ROI [95% interval] | Price-only CLV / early picks |
+|---|---:|---|---:|---:|---:|
+| First | 1,504 / 216 | .251731 / .248309 / .250727 / .250813 | 23 / 58 | -25.43% [-48.93%, -1.31%] | -3.51% on 1 / 60 |
+| Second | 1,504 / 216 | .248191 / .245149 / .246845 / .249160 | 101 / 190 | -3.75% [-16.89%, +8.62%] | -0.19% on 8 / 199 |
+
+Paired intervals vs the control [-.001370,.003543] and
+[-.002433,.005153]. Both worse on mean Brier than price and control.
+61 and 207 selections including unresolved. No official close among
+the graded picks. No retention, deployment or new approval evidence.
+
 ## 092 — Learn attacking pressure from earlier matches, 2026-12-21
 
 Before outcome evaluation. Test nonlinear interactions among blocked
