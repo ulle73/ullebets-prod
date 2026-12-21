@@ -4,6 +4,30 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 084 — Three-way dominance versus team count prices, 2026-12-21
+
+Two independent full-time models. Test whether the over/under odds
+for one team understate its strength relative to the opposing side as
+priced in Most Corners or Most Shots on Target. Never bet on the
+three-way market. Both team prices, match total and the three-way
+offer must have the same valid 083 receipt. Both sides of the
+individual corner line, only overs on shots on goal. Use 081 balanced
+line selection. Exclude ambiguous participant IDs and missing teams.
+
+Remove proportional margin on the three-way market. Compute the
+probability of winning plus half the draw. Compare with the Skellam
+benchmark using the two team implied Poisson rates rescaled to sum
+to the implied full-match rate. The signed difference on the logit
+scale is the sole new feature, reversed for away. The control uses
+price offset, intercept, home indicator, price slope, cached 080
+strength shift and 081 team/total discrepancy. Use the same daily
+unit-ridge estimation and earlier 50-match warmup as 083.
+
+Apply the 081 rejection screen unchanged including one earliest positive
+decision per match per stat, three-comparison paired interval and all
+three references. Existing forward approval requirements remain in
+force. Historical test only, no tuning by league, side or horizon.
+
 ## 083 — Player price information in team shot totals, 2026-12-21
 
 Two prespecified candidates, one for shots, one for shots on target.
