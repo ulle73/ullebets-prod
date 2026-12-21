@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
+
+from ullebets_v2.enrichment.backfill import build_canonical_match_enrichment_from_raw
+from ullebets_v2.fixtures.replay import canonical_json_hash
+
 from ullebets_v2.enrichment.live import (
     EnrichmentSourceConfig,
     HttpJsonResponse,
@@ -145,6 +150,45 @@ def test_build_live_match_enrichment_source_rows_preserves_raw_metadata() -> Non
     assert docs["raw_results"][0]["source_name"] == "sofascore-public-event"
     assert docs["match_results"][0]["home_score"] == 2
     assert docs["match_results"][0]["away_score"] == 1
+    assert docs["raw_results"][0]["payload"]["status"]["type"] == "finished"
+    raw = {name: docs[name] for name in ("raw_results", "raw_match_statistics", "raw_incidents", "raw_shotmaps")}
+    rebuilt = build_canonical_match_enrichment_from_raw(fixtures=docs["fixtures_canonical"], **raw)
+    outcome = rebuilt["match_results"][0]
+    assert (outcome["home_score"], outcome["away_score"]) == (2, 1)
+    assert outcome["start_time"] == build_fixture_target()["start_time"]
+    for minute in [5, 6]:
+        fresh = build_live_match_enrichment_source_rows(
+            targets=[build_fixture_target()], source_config=EnrichmentSourceConfig.from_env({}),
+            transport=transport, fetched_at=datetime(2026, 6, 23, 10, minute, tzinfo=UTC),
+        )
+        replayed = build_match_enrichment_documents(source_rows=fresh["source_rows"], support_docs=build_support_docs())
+        for kind, original in raw.items():
+            saved = replayed[kind][0]
+            assert saved["payload_hash"] == canonical_json_hash(saved["payload"]) == original[0]["payload_hash"]
+            assert (saved["raw_key"] == original[0]["raw_key"]) == (minute == 5)
+    live_rows["source_rows"][0]["matches"][0]["_resultPayload"]["status"]["type"] = "inprogress"
+    with pytest.raises(ValueError, match="payload changed"):
+        build_match_enrichment_documents(source_rows=live_rows["source_rows"], support_docs=build_support_docs())
+
+
+def test_incomplete_half_statistics_cannot_create_a_full_time_outcome():
+    def transport(url, headers, timeout_seconds):
+        if url.endswith("/event/14671649"):
+            return HttpJsonResponse(200, {}, {"event": {"status": {"type": "finished"}}})
+        if url.endswith("/statistics"):
+            return HttpJsonResponse(200, {}, {"statistics": [
+                {"period": p, "groups": [{"statisticsItems": [
+                    {"key": "totalShotsOnGoal", "homeValue": 1, "awayValue": 1}
+                ]}]} for p in ("ALL", "1ST")
+            ]})
+        return HttpJsonResponse(404, {}, None)
+
+    live = build_live_match_enrichment_source_rows(
+        targets=[build_fixture_target()], source_config=EnrichmentSourceConfig.from_env({}),
+        transport=transport,
+    )
+    assert not live["source_rows"]
+    assert live["match_rows"][0]["error"]["type"] == "incomplete_statistics"
 
 
 def test_live_enrichment_uses_fixture_product_date_when_source_date_drifted() -> None:

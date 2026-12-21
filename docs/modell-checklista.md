@@ -27,9 +27,13 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 
 - [x] Testa matchvinnare och mållina som indata i 090. Skott på mål gav +4,62 % på 226 virtuella spel. Bara 9 av 222 tidiga spel hade giltig CLV. Alla tre marknaderna fick sämre sannolikheter än oddsen.
 
+- [x] Jämföra 630 V2-matcher med rådata. 567 klarade samtliga kontroller. 63 används inte i nästa träning.
+- [x] Testa att samma matchsvar kan sparas vid två olika hämtningar och att en ofullständig halvlek stoppas.
+
 ## Kvar i prioriterad ordning
 
-- [ ] **Kontrollera rättningen.** Kontrollera slutstatus och jämför V2-utfall med uppgifterna som hämtades samtidigt. Separera källans utfall från Unibets egna rättningar.
+- [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
+- [ ] **Testa anfallstryck.** Undersök blockerade skott, skott i straffområdet och motståndarnas rensningar.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

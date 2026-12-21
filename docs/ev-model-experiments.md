@@ -17,6 +17,30 @@ attempt constraint for every period. Preserve original grades and record
 any exclusions separately. Do not filter out predictions based on future
 availability. This is a label audit, not a new selection experiment.
 
+### 091 result — VERIFIED audit, PARTIAL historical evidence
+
+Protocol f1dc02e. `python -u scripts/offline_v2/capture_outcome_evidence.py`
+then `python scripts/offline_v2/run_outcome_evidence.py`. Of 630 dated
+V2 results, 567 passed all checks across all three markets. All 567
+had an FT incident at 90 minutes. These 1,701 count pairs link to 6,153
+prices. Another 141 prices had no grade. Keep all input price keys.
+
+| First failing check | Matches | Prices |
+|---|---:|---:|
+| No identical result receipt time | 25 | 503 |
+| Result payload hash mismatch | 21 | 8 |
+| Missing final and second half | 1 | 30 |
+| Half sums disagree with full time | 16 | 174 |
+
+25 had older observations from all three sources. Never substitute
+an earlier fetch for exact confirmation. 21 stored only normalized
+scores under event hashes. 16421065 had only HT and 1ST/ALL data.
+Across the 16 half discrepancies, 13 on-target pairs, three attempt
+pairs and one corner pair differed by one. No inference about the
+provider's final ruling. Of the 226 historical shots-on-goal picks in
+090, 205 cleared this additional audit. Keep the original result and
+its rejection intact. Only audited outcomes may train the next study.
+
 ## 090 — Pre-match score paths implied by 1X2 and goal totals, 2026-12-21
 
 Before outcome evaluation. Test whether the expected fraction of time

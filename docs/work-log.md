@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Verify V2 outcomes and preserve repeated fetch evidence
+
+Status: `VERIFIED` [091 audit](ev-model-experiments.md) and local writer
+tests. Historical evidence `PARTIAL`. [Hosted writer](v2-backend-verification-status.md)
+`UNPROVEN` for this change.
+
+- Added capture_outcome_evidence, run_outcome_evidence, outcome_evidence
+  and tests. Fixed enrichment live, replay and backfill. Updated checklists.
+  `python -u scripts/offline_v2/capture_outcome_evidence.py` linked 605
+  records each for result, statistics and incidents on 630 fixtures.
+  `python scripts/offline_v2/run_outcome_evidence.py` verified 567.
+  25 missing same-time receipts, 21 result hash discrepancies, one
+  incomplete final and 16 half conflicts. Independent raw FT, release,
+  numeric/display and half-sum checks passed for all 1,701 retained
+  pairs. Preserved historical grades and all 7,009 price keys.
+- `python -m pytest tests/v2/test_outcome_evidence.py tests/v2/test_match_enrichment_live.py tests/v2/test_match_enrichment.py -q --tb=short`
+  passed 24. `python -m pytest tests/v2 -q --tb=short` passed 715 in
+  20.14 s. Same-timestamp retry stable, later fetch distinct. No
+  independent Unibet grade feed. Next check a real new finished
+  receipt. For modeling, use the audited histories to test attacking
+  pressure from blocked shots, penalty area shots and clearances.
+
 ### 2026-12-21 - Pre-match 1X2 and goal total as context
 
 Status: `VERIFIED` historical calculation, [090](ev-model-experiments.md)

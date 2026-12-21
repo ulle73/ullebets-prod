@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [091](ev-model-experiments.md) audited all 630 V2 historical
+  results. Retained 567. Verified revised receipt handling locally.
+- [ ] Confirm matching event hashes and receipts on a new hosted final.
 - [x] [090](ev-model-experiments.md) verified pre-match game state
   estimates and virtual results. No target passed the screen.
 - [x] [088](ev-model-experiments.md) verified conditional shot model

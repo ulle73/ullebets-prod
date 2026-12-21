@@ -100,18 +100,20 @@ def build_canonical_match_enrichment_from_raw(
         if not fixture:
             missing_fixture_context_match_keys.add(match_key)
         context = _resolved_match_context(row, fixture)
+        score = row.get("resolved_score") or row.get("payload") or {}
         candidate = {
             "match_key": match_key,
             "source_match_id": row.get("source_match_id"),
             "source_date": context["source_date"],
             "fetched_at": row.get("fetched_at"),
+            "start_time": fixture.get("start_time"),
             "league_key": context["league_key"],
             "home_team_key": context["home_team_key"],
             "away_team_key": context["away_team_key"],
             "home_team_name": fixture.get("home_team_name"),
             "away_team_name": fixture.get("away_team_name"),
-            "home_score": (row.get("payload") or {}).get("homeScore"),
-            "away_score": (row.get("payload") or {}).get("awayScore"),
+            "home_score": score.get("homeScore"),
+            "away_score": score.get("awayScore"),
             "mapping_confidence": context["mapping_confidence"],
             "has_match_details": match_key in has_statistics,
             "has_incidents": match_key in has_incidents,

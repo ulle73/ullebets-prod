@@ -5,6 +5,23 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-21 — V2 raw outcome provenance
+
+[091](ev-model-experiments.md) verified 567/630 historical V2 fixtures.
+The live raw key previously identified content across different times.
+An identical response on a later fetch left the original insert-only
+document in place while canonical time advanced. The new key includes
+UTC receipt time at MongoDB millisecond precision. Same receipt retries
+remain idempotent. New raw results preserve the actual event being
+hashed and store resolved score separately for canonical rebuilds.
+Score-only historical raw results remain readable. Event response
+mutation fails validation. Records with first-half statistics and no
+second half cannot produce a new final result.
+
+Local test evidence only. No raw history, grade or frozen score was
+rewritten. No claim that older gaps are repaired. Next verify one
+real finished fixture with the revised writer and matching raw keys.
+
 ## 2026-12-21 — First 079 settlement and historical gaps
 
 Update 12:46 UTC. Hosted recovery 50801471657 returned all four

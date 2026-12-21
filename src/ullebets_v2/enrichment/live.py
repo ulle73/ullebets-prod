@@ -623,6 +623,8 @@ def _build_raw_source_meta(
                 "artifact_type": artifact_type,
                 "payload_hash": payload_hash,
                 "source_name": source_name,
+                # Insert-only storage must preserve repeated identical observations.
+                "fetched_at": fetched_at.astimezone(UTC).isoformat(timespec="milliseconds"),
             }
         ),
         "payload_hash": payload_hash,
@@ -742,6 +744,14 @@ def build_live_match_enrichment_source_rows(
         event_payload = event_result.data if event_result.success else {}
         home_payload = _extract_team_payload(event_payload, "homeTeam")
         away_payload = _extract_team_payload(event_payload, "awayTeam")
+        details = format_match_details(stats_result.data)
+        periods = {block.get("period") for block in (details.get("statistics") or [])
+                   if isinstance(block, dict)}
+        if "1ST" in periods and "2ND" not in periods:
+            row["error"] = {"type": "incomplete_statistics",
+                            "message": "First-half statistics received without second-half statistics"}
+            match_rows.append(row)
+            continue
         if not state and target.get("status_type") != "finished":
             final_incident = any(
                 isinstance(item, dict) and str(item.get("text", "")).upper() in {"FT", "AET", "AP"}
@@ -766,6 +776,9 @@ def build_live_match_enrichment_source_rows(
             target.get("start_time"),
             target.get("kickoff_time"),
         )
+        result_payload = event_payload if event_result.success else {
+            "homeScore": home_score, "awayScore": away_score,
+        }
         record: dict[str, Any] = {
             "matchId": source_match_id,
             "timestamp": match_timestamp,
@@ -779,21 +792,22 @@ def build_live_match_enrichment_source_rows(
             "awayTeamKey": target.get("away_team_key"),
             "awayTeamId": away_payload.get("id") or target.get("away_team_id"),
             "awayTeamName": away_payload.get("name") or target.get("away_team_name"),
-            "matchDetails": format_match_details(stats_result.data),
+            "matchDetails": details,
+            "_resultPayload": result_payload,
             "incidents": incidents_result.data if incidents_result.success else None,
             "shotmap": shotmap_result.data if shotmap_result.success else None,
             "_rawSources": {
                 "matchDetails": _build_raw_source_meta(
                     artifact_type="match_statistics",
                     match_key=match_key,
-                    payload=format_match_details(stats_result.data),
+                    payload=details,
                     fetch_result=stats_result,
                     fetched_at=now,
                 ),
                 "result": _build_raw_source_meta(
                     artifact_type="result",
                     match_key=match_key,
-                    payload=event_payload if event_result.success else {"homeScore": home_score, "awayScore": away_score},
+                    payload=result_payload,
                     fetch_result=(
                         event_result
                         if event_result.success

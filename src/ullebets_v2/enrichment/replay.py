@@ -208,7 +208,9 @@ def _build_raw_artifact_doc(
     payload: Any,
 ) -> dict[str, Any]:
     meta = _get_raw_source_meta(match, artifact_field)
-    payload_hash = str(meta.get("payload_hash") or canonical_json_hash(payload))
+    payload_hash = canonical_json_hash(payload)
+    if meta.get("payload_hash") and meta["payload_hash"] != payload_hash:
+        raise ValueError(f"Raw {artifact_type} payload changed after capture for {match_key}")
     doc = {
         "raw_key": str(meta.get("raw_key") or _raw_doc_key(source_file, match_key, artifact_type)),
         "match_key": match_key,
@@ -455,23 +457,23 @@ def build_match_enrichment_documents(
                     )
                 )
 
-            raw_results.append(
-                _build_raw_artifact_doc(
-                    match=match,
-                    source_file=source_file,
-                    source_role=source_row["source_role"],
-                    match_key=match_key,
-                    source_match_id=source_match_id,
-                    source_date=source_date,
-                    fetched_at=fetched_at,
-                    artifact_field="result",
-                    artifact_type="result",
-                    payload={
-                        "homeScore": match.get("homeScore"),
-                        "awayScore": match.get("awayScore"),
-                    },
-                )
+            score = {"homeScore": match.get("homeScore"), "awayScore": match.get("awayScore")}
+            result = _build_raw_artifact_doc(
+                match=match,
+                source_file=source_file,
+                source_role=source_row["source_role"],
+                match_key=match_key,
+                source_match_id=source_match_id,
+                source_date=source_date,
+                fetched_at=fetched_at,
+                artifact_field="result",
+                artifact_type="result",
+                payload=match.get("_resultPayload", score),
             )
+            if "_resultPayload" in match:
+                # Resolved scores may also use incident or fixture fallbacks.
+                result["resolved_score"] = score
+            raw_results.append(result)
 
     match_results = list(match_results_by_key.values())
     match_results.sort(key=lambda row: (row["source_date"], row["match_key"]))
