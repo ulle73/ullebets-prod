@@ -61,6 +61,27 @@ def test_cutoff_stat_identity_and_repeated_prices_do_not_create_training_matches
     assert base["control"] == pytest.approx(extra["control"], abs=1e-9)
 
 
+def test_training_support_counts_independent_matches_and_deduplicates_before_reporting():
+    rows, results, stats = train(repeat=True)
+    rows[1]["match_key"] = stats[1]["match_key"] = rows[0]["match_key"]
+    model, support = adaptive.fit_with_support(
+        rows * 2, results, stats, cutoff=NOW, artifact_sha="abc", version=shots.VERSION)
+    assert model["matches"] == 99 and model["status"] == "insufficient_history"
+    assert support == {
+        "shotsOnGoal": {"matches": 50, "offers": 50, "rows": 60},
+        "totalShots": {"matches": 50, "offers": 50, "rows": 50},
+    }
+    rows, results, stats = train(200)
+    for row in rows[1::2]:
+        row["feature_values"]["history_role_expected_10"] = None
+    model, support = adaptive.fit_with_support(
+        rows, results, stats, cutoff=NOW, artifact_sha="abc", version=shots.VERSION)
+    assert model == fit(rows, results, stats)
+    assert model["trained_stats"] == ["shotsOnGoal"]
+    assert support["totalShots"] == {"matches": 0, "offers": 0, "rows": 0}
+    assert sum(group["rows"] for group in support.values()) == model["rows"] == 100
+
+
 def test_paired_predictions_are_forward_only_and_cannot_borrow_a_corner_fit():
     model = {**fit(*train()), "_id": "early", "fitted_at": NOW}
     start = NOW + timedelta(hours=4)

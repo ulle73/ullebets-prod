@@ -27,6 +27,47 @@ selection and rejection tests. Report exact later T-10 separately.
 Quantify historical coverage on 079 missing total-shot rows by key
 before grading. No new promotion rule or live model.
 
+### 096 result — REJECTED
+
+Protocol 4aad1b1. 089 history plus 091 verified counts. Older availability
+inferred from file metadata on July 1. Of 693 in-domain 079 total-shot
+scores missing role history across 474 offers on 125 fixtures, 609
+across 421 offers on 111 fixtures could be rebuilt under the stricter
+five-per-role protocol. Includes three old T-1D rows from 16363726
+that had yet to reach the training window. No rewritten scores.
+Daily cutoff and input population differ from the live adapter.
+
+| Target | Supported / matches | Graded / matches | Brier model / price / control / V6 | Wins / graded picks | ROI [95% interval] | Price-only CLV / early picks |
+|---|---:|---:|---:|---:|---:|---:|
+| Shots | 1,475 / 260 | 804 / 164 | .254134 / .251133 / .249984 / .266355 | 59 / 133 | -13.66% [-30.43%, +2.98%] | -0.52% on 1 / 132 |
+| Shots on goal | 2,416 / 313 | 1,583 / 220 | .253241 / .248833 / .252039 / .252207 | 100 / 217 | -3.82% [-17.66%, +10.44%] | +1.67% on 17 / 238 |
+| Corners | 2,443 / 313 | 1,609 / 220 | .250833 / .247103 / .248006 / .252014 | 89 / 199 | -13.35% [-26.61%, -0.01%] | -0.20% on 11 / 211 |
+
+Paired intervals vs the general-form control [-.002362,.010863],
+[-.003387,.005992], [-.001996,.007859] respectively. 139, 246, 220
+picks before grading. No graded pick had official CLV. All three
+lost to the market and to their matched controls.
+
+### Frozen 078/079 training lineage, 2026-12-21
+
+Read-only reproduction of the complete training digest under each
+original cutoff. For each match, verify all three 091 counts and
+the exact actual used for every side and period against the raw data
+fetched with the canonical result. Counts below are matches / rows.
+Unsupported means insufficient corroboration for the entire fixture.
+A conflict in another statistic can disqualify an otherwise correct row.
+
+| Training set | Total | Verified | Missing receipt | Half sums disagree | Final unconfirmed | Source integrity |
+|---|---:|---:|---:|---:|---:|---:|
+| 079 21:12:49 UTC | 147 / 1,095 | 120 / 869 | 20 / 172 | 6 / 42 | 1 / 12 | 0 / 0 |
+| 078 21:12:36 UTC | 149 / 6,332 | 120 / 5,036 | 21 / 1,006 | 6 / 226 | 1 / 48 | 1 / 16 |
+
+079 contains only shots on goal. Its minimum of 100 distinct matches
+is pooled. The first valid total-shot examples can enable that category
+with very little support. The new training report counts matches, exact
+offers and samples per statistic outside the frozen artifact. No change
+to either prospectively registered model, existing grades or gates.
+
 ## 095 — Historical production of currently quoted shooters, 2026-12-21
 
 Before outcome evaluation. Does the group of players listed for a

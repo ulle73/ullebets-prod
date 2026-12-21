@@ -40,11 +40,16 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Koppla tidigare skott och xG till spelarna i oddslistan. Modell 095 gav +1,90 % på 190 virtuella spel för skott på mål och −12,38 % på 104 för skott. Båda förlorade jämförelsen mot oddsen.
 - [x] Kontrollera kvällens 079-priser den 21 december. 12 av 12 tidiga priser fick giltig CLV. Fyra positiva priser på tre spel gav i snitt +4,49 % CLV.
 
+- [x] Återskapa historik för 609 av 693 tidigare skottpriser i ett separat test. Modell 096 gav −13,66 % på skott, −3,82 % på skott på mål och −13,35 % på hörnor. Alla tre föll mot oddsen.
+- [x] Visa träningsunderlaget per statistiktyp i träningsrapporten. Modell 079 använde 147 matcher för skott på mål och noll för totala skott vid kontrollen den 21 december kl. 22.58.
+- [x] Kontrollera exakt vilka värden modellerna tränat på. Råsvaren styrker 120 av 147 matcher för skott på mål och 120 av 149 för hörnor.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
 - [ ] **Kvällens resultat.** Kontrollera rättning och efterföljande träning för matcherna som började kl. 21 svensk tid den 21 december.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
+- [ ] **Träning på styrkta utfall.** Mät effekten av att bara använda matcher där råsvar, halvlekar, slutvärden och lag stämmer överens. Behåll de tidigare modellerna för jämförelsen.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.
 - [ ] **Godkännande.** Minst 300 rättade positiva EV-observationer på minst 150 matcher, bättre Brier än samtliga jämförelser, positiv genomsnittlig CLV och minst 80 % täckning på tidigare priser. Den nedre 95-procentsgränsen för ROI ska vara positiv, justerat p-värde under 0,05 och datakontrollerna godkända. Därefter krävs en oberoende bekräftelse och manuell granskning.

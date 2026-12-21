@@ -1,6 +1,7 @@
 from copy import deepcopy
+from datetime import datetime, UTC
 
-from ullebets_v2.ev_model.outcome_evidence import STATS, verify
+from ullebets_v2.ev_model.outcome_evidence import STATS, verify, verify_training_match
 
 
 KEY = "sofascore:7"
@@ -16,6 +17,27 @@ def sample():
                "raw_incidents": [dict(score, text="FT", time=90, isLive=False)]}
     evidence = {k: [dict(id="7", valid=True, data=data)] for k, data in sources.items()}
     return labels, dict(meta, fetched=8800, score=[2, 0], evidence=evidence)
+
+
+def test_approved_full_time_counts_do_not_guarantee_the_training_side_and_period():
+    labels, r = sample()
+    start = datetime.fromtimestamp(1000, UTC)
+    row = dict(match_key=KEY, stat_key="cornerKicks", scope="total", period="1ST", score_key="k")
+    evidence = {"k": ("hash", 3)}
+
+    def check():
+        return verify_training_match(KEY, labels, r, [(row, 1, start)], evidence)
+
+    assert check() == "verified"
+    row["scope"] = "away"
+    assert check() == "training_actual"
+    row["period"] = "2ND"
+    assert check() == "verified"
+    row["period"] = "FT"
+    assert check() == "training_market"
+    row["match_key"] = "other"
+    assert check() == "training_identity"
+    assert verify_training_match(KEY, labels, None, [], evidence) == "missing_result"
 
 
 def test_same_receipt_score_or_explicit_regulation_finish():

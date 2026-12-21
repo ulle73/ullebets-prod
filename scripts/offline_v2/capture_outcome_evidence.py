@@ -30,9 +30,9 @@ def extract(kind, payload):
     return record
 
 
-def capture(db, counts):
+def capture(db, counts, *, cutoff=CUTOFF):
     query = {"match_key": {"$in": sorted({row["match_key"] for row in counts})},
-             "fetched_at": {"$lt": CUTOFF}}
+             "fetched_at": {"$lt": cutoff}}
     matches = {}
     for result in db.match_results_canonical.find(query):
         home, away = teams(result)

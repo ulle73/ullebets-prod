@@ -1,6 +1,7 @@
 """091. Read-only release checks for training labels from the live archive."""
 from ullebets_v2.ev_model.archive_integrity import PERIODS, _read_copy
 from ullebets_v2.ev_model.team_strength import STATS
+from ullebets_v2.settlement.common import normalize_scope
 
 
 def _score(row):
@@ -67,4 +68,25 @@ def verify(key, labels, record):
             return "half_sum"
     if any(shown["shotsOnGoal", p][i] > shown["totalShots", p][i] for p in PERIODS for i in (0, 1)):
         return "impossible_attempts"
+    return "verified"
+
+
+def verify_training_match(key, labels, record, samples, evidence):
+    """Require the actual used by every frozen sample to agree with its own period and side."""
+    status = verify(key, labels, record)
+    if status != "verified":
+        return status
+    counts, _ = _read_copy(record["evidence"]["raw_match_statistics"][0]["data"])
+    if not samples:
+        raise ValueError("Missing training samples")
+    for row, _, start in samples:
+        if row["match_key"] != key or start.timestamp() != record["start"]:
+            return "training_identity"
+        pair = counts.get((row["stat_key"], row["period"]))
+        if pair is None or not row.get("scope"):
+            return "training_market"
+        h, a = pair
+        actual = {"all": h + a, "home": h, "away": a}.get(normalize_scope(row["scope"]))
+        if actual is None or evidence[row["score_key"]][1] != actual:
+            return "training_actual"
     return "verified"

@@ -44,6 +44,14 @@ def eligible(row: dict, artifact_sha: str, *, version: str = VERSION) -> bool:
 
 def fit(scores: list[dict], results: list[dict], stats: list[dict], *,
         cutoff: datetime, artifact_sha: str, version: str = VERSION) -> dict:
+    model, _ = fit_with_support(scores, results, stats, cutoff=cutoff,
+                                artifact_sha=artifact_sha, version=version)
+    return model
+
+
+def training_samples(scores: list[dict], results: list[dict], stats: list[dict], *,
+                     cutoff: datetime, artifact_sha: str, version: str) -> tuple[dict, dict]:
+    """Return grouped samples and the fingerprint/actual pairs used by the frozen digest."""
     if version not in (VERSION, shots.VERSION):
         raise ValueError("Unknown calibration protocol")
     stat_keys = shots.STATS if version == shots.VERSION else ("cornerKicks",)
@@ -83,13 +91,33 @@ def fit(scores: list[dict], results: list[dict], stats: list[dict], *,
             continue
         evidence[identity] = sample
         by_match[match].append((row, y, start))
+    return by_match, evidence
+
+
+def training_digest(evidence: dict) -> str:
+    return sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
+
+
+def fit_with_support(scores: list[dict], results: list[dict], stats: list[dict], *,
+                     cutoff: datetime, artifact_sha: str, version: str = VERSION) -> tuple[dict, dict]:
+    """Report support from the exact selected samples outside the frozen artifact."""
+    by_match, evidence = training_samples(scores, results, stats, cutoff=cutoff,
+                                          artifact_sha=artifact_sha, version=version)
+    stat_keys = shots.STATS if version == shots.VERSION else ("cornerKicks",)
     info = {"version": version, "artifact_sha256": artifact_sha, "cutoff": cutoff,
             "matches": len(by_match), "rows": len(evidence)}
+    support = {}
+    for stat_key in stat_keys:
+        rows = [r for samples in by_match.values() for r, _, _ in samples if r["stat_key"] == stat_key]
+        support[stat_key] = {
+            "matches": len({r["match_key"] for r in rows}),
+            "offers": len({(r["match_key"], r["offer_key"]) for r in rows}),
+            "rows": len(rows),
+        }
     minimum = shots.MIN_MATCHES if version == shots.VERSION else MIN_MATCHES
     if len(by_match) < minimum:
-        return {**info, "status": "insufficient_history"}
-    digest = sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
-    info.update(status="shadow_only", training_digest=digest)
+        return {**info, "status": "insufficient_history"}, support
+    info.update(status="shadow_only", training_digest=training_digest(evidence))
     numerator, denominator = 0.0, 0.01
     shot_samples = []
     for samples in by_match.values():
@@ -103,8 +131,8 @@ def fit(scores: list[dict], results: list[dict], stats: list[dict], *,
         denominator += weight * math.fsum(d ** 2 for d, _ in deltas) / len(samples)
     if version == shots.VERSION:
         return {**info, "trained_stats": sorted({row["stat_key"] for row, _, _ in shot_samples}),
-                **shots.fit_coefficients(shot_samples)}
-    return {**info, "v6_weight": min(1.0, max(0.0, numerator / denominator))}
+                **shots.fit_coefficients(shot_samples)}, support
+    return {**info, "v6_weight": min(1.0, max(0.0, numerator / denominator))}, support
 
 
 def predict_asof(scores: list[dict], models: list[dict], *, now: datetime,

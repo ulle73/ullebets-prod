@@ -19,6 +19,34 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Role history, 079 support and training receipts
+
+Status: [096](ev-model-experiments.md) `REJECTED` on all targets.
+Both frozen training digests `VERIFIED`, raw support `PARTIAL`.
+
+- Added role_history, run_role_history, shared pressure reporting,
+  tests and checklists. Registered 4aad1b1. Read-only V6 query at
+  21:12:49 UTC fit cutoff, 90-day kickoff window including pending
+  fixtures. 2,467 shot scores, zero invalid. Reproduced all 693 missing
+  total-shot keys from a fresh temporary capture. `python scripts/offline_v2/run_role_history.py --coverage-only`
+  rebuilt 609 on 111 matches. `python scripts/offline_v2/run_role_history.py`
+  produced 4,675 forecasts, 3,996 grades and 549 graded picks. DuckDB
+  reproduced Brier, ROI and price CLV with no timing, grade, duplicate
+  or first-selection discrepancies.
+- Added per-stat training support, audit_adaptive_training, common
+  sample selection and period-specific receipt checks. `python scripts/forward_v2/train_adaptive_ev.py --shots --dry-run`
+  at 21:58:27 UTC audited 2,422 eligible-window scores, zero invalid.
+  1,095 training rows on 519 offers and 147 matches, all shots on goal.
+  `python -u scripts/offline_v2/audit_adaptive_training.py` reproduced
+  both digests. 120/147 shot and 120/149 corner fixtures verified from
+  same-fetch evidence. Most gaps were missing receipts. No changes
+  to frozen models, historical data or the pooled 079 rule.
+- `python -m pytest tests/v2/test_outcome_evidence.py tests/v2/test_adaptive_ev.py tests/v2/test_shot_calibration.py tests/v2/test_role_history.py -q --tb=short`
+  passed 33. `python -m pytest tests/v2 -q --tb=short` passed 732 in
+  21.41 s. Next verify the first new raw receipts after 23:00 UTC
+  and isolate the effect of requiring corroborated training labels
+  in a separate protocol.
+
 ### 2026-12-21 - Earlier shooter production and evening forward prices
 
 Status: `VERIFIED` linkage and live price checks, [095](ev-model-experiments.md)

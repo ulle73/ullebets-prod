@@ -62,7 +62,7 @@ def main():
     write_report(predictions, data, audit)
 
 
-def write_report(predictions, data, audit):
+def write_report(predictions, data, audit, *, folder=FOLDER, input_digest=DIGEST):
     picks = select(predictions)
     closes = pd.DataFrame(data["closes"])
     settled = settle(picks, closes, data["until"])
@@ -75,11 +75,11 @@ def write_report(predictions, data, audit):
             picks=len(group), official=int(group.clv.count()), early=len(early),
             early_official=int(early.clv.count()),
             mean_clv=group.clv.mean() if group.clv.count() else None)
-    content = json.dumps(dict(input_digest=DIGEST, archive=OLD, evidence=CAPTURE, audit=audit,
+    content = json.dumps(dict(input_digest=input_digest, archive=OLD, evidence=CAPTURE, audit=audit,
                               results=metrics), indent=2, allow_nan=False)
-    priced.to_parquet(FOLDER / "priced.parquet", index=False)
-    settled.to_parquet(FOLDER / "settled.parquet", index=False)
-    (FOLDER / "report.json").write_text(content, encoding="utf-8")
+    priced.to_parquet(folder / "priced.parquet", index=False)
+    settled.to_parquet(folder / "settled.parquet", index=False)
+    (folder / "report.json").write_text(content, encoding="utf-8")
     print(content)
 
 

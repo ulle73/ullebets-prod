@@ -6,6 +6,11 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [096](ev-model-experiments.md) verified role reconstruction
+  and reproduced the 078 and 079 training digests. All three role
+  models rejected. Same-fetch raw verification remains partial.
+- [ ] Confirm total-shot support by distinct match after settlement
+  and verify future raw receipts before crediting clean training.
 - [x] [095](ev-model-experiments.md) verified historical player
   production replay and 12/12 evening 079 early price comparisons.
   Both offline targets rejected. 079 remains unproven.
