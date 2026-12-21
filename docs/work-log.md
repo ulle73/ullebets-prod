@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Hosted day audit and completed shadow report
+
+Status: `VERIFIED` hosted reconciliation and paired comparison on new
+matches. Full-day coverage `PARTIAL`, positive edge `UNPROVEN`.
+
+- `gh run watch 50696141831 --interval 90 --compact --exit-status`
+  passed in 20m10s. 12 scopes, 67,368 inserted and 14,044 updated,
+  zero conflicts, 1,163 remaining archival scopes including empty fixtures.
+  At 00:02 UTC the stored [paired and policy reports](ev-model-experiments.md)
+  showed 810 graded 078 observations and zero eligible policies out of 20.
+- Vercel 25fc8d8 READY. `gh workflow run v2-healthcheck.yml --ref main -f check_connectivity=false`
+  followed by `gh run watch 50696960231 --interval 45 --compact --exit-status`
+  passed after roughly 40 minutes in queue and 90 seconds of execution.
+  `gh run view 50696960231 --log` confirmed the warning covered only
+  16541576, zero discrepancies, 51 model windows, 6,120 scores, 112,818
+  formula grades, 123 graded selections and 84 verified earlier CLVs.
+  No additional provider probe. [Deployment details](v2-backend-verification-status.md).
+  Next inspect the first quote captured after the 079 fit and the next
+  scheduled daily report. The first possible regular window for Macarthur
+  opens at 02:00 UTC for 08:00 kickoff.
+
 ### 2026-12-21 - Dec 20 lifecycle and repeatable daily reconciliation
 
 Status: `VERIFIED` all 17 available three-checkpoint lifecycles and

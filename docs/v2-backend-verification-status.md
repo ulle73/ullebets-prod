@@ -7,6 +7,17 @@ Database: `ullebets_v2`
 
 ## 2026-12-21 — Previous Stockholm match day
 
+Deployment 25fc8d8 READY. Hosted 50696960231 independently reproduced
+the previous-day reconciliation with a warning only for Adelaide and no
+discrepancies. The daily healthcheck uses the previous Stockholm date.
+For a read-only repeat run
+`python scripts/forward_v2/healthcheck_v2.py --forward-date 2026-12-20`.
+Review forward_day.affected by match key. The check compares recorded
+quotes and model EVs for half-lines, model coverage by time and side,
+selection grades against canonical actuals, and official CLV against
+the corresponding later T-10 offer. It cannot prove a missing market
+was available at the provider or that the model has an edge.
+
 The Dec 20 inventory had 18 fixtures. Adelaide had kicked off before
 recovery. Every other fixture had three distinct quote times and each
 of those 51 sets had all five models. The labels describe windows.

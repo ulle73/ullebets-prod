@@ -12,6 +12,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   Adelaide began before recovery and had no captured prices.
 - [x] The hosted settlement refit 079 with 1,080 scores on 145 matches.
   Future data is still needed for a performance judgment.
+- [x] The previous-day healthcheck ran on GitHub (50696960231),
+  with zero calculation discrepancies and one explicit coverage gap.
 
 2026-12-20 recovery supersedes older runtime snapshots below.
 

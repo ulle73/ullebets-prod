@@ -67,6 +67,16 @@ old missing-history cohort with corrected inputs as homogeneous evidence.
 
 ## 078 — Prospective V6 and market calibration, 2026-12-20
 
+Dec 21, 00:02 UTC read of hosted 50696141831. The Dec 20 prospective
+sample had 810 forecasts across 17 matches, zero pending or invalid,
+zero selections and Brier 0.246927 for 078 and market versus 0.252644 for
+V6. Fit used 6,260 rows from 146 matches and assigned V6 zero weight.
+079 had zero forward observations, all four Brier values null as expected.
+The 00:01:46 UTC policy comparison passed 0/20. V3 primary 734 settled
+across 258 matches, -14.61% ROI (95% interval -23.68% to -5.32%).
+V6 corners away/total 138 settled across 97 matches, -14.04% ROI
+(-34.00% to +5.94%). Only 32 and 3 official closes respectively.
+
 The 20:59:41 UTC hosted report on 50677506630 supersedes the first
 observation below. It paired 648 forecasts from 14 matches, 162 pending,
 zero invalid and no positive-EV selections. Match-weighted Brier was
