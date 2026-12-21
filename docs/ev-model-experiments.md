@@ -4,6 +4,36 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 080 — Multi-season team strength, 2026-12-21
+
+Protocol before replay. Research only. No change to a frozen model,
+policy, grading or live selection. Question: does a joint attack and
+opponent defence estimate learned from earlier counts improve the
+probability of full-time half-line overs beyond an odds-only calibration?
+Use one pooled protocol for corners (two-sided fair price) and shots
+on goal and total shots (one-sided break-even). Restrict to supported
+V6 scores with exact teams, >0 lines, at least five previous games per
+team, complete count pairs and valid pre-kickoff timestamps.
+
+Use the June 2026 local archive only after July 1. Its file times are
+provenance evidence, not proof of each statistic's original arrival.
+Do not replay November-May. Add V2 finals only when both fetch and
+kickoff + 3h precede the UTC day of pricing. Fit daily Poisson log rates
+by stat with home/away intercepts, shared attack and defence ratings,
+180-day half-life, ridge equivalent to eight games per team. Learn a
+nonnegative weight for the Poisson tail minus market signal on the
+logit scale with a market offset, per-stat intercept and ridge. Compare
+with intercepts alone, raw price and frozen V6. Use only previously
+available grades, equal match weights, minimum 30 earlier matches per
+stat. No tuning on this replay.
+
+Primary screen: at least 150 distinct test matches pooled, lower
+match-averaged Brier than each comparator and upper 95% paired match
+bootstrap bound below zero against the calibrated price control.
+Report virtual flat-unit ROI for positive EV at posted odds only as a
+diagnostic. No threshold search or post-hoc subgroup selection.
+Even a pass requires a new prospective test. Outcomes already inspected.
+
 ## Offline V1 coverage audit, 2026-12-21
 
 Read-only DuckDB counts in `data/derived/offline_v1/normalized`.
