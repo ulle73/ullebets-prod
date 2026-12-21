@@ -28,6 +28,35 @@ decision per match per stat, three-comparison paired interval and all
 three references. Existing forward approval requirements remain in
 force. Historical test only, no tuning by league, side or horizon.
 
+### 084 results — REJECTED
+
+Protocol eed2224. Input: frozen 083 capture, 081 in-domain V6 scores
+and 080 pre-price history. 15 excluded raw receipt rows for each
+market. 2,683 aligned corner prices, 1,777 aligned shots-on-goal
+prices, 879 shots-on-goal rows lacked the corresponding 3-way market.
+After balancing and requiring history, 1,676 corner and 1,108 shots-
+on-goal team prices. Day-by-day calibration required 50 earlier graded
+matches. 14 pending prices per target, excluded from Brier and returns.
+
+| Target | Graded / matches | Brier 084 / price / control / V6 | Wins / picks | ROI (95% interval) | Official CLV |
+|---|---:|---|---:|---:|---:|
+| Corners | 1,276 / 256 | .251727 / .248425 / .251087 / .253020 | 94 / 203 | -11.07% [-24.36%, +2.19%] | 16 at +0.72% |
+| Shots on goal | 778 / 215 | .257483 / .246874 / .255366 / .249570 | 80 / 182 | -9.69% [-24.66%, +5.58%] | 15 at +0.90% |
+
+Paired intervals vs the same model without dominance were
+[-.000594, +.001940] and [-.001190, +.005703]. Neither improved Brier
+against the price or control. Closing coverage on all graded picks was
+7.88% and 8.24%. The small matched samples cannot rescue either model.
+No prospective activation. Reproduce with
+`python scripts/offline_v2/run_dominance.py --capture-sha256 8ce4de6d251d6c0466b6528c55eeb9f11f1f62efb93f5b3be71511ad551e2760`.
+
+New input inventory, without scoring: on the exact in-domain 081
+match, stat, scope and quote time, identified 14,239 additional
+full-time half-line corner snapshots, 8,918 for shots on target and
+4,451 for shots. Zero duplicate snapshot keys. Alternate lines do
+not add independent matches. V6 probabilities on the balanced line
+must never be treated as direct predictions for other lines.
+
 ## 083 — Player price information in team shot totals, 2026-12-21
 
 Two prespecified candidates, one for shots, one for shots on target.

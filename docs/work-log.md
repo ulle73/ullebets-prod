@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Three-way prices versus team totals
+
+Status: `VERIFIED` historical replay. [084](ev-model-experiments.md)
+`REJECTED` on both stats, positive CLV coverage insufficient.
+
+- Protocol eed2224. Added market_dominance, run_dominance, tests,
+  shared receipt matching and daily calibration with 083. Updated
+  both checklists. No production, artifact or policy writes.
+- `python scripts/offline_v2/run_dominance.py --capture-sha256 8ce4de6d251d6c0466b6528c55eeb9f11f1f62efb93f5b3be71511ad551e2760`
+  with --coverage-only then full. 203 corner picks at -11.07%,
+  182 shots-on-goal picks at -9.69%. Only 16 and 15 official CLVs.
+  Independent DuckDB audit matched all Brier, ROI and CLV results.
+  Zero duplicate keys, timing, grading or first-selection errors.
+- Reproduced 2,677 earlier 083 forecasts exactly in memory after
+  refactoring. `python -m pytest tests/v2 -q --tb=short` passed 689
+  in 23.03 s. Read-only market_snapshots audit at 081 timestamps
+  returned 7,009 primary plus 27,608 alternate full-time prices on
+  the same matches. Next assess whether coherent probability curves
+  over all thresholds are feasible under exact receipt linkage,
+  retaining per-match weighting and all existing approval criteria.
+
 ### 2026-12-21 - Player pricing and team shot models
 
 Status: `VERIFIED` historical input alignment. [083](ev-model-experiments.md)

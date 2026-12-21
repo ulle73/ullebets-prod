@@ -77,7 +77,7 @@ def aligned(quote, snapshot, raw):
             and quote["stat"] == snapshot["stat_key"] and snapshot["period"] == "ALL"
             and quote["scope"] == ("all" if snapshot["scope"] == "total" else snapshot["scope"])
             and quote["line"] == snapshot["line"] and quote["odds"] == snapshot["over_odds"]
-            and snapshot["under_odds"] is None and snapshot["invalid_for_model"] is False
+            and snapshot["under_odds"] == quote.get("under") and snapshot["invalid_for_model"] is False
             and snapshot["source_provider"] == "kambi"
             and quote["match_key"] == snapshot["match_key"] == raw["match_key"]
             and quote["observed"] == snapshot["snapshot_time"] == raw["fetched_at"]
@@ -128,7 +128,7 @@ def features(quote, summary):
                 late_volume=relative if quote["start"] - quote["observed"] <= 4500 else 0.)
 
 
-def predict(train, batch, columns):
+def predict(train, batch, columns, indicators):
     weight = 1 / train.groupby("match_key").key.transform("size").to_numpy()
     x = train[columns].to_numpy()
     center = np.average(x, axis=0, weights=weight)
@@ -137,7 +137,7 @@ def predict(train, batch, columns):
 
     def design(frame):
         scaled = (frame[columns].to_numpy()[:, active] - center[active]) / sd[active]
-        return np.column_stack([frame[INDICATORS].to_numpy(), scaled])
+        return np.column_stack([frame[indicators].to_numpy(), scaled])
 
     matrix = design(train)
     offset = train.log_price.to_numpy()
@@ -150,19 +150,25 @@ def predict(train, batch, columns):
 
     opt = minimize(loss, np.zeros(matrix.shape[1]), method="L-BFGS-B", jac=True)
     if not opt.success or not np.isfinite(opt.x).all():
-        raise ValueError(f"Shot model did not converge: {opt.message}")
+        raise ValueError(f"Price model did not converge: {opt.message}")
     return expit(batch.log_price + design(batch) @ opt.x)
 
 
 def replay(frame):
-    if (frame.key.duplicated().any() or not frame.stat.isin(TARGETS).all()
+    return compare(frame.assign(total=(frame.scope == "all").astype(float), decision=frame.created),
+                   targets=TARGETS, indicators=INDICATORS, base=BASE, extra=EXTRA)
+
+
+def compare(frame, *, targets, indicators, base, extra):
+    """Matched daily test of incremental features using a price offset."""
+    frame = frame.assign(intercept=1., log_price=logit(frame.price))
+    if (frame.key.duplicated().any() or not frame.stat.isin(targets).all()
             or not (frame.latest_input < frame.day).all()
             or not (frame.day == frame.observed // DAY * DAY).all()
-            or not (frame.observed < frame.start).all()
-            or not np.isfinite(frame[["signal", *EXTRA]]).all().all()):
+            or not ((frame.observed <= frame.created) & (frame.created <= frame.decision)
+                    & (frame.decision < frame.start)).all()
+            or not np.isfinite(frame[indicators + base + extra]).all().all()):
         raise ValueError("Invalid as-of features")
-    frame = frame.assign(intercept=1., total=(frame.scope == "all").astype(float),
-                         log_price=logit(frame.price), decision=frame.created)
     with threadpool_limits(limits=1):
         for (stat, day), batch in frame.groupby(["stat", "day"]):
             train = frame[(frame.stat == stat) & (frame.day < day) & (frame.available < day)]
@@ -171,8 +177,8 @@ def replay(frame):
             if not train.y.isin([0, 1]).all() or not (train.available >= train.start + 10800).all():
                 raise ValueError("Invalid training label")
             frame.loc[batch.index, "train_end"] = train.available.max()
-            frame.loc[batch.index, "control"] = predict(train, batch, BASE)
-            frame.loc[batch.index, "candidate"] = predict(train, batch, BASE + EXTRA)
+            frame.loc[batch.index, "control"] = predict(train, batch, base, indicators)
+            frame.loc[batch.index, "candidate"] = predict(train, batch, base + extra, indicators)
     if "candidate" not in frame:
         raise ValueError("Insufficient prior games")
     return frame.dropna(subset=["candidate"]).copy()

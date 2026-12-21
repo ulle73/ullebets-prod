@@ -22,6 +22,10 @@ def index(rows, key):
 
 
 def extract(prices):
+    return linked_prices(prices, TARGETS, player_summary, features)
+
+
+def linked_prices(prices, targets, summarize, transform):
     batches = [json.loads(gzip.decompress(p.read_bytes())) for p in sorted(FOLDER.glob("capture-*.json.gz"))]
     if (any(batch["source"] != SOURCE for batch in batches)
             or [m for b in batches for m in b["matches"]] != sorted({p["match_key"] for p in prices})):
@@ -29,12 +33,12 @@ def extract(prices):
     raw = index([r for b in batches for r in b["raw"]], lambda r: (r["match_key"], r["fetched_at"]))
     snapshots = index([s for b in batches for s in b["snapshots"]], lambda s: s["key"])
     roles = {k: receipt_teams(r) for k, r in raw.items()}
-    counters = {s: Counter() for s in TARGETS}
+    counters = {s: Counter() for s in targets}
     summaries = {}
     records = []
     for price in prices:
         stat = price["stat"]
-        if stat not in TARGETS:
+        if stat not in targets:
             continue
         receipt = (price["match_key"], price["observed"])
         count = counters[stat]
@@ -46,13 +50,13 @@ def extract(prices):
             count["alignment"] += 1
             continue
         if (receipt, stat) not in summaries:
-            summaries[receipt, stat] = player_summary(raw[receipt]["offers"], roles[receipt], stat)
+            summaries[receipt, stat] = summarize(raw[receipt]["offers"], roles[receipt], stat)
         summary = summaries[receipt, stat]
-        if not summary:
-            count["player_coverage"] += 1
+        if summary is None:
+            count["missing_market"] += 1
             continue
         count["linked"] += 1
-        records.append({**price, **features(price, summary)})
+        records.append({**price, **transform(price, summary)})
     return pd.DataFrame(records), counters
 
 
@@ -63,6 +67,14 @@ def attach_history(linked):
     join = ["key", "match_key", "stat", "home", "away", "scope", "line", "odds", "observed", "start"]
     earlier = pd.read_parquet(path, columns=join + ["signal", "latest_input", "day"])
     return linked.merge(earlier, on=join, validate="one_to_one")
+
+
+def with_labels(frame, counts):
+    frame = frame.merge(pd.DataFrame(counts), how="left", validate="many_to_one",
+                        on=["match_key", "stat", "home", "away", "start"])
+    actual = frame.h.where(frame.scope != "away", 0) + frame.a.where(frame.scope != "home", 0)
+    frame["y"] = (actual > frame.line).astype(float).where(actual.notna())
+    return frame
 
 
 def main():
@@ -79,11 +91,7 @@ def main():
     print(frame.groupby("stat").agg({"key": "size", "match_key": "nunique"}))
     if args.coverage_only:
         return
-    frame = frame.merge(pd.DataFrame(data["counts"]), how="left", validate="many_to_one",
-                        on=["match_key", "stat", "home", "away", "start"])
-    actual = frame.h.where(frame.scope != "away", 0) + frame.a.where(frame.scope != "home", 0)
-    frame["y"] = (actual > frame.line).astype(float).where(actual.notna())
-    predictions = replay(frame)
+    predictions = replay(with_labels(frame, data["counts"]))
     settled = settle(select(predictions), pd.DataFrame(data["closes"]), data["until"])
     metrics = {stat: evaluate(predictions[predictions.stat == stat], settled[settled.stat == stat],
                               data["until"]) for stat in TARGETS}

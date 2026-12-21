@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [084](ev-model-experiments.md) measured the incremental value
+  of three-way dominance odds. Both candidates rejected.
 - [x] [083](ev-model-experiments.md) verified player-price linkage and
   tested incremental value on team shot forecasts. Both rejected.
 - [x] [082](ev-model-experiments.md) verified half-time corner data
