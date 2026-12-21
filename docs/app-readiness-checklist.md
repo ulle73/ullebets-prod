@@ -13,7 +13,10 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [x] The hosted settlement refit 079 with 1,080 scores on 145 matches.
   Future data is still needed for a performance judgment.
 - [x] Second prospective 079 batch on the same three shots-on-goal lines.
-- [ ] Confirm hosted daily profile cutoff and database-only fallback.
+- [x] Confirmed hosted Dec 21 profiles and database-only fallback, all
+  2,322 team contexts verified with no missing or extra matches.
+- [x] Four price snapshots on 16541569, including three 079 batches
+  with six prior official CLVs, three excluded self-comparisons.
 - [x] Public match detail, Lag & odds, shows exact ML forecast histories
   with pending 079 and settled V6 including earlier official CLV. Verified
   6092d9c on mobile and desktop with two real fixtures.

@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Daily recovery and four live odds windows
+
+Status: `VERIFIED` hosted profile build, read deployment and capture
+through official close for 16541569. 079 postmatch outcome `UNPROVEN`.
+
+- `gh workflow run v2-schedule-guard.yml --ref main -f apply=true`
+  (50752855706), watched 50752892985 and 50752897513. Both succeeded.
+  `powershell.exe -NoProfile -File scripts/forward_v2/install_schedule_guard.ps1`
+  installed the same file hash. Task run 07:39:25 UTC exited 0 with
+  no duplicate dispatch. Direct profile identity check on all 2,322
+  contexts had no mismatches. [Deployment](v2-backend-verification-status.md)
+  d258166 READY, public team history now excludes missing results.
+- `gh run watch 50727498524 --interval 45 --compact --exit-status`
+  and the same for 50754752545 succeeded. 119 prices, 300 fixed scores,
+  45 adaptive and 3,136 JS observations. All 28 closes captured 598.957 s
+  before kickoff. Checked [nine 079 prices and six CLVs](ev-model-experiments.md)
+  against V2 documents and confirmed the away line in public mobile Chrome.
+  Next test the first settlement after 11:00 UTC and the fit that follows.
+
 ### 2026-12-21 - Timely profiles and daily recovery
 
 Status: `VERIFIED` local reads and 079 repeat scoring. Hosted daily

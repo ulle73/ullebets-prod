@@ -6,6 +6,13 @@ historical ROI is positive.
 
 ## 079 — One-sided shot prices, 2026-12-20
 
+Official closing capture 07:50:01.043 UTC, model scored by 07:50:18.
+Shots-on-goal away/home/total lines and odds matched the second batch,
+EV +1.361%, -5.356%, -4.010%. Earlier CLVs were -4.8%, -8.7%,
+-10.6% followed by three zeros. All three self comparisons excluded.
+All nine observations still pending in the 08:06:56 UTC report.
+The model has zero graded selections and zero invalid rows here.
+
 Second batch, 16541569. 07:25:01 UTC prices, 07:25:17 predictions
 from the 06:45:34 fit. Away 3.5 at 1.89 (+1.360%), home 5.5 at 1.95
 (-5.357%), total 9.5 at 2.08 (-4.011%). Two positive observations

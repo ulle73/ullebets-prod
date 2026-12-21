@@ -7,6 +7,27 @@ Database: `ullebets_v2`
 
 ## 2026-12-21 — Daily profiles
 
+Hosted fallback 50752855706 dispatched only profiles and health.
+50752892985 produced 292 profiles dated Dec 21 from 1,161 finals
+and 304,139 stats. Compared team, side and match membership to
+canonical results. 2,322 expected, 2,322 present, zero differences
+and 18 distinct Dec 20 matches. 50752897513 reported zero discrepancies
+and only the known 16541576 gap. No extra source check.
+
+Vercel d258166 READY. GET /api/v1/matches/match-16541569 returned
+200 in 4.16 s with five home and four away matches. Home game
+14671642 and away game 14671657 had no scores and were excluded.
+16541563 (4-1) entered away history. The historical 16285128 returned
+200 in 3.72 s with its earlier Dec 19 profiles and 396 predictions.
+
+Watch 50727498524 ran 3h30m18s. T-10 at 07:50:01.043 UTC and 28
+official closing rows. Native 50754752545 finished in 20m02s, 35
+formula scopes, 69,360 inserts, 1,637 updates, 192 unchanged,
+zero conflicts and 1,066 remaining archival scopes. At 07:57 UTC
+all 3,481 rows for 16541569 were pending outcomes. Public Chrome
+1400x920 and 390x844 verified V6 and 079, no overflow or overlay,
+external site chat still 404.
+
 07:30 UTC, V2 read-only investigation. Both 16541569 sides had July 28
 profiles named current containing two games each and newer Dec 19
 profiles with six home and four away games. The app always chose the
