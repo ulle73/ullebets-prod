@@ -5,6 +5,26 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-21 — Public model history
+
+6092d9c READY. The match endpoint uses the resolved fixture key and
+kickoff to read only in-domain comparable ML observations captured at
+or before prediction, strictly before kickoff. Settlement joins require
+both the key and immutable fingerprint. The official T-10 must be later
+than the prediction and before kickoff. Missing prices and T-10 itself
+do not receive a synthetic CLV. Negative EV remains visible for
+calibration. This read path does not create selections.
+
+Chrome public tests of the Lag & odds tab in Stockholm time:
+
+- 16285128, V6 away corners under 4.5, 09:04:27, 11:55:02, 12:20:01
+  priced at 1.71, 1.62, 1.62. EV +4.8%, +3.4%, +3.4%, CLV +5.6%,
+  0.0%, then the close. Actual 5, all losses on the same exposure.
+- 16541569, 079 away shots on goal over 3.5, 03:31:48, predicted at
+  03:33:01, odds 1.80, 56.2%, +1.2% EV, pending and no CLV. First-half
+  filter showed no lines for the same model. Research capture was
+  5h28m before kickoff despite its T_MINUS_2H window name.
+
 ## 2026-12-21 — Previous Stockholm match day
 
 Deployment 25fc8d8 READY. Hosted 50696960231 independently reproduced

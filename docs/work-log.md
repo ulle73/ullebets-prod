@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Public forecast view
+
+Status: `VERIFIED` 6092d9c READY in Vercel and two public match pages.
+End-to-end 079 closing/settlement remains `UNPROVEN`.
+
+- Python Playwright, Chrome, production /matcher/match-16285128 at
+  1400x920 and /matcher/match-16541569 at 390x844. Opened Lag & odds,
+  selected V6 then 079 on the respective pages and switched to 1ST.
+  Both APIs 200 (6.8s / 2.4s), zero horizontal overflow, no app overlay
+  or JS exception, external site chat 404. V6 repeated the three
+  recorded prices and 079 kept the chosen model through an empty period.
+  [Read contract and prices](v2-backend-verification-status.md).
+  Next inspect the autonomous 08:00 UTC fixture at T-30/T-10, followed
+  by actuals after the three-hour minimum match age.
+
 ### 2026-12-21 - First 079 quotes and per-match forecast history
 
 Status: `VERIFIED` new prospective 079 scores and local read/UI path.
