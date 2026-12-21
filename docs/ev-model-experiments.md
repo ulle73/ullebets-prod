@@ -4,6 +4,37 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 085 — Ordered market distributions, 2026-12-21
+
+Three fixed full-time models for shots, shots on goal and corners. Can
+the allocation of probability across possible count ranges be learned
+better by scoring the one observed range than by fitting separate line
+labels? Unlike 073, predict every offered half-line, not only the
+balanced one. Require two or more distinct simultaneous thresholds
+aligned with an eligible 081 anchor and its 083 receipt hash. No V6
+extrapolation. Full-time home, away and match totals. Use both sides
+for corners, over only for shots. Reject price inversions. Remove
+proportional margin when both sides are present.
+
+Construct a probability mass per interval between consecutive lines,
+including the two outside tails. Blend in 5% Poisson probabilities
+at the median implied rate to handle rounded flat quotes. Fit a
+normalized exponential tilt by minimizing log loss of the observed
+interval. Three fixed features: signed market CDF midpoint scaled to
+[-1,1], its square, and signed midpoint times match-total indicator.
+Control is price-only logistic calibration with market logit offset,
+team and total intercepts and price slope. Both use unit ridge and
+equal match weights, equal ladders per match and equal thresholds
+within ladder for control. Seed with the 081 pre-July price archive
+using all aligned lines, refit daily on available grades only.
+
+Use the 081 rejection requirements for each stat, including the
+Bonferroni-adjusted paired bound versus control, match-weighted Brier
+versus price and a separate matched V6 comparison on exact anchor
+lines. Evaluate one earliest positive opportunity per match and stat.
+No search by line, odds or threshold. Require prospective verification
+under existing gates before any promotion.
+
 ## 084 — Three-way dominance versus team count prices, 2026-12-21
 
 Two independent full-time models. Test whether the over/under odds
