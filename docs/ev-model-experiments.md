@@ -6,6 +6,14 @@ historical ROI is positive.
 
 ## 079 — One-sided shot prices, 2026-12-20
 
+After archived outcomes arrived on Dec 21, the 12:38 UTC fits used
+1,095 scores on 147 matches (079) and 6,332 on 149 (078). Forward
+sample counts stayed unchanged at 9 and 846. No back-scoring.
+12:45:42 UTC strict policy report, 0/20 qualified. V3 primary 737
+settled across 261 matches, -14.48% ROI (95% interval -23.65% to
+-5.43%), 33 official CLVs. V6 corners challenger 138 across 97,
+-14.04% (-34.00% to +5.94%), three official CLVs.
+
 First postmatch evaluation at 12:23:18 UTC, 50797837291. Nine
 graded, zero invalid or pending. Independent Brier reconstruction
 matched 079 0.242527, V6 0.239709, raw implied 0.228968 and adjusted

@@ -146,6 +146,33 @@ def test_read_projection_has_full_parity_including_filters_and_unique_matches():
         assert actual == {**expected, "generatedAt": actual["generatedAt"]}
 
 
+def test_status_filter_uses_whole_match_totals_and_details_only_for_ambiguous_matches():
+    rows = [
+        _row(key="a", match_key="done"),
+        _row(key="b", match_key="mixed"),
+        {**_row(key="c", match_key="mixed"), "settlement_status": "missing_actual",
+         "settlement_result": None, "valid_for_performance": False},
+        {**_row(key="d", match_key="pending"), "settlement_status": "pending_result",
+         "settlement_result": None, "valid_for_performance": False},
+        {**_row(key="e", match_key="excluded"), "settlement_status": "excluded",
+         "settlement_result": None, "valid_for_performance": False},
+    ]
+    docs = [build_projection(key, [r for r in rows if r["match_key"] == key])
+            for key in ("done", "mixed", "pending", "excluded")]
+    for doc in docs:
+        if doc["match_key"] == "done":
+            doc["detail"] = b"must not need to decode every settled row"
+    views = FakeDatabase({FORMULA_PERFORMANCE: FakeCollection([*docs, {"_id": VERSION, "complete": True}])})
+    source = FakeDatabase({FORMULA_RESULTS: FakeCollection(rows)})
+    for status in ("settled", "open", "excluded"):
+        for mode in ("all_scores", "positive_ev"):
+            query = {"mode": [mode], "status": [status]}
+            code, expected = dispatch_get(source, "/api/v1/formula-performance", query)
+            actual_code, actual = dispatch_get(views, "/api/v1/formula-performance", query)
+            assert code == actual_code == HTTPStatus.OK
+            assert actual == {**expected, "generatedAt": actual["generatedAt"]}
+
+
 def test_filtered_totals_count_shared_fixture_once_across_formulas():
     rows = [
         _row(key="a", match_key="shared", probability=0.8),

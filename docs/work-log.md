@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Archive grading and broad model view
+
+Status: `VERIFIED` four recovered finals, exact grades and local
+comparison. Live latency after optimization `UNPROVEN`.
+
+- `gh workflow run ev-shadow-settlement.yml --ref main -f dry_run=false`
+  and `gh run watch 50801471657 --interval 45 --compact --exit-status`
+  passed in 12m36s. All 11,702 pending rows graded, 360 exclusions
+  retained, no conflicts. V2 read-only verification of all four observed
+  match keys confirmed fingerprints, grades and virtual PnL. Recovery
+  now selects zero. [Backend details](v2-backend-verification-status.md)
+  and [latest held-out evaluation](ev-model-experiments.md).
+- Public settled all_scores took 24.3 s (200, cache miss) on 1,916,353
+  observations. Changed formula_journal/performance.py to read status
+  counts from existing match summaries where sufficient. Test initially
+  failed on decoding unnecessary detail. `python -m pytest tests/v2 -q --tb=short`
+  passed 668 in 17.27 s. Matched summary, groups and facets against
+  unoptimized row filters for settled/open/excluded in both modes.
+  Final all-score replay took 5.37/2.13/1.99 s versus 18.41/7.19/7.52 s.
+  Next test uncached production and new total-shot quotes.
+
 ### 2026-12-21 - 079 settlement and recovery beyond the recent window
 
 Status: `VERIFIED` first prospective 079 grade and refit. Edge

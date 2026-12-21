@@ -186,8 +186,8 @@ COUNTERS = tuple(key for key, value in vars(_Accumulator()).items()
                  if isinstance(value, (int, float)))
 
 
-def _summarize(rows):
-    _, groups, facets = accumulate(rows)
+def _summary(aggregation):
+    _, groups, facets = aggregation
     return {
         "groups": [[g.formula_id, g.formula_label, g.formula_family,
                     *[getattr(g, k) for k in COUNTERS]] for g in groups.values()],
@@ -207,8 +207,8 @@ def build_projection(key, rows):
     return {
         "_id": f"{VERSION}:{key}", "match_key": key, "version": VERSION,
         "count": len(rows),
-        "positive": _pack(_summarize(r for r in rows if r.get("valid_for_performance") is True)),
-        "all": _pack(_summarize(rows)),
+        "positive": _pack(_summary(accumulate(r for r in rows if r.get("valid_for_performance") is True))),
+        "all": _pack(_summary(accumulate(rows))),
         "detail": _pack([[row.get(k) for k in FIELDS] for row in rows]),
     }
 
@@ -223,11 +223,46 @@ def publish_projection(database, doc, *, started_at):
     return len(doc["detail"])
 
 
-def _totals(documents, mode):
-    overall, groups, facets = accumulate(())
+def _summaries(collection, mode, query):
+    """Only expand matches whose status cannot be answered by their stored counters."""
+    status = query.get("settlement_status")
+    mixed = []
+    observations_index = 3 + COUNTERS.index("observations")
+    settled_index = 3 + COUNTERS.index("settled")
+    documents = collection.find({"version": VERSION}, projection={"match_key": 1, mode: 1})
     for doc in documents:
         key = doc["match_key"]
         data = json.loads(zlib.decompress(doc[mode]))
+        if status is None:
+            yield key, data
+            continue
+        count = sum(group[observations_index] for group in data["groups"])
+        settled = sum(group[settled_index] for group in data["groups"])
+        if count == settled:
+            if status == "settled":
+                yield key, data
+        elif settled or status != "settled":
+            # Missing results and excluded rows cannot be distinguished by subtraction.
+            mixed.append(key)
+
+    for offset in range(0, len(mixed), 64):
+        keys = mixed[offset:offset + 64]
+        remaining = set(keys)
+        details = collection.find(
+            {"_id": {"$in": [f"{VERSION}:{key}" for key in keys]}},
+            projection={"match_key": 1, "detail": 1, "count": 1},
+        )
+        for doc in details:
+            key = doc["match_key"]
+            remaining.remove(key)
+            yield key, _summary(_aggregate(_matching_rows([doc], query)))
+        if remaining:
+            raise ValueError("Missing formula projection during status filter")
+
+
+def _totals(summaries):
+    overall, groups, facets = accumulate(())
+    for key, data in summaries:
         for ident, label, family, *metrics in data["groups"]:
             group = groups.setdefault(ident, _Accumulator(ident, label, family))
             for name, value in zip(COUNTERS, metrics, strict=True):
@@ -243,11 +278,6 @@ def _totals(documents, mode):
             for value, label, count in pairs:
                 counts[value, label] = counts.get((value, label), 0) + count
     return overall, groups, facets
-
-
-def _filtered(documents, query):
-    for row in _matching_rows(documents, query):
-        yield row._asdict()
 
 
 def _matching_rows(documents, query):
@@ -273,8 +303,12 @@ def load_performance(database, query):
         # Fresh installations and migration in progress use the original journal.
         return accumulate(database[FORMULA_RESULTS].find(query, projection=PROJECTION))
     scope = {"version": VERSION}
-    if not query or query == {"valid_for_performance": True}:
-        mode = "positive" if query else "all"
-        return _totals(collection.find(scope, projection={"match_key": 1, mode: 1}), mode)
+    if (query.keys() <= {"valid_for_performance", "settlement_status"}
+            and query.get("valid_for_performance", True) is True
+            and query.get("settlement_status") in (
+                None, "settled", "excluded", {"$in": ["pending_result", "missing_actual"]},
+            )):
+        mode = "positive" if query.get("valid_for_performance") else "all"
+        return _totals(_summaries(collection, mode, query))
     docs = collection.find(scope, projection={"detail": 1, "count": 1})
     return _aggregate(_matching_rows(docs, query))

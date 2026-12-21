@@ -7,6 +7,22 @@ Database: `ullebets_v2`
 
 ## 2026-12-21 — First 079 settlement and historical gaps
 
+Update 12:46 UTC. Hosted recovery 50801471657 returned all four
+SportAPI event results at 12:35:57 UTC, the recorded availability
+time. 16541582 finished 2-1 with 1,611 new grades, 15238237 0-3
+with 1,216, 16541526 1-1 with 2,347, 15238216 0-1 with 6,528.
+No previously excluded results entered performance. The four enriched
+fixtures had 1,102 canonical stats. This closes the missing final gap
+for those identities only. Other missing stats and the postponement
+remain separate from the missing fixture period.
+
+Comparison snapshot after recovery contained 368 nonempty projections,
+1,949,984 observations, 1,916,353 settled, 15,948 open, 17,683 excluded.
+Positive mode counted 547,822 settled, 4,049 open and zero excluded.
+On the all-score settled path only 80 projections with 503,869 detail
+rows required inspection. No new database format. The existing journal
+remains the source for fresh installs and incomplete projections.
+
 50797837291 retrieved 16541569 at 12:13:44 UTC. Home 2-3 away,
 shots on goal 8-6. All 3,481 formula rows updated, zero conflicts.
 Of 1,414 fixture markers, zero immediately due at 12:28 UTC. This
