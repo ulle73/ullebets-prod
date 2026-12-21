@@ -4,6 +4,38 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 081 — Home, away and match total coherence, 2026-12-21
+
+Separate fixed research models for total shots, shots on goal and
+corners. No features from other statistics or markets. Hypothesis:
+each count total equals the sum of the two team counts. An inconsistency
+in three simultaneous implied means may predict overpricing beyond an
+own-price model. Different from 073's same-team alternate lines and
+080's historical team ratings. This is a new feature test, not a split
+or optimization of 080 results. The later data are already inspected.
+
+Restrict to full-time, positive half-lines, three scopes priced at the
+same time. Use one balanced line per scope, minimum distance to 0.5
+implied probability, lower line breaks ties. Use both sides for corners,
+only overs for the two shot stats. Use de-vigged probability when both
+sides exist, break-even otherwise. Convert each to an implied Poisson
+mean. Predictor is (other two scopes' implied count for this scope
+minus its own mean) divided by sqrt(own mean). Fit a nonnegative shared
+slope across scopes per stat, logistic price offset, scope intercepts
+and price slope. Unit ridge, equal match weights. Control omits only
+the discrepancy. Learn on aligned pre-July archive prices and update
+daily with only earlier released V2 grades. Compare on supported frozen
+V6 quotes with the price proxy, control and V6.
+
+One virtual unit per stat and match at the first positive EV checkpoint,
+highest EV breaks simultaneous choices. No retrospective best price.
+Require at least 150 evaluated matches per stat, lower match-weighted
+Brier than all references, upper paired bootstrap bound below zero
+against control (three-test Bonferroni, two-sided family 95%), at least
+100 selections with positive lower 95% match ROI bound. Report official
+strictly later close comparisons separately. No switching strategies or
+activating any result without independent forward review.
+
 ## 080 — Multi-season team strength, 2026-12-21
 
 Protocol before replay. Research only. No change to a frozen model,
