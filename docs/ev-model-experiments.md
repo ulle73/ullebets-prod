@@ -30,6 +30,18 @@ between translated and quoted probabilities. Apply 081 selection,
 bootstrap and rejection rules unchanged, including comparison against
 price and V6. No parameter tuning, deployment or relaxed approval gates.
 
+### 088 input correction before fitting
+
+The initial count validator halted on seven impossible full-time shot
+pairs. Across the 6,093 archived fixtures actually used by 080, 73 had
+contradictory period totals in one or more primary markets. All 16
+fixtures with impossible on-target counts in any period are among them.
+Quarantine entire affected archived fixtures across all three markets,
+including the strength feature. Refit the unchanged 080 Poisson rates
+on the remaining history at each forecast date. Keep the 080 quote
+universe unchanged, including all earlier domain and availability checks.
+Do not overwrite historical inputs, outputs or classifications.
+
 ## 087 — Forecast the next price on a fixed line, 2026-12-21
 
 Before outcome evaluation. Predict the change in quoted probability on
