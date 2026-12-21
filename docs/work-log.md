@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Next price prediction and separate outcome calibration
+
+Status: `VERIFIED` offline replay. [087](ev-model-experiments.md)
+`REJECTED` for all three statistics. Forward profitability `UNPROVEN`.
+
+- Added next_quote, run_next_quote, tests and both checklist entries.
+  Protocol af334f5. `python scripts/offline_v2/run_next_quote.py` first
+  exposed a pandas observed attribute collision. Fixed column access.
+  Replay produced 26,265 forecasts, 25,877 grades, 14,660 paired prices.
+  Independent DuckDB lead by event and exact line plus earliest EV,
+  Brier, MSE and P&L audit found zero mismatches or time violations.
+  `python -m pytest tests/v2/test_next_quote.py -q --tb=short` 4 passed,
+  `python -m pytest tests/v2 -q --tb=short` 701 passed in 24.95 s.
+- Small movement improvements were inconclusive. None of the 40
+  selections had official closing evidence. 081/080 join coverage
+  found simultaneous shots and shots on goal on 274 fixtures. Next
+  test conditional accuracy using joint prices and historical attempts.
+
 ### 2026-12-21 - Pre-match team features from historical score states
 
 Status: `VERIFIED` timeline reconstruction and offline test.

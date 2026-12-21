@@ -31,6 +31,26 @@ at least 150 fixtures with later quotes and a below-zero upper limit for
 paired MSE change (10,000 fixture bootstrap draws, three-way correction).
 Historical screening only. No change to production or approval gates.
 
+### 087 result — REJECTED
+
+Protocol af334f5. Run `python scripts/offline_v2/run_next_quote.py`.
+Inputs pinned in code, including 085 parquet 8abcaa0a…c4a56e8a. No 085
+fitted outputs used. Paired movement differences, forecast minus static,
+are shown in millionths of squared probability.
+
+| Target | Later observations / matches | MSE change [adjusted interval] | Graded / matches | Brier model / price / calibration | Anchor model / V6 | Wins / picks |
+|---|---:|---|---:|---|---|---:|
+| Corners | 7,802 / 231 | -0.76 [-8.19, 6.58] | 12,831 / 300 | .201075 / .201398 / .201130 | .248117 / .252863 | 17 / 38 |
+| Shots on goal | 5,032 / 231 | -15.99 [-51.10, 16.53] | 8,707 / 300 | .223935 / .220548 / .224340 | .253349 / .253166 | 1 / 1 |
+| Total shots | 1,826 / 135 | -37.41 [-125.68, 46.47] | 4,339 / 242 | .244985 / .240859 / .244886 | .253776 / .276529 | 1 / 1 |
+
+No reliable movement gain. Shots on goal improved over calibration
+(paired interval -0.000784 to -0.000028), but lost to price and V6.
+Corners lost 9.45 units (-24.87%, 95% interval -51.26% to +2.82%).
+26 of the 38 selected lines had no further qualifying observation.
+The single shot returns (+0.29 and +0.54 units) cannot establish ROI.
+Zero official closes for these picks. No model retained.
+
 ## 086 — Score-state adjustment of historical shots, 2026-12-21
 
 Before outcome evaluation. Test whether historical team volume is

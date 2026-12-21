@@ -20,9 +20,11 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Testa hela sannolikhetskurvan för alternativa linor. Modell 085 gav 19 virtuella hörnspel med −21,79 % avkastning. Den hittade inga positiva spel för skott eller skott på mål.
 - [x] Testa lagens skott vid ledning, oavgjort och underläge. Modell 086 gav −1,93 % för skott på mål och −14,82 % för totala skott.
 
+- [x] Förutsäga nästa odds på samma lina. I 087 var förbättringen osäker på alla tre marknaderna. Hörnor gav −24,87 % på 38 virtuella spel. Skott och skott på mål gav ett spel vardera.
+
 ## Kvar i prioriterad ordning
 
-- [ ] **Slå oddsen.** Testa om det går att förutsäga nästa oddsändring på samma lina och kontrollera resultatet separat mot faktiska stängningsodds och utfall.
+- [ ] **Slå oddsen.** Testa om lagens historiska andel skott som träffar mål ger en fördel när båda skottmarknaderna prissätts samtidigt.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

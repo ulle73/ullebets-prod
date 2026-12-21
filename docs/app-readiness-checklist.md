@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [087](ev-model-experiments.md) next-price test verified on
+  14,660 later observations. All three candidates rejected.
 - [x] [086](ev-model-experiments.md) historical score-state features
   checked against verified totals and clocks. Both shot models rejected.
 - [x] [085](ev-model-experiments.md) verified monotone probability
