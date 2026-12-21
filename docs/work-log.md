@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Public status latency and new total-shot history
+
+Status: `VERIFIED` status read and live total-shot features. 079 training
+on the new stat `UNPROVEN` until grades exist.
+
+- b694961 READY. Uncached GET /api/v1/formula-performance?limit=100&offset=0&mode=all_scores&status=settled
+  returned 200, 19,255 bytes, 1,916,353 observations in 6.9 s versus
+  24.3 s previously. Native 50805010204 rebuilt 292 profiles from
+  1,165 results and 305,433 stats. Repeated audit_forward_day for Dec 20,
+  112,818 grades and 84 verified CLVs, zero errors and Adelaide still
+  unpriced. No previous selections rewritten.
+- `gh run watch 50830405696 --interval 45 --compact --exit-status`
+  passed. The two 20:00 UTC fixtures received 180 new quote rows
+  and 240 scores. Independently reconstructed [total-shot role histories](ev-model-experiments.md)
+  from observed V2 statistics and availability times. All 30 new
+  total-shot scores agreed. Verified six new 079 shots-on-goal
+  predictions independently. Next observe repeat prices, official
+  close and 23:00 UTC or later first eligible enrichment.
+
 ### 2026-12-21 - Archive grading and broad model view
 
 Status: `VERIFIED` four recovered finals, exact grades and local

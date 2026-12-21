@@ -6,6 +6,18 @@ historical ROI is positive.
 
 ## 079 — One-sided shot prices, 2026-12-20
 
+15:10 UTC Dec 21, 50830405696, first corrected totalShots prices.
+For each side, used at most ten preceding matches in the same role
+with both shot values present. Required kickoff plus three hours and
+actual fetch before the new price. Chelsea vs Aston Villa had 8/10
+role histories and means 14.3125 home, 11.575 away, 25.8875 total.
+Athletic Club vs Real Betis had 8/8 and 14.8125, 11.6875, 26.5.
+All histories had final scores. Each fixture had 15 new total-shot
+scores across five registered models. Chelsea's original 15 retained
+missing history. No backfill or 079 total-shot prediction made.
+Each fixture had three new 079 shots-on-goal predictions. Chelsea
+home and total and Athletic home were positive EV in this window.
+
 After archived outcomes arrived on Dec 21, the 12:38 UTC fits used
 1,095 scores on 147 matches (079) and 6,332 on 149 (078). Forward
 sample counts stayed unchanged at 9 and 846. No back-scoring.

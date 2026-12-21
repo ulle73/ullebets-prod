@@ -57,6 +57,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [ ] Prospective comparison passes the [078 gate](ev-model-experiments.md).
 - [x] First [079](ev-model-experiments.md) shot fit stored and verified
   for shots on goal, without generating predictions for earlier prices.
+- [x] Actual total-shot prices have complete role history across five
+  registered models on 16363726 and 16462550 at 15:10 UTC.
 - [ ] Observe a newly captured total-shot price with pre-match history,
   subsequent grading and inclusion in a later 079 fit.
 - [ ] Prospective 079 beats all three controls and passes the ROI and CLV gates.
