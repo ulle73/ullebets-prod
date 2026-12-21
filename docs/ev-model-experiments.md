@@ -4,6 +4,29 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 096 — Venue role and attack versus allowance, 2026-12-21
+
+Before outcome evaluation. Test whether a team's change in production
+at the current venue role and disagreement with opponent allowance
+contribute beyond general form and Unibet price. Use 081 in-domain
+full-time half-lines separately for shots, shots on goal and corners.
+Rebuild profiles from 089 plus verified 091 observations only. Never
+update old V6 rows or use rebuilt values to qualify a forward score.
+
+At UTC quote day start take the ten most recent released matches by
+kickoff per team, both overall and in today's role. Require five in
+each role. Estimate each side by averaging own volume and opponent
+allowance. Add the two means for a match total. Baseline 083 daily
+ridge with price offset, intercept, total indicator, price logit and
+overall estimate minus line divided by sqrt(line). Add role estimate
+minus overall and absolute disagreement of role attack and opposing
+allowance, summed over relevant sides, each scaled by sqrt(line).
+Train separately after 50 previously graded matches, equal match
+weight. Freeze at score creation. Use unchanged 081 first positive
+selection and rejection tests. Report exact later T-10 separately.
+Quantify historical coverage on 079 missing total-shot rows by key
+before grading. No new promotion rule or live model.
+
 ## 095 — Historical production of currently quoted shooters, 2026-12-21
 
 Before outcome evaluation. Does the group of players listed for a
