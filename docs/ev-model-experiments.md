@@ -4,6 +4,32 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 088 — Conditional shot accuracy across two simultaneous prices, 2026-12-21
+
+Before outcome evaluation. Test whether historical finishing accuracy
+adds information to a pair of quoted shot markets. Separate full-time
+targets for shots and shots on goal. Require exactly one verified 081/080
+anchor for each statistic from the same raw event, scope and timestamp.
+Use the later of their creation times. Exclude ambiguous pairs.
+
+Join both counts by exact fixture, kickoff and teams, including all
+verified archive seasons. Prior UTC days only, both outcomes released.
+Require five matches per team. Weight by 180-day half-life. Form a beta
+distribution with a 100-attempt prior at the pooled accuracy rate.
+Add half the attacking team's on/off-target counts and half its opponent's
+conceded counts. For totals pool both attacks before adding the prior.
+Use 32 midpoint beta quantiles to translate the companion price into
+a Poisson tail for the target line. Multiply the market-implied attempt
+rate by accuracy for shots on goal, divide the on-target rate by accuracy
+for shots. Both quoted probabilities are one-sided break-even proxies.
+
+Use the 083 rolling logistic model after 50 previously graded matches.
+Control with team/total, own market logit, 080 signal and log ratio of
+market-implied on-target to total rates. Add only the logit difference
+between translated and quoted probabilities. Apply 081 selection,
+bootstrap and rejection rules unchanged, including comparison against
+price and V6. No parameter tuning, deployment or relaxed approval gates.
+
 ## 087 — Forecast the next price on a fixed line, 2026-12-21
 
 Before outcome evaluation. Predict the change in quoted probability on
