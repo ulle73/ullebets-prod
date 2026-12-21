@@ -4,6 +4,36 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 083 — Player price information in team shot totals, 2026-12-21
+
+Two prespecified candidates, one for shots, one for shots on target.
+Evaluate full-time team and match overs. No player bets. Question:
+does contemporaneous player pricing add information beyond historical
+opponent-adjusted strength and the team line itself? Use only 081
+prices with an exact market snapshot, matching stored raw hash, event,
+kickoff, home/away participant IDs, both team names and timestamps.
+Exclude receipts with any unavailable or later change time among the
+four collected criteria. No lineup assumption. Ignore suspended offers.
+Require five distinct priced players on each side for the same stat.
+
+Choose the line closest to 50% implied per player, lower line for ties.
+Invert the over tail to a Poisson proxy. Sum the five largest player
+proxies per side. For the match total use both groups. Fit each target
+independently, offset at logit break-even. Control has intercepts for
+team vs total, logit price slope and the pre-price team strength shift
+cached in 080. Candidate adds log top-five volume relative to quoted
+team/total volume, concentration (largest share, average of the two
+for totals), and a volume interaction for the last 75 minutes.
+Standardize numeric features on prior history with equal match weights.
+Unit ridge, daily refits after at least 50 distinct graded matches.
+No training on a result until the UTC day after its availability.
+
+Apply the 081 rejection screen unchanged including conservative
+three-test adjustment, full-price and V6 benchmarks and one earliest
+positive EV exposure per match and stat. All existing forward gates
+remain mandatory. Test against the aligned no-player control. No search
+over player counts, windows or thresholds on these outcomes.
+
 ## 082 — Timing of corners conditional on match volume, 2026-12-21
 
 Question registered before scoring. Given simultaneous Unibet team
