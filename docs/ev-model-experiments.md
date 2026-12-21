@@ -4,6 +4,31 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 094 — Recover team corner tails from totals and handicaps, 2026-12-21
+
+Before outcome evaluation. One full-time team corner candidate, home
+and away jointly. Construct a distribution over pairs of corner counts
+from the 089 archive before July 1. Include 0 to 30 corners per team
+and 1% independent Poisson smoothing at historical mean counts. Fit
+to simultaneous two-sided total half-lines and three-way integer
+corner handicaps, removing each market's margin proportionally.
+Require at least three complete totals and three distinct handicaps
+from one verified pre-match Kambi receipt. Home wins at difference
+strictly greater than minus the quoted home adjustment. Draw mass
+is the difference between adjacent tail probabilities. Use both
+tails per handicap. Check orientation and quote timing.
+
+Minimize KL divergence to the historical prior plus squared tail
+probability errors divided by twice 0.02 squared. No team corner
+prices enter this reconstruction. Compare with the identical
+reconstruction using totals alone. Add the joint versus total-only
+team tail logit difference to a rolling 083 price-offset regression
+with home indicator, market logit and total-only logit deviation.
+Use exact in-domain 081 team prices and only 091 verified releases,
+50 earlier fixtures to start. Earliest positive EV across both sides
+per match, 081 rejection requirements, report price-only official CLV
+independently. No tuning or new policy based on inspected returns.
+
 ## 093 — Historical pressure by half for corner pricing, 2026-12-21
 
 Before outcome evaluation. The 082 simultaneous quote universe contains
