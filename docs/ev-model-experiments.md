@@ -4,6 +4,34 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 082 — Timing of corners conditional on match volume, 2026-12-21
+
+Question registered before scoring. Given simultaneous Unibet team
+and total prices, does a team's historical tendency to win or concede
+corners in the first half change the probability of a half-time over?
+Single pooled candidate for 1ST and 2ND, home, away and total. Require
+both half prices and the full-match price for the same scope and time,
+plus full-time team prices to weight the total. Balance as in 081.
+Exclude conflicts when the two halves do not sum to team totals.
+
+Daily ridge binomial regression of first-half counts conditional on
+full-match counts, two venue intercepts, shared attack and opponent
+effects, 180-day decay and ridge 12 on team coefficients. June archive
+seed, earlier V2 actuals only after fetch and kickoff plus three hours.
+Require at least five previous games per team. Use full-time implied
+Poisson volume times fitted first or second half share to predict each
+half. Compare against identical venue-only shares. For both, learn a
+nonnegative weight toward the projected tail on the logit scale from
+30 or more prior graded matches, unit ridge, equal match weights, no
+additional intercepts. No recalibration on test outcomes before release.
+
+Apply the 081 rejection screen unchanged including one earliest positive
+selection per match across both halves, tie by highest EV then score key.
+Require lower pooled Brier than price, V6 and venue-only control with
+negative upper paired bound versus control. No searches over halves,
+teams or thresholds. The existing stricter forward approval requirements
+remain mandatory for any eventual candidate.
+
 ## 081 — Home, away and match total coherence, 2026-12-21
 
 Separate fixed research models for total shots, shots on goal and
