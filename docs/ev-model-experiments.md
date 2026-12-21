@@ -4,6 +4,19 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 091 — Verify V2 outcome releases, 2026-12-21
+
+Before any dependent training. Audit 081 historical V2 outcomes against
+raw statistics and results on the exact canonical receipt, plus full-time
+incidents when available. Require verified raw hashes and fixture IDs,
+consistent team, kickoff, score and release, and either a final regulation
+result or a confirming FT incident with matching score. Reject extra
+time, inconsistent active status, partial or conflicting evidence.
+Require numeric/display agreement on both teams, half sums and the
+attempt constraint for every period. Preserve original grades and record
+any exclusions separately. Do not filter out predictions based on future
+availability. This is a label audit, not a new selection experiment.
+
 ## 090 — Pre-match score paths implied by 1X2 and goal totals, 2026-12-21
 
 Before outcome evaluation. Test whether the expected fraction of time
