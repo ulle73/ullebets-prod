@@ -4,6 +4,32 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 086 — Score-state adjustment of historical shots, 2026-12-21
+
+Before outcome evaluation. Test whether historical team volume is
+distorted by time spent leading or trailing. Two separate models for
+full-match shots and shots on target. Same supported 081 prices and
+080 prior team strength. No information from the target match beyond
+the pre-kickoff quote and fixture. Require the prior match's identity,
+two verified shot totals, consistent goal progression, regulation final
+and known availability. Omit dismissals, extra time and ambiguous goal
+ordering. A goal shot belongs to the prior state. First-half added
+time goals determine the second-half opening score. Exclude added-time
+shots and seconds from all rate numerators and denominators.
+
+Construct regular-time shot rates by team both for and against. Use
+all attempts for both targets to avoid imposing a provider-specific
+on-target convention. Weight by 180-day half-life, shrink toward the
+overall state rate with five game equivalents and require five previous
+complete fixtures per team. Model inputs combine own attacking rates
+with opponent concessions in the same game state. Test two contrasts:
+tied minus all, trailing minus leading. Aggregate both sides for totals.
+Control includes unconditional rates, pre-price 080 shift, team vs total
+indicator and market logit. Same 083 daily weighted ridge calibration,
+50 earlier matches, and 081 rejection requirements. No optimizing by
+state, threshold, minute, or team on this history. All production
+approval requirements remain unchanged.
+
 ## 085 — Ordered market distributions, 2026-12-21
 
 Three fixed full-time models for shots, shots on goal and corners. Can
