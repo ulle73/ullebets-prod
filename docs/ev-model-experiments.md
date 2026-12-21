@@ -35,6 +35,37 @@ lines. Evaluate one earliest positive opportunity per match and stat.
 No search by line, odds or threshold. Require prospective verification
 under existing gates before any promotion.
 
+### 085 result — REJECTED for all three targets
+
+Protocol d1dfa64. Read-only capture returned 35,335 rows, of which
+718 corner quotes lacked an under price. Of 34,617 remaining prices
+34,383 linked to accepted 083 receipts and 33,942 survived curve
+completeness and monotonicity checks. Seed 39,770 aligned archive
+prices, each curve weighted once within a match. 730 ungraded prices.
+The estimated curves were monotone across all offered thresholds.
+
+| Target | Graded lines / curves / matches | Brier 085 / price / control | Matched 085 / V6 (lines) |
+|---|---:|---|---|
+| Corners | 16,388 / 2,621 / 341 | .199571 / .200256 / .199528 | .247860 / .252349 (2,622) |
+| Shots on goal | 10,988 / 2,566 / 341 | .222405 / .219358 / .222336 | .253331 / .253183 (2,568) |
+| Total shots | 5,836 / 1,541 / 284 | .245239 / .242478 / .244915 | .254447 / .274639 (1,543) |
+
+Paired intervals vs the line-level control: corners [-.000133, +.000222],
+shots on goal [-.000008, +.000148], shots [+.000039, +.000596].
+Only corners produced positive estimated EV, 19 distinct picks, all
+alternate lines, 10 wins, -4.14 units, -21.79% ROI (95% interval
+-53.68% to +10.47%), one official comparison at zero CLV. The other
+two have no ROI or CLV estimate. More lines do not add matches.
+No retuning or promotion.
+
+Commands: `python scripts/offline_v2/capture_ladders.py` and
+`python scripts/offline_v2/run_ordinal.py --ladder-sha256 426fd085a7c69e5118169e5a99e9e6d350a2fec30f3f6f42a55a775bf9477bf5`.
+Uses the pinned local inputs for 081 and 083. Rechecked V1 authoritative
+grades against the 66,376 comparable legacy full-time primary rows with
+prematch snapshots. All 34 settlement disagreements were on 13472606,
+Vasco da Gama vs Internacional, already excluded from the test leagues.
+Agreement between archives does not verify official Unibet settlements.
+
 ## 084 — Three-way dominance versus team count prices, 2026-12-21
 
 Two independent full-time models. Test whether the over/under odds

@@ -17,10 +17,11 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Testa om lagens fördelning av hörnor mellan halvlekarna hjälper. Modell 082 gav inget positivt EV på 3 502 priser.
 - [x] Koppla spelaroddsen till rätt lag. Modell 083 gav +5,79 % på 241 virtuella spel för skott på mål och −20,54 % på 98 för skott. Båda förlorade jämförelsen mot oddsen och mot modellen utan spelarpriser.
 - [x] Testa oddsen på vilket lag som får flest hörnor eller skott på mål. Modell 084 gav −11,07 % på hörnor och −9,69 % på skott på mål.
+- [x] Testa hela sannolikhetskurvan för alternativa linor. Modell 085 gav 19 virtuella hörnspel med −21,79 % avkastning. Den hittade inga positiva spel för skott eller skott på mål.
 
 ## Kvar i prioriterad ordning
 
-- [ ] **Slå oddsen.** Undersök om modellen kan lära en sannolikhetsfördelning för samtliga erbjudna gränser för samma lag, match och statistikslag.
+- [ ] **Slå oddsen.** Kontrollera vilka uppgifter om enskilda skott och tidigare matchställningar som kan användas för att lära lagens spelmönster.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

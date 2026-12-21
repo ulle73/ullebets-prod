@@ -69,7 +69,7 @@ def inputs(reuse, *, folder=FOLDER, corner_halves=False):
     return data, sha256(content).hexdigest()
 
 
-def training_archive():
+def archive_lines():
     path = ROOT / "data/derived/offline_v1/normalized/market_lines.parquet"
     if sha256(path.read_bytes()).hexdigest() != ARCHIVE_HASH:
         raise ValueError("Unverified archive")
@@ -98,13 +98,17 @@ def training_archive():
               AND count(DISTINCT latest_snapshot_odds_decimal) FILTER (WHERE direction='under')
                 = CASE stat_key WHEN 'cornerKicks' THEN 1 ELSE 0 END
         """).df()
-    frame = triples(old)
+    if not (old.start + 10800 < START.timestamp()).all():
+        raise ValueError("Archive availability mismatch")
+    return old.assign(y=(old.actual > old.line).astype(int), available=START.timestamp())
+
+
+def training_archive():
+    frame = triples(archive_lines())
     totals = frame.pivot(index=["match_key", "stat", "observed"], columns="scope", values="actual")
     if not (totals.home + totals.away == totals["all"]).all():
         raise ValueError("Inconsistent historical total")
-    if not (frame.start + 10800 < START.timestamp()).all():
-        raise ValueError("Archive availability mismatch")
-    return frame.assign(y=(frame.actual > frame.line).astype(int), available=START.timestamp())
+    return frame
 
 
 def main():

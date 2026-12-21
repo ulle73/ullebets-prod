@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Probability curves over alternate thresholds
+
+Status: `VERIFIED` historical calculation. [085](ev-model-experiments.md)
+`REJECTED` on all three targets. No changes to production policies.
+
+- Protocol d1dfa64. Added ordinal, run_ordinal, capture_ladders, tests,
+  shared price and receipt helpers, updated both checklists.
+  `python scripts/offline_v2/capture_ladders.py` returned 35,335 snapshots.
+  `python scripts/offline_v2/run_ordinal.py --ladder-sha256 426fd085a7c69e5118169e5a99e9e6d350a2fec30f3f6f42a55a775bf9477bf5`
+  with --coverage-only and full replay. 33,942 eligible, 33,212 graded,
+  19 corner picks at -21.79%, no positive shot prices. No candidate
+  beat single-line calibration. Independent DuckDB audit matched all
+  Briers, grades, selection keys, ROI and CLV, zero price inversions,
+  duplicate keys, invalid timing or grade errors.
+- `python -m pytest tests/v2 -q --tb=short` passed 693 in 24.94s.
+  V1 primary full-time outcome comparison found 34 differing settlements
+  on one out-of-domain fixture. V2 shots on target never exceeded total
+  shots in 630 complete results. Next check availability of per-shot
+  historical events and match state for a distinct, predeclared test.
+
 ### 2026-12-21 - Three-way prices versus team totals
 
 Status: `VERIFIED` historical replay. [084](ev-model-experiments.md)

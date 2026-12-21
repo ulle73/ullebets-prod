@@ -25,7 +25,7 @@ def extract(prices):
     return linked_prices(prices, TARGETS, player_summary, features)
 
 
-def linked_prices(prices, targets, summarize, transform):
+def receipt_index(prices):
     batches = [json.loads(gzip.decompress(p.read_bytes())) for p in sorted(FOLDER.glob("capture-*.json.gz"))]
     if (any(batch["source"] != SOURCE for batch in batches)
             or [m for b in batches for m in b["matches"]] != sorted({p["match_key"] for p in prices})):
@@ -33,6 +33,11 @@ def linked_prices(prices, targets, summarize, transform):
     raw = index([r for b in batches for r in b["raw"]], lambda r: (r["match_key"], r["fetched_at"]))
     snapshots = index([s for b in batches for s in b["snapshots"]], lambda s: s["key"])
     roles = {k: receipt_teams(r) for k, r in raw.items()}
+    return raw, snapshots, roles
+
+
+def linked_prices(prices, targets, summarize, transform):
+    raw, snapshots, roles = receipt_index(prices)
     counters = {s: Counter() for s in targets}
     summaries = {}
     records = []

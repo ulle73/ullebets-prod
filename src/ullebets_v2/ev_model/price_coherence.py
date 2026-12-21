@@ -11,8 +11,7 @@ GROUP = ["match_key", "stat", "start", "observed"]
 SCOPES = ["home", "away", "all"]
 
 
-def balanced(prices: pd.DataFrame) -> pd.DataFrame:
-    """Choose one balanced line per scope without using the final result."""
+def probabilities(prices: pd.DataFrame) -> pd.Series:
     if (not prices.scope.isin(SCOPES).all() or not prices.stat.isin(STATS).all()
             or not (prices.observed < prices.start).all()
             or not ((prices.line > 0) & (prices.line % 1 == .5)).all()
@@ -27,6 +26,12 @@ def balanced(prices: pd.DataFrame) -> pd.DataFrame:
     p = p.where(~corner, p / (p + 1 / prices.under))
     if "price" in prices and not np.allclose(p, prices.price, atol=1e-10, rtol=0):
         raise ValueError("Mismatched market probability")
+    return p
+
+
+def balanced(prices: pd.DataFrame) -> pd.DataFrame:
+    """Choose one balanced line per scope without using the final result."""
+    p = probabilities(prices)
     return (prices.assign(price=p, distance=(p - .5).abs())
             .sort_values(["distance", "line"]).drop_duplicates(GROUP + ["scope"]))
 
