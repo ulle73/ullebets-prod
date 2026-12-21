@@ -4,6 +4,31 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 093 — Historical pressure by half for corner pricing, 2026-12-21
+
+Before outcome evaluation. The 082 simultaneous quote universe contains
+2,474 observations per half across 329 matches before calibration.
+All 1,701 period counts for 567 fixtures admitted by 091 match the
+same raw receipt. Test two distinct hypotheses, one for each half.
+Can the past pressure in that half improve the conditional probability
+of a corner over compared with models based only on primary counts?
+
+Train separate paired Poisson tree models for first- and second-half
+corners. Same parameters and timing as 092, using only corresponding
+half statistics from completed earlier games. Baseline uses corner,
+shot and on-target counts, richer model adds blocked attempts, box
+shots and clearances. Require complete halves and full-time consistency
+for all six fields, the 089 and 091 provenance checks and matching
+082 labels. Do not use any event from the current match.
+
+Daily logistic offset with 50 earlier graded fixtures per half, team
+vs total indicator, market logit, deviation from historical baseline,
+plus change in logit from the pressure model. Use the latest decision
+time of the required 082 quotes. Apply 081 selection and rejection
+screen separately to both halves. Preserve unresolved selections and
+measure exact later official closes independently as in 092. Never
+choose a team, threshold or period on inspected returns.
+
 ## 092 — Learn attacking pressure from earlier matches, 2026-12-21
 
 Before outcome evaluation. Test nonlinear interactions among blocked
