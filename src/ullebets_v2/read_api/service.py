@@ -19,6 +19,7 @@ from ullebets_v2.storage.collections import (
     AUDIT_REPORTS,
     EV_MODEL_SCORES,
     FORMULA_OBSERVATIONS,
+    FORMULA_RESULTS,
     FIXTURES_CANONICAL,
     FORWARD_BETS,
     FORWARD_RESULTS,
@@ -701,6 +702,66 @@ def _fixture_for_match_reference(database: Any, match_reference: str) -> dict[st
     return matches[0] if len(matches) == 1 else None
 
 
+def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -> list[dict[str, Any]]:
+    """Expose prematch ML quotes immediately, even before the first settlement pass."""
+    if not kickoff:
+        return []
+    query = {
+        "match_key": match_key,
+        "source_type": {"$in": ["adaptive_model", "frozen_ml_model"]},
+        "valid_for_comparison": True,
+        "domain_status": "in_domain",
+        "match_start_time": kickoff,
+    }
+    identity = {"_id": 0, "observation_key": 1, "observation_fingerprint_sha256": 1}
+    observations = _find_rows(database, FORMULA_OBSERVATIONS, query, projection={
+        **identity, "formula_id": 1, "formula_label": 1, "stat_key": 1, "scope": 1,
+        "period": 1, "direction": 1, "line_value": 1, "snapshot_label": 1,
+        "odds_snapshot_time": 1, "prediction_created_at": 1, "offered_odds": 1,
+        "predicted_win_probability": 1, "expected_roi_units": 1,
+    })
+    if not observations:
+        return []
+    grades = _find_rows(database, FORMULA_RESULTS, query, projection={
+        **identity, "settlement_status": 1, "settlement_result": 1, "actual_value": 1,
+        "official_clv": 1, "closing_snapshot_time": 1, "closing_snapshot_label": 1,
+        "closing_quality": 1, "clv_pct": 1, "closing_odds": 1,
+    })
+    by_key = {grade["observation_key"]: grade for grade in grades}
+    history = []
+    for row in observations:
+        captured = _as_utc(row.get("odds_snapshot_time"))
+        predicted = _as_utc(row.get("prediction_created_at"))
+        if not captured or not predicted or not captured <= predicted < kickoff:
+            continue
+        grade = by_key.get(row.get("observation_key"), {})
+        fingerprint = row.get("observation_fingerprint_sha256")
+        if not fingerprint or grade.get("observation_fingerprint_sha256") != fingerprint:
+            grade = {}
+        closed = _as_utc(grade.get("closing_snapshot_time"))
+        official = (
+            grade.get("official_clv") is True
+            and grade.get("closing_snapshot_label") == "T_MINUS_10M"
+            and grade.get("closing_quality") == "t10"
+            and row.get("snapshot_label") != "T_MINUS_10M"
+            and closed is not None and predicted < closed < kickoff
+        )
+        settled = grade.get("settlement_status") == "settled"
+        history.append({
+            "modelId": row["formula_id"], "modelLabel": row["formula_label"],
+            "statKey": row["stat_key"], "scope": row["scope"], "period": row["period"],
+            "direction": row["direction"], "line": row["line_value"],
+            "capturedAt": captured, "predictedAt": predicted,
+            "checkpoint": row["snapshot_label"], "odds": row["offered_odds"],
+            "probability": row["predicted_win_probability"], "ev": row["expected_roi_units"],
+            "clvPct": grade.get("clv_pct") if official else None,
+            "closingOdds": grade.get("closing_odds") if official else None,
+            "result": grade.get("settlement_result") if settled else None,
+            "actual": grade.get("actual_value") if settled else None,
+        })
+    return _iso(sorted(history, key=lambda point: point["capturedAt"]))
+
+
 def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
     fixture = _fixture_for_match_reference(database, match_key)
     if fixture is None:
@@ -803,6 +864,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "matchupSource": matchup_source,
         "leagueAverageMatchups": [_iso(row) for row in league_avg_rows],
         "checkpoints": list(checkpoints.values()),
+        "forecastHistory": _forecast_history(database, match_key, _as_utc(fixture.get("start_time"))),
         "teamStats": _stat_rows(home_profile, away_profile),
         "result": _result_summary(result),
         "actualStats": [_actual_stat_summary(row) for row in actual_rows],

@@ -99,6 +99,53 @@ def fixture_row(*, source_date: str = "2026-08-09", start_time: datetime | None 
     }
 
 
+def test_match_forecasts_join_only_exact_prematch_observations_and_causal_close() -> None:
+    fixture = fixture_row()
+    start = fixture["start_time"]
+    row = {
+        "match_key": fixture["match_key"], "match_start_time": start,
+        "source_type": "adaptive_model", "domain_status": "in_domain", "valid_for_comparison": True,
+        "formula_id": "adaptive:test", "formula_label": "Test", "stat_key": "shotsOnGoal",
+        "scope": "home", "period": "ALL", "direction": "over", "line_value": 3.5,
+        "observation_key": "first", "observation_fingerprint_sha256": "abc",
+        "odds_snapshot_time": start.replace(hour=13), "prediction_created_at": start.replace(hour=14),
+        "offered_odds": 1.8, "predicted_win_probability": 0.5, "expected_roi_units": -0.1,
+        "snapshot_label": "T_MINUS_2H", "private_field": "hidden",
+    }
+    grade = {
+        **row, "settlement_status": "settled", "settlement_result": "loss", "actual_value": 0,
+        "official_clv": True, "closing_snapshot_time": start.replace(hour=17, minute=50),
+        "closing_snapshot_label": "T_MINUS_10M", "closing_quality": "t10", "clv_pct": 0.0, "closing_odds": 1.8,
+    }
+    last = {
+        **row, "observation_key": "last", "source_type": "frozen_ml_model", "snapshot_label": "T_MINUS_10M",
+        "odds_snapshot_time": grade["closing_snapshot_time"], "prediction_created_at": start.replace(hour=17, minute=51),
+    }
+    database = FakeDatabase(
+        fixtures_canonical=FakeCollection([fixture]),
+        formula_observations=FakeCollection([
+            last, row, {**row, "domain_status": "out_of_domain"}, {**row, "valid_for_comparison": False},
+            {**row, "prediction_created_at": start}, {**row, "prediction_created_at": start.replace(hour=12)},
+            {**row, "match_key": "other"}, {**row, "source_type": "js_formula"},
+        ]),
+        formula_results=FakeCollection([grade, {**grade, **last}]),
+    )
+    first, closing = read_match_detail(database, fixture["match_key"])["forecastHistory"]
+    assert first["ev"] == -0.1 and first["result"] == "loss" and first["actual"] == 0
+    assert first["clvPct"] == 0.0 and first["closingOdds"] == 1.8
+    assert closing["clvPct"] is None and closing["closingOdds"] is None
+    assert "private_field" not in first and "observation_key" not in first
+    for override in (
+        {"closing_snapshot_time": row["prediction_created_at"]}, {"closing_snapshot_time": start},
+        {"closing_quality": "t30_fallback"}, {"official_clv": False},
+    ):
+        database["formula_results"].rows = [{**grade, **override}]
+        assert read_service._forecast_history(database, fixture["match_key"], start)[0]["clvPct"] is None
+    database["formula_results"].rows = [{**grade, "observation_fingerprint_sha256": "changed"}]
+    for point in read_service._forecast_history(database, fixture["match_key"], start):
+        assert point["result"] is None and point["clvPct"] is None and point["actual"] is None
+
+
 def test_match_detail_resolves_neutral_public_match_identifier() -> None:
     fixture = {**fixture_row(), "source_match_id": 123}
     database = FakeDatabase(

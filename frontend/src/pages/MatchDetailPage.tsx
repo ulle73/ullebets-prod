@@ -6,6 +6,7 @@ import { StateNotice } from '../components/StateNotice';
 import { useMatchDetail } from '../data/queries';
 import { formatClv, formatExpectedRoi, formatOdds, formatProbability } from '../domain/formatters';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
+import { ForecastHistory } from './match-detail/ForecastHistory';
 import { MatchHeader } from './match-detail/MatchHeader';
 import { ShotTempo } from './match-detail/ShotTempo';
 import { StatComparison } from './match-detail/StatComparison';
@@ -136,8 +137,9 @@ export function MatchDetailPage() {
 
       {tab === 'odds' ? (
         <div className="analytics-sections" role="tabpanel" aria-label="Odds och EV">
+          <ForecastHistory key={match.matchKey} points={data.forecastHistory ?? []} period={period} />
           <section className="analytics-panel analytics-panel--padded">
-            <header className="analytics-section-title"><h2>Checkpoint-tidslinje</h2></header>
+            <header className="analytics-section-title"><h2>Oddshämtningar</h2><span>Svensk tid</span></header>
             {data.checkpoints.length ? <CheckpointTimeline checkpoints={data.checkpoints} /> : <StateNotice state="empty" title="Inga checkpoints för matchen" detail="Frontend fyller inte i saknade snapshots." />}
           </section>
         </div>

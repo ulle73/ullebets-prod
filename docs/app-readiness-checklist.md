@@ -12,6 +12,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   Adelaide began before recovery and had no captured prices.
 - [x] The hosted settlement refit 079 with 1,080 scores on 145 matches.
   Future data is still needed for a performance judgment.
+- [x] First prospective 079 shots-on-goal predictions for 16541569.
+  Three prices scored after fit and independently reproduced before kickoff.
 - [x] The previous-day healthcheck ran on GitHub (50696960231),
   with zero calculation discrepancies and one explicit coverage gap.
 
@@ -232,15 +234,13 @@ Current acceptance evidence:
   bets.
 - [ ] `PARTIAL` The next hosted V6 rerun must confirm that an equivalent
   existing production score is reused without an immutable-conflict failure.
-- [ ] `PARTIAL` V6 scoring is bound to each accepted odds checkpoint and
-  closing capture that persists a new snapshot. Local workflow contracts pass;
-  hosted write-mode evidence from a real due checkpoint is still required.
+- [x] V6 scoring ran at regular and closing checkpoints on hosted jobs.
+  See Dec 20 lifecycle reconciliation above.
 - [x] Training-domain filtering excludes unknown leagues from evidence.
 - [x] Historical experiments 000-077 are documented with negative results.
 - [x] The strongest historical V6 policy has leakage-safe walk-forward evidence.
-- [ ] `BLOCKED` Score upcoming matches from a V6-supported league before
-  kickoff.
-- [ ] `BLOCKED` Settle untouched in-domain V6 selections.
+- [x] Scored upcoming matches from a V6-supported league before kickoff.
+- [x] Settled untouched in-domain V6 selections, including 16285128.
 - [ ] `BLOCKED` Reach the promotion gate: at least 300 settled bets, 150 match
   clusters, 80% CLV coverage, positive mean CLV, positive clustered lower
   bound, corrected p-value below 0.05, and clean audits.
@@ -324,9 +324,8 @@ Current acceptance evidence:
   forward targeting, a minimum-age guard, and recovery-before-settlement
   ordering. Production data and the full local suite are verified; a hosted
   run from the merged `main` SHA remains required.
-- [ ] `PARTIAL` A valid T-30/T-10 snapshot now starts V6 in the same capture
-  workflow instead of waiting for an independent scorer schedule. A hosted
-  write-mode closing capture remains required evidence.
+- [x] Hosted T-30/T-10 capture started V6 in the same workflow,
+  verified against Dec 20 stored pre-kickoff scores.
 - [ ] `PARTIAL` Attach persisted parity/health evidence to every workflow run.
 - [ ] `NOT STARTED` Add production alerting for stale jobs, failed sources,
   missing odds, mapping failures, and missed closing windows.

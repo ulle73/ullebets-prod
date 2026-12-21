@@ -19,6 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - First 079 quotes and per-match forecast history
+
+Status: `VERIFIED` new prospective 079 scores and local read/UI path.
+Postmatch 079 evidence and market edge `UNPROVEN`.
+
+- `gh run view 50714859812 --log` and read-only V2 snapshot, score and
+  observation checks on 16541569 showed 32 then 31 prices and 75 scores
+  per window with zero invalid. The second window added 12 corner and
+  three [shot forecasts](ev-model-experiments.md). Recomputed all three
+  from the frozen fit, including price controls, EV and fingerprint checks.
+- Added match history to read_api/service.py, frontend match details,
+  checkpoint times and tests. The match API returned 165 points for
+  16541569 and 396 graded points for 16285128 including 253 earlier
+  official comparisons. `python -m pytest tests/v2 -q --tb=short` passed
+  662. After timestamp ordering adjustment, reran
+  `python -m pytest tests/v2/test_read_api.py tests/v2/test_read_api_contracts.py tests/v2/test_read_api_step2.py -q --tb=short`
+  with 41 passing. Frontend `npm test -- --run` passed 81, build and lint
+  passed. Local Chrome at 1400x920 and 390x844 verified model/period
+  selection, three V6 prices and one pending 079 price. Changing period
+  initially switched models silently, now displays an explicit gap.
+  No overflow or app overlay. External site chat script returned 404.
+  Next check Vercel, repeat 079 prices and follow actual settlement.
+
 ### 2026-12-21 - Hosted day audit and completed shadow report
 
 Status: `VERIFIED` hosted reconciliation and paired comparison on new

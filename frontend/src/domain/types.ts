@@ -1,3 +1,5 @@
+import type { PeriodKey, ScopeKey, StatKey } from './formatters';
+
 export type ReadState = 'ready' | 'loading' | 'empty' | 'failed' | 'excluded';
 export type EvidenceState = 'analysis' | 'forward-test' | 'historical' | 'excluded';
 export type MatchupCondition = 'OVER' | 'UNDER';
@@ -229,7 +231,28 @@ export interface MarketOffer {
   supportedDirections?: string[];
 }
 
+export interface ForecastPoint {
+  modelId: string;
+  modelLabel: string;
+  statKey: StatKey;
+  scope: ScopeKey;
+  period: PeriodKey;
+  direction: 'over' | 'under';
+  line: number;
+  capturedAt: string;
+  predictedAt: string;
+  checkpoint: string;
+  odds: number;
+  probability: number;
+  ev: number;
+  clvPct: number | null;
+  closingOdds: number | null;
+  result: 'win' | 'loss' | 'push' | null;
+  actual: number | null;
+}
+
 export interface MatchDetailResponse {
+  forecastHistory?: ForecastPoint[];
   match: MatchSummary;
   matchups: MatchupEntry[];
   matchupSource: MatchupSource;

@@ -6,6 +6,21 @@ historical ROI is positive.
 
 ## 079 — One-sided shot prices, 2026-12-20
 
+First prospective batch, 2026-12-21, 50714859812. The 02:15:15 UTC fit
+preceded the 02:31:48 quotes and 02:33:01 predictions for Macarthur FC
+vs Central Coast Mariners, kickoff 08:00 UTC. Three shots-on-goal overs
+recomputed from fit weights with probability, price control and EV
+agreement within 1e-10. No total-shot quotes in this batch.
+
+| Scope | Line | Price | EV | Shadow units |
+|---|---:|---:|---:|---:|
+| Away | 3.5 | 1.80 | +1.161% | 1 |
+| Home | 5.5 | 1.78 | -5.075% | 0 |
+| Total | 9.5 | 1.86 | -3.844% | 0 |
+
+Earlier prices from before the fit were not scored retrospectively.
+These are predictions only. No return or CLV inferred.
+
 First hosted postmatch refit, 50696141831 at 23:44:59.199 UTC.
 Training increased from 1,062 scores across 143 matches to 1,080 on
 145 after the last two Dec 20 outcomes. These results enter training
