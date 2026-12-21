@@ -3,8 +3,10 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import UTC, date, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
+from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.support.schemas import build_support_documents
 from ullebets_v2.teamprofiles.persistence import persist_teamprofile_records
 from ullebets_v2.teamprofiles.reports import (
@@ -45,8 +47,15 @@ def _safe_timestamp(result_row: dict[str, Any]) -> int | None:
 
 
 def _include_result_row(result_row: dict[str, Any], profile_date: str | None) -> bool:
+    if not result_is_finished(result_row):
+        return False
     if profile_date is None:
         return True
+    kickoff = result_row.get("start_time")
+    if isinstance(kickoff, datetime):
+        kickoff = kickoff if kickoff.tzinfo else kickoff.replace(tzinfo=UTC)
+        if kickoff.astimezone(ZoneInfo("Europe/Stockholm")).date().isoformat() >= profile_date:
+            return False
     row_date = result_row.get("source_date")
     return bool(row_date and row_date < profile_date)
 
@@ -290,6 +299,8 @@ def load_canonical_rows(
                 "match_key": 1,
                 "source_match_id": 1,
                 "source_date": 1,
+                "home_score": 1,
+                "away_score": 1,
                 "start_time": 1,
                 "league_key": 1,
                 "league_name": 1,

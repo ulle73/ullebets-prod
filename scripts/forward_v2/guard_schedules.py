@@ -24,23 +24,37 @@ CADENCE = {
 }
 
 
+# Give daily cron two hours of slack. Avoid duplicate provider requests
+# and stay clear of the Stockholm date rollover on both CET and CEST.
+DAILY = {
+    "update-teamstats-and-teamprofiles.yml": (7 * 60 + 10, "profiles_only=true"),
+    "v2-healthcheck.yml": (6 * 60 + 30, "check_connectivity=false"),
+}
+
+
 def overdue(runs, *, now, minutes):
     for run in runs:
         if run["head_branch"] != "main" or run["event"] not in ("schedule", "workflow_dispatch"):
             continue
         if run["status"] != "completed":
             return False
-        if now - datetime.fromisoformat(run["created_at"]) < timedelta(minutes=minutes):
+        created = datetime.fromisoformat(run["created_at"])
+        if minutes is None:
+            if created.astimezone(UTC).date() == now.date():
+                return False
+        elif now - created < timedelta(minutes=minutes):
             return False
     return True
 
 
 def check(gh, *, now, apply, hosted=False):
+    now = now.astimezone(UTC)
     states = {Path(w["path"]).name: w["state"] for w in
               gh("api", f"repos/{REPO}/actions/workflows?per_page=100")["workflows"]}
     report = {}
     for name, minutes in CADENCE.items():
-        if hosted and minutes is None:
+        daily = DAILY.get(name)
+        if hosted and minutes is None and not daily:
             continue
         state = states.get(name, "missing")
         actions = report[name] = [state]
@@ -51,13 +65,14 @@ def check(gh, *, now, apply, hosted=False):
                     gh("workflow", "enable", name, "--repo", REPO)
             elif state != "active":
                 continue
-            if minutes is None:
+            if minutes is None and not (daily and daily[0] <= now.hour * 60 + now.minute < 21 * 60):
                 continue
             runs = gh("api", f"repos/{REPO}/actions/workflows/{name}/runs?branch=main&per_page=10")
             if overdue(runs["workflow_runs"], now=now, minutes=minutes):
                 actions.append("dispatch")
                 if apply:
-                    gh("workflow", "run", name, "--repo", REPO, "--ref", "main", "-f", "dry_run=false")
+                    gh("workflow", "run", name, "--repo", REPO, "--ref", "main", "-f",
+                       daily[1] if daily else "dry_run=false")
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             actions.append(f"error:{type(exc).__name__}")
     return report

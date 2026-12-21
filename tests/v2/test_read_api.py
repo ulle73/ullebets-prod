@@ -75,10 +75,12 @@ class QueryCapturingCollection(FakeCollection):
         super().__init__(rows)
         self.last_query = None
         self.queries = []
+        self.projections = []
 
     def find(self, query=None, projection=None):
         self.last_query = query or {}
         self.queries.append(self.last_query)
+        self.projections.append(projection)
         return super().find(query, projection)
 
 
@@ -396,9 +398,36 @@ def test_dashboard_current_profile_lookup_is_index_bounded(monkeypatch) -> None:
 
     read_dashboard(database, source_date=future_date)
 
-    assert len(profiles.queries) == 1
+    assert len(profiles.queries) == 2
+    assert profiles.projections[0]["profile_date"] == 1
+    assert "statistics" not in profiles.projections[0] and "games" not in profiles.projections[0]
     assert "$or" in profiles.last_query
     assert all(clause["profile_date"] == "current" for clause in profiles.last_query["$or"])
+
+
+def test_newer_dated_profiles_beat_stale_current_across_upcoming_reads(monkeypatch) -> None:
+    from ullebets_v2.read_api.drilldowns import _latest_current_profiles
+    now = datetime(2026, 12, 21, 7, tzinfo=UTC)
+    monkeypatch.setattr(read_service, "utc_now", lambda: now)
+    profiles = FakeCollection([
+        profile("home", "home", "current", 2.0),
+        profile("home", "home", "2026-12-19", 6.0),
+        profile("home", "home", "2026-12-22", 99.0),
+        profile("away", "away", "2026-08-08", 3.0),
+        profile("away", "away", "current", 4.0),
+    ])
+    fixture = fixture_row(source_date="2026-12-21", start_time=now.replace(hour=8))
+    database = FakeDatabase(teamprofiles=profiles, fixtures_canonical=FakeCollection([fixture]))
+    def dates(rows):
+        return {r["team_key"]: r["profile_date"] for r in rows}
+
+    expected = {"home": "2026-12-19", "away": "current"}
+    assert dates(read_service._profiles_for_upcoming_matchups(database, [fixture], now=now)) == expected
+    assert dates(_latest_current_profiles(database, "test-league")) == expected
+    assert read_service.read_team(database, "home")["contexts"]["home"]["profileDate"] == "2026-12-19"
+    payload = read_match_detail(database, fixture["match_key"])
+    assert payload["teamStats"][0]["homeValue"] == 6.0
+    assert payload["teamStats"][0]["awayValue"] == 4.0
 
 
 def test_dashboard_never_recomputes_started_or_historical_matchups(monkeypatch) -> None:

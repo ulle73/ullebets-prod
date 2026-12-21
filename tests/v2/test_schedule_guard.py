@@ -33,6 +33,38 @@ def test_skip_active_recent_and_explicitly_disabled():
                        ("workflow", "enable", "v2-schedule-guard.yml")]
 
 
+def test_daily_fallback_uses_only_stored_data_once_and_respects_disabled_jobs():
+    now = datetime(2026, 12, 21, 7, 10, tzinfo=UTC)
+    calls = []
+    daily = ["update-teamstats-and-teamprofiles.yml", "v2-healthcheck.yml"]
+    runs = []
+    state = "active"
+
+    def gh(*command):
+        if command[0] != "api":
+            calls.append((command[2], command[-1]))
+        elif "/runs?" in command[1]:
+            return {"workflow_runs": runs}
+        else:
+            return {"workflows": [{"path": name, "state": state} for name in daily]}
+
+    check(gh, now=now.replace(hour=5), apply=True, hosted=True)
+    check(gh, now=now.replace(hour=22), apply=True)
+    check(gh, now=now, apply=False)
+    assert not calls
+    check(gh, now=now, apply=True, hosted=True)
+    assert calls == [(daily[0], "profiles_only=true"), (daily[1], "check_connectivity=false")]
+    calls.clear()
+    runs.append({"created_at": now.isoformat(), "head_branch": "main", "event": "workflow_dispatch", "status": "completed"})
+    check(gh, now=now + timedelta(hours=5), apply=True)
+    runs[0]["status"] = "in_progress"
+    check(gh, now=now + timedelta(days=1), apply=True)
+    state = "disabled_manually"
+    runs.clear()
+    check(gh, now=now, apply=True, hosted=True)
+    assert not calls
+
+
 def test_hosted_handoff_never_enables_workflows_or_starts_a_second_watcher():
     now = datetime.now(UTC)
     latest = {"created_at": (now - timedelta(hours=5)).isoformat(), "head_branch": "main",

@@ -92,13 +92,17 @@ def test_load_canonical_rows_filters_results_in_database_and_batches_match_keys(
         {
             "match_results_canonical": FakeCollection(
                 [
-                    {"match_key": match_key, "source_date": "2025-12-31"}
+                    {"match_key": match_key, "source_date": "2025-12-31", "home_score": 0, "away_score": 0}
                     for match_key in match_keys
                 ]
                 + [
+                    {"match_key": "missing", "source_date": "2025-12-31", "home_score": 1, "away_score": None},
+                    {"match_key": "after-midnight", "source_date": "2025-12-31", "home_score": 1,
+                     "away_score": 0, "start_time": datetime(2025, 12, 31, 23, 30, tzinfo=UTC)},
                     {
                         "match_key": "sofascore:excluded",
                         "source_date": profile_date,
+                        "home_score": 1, "away_score": 0,
                     }
                 ]
             ),

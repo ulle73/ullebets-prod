@@ -392,7 +392,7 @@ def _compute_forecast_bundle(stat_key: str, period: str, home_profile: dict[str,
     }
 
 
-def _select_latest_profiles(teamprofile_docs: list[dict[str, Any]], snapshot_date: str) -> dict[tuple[str, str], dict[str, Any]]:
+def select_latest_profiles(teamprofile_docs: list[dict[str, Any]], snapshot_date: str) -> dict[tuple[str, str], dict[str, Any]]:
     selected: dict[tuple[str, str], dict[str, Any]] = {}
     for row in teamprofile_docs:
         team_key = str(row.get("team_key") or "")
@@ -429,7 +429,7 @@ def _profile_order_key(profile: dict[str, Any]) -> tuple[str, int, str]:
 
 
 def _build_pairs(target_matches: list[dict[str, Any]], teamprofile_docs: list[dict[str, Any]], snapshot_date: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    profile_lookup = _select_latest_profiles(teamprofile_docs, snapshot_date)
+    profile_lookup = select_latest_profiles(teamprofile_docs, snapshot_date)
     pairs: list[dict[str, Any]] = []
     missing_matches: list[dict[str, Any]] = []
     for match in target_matches:

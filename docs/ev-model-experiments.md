@@ -6,6 +6,11 @@ historical ROI is positive.
 
 ## 079 — One-sided shot prices, 2026-12-20
 
+Second batch, 16541569. 07:25:01 UTC prices, 07:25:17 predictions
+from the 06:45:34 fit. Away 3.5 at 1.89 (+1.360%), home 5.5 at 1.95
+(-5.357%), total 9.5 at 2.08 (-4.011%). Two positive observations
+so far, both the same market on one match.
+
 First prospective batch, 2026-12-21, 50714859812. The 02:15:15 UTC fit
 preceded the 02:31:48 quotes and 02:33:01 predictions for Macarthur FC
 vs Central Coast Mariners, kickoff 08:00 UTC. Three shots-on-goal overs

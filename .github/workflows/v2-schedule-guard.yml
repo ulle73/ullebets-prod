@@ -44,7 +44,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/forward_v2/guard_schedules.py
           sparse-checkout-cone-mode: false
-      - name: Check four allowlisted production schedules
+      - name: Check core schedules and daily database tasks
         env:
           GH_TOKEN: ${{ github.token }}
           APPLY: ${{ github.event_name != 'workflow_dispatch' || inputs.apply }}

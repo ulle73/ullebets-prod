@@ -5,6 +5,31 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-21 — Daily profiles
+
+07:30 UTC, V2 read-only investigation. Both 16541569 sides had July 28
+profiles named current containing two games each and newer Dec 19
+profiles with six home and four away games. The app always chose the
+older rows. Dashboard, match, league and team now rank projected dates
+first and load only exact selected identities. Started matches continue
+to exclude current aliases. The live profile and historical missing
+season data remain distinct issues.
+
+The daily job enriched yesterday but also used yesterday as an exclusive
+cutoff. The new through-date argument advances the cutoff one day and
+rejects unfinished games and cross-midnight kickoffs at or beyond the
+Stockholm cutoff. Of 1,179 result records, 1,161 had both scores,
+including all 18 Dec 20 matches previously outside that cutoff.
+No historical results or model inputs were rewritten.
+
+50732116286 refreshed two days, native 50742684194 reused eight recent
+days. Daily profile and health events were missing more than two hours
+after their nominal times. The schedule guard now checks both from
+07:10 and 06:30 UTC respectively until 21:00 UTC. Skip if already
+started that UTC day or still running. Fallback profile builds read
+stored results only and fallback health checks skip connectivity.
+Native schedules still own provider calls and the full daily rebuild.
+
 ## 2026-12-21 — Public model history
 
 6092d9c READY. The match endpoint uses the resolved fixture key and

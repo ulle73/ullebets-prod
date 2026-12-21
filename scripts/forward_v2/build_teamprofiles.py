@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date, timedelta
 import json
 from pathlib import Path
 import sys
@@ -25,13 +26,18 @@ def _log_summary(summary: dict) -> dict:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Build V2 teamprofiles from canonical enrichment rows.")
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
-    parser.add_argument("--profile-date")
+    dates = parser.add_mutually_exclusive_group()
+    dates.add_argument("--profile-date", help="Exclusive date cutoff for the profile.")
+    dates.add_argument("--through-date", type=date.fromisoformat, help="Last enriched day to include.")
     parser.add_argument("--source-workflow", default="update-teamstats-and-teamprofiles.yml")
     parser.add_argument("--teamstats-dir", type=Path)
     parser.add_argument("--leagues-path", type=Path)
     parser.add_argument("--league-urls-path", type=Path)
     parser.add_argument("--dry-run", action="store_true")
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.through_date is not None:
+        args.profile_date = (args.through_date + timedelta(days=1)).isoformat()
+    return args
 
 
 def main() -> int:

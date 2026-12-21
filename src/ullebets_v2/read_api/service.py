@@ -12,7 +12,7 @@ from ullebets_v2.forward_exposures import (
     is_accepted_clv,
 )
 from ullebets_v2.ev_model.support import classify_v6_market_support
-from ullebets_v2.matchups.service import build_matchups_score_docs
+from ullebets_v2.matchups.service import build_matchups_score_docs, select_latest_profiles
 from ullebets_v2.matchup_evaluation.metrics import build_matchup_evaluation_summary
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.collections import (
@@ -334,42 +334,29 @@ def read_matchup_evaluation(
     return {"filters": {"dateFrom": date_from, "dateTo": date_to, "league": league_key, "stat": stat_key, "period": period, "scope": scope, "method": ranking_method, "evidence": evidence_class}, **summary}
 
 
-def _profile_order_key(row: dict[str, Any]) -> tuple[str, str]:
-    generated = _iso(row.get("generated_at"))
-    return str(row.get("profile_date") or ""), str(generated or "")
-
-
-def _current_profile_for_team(
+def _latest_profiles(
     database: Any,
+    query: dict[str, Any],
     *,
-    team_key: str,
-    match_type: str,
-    now: datetime,
-) -> dict[str, Any] | None:
-    current_rows = _find_rows(
-        database,
-        TEAMPROFILES,
-        {
-            "team_key": team_key,
-            "profile_date": "current",
-            "match_type": match_type,
-        },
-        sort=[("generated_at", -1)],
-        limit=1,
-    )
-    if current_rows:
-        return current_rows[0]
-    rows = _find_rows(database, TEAMPROFILES, {"team_key": team_key, "match_type": match_type})
-    if not rows:
-        return None
-    today = now.astimezone(UTC).date().isoformat() if now.tzinfo else now.date().isoformat()
-    dated_rows = [
-        row
-        for row in rows
-        if str(row.get("profile_date") or "") != "current"
-        and str(row.get("profile_date") or "") <= today
+    cutoff: str,
+    include_current: bool = True,
+) -> list[dict[str, Any]]:
+    """Rank lightweight identities first. Load large statistics only for the chosen rows."""
+    metadata = _find_rows(database, TEAMPROFILES, query, projection={
+        "_id": 0, "team_key": 1, "match_type": 1, "profile_date": 1,
+        "generated_at": 1, "meta.savedAt": 1,
+    })
+    if not include_current:
+        metadata = [row for row in metadata if row.get("profile_date") != "current"]
+    selected = select_latest_profiles(metadata, cutoff)
+    identities = [
+        {"team_key": team, "match_type": side, "profile_date": row["profile_date"]}
+        for (team, side), row in sorted(selected.items())
     ]
-    return max(dated_rows, key=_profile_order_key) if dated_rows else None
+    if not identities:
+        return []
+    profiles = _find_rows(database, TEAMPROFILES, {"$or": identities})
+    return list(select_latest_profiles(profiles, cutoff).values())
 
 
 def _profiles_for_upcoming_matchups(
@@ -378,50 +365,15 @@ def _profiles_for_upcoming_matchups(
     *,
     now: datetime,
 ) -> list[dict[str, Any]]:
-    requested: set[tuple[str, str]] = set()
-    for fixture in fixtures:
-        home_key = str(fixture.get("home_team_key") or "")
-        away_key = str(fixture.get("away_team_key") or "")
-        if home_key:
-            requested.add((home_key, "home"))
-        if away_key:
-            requested.add((away_key, "away"))
-    requested_rows = sorted(requested)
-    if not requested_rows:
+    contexts = {
+        (fixture[f"{side}_team_key"], side)
+        for fixture in fixtures for side in ("home", "away")
+        if fixture.get(f"{side}_team_key")
+    }
+    if not contexts:
         return []
-    current_rows = _find_rows(
-        database,
-        TEAMPROFILES,
-        {
-            "$or": [
-                {
-                    "team_key": team_key,
-                    "profile_date": "current",
-                    "match_type": match_type,
-                }
-                for team_key, match_type in requested_rows
-            ]
-        },
-    )
-    current_by_context: dict[tuple[str, str], dict[str, Any]] = {}
-    for row in current_rows:
-        context = (str(row.get("team_key") or ""), str(row.get("match_type") or ""))
-        previous = current_by_context.get(context)
-        if previous is None or _profile_order_key(row) > _profile_order_key(previous):
-            current_by_context[context] = row
-    profiles: list[dict[str, Any]] = []
-    for team_key, match_type in requested_rows:
-        profile = current_by_context.get((team_key, match_type))
-        if profile is None:
-            profile = _current_profile_for_team(
-                database,
-                team_key=team_key,
-                match_type=match_type,
-                now=now,
-            )
-        if profile is not None:
-            profiles.append(profile)
-    return profiles
+    query = {"$or": [{"team_key": team, "match_type": side} for team, side in sorted(contexts)]}
+    return _latest_profiles(database, query, cutoff=_product_date(now))
 
 
 def _load_matchups(
@@ -431,6 +383,7 @@ def _load_matchups(
     *,
     now: datetime | None = None,
     rank_limit: int | None = None,
+    profiles: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
     match_keys = [str(row.get("match_key")) for row in fixtures if row.get("match_key")]
     if not match_keys:
@@ -458,7 +411,8 @@ def _load_matchups(
     upcoming_fixtures = [row for row in fixtures if _is_upcoming_fixture(row, captured_at)]
     if not upcoming_fixtures:
         return [], "missing"
-    profiles = _profiles_for_upcoming_matchups(database, upcoming_fixtures, now=captured_at)
+    if profiles is None:
+        profiles = _profiles_for_upcoming_matchups(database, upcoming_fixtures, now=captured_at)
     if not profiles:
         return [], "missing"
     computed, _ = build_matchups_score_docs(
@@ -550,29 +504,6 @@ def read_dashboard(
         ],
         "matchupSource": matchup_source,
     }
-
-
-def _profile_as_of(
-    database: Any,
-    team_key: str,
-    match_type: str,
-    source_date: str | None,
-) -> dict[str, Any] | None:
-    rows = _find_rows(database, TEAMPROFILES, {"team_key": team_key, "match_type": match_type})
-    if not rows:
-        return None
-    if source_date:
-        dated_rows = [
-            row
-            for row in rows
-            if str(row.get("profile_date") or "") != "current"
-            and str(row.get("profile_date") or "") <= source_date
-        ]
-        return max(dated_rows, key=_profile_order_key) if dated_rows else None
-    current_rows = [row for row in rows if str(row.get("profile_date") or "") == "current"]
-    if current_rows:
-        return max(current_rows, key=_profile_order_key)
-    return max(rows, key=_profile_order_key)
 
 
 def _stat_rows(home_profile: dict[str, Any] | None, away_profile: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -770,7 +701,20 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
     if not match_key:
         return None
     fixture_date = str(fixture.get("fixture_date_stockholm") or "")
-    date_matchups, matchup_source = _load_matchups(database, [fixture], fixture_date) if fixture_date else ([], "missing")
+    now = utc_now()
+    upcoming = _is_upcoming_fixture(fixture, now)
+    contexts = [
+        {"team_key": fixture[f"{side}_team_key"], "match_type": side}
+        for side in ("home", "away") if fixture.get(f"{side}_team_key")
+    ]
+    profiles = _latest_profiles(
+        database, {"$or": contexts},
+        cutoff=_product_date(now) if upcoming else fixture_date,
+        include_current=upcoming,
+    ) if contexts and (upcoming or fixture_date) else []
+    date_matchups, matchup_source = _load_matchups(
+        database, [fixture], fixture_date, now=now, profiles=profiles,
+    ) if fixture_date else ([], "missing")
     matchup_rows = [row for row in date_matchups if str(row.get("match_key") or "") == match_key]
     league_avg_rows = (
         _find_rows(database, MATCHUPS_LEAGUE_AVG, {"match_key": match_key, "snapshot_date": fixture_date})
@@ -806,16 +750,11 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         sort=[("updated_at", -1), ("stat_key", 1), ("period", 1), ("scope", 1), ("line", 1)],
     )
 
-    now = utc_now()
-    is_upcoming = _is_upcoming_fixture(fixture, now)
     home_key = str(fixture.get("home_team_key") or "")
     away_key = str(fixture.get("away_team_key") or "")
-    if is_upcoming:
-        home_profile = _current_profile_for_team(database, team_key=home_key, match_type="home", now=now) if home_key else None
-        away_profile = _current_profile_for_team(database, team_key=away_key, match_type="away", now=now) if away_key else None
-    else:
-        home_profile = _profile_as_of(database, home_key, "home", fixture_date) if home_key and fixture_date else None
-        away_profile = _profile_as_of(database, away_key, "away", fixture_date) if away_key and fixture_date else None
+    by_side = {row["match_type"]: row for row in profiles}
+    home_profile = by_side.get("home")
+    away_profile = by_side.get("away")
 
     team_rows = _find_rows(
         database,
@@ -969,18 +908,10 @@ def _profile_summary(row: dict[str, Any] | None) -> dict[str, Any] | None:
 
 def read_team(database: Any, team_key: str, *, match_limit: int = 40) -> dict[str, Any] | None:
     team = database[SUPPORT_TEAMS].find_one({"team_key": team_key}, projection={"_id": 0})
-    profile_rows = _find_rows(database, TEAMPROFILES, {"team_key": team_key})
+    profile_rows = _latest_profiles(database, {"team_key": team_key}, cutoff=_product_date())
     if team is None and not profile_rows:
         return None
-
-    current_by_type: dict[str, dict[str, Any]] = {}
-    for match_type in ("home", "away"):
-        candidates = [row for row in profile_rows if str(row.get("match_type") or "") == match_type]
-        current = [row for row in candidates if str(row.get("profile_date") or "") == "current"]
-        if current:
-            current_by_type[match_type] = max(current, key=_profile_order_key)
-        elif candidates:
-            current_by_type[match_type] = max(candidates, key=_profile_order_key)
+    current_by_type = {row["match_type"]: row for row in profile_rows}
 
     fallback_profile = current_by_type.get("home") or current_by_type.get("away") or (profile_rows[0] if profile_rows else {})
     meta = fallback_profile.get("meta") if isinstance(fallback_profile.get("meta"), dict) else {}

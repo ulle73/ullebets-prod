@@ -14,6 +14,10 @@ on:
         required: false
         default: false
         type: boolean
+      profiles_only:
+        description: "Build daily profiles from existing results without polling providers."
+        default: false
+        type: boolean
       dry_run:
         description: "Run without writes (smoke test)."
         required: false
@@ -39,22 +43,26 @@ jobs:
         if [ -z "$TARGET" ]; then
           TARGET=$(TZ=Europe/Stockholm date -d 'yesterday' +%F)
         fi
-        python scripts/forward_v2/ingest_match_enrichment.py \
-          --mode live \
-          --fixture-source db \
-          --date "$TARGET" \
-          --include-unresolved-forward-bets \
-          --source-workflow update-teamstats-and-teamprofiles.yml \
-          --dry-run
-        if [ "${{ inputs.skip_generate_profiles }}" != "true" ]; then
-          python scripts/forward_v2/build_teamprofiles.py \
-            --profile-date "$TARGET" \
+        if [ "${{ inputs.profiles_only }}" != "true" ]; then
+          python scripts/forward_v2/ingest_match_enrichment.py \
+            --mode live \
+            --fixture-source db \
+            --date "$TARGET" \
+            --include-unresolved-forward-bets \
             --source-workflow update-teamstats-and-teamprofiles.yml \
             --dry-run
         fi
-        python scripts/forward_v2/refresh_market_bias.py \
-          --from-date "$TARGET" \
-          --to-date "$TARGET" \
-          --as-of "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-          --source-workflow update-teamstats-and-teamprofiles.yml \
-          --dry-run
+        if [ "${{ inputs.skip_generate_profiles }}" != "true" ]; then
+          python scripts/forward_v2/build_teamprofiles.py \
+            --through-date "$TARGET" \
+            --source-workflow update-teamstats-and-teamprofiles.yml \
+            --dry-run
+        fi
+        if [ "${{ inputs.profiles_only }}" != "true" ]; then
+          python scripts/forward_v2/refresh_market_bias.py \
+            --from-date "$TARGET" \
+            --to-date "$TARGET" \
+            --as-of "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --source-workflow update-teamstats-and-teamprofiles.yml \
+            --dry-run
+        fi

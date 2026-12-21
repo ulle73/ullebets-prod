@@ -19,6 +19,31 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Timely profiles and daily recovery
+
+Status: `VERIFIED` local reads and 079 repeat scoring. Hosted daily
+fallback and closing for 16541569 still `UNPROVEN`.
+
+- Hosted watch 50727498524 started 04:21 UTC. At 07:25:01 the third
+  capture added 28 prices and 75 scores with zero invalid. Rechecked
+  all six [079 predictions](ev-model-experiments.md) against independent
+  probabilities, control and EV, pre-match times and fingerprints.
+- Corrected read_api profile selection, shared the matchup date rule,
+  changed daily teamprofiles to include yesterday and require both
+  final scores. Added daily DB-only recovery to guard_schedules and the
+  workflow inputs. [Root cause and counts](v2-backend-verification-status.md).
+  Local dashboard reads on Dec 21/26 returned 3/8 matches and 40 rankings
+  each in 0.70/0.97 s. Local match reads took 2.01/2.87 s on 16541569
+  and 16285128. These profiles are separate from immutable ML scores.
+- Initially two read tests, two profile tests and one schedule test
+  failed. After changes, `python -m pytest tests/v2 -q --tb=short`
+  passed 665 in 19.80 s. `python -m compileall -q src/ullebets_v2 scripts/forward_v2`
+  passed. Rendered update-teamstats through Git Bash with a recording
+  Python stub, write/dry times standard/profiles-only correctly selected
+  three or one commands in all four cases. `python -I scripts/forward_v2/guard_schedules.py --hosted`
+  identified both daily jobs as overdue at 07:36 UTC without dispatch.
+  Next check actual hosted runs, installed guard, public reads and close.
+
 ### 2026-12-21 - Public forecast view
 
 Status: `VERIFIED` 6092d9c READY in Vercel and two public match pages.

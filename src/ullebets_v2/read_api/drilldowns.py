@@ -8,25 +8,11 @@ from ullebets_v2.storage.collections import (
     FORWARD_BETS,
     FORWARD_RESULTS,
     MATCH_RESULTS_CANONICAL,
-    TEAMPROFILES,
 )
 
 
 def _latest_current_profiles(database: Any, league_key: str) -> list[dict[str, Any]]:
-    rows = service._find_rows(database, TEAMPROFILES, {"league_key": league_key})
-    latest: dict[tuple[str, str], dict[str, Any]] = {}
-    for row in rows:
-        team_key = str(row.get("team_key") or "")
-        context = str(row.get("match_type") or "")
-        if not team_key or context not in {"home", "away"}:
-            continue
-        key = (team_key, context)
-        current = latest.get(key)
-        row_is_current = str(row.get("profile_date") or "") == "current"
-        current_is_current = current is not None and str(current.get("profile_date") or "") == "current"
-        if current is None or (row_is_current and not current_is_current) or (row_is_current == current_is_current and service._profile_order_key(row) > service._profile_order_key(current)):
-            latest[key] = row
-    return list(latest.values())
+    return service._latest_profiles(database, {"league_key": league_key}, cutoff=service._product_date())
 
 
 def _league_stat_rows(database: Any, league_key: str, team_names: dict[str, str]) -> list[dict[str, Any]]:
