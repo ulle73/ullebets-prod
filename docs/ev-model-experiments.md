@@ -30,6 +30,40 @@ indicator and market logit. Same 083 daily weighted ridge calibration,
 state, threshold, minute, or team on this history. All production
 approval requirements remain unchanged.
 
+### 086 result — REJECTED
+
+Protocol a7f15e3. Local full match JSON (both plain and wrapped event
+arrays) supplied 3,713 records. V2 supplied 856 records with raw shots
+and incidents at exactly the canonical result receipt. Excluded 39
+result rows with no reliable kickoff or premature receipt before the
+join. No player names used. Across 2,430 unique match IDs, 1,754
+distinct fixtures passed linkage, regulation clock and score checks.
+Discarded record counts, not match counts: 1,542 duplicates, 865
+dismissals, 294 own goals, 105 progression conflicts, 4 tied goal
+timestamps, 3 unsupported period records, 2 unlinked identities.
+Local history is used only from July 1 onward. As in 080 the local
+archive age is inferred from file metadata, not original feed receipts.
+
+| Target | Graded / matches | Brier 086 / price / control / V6 | Wins / picks | ROI (95% interval) | Official CLV |
+|---|---:|---|---:|---:|---:|
+| Shots on goal | 1,867 / 255 | .253494 / .248597 / .250355 / .253185 | 117 / 245 | -1.93% [-14.84%, +11.10%] | 15 at -0.82% |
+| Total shots | 1,017 / 192 | .252236 / .251139 / .251246 / .267259 | 34 / 77 | -14.82% [-35.69%, +6.86%] | 0 |
+
+Paired intervals vs the same historical rates without score-state
+contrasts: [-.000305, +.006417] and [-.001771, +.003898].
+Neither improved against the control or book. No price policy change.
+21 and 15 ungraded observations were excluded from performance.
+Rebuild with `python scripts/offline_v2/capture_score_states.py`
+or use the pinned input with `python scripts/offline_v2/run_score_states.py --event-sha256 d4aaf7c74bfea002c497970afae8e39baab4766e2d84c34edae930abe6f52de3`.
+
+Additional input audit on 085 full-time receipts, by exact offer key
+with at least two distinct pre-match observations: 5,002 corner lines
+across 266 fixtures, 3,473 shots-on-target lines across 266 fixtures,
+1,833 total-shot lines across 171 fixtures. Over prices changed from
+first to last on 3,974, 2,970 and 1,646 lines respectively. Only 22,
+22 and 21 fixtures reached the last 15 minutes. A later observation
+is a research label, not a substitute for official T-10 CLV.
+
 ## 085 — Ordered market distributions, 2026-12-21
 
 Three fixed full-time models for shots, shots on goal and corners. Can

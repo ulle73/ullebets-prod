@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Pre-match team features from historical score states
+
+Status: `VERIFIED` timeline reconstruction and offline test.
+[086](ev-model-experiments.md) `REJECTED` on both targets.
+
+- Added capture_score_states, run_score_states, score_states, tests
+  and checklist updates. Registered a7f15e3. No production writes.
+  `python -u scripts/offline_v2/capture_score_states.py` first exposed
+  a missing start_time. Rejected 39 missing or premature timestamps.
+  Rebuilt local projections for wrapped JSON, retaining the pinned V2
+  capture. 4,569 record candidates, 1,754 unique valid matches.
+- `python scripts/offline_v2/run_score_states.py --event-sha256 d4aaf7c74bfea002c497970afae8e39baab4766e2d84c34edae930abe6f52de3`
+  with --coverage-only then full. 2,884 graded prices, -4.72 and
+  -11.41 units on shots on goal and total shots. Independent DuckDB
+  audit reproduced all Brier scores, ROI and CLV, zero grade, timing,
+  duplicate or earliest-selection errors. `python -m pytest tests/v2 -q --tb=short`
+  passed 697 in 28.17 s.
+- Found 10,308 repeated offer keys across the three targets in 085.
+  Next test whether price changes can be forecast on strictly later
+  snapshots. Keep the official close and ROI gates unchanged.
+
 ### 2026-12-21 - Probability curves over alternate thresholds
 
 Status: `VERIFIED` historical calculation. [085](ev-model-experiments.md)
