@@ -4,6 +4,33 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 095 — Historical production of currently quoted shooters, 2026-12-21
+
+Before outcome evaluation. Does the group of players listed for a
+shot prop account for an unusually high or low share of its team's
+previous shot production? Two separate match and team targets, shots
+and shots on goal. No player wagers or inferred starting lineups.
+Use 083 exact raw receipts and its five-player minimum on each side.
+Match by normalized full name within the same team only, rejecting
+ambiguous names, participant conflicts and duplicate IDs. No approximate
+matching or alias learning from future appearances.
+
+Use prior 089 and 091 verified fixtures with complete shot maps that
+match both team attempt counts. Require valid expected goals for all
+attempts, one distinct player ID per attempt and no conflicting copies.
+Use the latest ten eligible matches per team (minimum five) released
+before the UTC quote day, 90-day half-life. For each relevant team
+require at least three unambiguous linked shooters. Calculate shares of
+historical team shots and xG contributed by the currently priced group.
+Average both teams for the match market. Control for market logit,
+team/total, relative player volume, concentration, listed count and
+matched fraction. Add the two shares. No lineup assumption.
+
+083 logistic offset after 50 previously graded matches per target.
+Only 091 confirmed outcomes. Apply 081 selection and rejection rules
+unchanged. Report T-10 prices separately. Assess coverage before
+replay. A small or missing sample cannot qualify a model.
+
 ## 094 — Recover team corner tails from totals and handicaps, 2026-12-21
 
 Before outcome evaluation. One full-time team corner candidate, home
