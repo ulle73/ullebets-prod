@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [080 multi-season strength test](ev-model-experiments.md) completed
+  offline on 261 later matches. Lower Brier than V6, but rejected against
+  price-only calibration. No production model or policy change.
 - [x] All 18 fixtures have final scores, 17 priced matches have 123
   graded virtual selections and 112,818 graded formula observations.
   The 84 earlier selections have 84 verified official closes.

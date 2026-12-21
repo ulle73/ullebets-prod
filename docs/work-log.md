@@ -19,6 +19,30 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Multi-season attack and defence versus market prices
+
+Status: `VERIFIED` offline replay, `REJECTED` experiment 080.
+Prospective profitability `UNPROVEN`.
+
+- Registered [080](ev-model-experiments.md) in ce7992b before evaluation.
+  Added ev_model/team_strength.py, offline_v2/strength_data.py,
+  offline_v2/run_team_strength.py and test_team_strength.py. Updated
+  readiness and the [Swedish checklist](modell-checklista.md).
+- Read-only read_live with a 2026-12-21 15:50 UTC cutoff audited
+  9,716 frozen V6 scores, zero invalid. Verified home, away and total
+  against authoritative full-time archive counts, 69,959 aligned
+  lines, zero disagreements. No writes to V2 or forward scores.
+- `python scripts/offline_v2/run_team_strength.py --reuse-sha256 6f596e307455f099ad1c51914f7cb064ee2a0f1e010a6eebb030249f8769888a`
+  used 6,093 archive matches. After adding stricter duplicate checks
+  and paired diagnostics, the replay parquet hash was identical.
+  5,008 graded prices over 261 matches. Brier 0.248283 vs V6 0.256171
+  but price-only difference interval crossed zero. 1,799 positive
+  prices at -1.99% virtual ROI. No new selection policy.
+- `python -m pytest tests/v2 -q --tb=short` passed 673 in 22.08s.
+  Future grade mutation and same-day cutoff tests passed. Next audit
+  pre-kickoff availability of independent signals before another model
+  test. No subgroup search on these outcomes.
+
 ### 2026-12-21 - Model checklist and historical coverage
 
 Status: `VERIFIED` public reporting and archive counts. Profitability

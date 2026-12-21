@@ -34,6 +34,50 @@ Report virtual flat-unit ROI for positive EV at posted odds only as a
 diagnostic. No threshold search or post-hoc subgroup selection.
 Even a pass requires a new prospective test. Outcomes already inspected.
 
+### 080 result — REJECTED
+
+Protocol commit `ce7992b`. Local input hashes are pinned in
+`scripts/offline_v2/strength_data.py`. The two June 21 archive files
+yielded 6,093 match IDs (18,279 complete pairs) after requiring matching
+kickoff, distinct team IDs, match statistics and no extra time. The
+June file timestamps are local provenance only. Of the 6,324 match
+records, 2,993 lacked parseable saved_at. No November-May price replay.
+The totalShotsOnGoal to totalShots mapping and home/away/total values
+agreed on all 13,043 matched full-time shot rows. Corresponding checks
+on 44,360 corner and 12,556 shots-on-goal rows also had zero mismatches.
+
+Read-only V2 snapshot through 15:50 UTC, 2026-12-21. 630 later match
+IDs available in the extract, 607 available before the final graded
+price day. All 9,716 V6 scores passed the existing integrity audit.
+Excluded 2,722 outside the training domain and 21 without a matching
+current fixture and kickoff. Of 6,973 prices, 6,616 had sufficient team
+history, 5,065 passed calibration warm-up and 5,008 had outcomes across
+261 matches over 51 UTC pricing days, August 31 to December 21.
+The 57 pending prices do not count as losses. Zero duplicate score keys
+or training-time violations. Match-weighted pooled Brier, lower is better.
+
+| Forecast | Brier | 95% paired interval for 080 minus comparator |
+| --- | ---: | ---: |
+| 080 | 0.248283 | — |
+| Market proxy | 0.248577 | -0.002318 to +0.001735 |
+| Price-only calibration | 0.248964 | -0.001793 to +0.000432 |
+| Frozen V6 | 0.256171 | -0.013480 to -0.002377 |
+
+The primary interval crosses zero (10,000 match bootstrap samples,
+seed 80). Other intervals are descriptive. Flat virtual stakes on
+1,799 positive prices covering 896 markets on 256 matches implied
++8.06% EV but realized -1.99% ROI. No CLV or future profitability
+claim. One-sided shot prices include margin. Daily calibration used
+a unit ridge and a shared nonnegative coefficient on logit(Poisson
+tail) minus logit(price). Keep 080 offline. Do not select subgroups,
+change the gate, or re-optimize against this period.
+
+Reproduce the audited local input with
+`python scripts/offline_v2/run_team_strength.py --reuse-sha256 6f596e307455f099ad1c51914f7cb064ee2a0f1e010a6eebb030249f8769888a`.
+On a clean checkout with the same archive, omit the flag to capture
+the current database view at the specified time filter. Later source
+corrections can change that view. No private inputs committed.
+
 ## Offline V1 coverage audit, 2026-12-21
 
 Read-only DuckDB counts in `data/derived/offline_v1/normalized`.

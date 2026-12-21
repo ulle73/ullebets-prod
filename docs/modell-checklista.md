@@ -12,16 +12,19 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Uppdatera modeller för hörnor och skott automatiskt. Skott på mål har gått igenom hela flödet.
 - [x] Rätta gamla lagprofiler, tidsgränser och saknad historik för totala skott vid nya prognoser.
 - [x] Särredovisa prisobservationer, spelmarknader och matcher. Visa modellernas fem granskningskrav under **Modell**.
+- [x] Träna och testa flersäsongsmodellen 080 på tidigare lagstatistik. Den tar hänsyn till motstånd, hemma/borta och hur gammal matchen är. Den gav bättre sannolikheter än V6 i testet.
 
 ## Kvar i prioriterad ordning
 
-- [ ] **Bättre modell.** Testa en förhandsbestämd modell som lär lagens anfalls- och försvarsstyrka över flera säsonger med hänsyn till motstånd, hemma/borta och hur gammal matchen är. Mät om den ger bättre sannolikheter än V6 och oddset efter marginaljustering där båda sidor finns.
+- [ ] **Slå oddsen.** Modell 080 klarade inte kravet mot priset. Kontrollera vilka nya uppgifter som går att hämta före avspark och som kan förklara mer än oddset.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.
 - [ ] **Godkännande.** Minst 300 rättade positiva EV-observationer på minst 150 matcher, bättre Brier än samtliga jämförelser, positiv genomsnittlig CLV och minst 80 % täckning på tidigare priser. Den nedre 95-procentsgränsen för ROI ska vara positiv, justerat p-värde under 0,05 och datakontrollerna godkända. Därefter krävs en oberoende bekräftelse och manuell granskning.
 
 ## Vad underlaget räcker till
+
+**Flersäsongsmodellen 080 stannar i testmiljön.** Jag använde 6 093 äldre matcher för att lära modellen lagstyrka. På 5 008 rättade priser över 261 senare matcher blev Brier-värdet 0,2483 för 080, 0,2562 för V6 och 0,2486 för oddsens sannolikheter. Lägre är bättre. Skillnaden mot oddsen var statistiskt osäker. De 1 799 priser som modellen bedömde som lönsamma motsvarade 896 olika spel på 256 matcher och gav −1,99 % virtuell avkastning.
 
 I det lokala Offline V1-arkivet finns 6 172 unika match-ID:n med lagstatistik från december 2023 till maj 2026. För 1 038 finns minst en primär marknad med matchad statistik, odds före avspark och verifierat utfall. Bara 23 har också en CLV-koppling i det äldre arkivet. En sådan koppling bevisar inte att dagens krav på stängningspris uppfylls.
 
