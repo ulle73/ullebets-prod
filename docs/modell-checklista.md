@@ -23,9 +23,11 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Testa träffsäkerhet mot samtidiga odds i 088. Skott på mål gav +3,98 % på 175 virtuella spel. Alla skott gav −18,78 % på 83 spel. Båda förlorade mot jämförelsemodellen.
 - [x] Utesluta 73 matcher med motstridiga siffror i 088. Äldre resultat från 080 och modeller som använder dess lagstyrka kan påverkas.
 
+- [x] Jämföra 16 253 källposter. Med 5 828 verifierade historiska matcher i 089 gav den omtränade lagstyrkemodellen −2,09 % per positivt EV-pris. Flera priser kan gälla samma spel.
+
 ## Kvar i prioriterad ordning
 
-- [ ] **Kontrollera statistiken.** Jämför hemmalagets och bortalagets källfiler med varandra och kontrollera att text och siffror stämmer för alla tre marknaderna.
+- [ ] **Slå oddsen.** Testa om samtidiga odds på matchvinnare och antal mål förbättrar prognoserna för skott, skott på mål eller hörnor.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

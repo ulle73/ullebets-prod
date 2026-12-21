@@ -31,6 +31,36 @@ to match the pinned June archive exactly. A later read can corroborate
 or exclude an old count, never introduce a new count for these games.
 Apply the same copy checks. Capture no personal or betting information.
 
+### 089 result — VERIFIED source audit, REJECTED model
+
+Protocols 43bc8df, 3ef515a. Reproduce with
+`python -u scripts/offline_v2/capture_archive_counts.py` for a new
+capture or `python scripts/offline_v2/run_reconciled_strength.py --capture-sha256 61301da6442b76e3c658203f1df78a73c76f71251b2b64a4a931bd35c3b14394` for the pinned one. Verified counts digest
+d4d2d763c3c494225278bef63a12502b68f5117a5dc678bd040516aefabdea64.
+Source availability is based on historical file dates and savedAt.
+It cannot establish independent contemporaneous collection.
+
+9,565 local and 6,688 read-only Mongo copies. Of 6,093 archive fixtures,
+5,828 passed (1,350 Mongo-only), including four recovered from 088's
+quarantine. Removed 196 more than the period checks alone identified
+among previously accepted matches. Overall exclusions: 229 identity
+or timestamp issues including absent IDs, 28 impossible or inconsistent
+counts, six lacking numeric corroboration, two conflicting display
+copies. No previously valid and retained counts changed. Example
+12468444 also had a 90-minute kickoff conflict and remains excluded.
+
+| Target | Graded prices / fixtures | Brier refit / price / control / V6 | Positive prices / markets / matches | Virtual return per price |
+|---|---:|---|---:|---:|
+| Corners | 1,941 / 261 | .246968 / .247469 / .247122 / .251951 | 4 / 1 / 1 | -100% |
+| Shots on goal | 1,915 / 261 | .250131 / .249021 / .251234 / .253335 | 1,696 / 814 / 256 | -0.81% |
+| Shots | 1,152 / 225 | .248285 / .250737 / .249177 / .270095 | 97 / 79 / 65 | -20.57% |
+| Overall | 5,008 / 261 | .248309 / .248577 / .248964 / .256171 | 1,797 / 894 / 256 | -2.09% |
+
+Paired overall Brier intervals vs price [-.002283,.001744], calibration
+[-.001736,.000441], V6 [-.013457,-.002349]. Projected EV +8.06%
+failed to transfer to actual outcomes. No qualifying statistical edge.
+No new CLV or forward claim. The legacy 080 estimates remain archived.
+
 ## 088 — Conditional shot accuracy across two simultaneous prices, 2026-12-21
 
 Before outcome evaluation. Test whether historical finishing accuracy

@@ -8,8 +8,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 - [x] [088](ev-model-experiments.md) verified conditional shot model
   with 73 inconsistent archive fixtures excluded. Both targets rejected.
-- [ ] Resolve historical numeric vs display conflicts across raw copies
-  before relying on earlier multiseason estimates.
+- [x] [089](ev-model-experiments.md) verified a new historical subset
+  of 5,828 matches from raw copies. Quarantined 265. Refit rejected.
 - [x] [087](ev-model-experiments.md) next-price test verified on
   14,660 later observations. All three candidates rejected.
 - [x] [086](ev-model-experiments.md) historical score-state features

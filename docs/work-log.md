@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Verify raw copies and isolate archive sensitivity
+
+Status: `VERIFIED` historical reconciliation, [089](ev-model-experiments.md)
+`REJECTED` as a model. Forward profitability `UNPROVEN`.
+
+- Added capture_archive_counts, run_reconciled_strength and tests,
+  extended archive_integrity, updated both checklists. Protocols
+  43bc8df, 3ef515a. `python -u scripts/offline_v2/capture_archive_counts.py`
+  projected 16,253 copies read-only. `python scripts/offline_v2/run_reconciled_strength.py --capture-sha256 61301da6442b76e3c658203f1df78a73c76f71251b2b64a4a931bd35c3b14394`
+  with --audit-only then full. Reconciled 5,828 of 6,093 fixtures.
+  265 exclusions including 229 identity or timestamp problems. No
+  raw changes, historical grade mutations or production writes.
+- Independent DuckDB audit matched 17,484 verified stat pairs, zero
+  invalid counts, late inputs, changed replay keys, prices or outcomes.
+  Reproduced all Brier metrics and -2.09% per positive virtual price.
+  `python -m pytest tests/v2/test_archive_integrity.py -q --tb=short`
+  3 passed. `python -m pytest tests/v2 -q --tb=short` 708 passed in 24.24 s.
+- Numerical source conflicts matter for integrity but repairing them
+  did not explain historical losses. Read-only inspection of one 081
+  Kambi receipt found Full Time 1001159858 and Total Goals 1001159926.
+  Next test their joint pre-match information on supported target prices.
+
 ### 2026-12-21 - Conditional accuracy and inconsistent archived counts
 
 Status: `VERIFIED` 088 replay. [Both models rejected](ev-model-experiments.md).
