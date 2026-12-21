@@ -4,6 +4,33 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 087 — Forecast the next price on a fixed line, 2026-12-21
+
+Before outcome evaluation. Predict the change in quoted probability on
+the next distinct capture of the exact 085 offer, event and kickoff.
+Corner prices use both sides. Shots use the one-sided break-even proxy.
+Never use an intermediate quote as official CLV. All full-time curves
+with at least 15 minutes left at decision qualify for forecasting after
+warm-up. Keep forecasts for lines that never return in outcome scoring
+and virtual selections. Only the movement label requires another quote
+after the decision and before kickoff. A return may occur inside T-15.
+
+Separate daily ridge per statistic, penalty one, equal fixture weights,
+training standardization, at least 30 prior fixtures at kickoff before
+UTC day start. Use logit price, team/total, time left, prior exact-line
+availability, elapsed time, last price change, deviation from simultaneous
+median implied count and interactions with time left. Predict a probability
+delta. Clip shifted price to [.001,.999] and enforce descending tails by
+isotonic projection within each capture. Compare paired fixture MSE with
+no change. For outcomes, apply one common market calibration to shifted
+and original prices (085 archive plus strictly earlier grades, logistic
+offset, team/total intercepts and logit slope, unit ridge). No coefficient
+or threshold search on returns. First positive EV per match and statistic,
+highest EV then key for simultaneous prices. Use 085 rejection rules plus
+at least 150 fixtures with later quotes and a below-zero upper limit for
+paired MSE change (10,000 fixture bootstrap draws, three-way correction).
+Historical screening only. No change to production or approval gates.
+
 ## 086 — Score-state adjustment of historical shots, 2026-12-21
 
 Before outcome evaluation. Test whether historical team volume is
