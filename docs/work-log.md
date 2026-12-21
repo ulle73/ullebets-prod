@@ -19,6 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Player pricing and team shot models
+
+Status: `VERIFIED` historical input alignment. [083](ev-model-experiments.md)
+`REJECTED` on both stats. No production changes.
+
+- Added capture_player_prices, run_player_signal, player_signal, tests
+  and both checklist updates. Registered 925f947 before scoring.
+  `python scripts/offline_v2/capture_player_prices.py` read 902 captures,
+  7,009 linked snapshots. Five receipts with late changes excluded.
+  `python scripts/offline_v2/run_player_signal.py --capture-sha256 8ce4de6d251d6c0466b6528c55eeb9f11f1f62efb93f5b3be71511ad551e2760 --coverage-only`
+  initially excluded 133 alias differences. The existing alias builder
+  with both fixture names resolved all 133 before evaluation.
+- Same command without --coverage-only: 1,870 graded shots-on-goal
+  prices and 774 total-shot prices. +13.95 virtual units on 241 picks
+  and -20.13 on 98. Both worse than the price and no-player controls.
+  DuckDB independently reproduced Brier, earliest selection keys, ROI
+  and CLV. Zero duplicate scores, bad grades or timing violations.
+  `python -m pytest tests/v2 -q --tb=short` passed 685 in 21.50s.
+- Availability check of open full-time three-way offers confirmed
+  897 most-corner and 595 most-shots-on-target receipts. Next test
+  whether these independently imply team dominance beyond the totals.
+  No post-hoc tuning of the player model.
+
 ### 2026-12-21 - First and second half corner timing model
 
 Status: `VERIFIED` historical evaluation. [082](ev-model-experiments.md)

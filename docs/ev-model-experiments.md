@@ -34,6 +34,50 @@ positive EV exposure per match and stat. All existing forward gates
 remain mandatory. Test against the aligned no-player control. No search
 over player counts, windows or thresholds on these outcomes.
 
+### 083 results — REJECTED
+
+Protocol 925f947. Read-only capture tied 7,009 snapshots to 902
+match/time pairs in 081. All 902 event IDs and start times agreed.
+Five receipts contained 206 later changes among the four criteria,
+up to 14.794 seconds after the recorded receipt. Excluded these
+receipts in full. Compared stored payload hashes between the snapshot
+and raw record, without recomputing the original hash from a projection.
+133 initially unmatched shot prices were resolved by building the
+existing alias map with fixture names (e.g. AC Milan and Milan).
+Zero unresolved alignment mismatches on remaining shot prices.
+
+| Target | Eligible | Bad receipt | Player coverage exclusions | Linked | With prior strength | Graded / test matches |
+|---|---:|---:|---:|---:|---:|---:|
+| Shots on goal | 2,671 | 15 | 36 | 2,620 | 2,470 | 1,870 / 259 |
+| Total shots | 1,640 | 12 | 351 | 1,277 | 1,190 | 774 / 162 |
+
+21 and 12 predictions respectively still lacked grades at cutoff.
+Only pre-price signal and timing columns from 080 were used alongside
+the join key. Labels came independently from the audited 081 extract.
+
+| Target | Brier 083 / odds / no-player / V6 | Wins / picks | ROI (95% interval) | Official CLV |
+|---|---|---:|---:|---:|
+| Shots on goal | .250951 / .249081 / .250023 / .253897 | 123 / 241 | +5.79% [-7.54%, +18.72%] | 9 at -0.17% |
+| Total shots | .252743 / .251116 / .251189 / .260785 | 39 / 98 | -20.54% [-39.19%, -0.86%] | 1 at 0.00% |
+
+Paired intervals against the control were [-.002406, +.004099] and
+[-.007077, +.010737]. Neither candidate beat the no-player comparison
+or the quoted price. The positive historical ROI is not evidence of
+prospective value. No subgroup, threshold or policy change.
+
+Commands: `python scripts/offline_v2/capture_player_prices.py` projects
+the linked raw documents in 11 resumable batches using the local 081
+input. `python scripts/offline_v2/run_player_signal.py --capture-sha256 8ce4de6d251d6c0466b6528c55eeb9f11f1f62efb93f5b3be71511ad551e2760`
+replays the local capture with the pinned 080 feature file. A fresh
+capture may have a different hash. Individual player prices are
+features only, not evidence that a player started or played.
+
+Additional input audit before any comparison-market modeling:
+897 valid complete Most Corners offers across 346 matches, and 595
+Most Shots on Target offers across 312 matches. Required open 1/X/2
+prices, matching home and away IDs, and no late changes. This measures
+availability, not returns.
+
 ## 082 — Timing of corners conditional on match volume, 2026-12-21
 
 Question registered before scoring. Given simultaneous Unibet team
