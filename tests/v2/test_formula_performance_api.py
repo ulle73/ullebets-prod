@@ -225,6 +225,7 @@ def test_adaptive_forward_evidence_is_separate_from_filtered_formula_results():
     assert data["trainingMatches"] == 130 and data["v6Weight"] == 0
     assert data["evaluation"]["pairedMatches"] == 1
     assert data["evaluation"]["roi"] is None and not data["evaluation"]["reviewRequired"]
+    assert data["evaluation"]["gates"] is None and data["evaluation"]["selectionMarkets"] is None
 
 
 def test_shot_fit_and_control_use_only_their_own_forward_report():
@@ -246,6 +247,12 @@ def test_shot_fit_and_control_use_only_their_own_forward_report():
     data = _adaptive_evidence(db, shot_model=True)
     assert data["v6Weight"] is None and data["trainedStats"] == ["shotsOnGoal"]
     assert data["evaluation"]["brier"]["control"] is None
+    assert data["evaluation"]["selectionMarkets"] == 0
+    assert data["evaluation"]["earlier"] == data["evaluation"]["official"] == 0
+    assert data["evaluation"]["roiLower95"] is None and data["evaluation"]["adjustedP"] is None
+    assert data["evaluation"]["gates"] == {
+        "sample": False, "closing": False, "brier": False, "roi": False, "integrity": True,
+    }
     assert data["evaluation"]["roi"] is None
 
 

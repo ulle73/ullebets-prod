@@ -101,6 +101,10 @@ def test_forward_report_counts_all_in_domain_prices_but_only_earlier_selections_
     late["result_fingerprint_sha256"] = _result_fingerprint(late)
     report = evaluate([result, late], now=end)
     assert report["paired_rows"] == 2 and report["selection_matches"] == 1
+    assert report["selection_markets"] == 1 and report["selections"] == 2
+    changed = {**late, "line_value": late["line_value"] + 1, "source_score_key": "new-line"}
+    changed["result_fingerprint_sha256"] = _result_fingerprint(changed)
+    assert evaluate([result, late, changed], now=end)["selection_markets"] == 2
     assert report["earlier"] == report["official"] == 1
     assert report["brier"]["adaptive"] == pytest.approx((1 - .55) ** 2)
     assert report["roi_cluster_lower_95"] is None and report["status"] == "unproven"
@@ -111,3 +115,4 @@ def test_forward_report_counts_all_in_domain_prices_but_only_earlier_selections_
     pending["result_fingerprint_sha256"] = _result_fingerprint(pending)
     report = evaluate([pending], now=end)
     assert report["pending"] == 1 and report["invalid"] == report["selections"] == 0
+    assert report["selection_markets"] == 0

@@ -15,6 +15,13 @@
 .adaptive-evidence .section-heading { margin: 0; }
 .adaptive-evidence .proof-caveat { margin: 0; font-size: 13px; line-height: 1.55; }
 .adaptive-evidence .metric-tile p { font-size: 11px; }
+.evaluation-checks { border: 1px solid var(--color-border); border-radius: 10px; font-size: 13px; }
+.evaluation-checks summary { cursor: pointer; padding: 14px; color: #b7cfdf; font-weight: 650; }
+.evaluation-checks ul { padding: 0 14px; margin: 0; list-style: none; }
+.evaluation-checks li { display: grid; grid-template-columns: 1fr auto; gap: 6px; border-top: 1px solid var(--color-border); padding: 12px 0; }
+.evaluation-checks li span { color: #e6bd77; }
+.evaluation-checks li .is-passed { color: var(--color-over); }
+.evaluation-checks li p { grid-column: 1 / -1; color: #a5b4c6; margin: 0; line-height: 1.5; }
 .policy-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
 .policy-comparison article { display: grid; gap: 5px; padding: 16px; border: 1px solid var(--color-border); background: rgba(16, 28, 41, .5); border-radius: 12px; }
 .policy-comparison h3 { margin: 0; font-size: 13px; }

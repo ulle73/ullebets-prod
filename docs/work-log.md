@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Distinguish repeated prices from market exposures
+
+Status: `VERIFIED` report computation, API contract and UI tests.
+Deployment check pending, profitability `UNPROVEN`.
+
+- Added distinct positive-EV market count to adaptive_evaluation, surfaced
+  the registered gates, adjusted p-value and lower confidence bound in
+  read_api and the model page. Counts group by match, stat, period, team
+  scope, side and line. No change to the models, selection or stake rules.
+- The new API and evaluator tests first failed on three missing fields.
+  `python -m pytest tests/v2 -q --tb=short` passed 668 in 17.96 s.
+  Frontend `npm test -- --run` passed 81, build and lint succeeded.
+  Direct evaluation on V2 agreed with every prior 078 and 079 report
+  field except the new timestamp. `python scripts/forward_v2/refresh_formula_results.py --max-seconds 45`
+  completed one scope, 8,272 unchanged, zero conflicts, 432 pending
+  individual statistics and zero queued scopes. 079 has three graded
+  positive prices on one market, one match, six pending forecasts,
+  two earlier CLV values. Only the integrity condition passed.
+  Next verify the public disclosure and actual performance after new finals.
+
 ### 2026-12-21 - Public status latency and new total-shot history
 
 Status: `VERIFIED` status read and live total-shot features. 079 training

@@ -69,7 +69,9 @@ describe('formula performance', () => {
           evaluation: {
             asOf: '2026-12-20T16:13:00Z', pairedMatches: 1, pairedRows: 3,
             brier: { adaptive: 0.26, market: 0.25, v6: 0.27, control: 0.254 },
-            selections: 0, selectionMatches: 0, roi: null, meanClvPct: null,
+            selections: 3, selectionMarkets: 1, selectionMatches: 1, roi: 0.86, meanClvPct: -2.4,
+            earlier: 2, official: 2, adjustedP: null, roiLower95: null,
+            gates: { sample: false, brier: false, roi: false, closing: false, integrity: true },
             pending: 6, invalid: 0, reviewRequired: false,
           },
         },
@@ -93,6 +95,12 @@ describe('formula performance', () => {
     const shots = screen.getByRole('region', { name: 'Skottmodellen mot oddset' });
     expect(shots).toHaveTextContent('Kontroll 0,2540 · Brytpunkt 0,2500 · V6 0,2700');
     expect(shots).toHaveTextContent('Totalt antal skott väntar');
+    expect(shots).toHaveTextContent('1 spelmarknad · 1 match');
+    expect(shots).toHaveTextContent('Flera priser gäller samma utfall');
+    expect(shots).toHaveTextContent('1 av 5 uppfyllda');
+    expect(shots).toHaveTextContent('2 av 2 tidigare priser har officiell CLV');
+    expect(shots).toHaveTextContent('För litet underlag för ett intervall');
+    expect(section).not.toHaveTextContent('Villkor för granskning');
     expect(shots).not.toHaveTextContent('samma sannolikhet som marknaden');
     const policy = screen.getByRole('region', { name: 'Förregistrerade strategier på nya matcher' });
     expect(policy).toHaveTextContent('0 av 20 strategier klarar kraven');

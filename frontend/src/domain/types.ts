@@ -656,6 +656,12 @@ export interface FormulaPerformanceResponse {
       brier: { adaptive: number | null; v6: number | null; market: number | null; control?: number | null };
       selections: number;
       selectionMatches: number;
+      selectionMarkets?: number | null;
+      earlier?: number | null;
+      official?: number | null;
+      roiLower95?: number | null;
+      adjustedP?: number | null;
+      gates?: Record<'sample' | 'brier' | 'closing' | 'roi' | 'integrity', boolean> | null;
       roi: number | null;
       meanClvPct: number | null;
       invalid: number;

@@ -59,6 +59,38 @@ function PolicyReview({ data }: { data: NonNullable<FormulaPerformanceResponse['
   );
 }
 
+type Evaluation = NonNullable<NonNullable<FormulaPerformanceResponse['adaptive']>['evaluation']>;
+
+function EvaluationChecks({ report }: { report: Evaluation }) {
+  const { gates, earlier, official, roiLower95, adjustedP } = report;
+  if (!gates) return null;
+  const coverage = earlier && official != null
+    ? `${official} av ${earlier} tidigare priser har officiell CLV.`
+    : 'Inga tidigare priser att jämföra ännu.';
+  const confidence = roiLower95 != null && adjustedP != null
+    ? `Nedre gräns ${percentage(100 * roiLower95)}. Justerat p-värde ${adjustedP.toLocaleString('sv-SE', { maximumSignificantDigits: 4 })}.`
+    : 'För litet underlag för ett intervall.';
+  const checks = [
+    [gates.sample, 'Underlag', `${report.selections} av minst 300 rättade +EV-priser på ${report.selectionMatches} av minst 150 matcher.`],
+    [gates.brier, 'Träffsäkerhet', 'Modellens Brier-värde ska vara lägre än alla jämförelsevärden.'],
+    [gates.closing, 'Stängningsodds', `${coverage} Minst 80 % krävs och snittet ska vara positivt.`],
+    [gates.roi, 'Avkastning', `${confidence} Den nedre 95-procentsgränsen för ROI ska vara positiv och justerat p-värde under 0,05.`],
+    [gates.integrity, 'Datakvalitet', `${report.invalid} ogiltiga prognoser. Kravet är noll.`],
+  ] as const;
+  return (
+    <details className="evaluation-checks">
+      <summary>Villkor för granskning · {checks.filter(([passed]) => passed).length} av {checks.length} uppfyllda</summary>
+      <ul>{checks.map(([passed, name, description]) => (
+        <li key={name}>
+          <strong>{name}</strong>
+          <span className={passed ? 'is-passed' : undefined}>{passed ? 'Uppfyllt' : 'Ej uppfyllt'}</span>
+          <p>{description}</p>
+        </li>
+      ))}</ul>
+    </details>
+  );
+}
+
 function AdaptiveEvidence({ data }: { data: NonNullable<FormulaPerformanceResponse['adaptive']> }) {
   const report = data.evaluation;
   const shots = data.v6Weight === null;
@@ -96,14 +128,20 @@ function AdaptiveEvidence({ data }: { data: NonNullable<FormulaPerformanceRespon
             <MetricTile label="Brier för modellen" value={brier(report.brier.adaptive)} detail={shots
               ? `Kontroll ${brier(report.brier.control ?? null)} · Brytpunkt ${brier(report.brier.market)} · V6 ${brier(report.brier.v6)}`
               : `Marknaden ${brier(report.brier.market)} · V6 ${brier(report.brier.v6)}`} />
-            <MetricTile label="Rättade +EV-spel" value={report.selections} detail={`${report.selectionMatches === 1 ? '1 match' : report.selectionMatches + ' matcher'} · Mål 300 spel på minst 150 matcher`} />
+            <MetricTile label="Rättade +EV-priser" value={report.selections} detail={[
+              report.selectionMarkets == null ? null : report.selectionMarkets === 1 ? '1 spelmarknad' : `${report.selectionMarkets} spelmarknader`,
+              report.selectionMatches === 1 ? '1 match' : `${report.selectionMatches} matcher`,
+            ].filter(Boolean).join(' · ')} />
             <MetricTile label="ROI för skuggspel" value={percentage(report.roi === null ? null : report.roi * 100)} detail={`Officiell CLV ${percentage(report.meanClvPct)}`} />
           </div>
           <p className="proof-caveat">
+            {report.selectionMarkets != null && report.selections > report.selectionMarkets &&
+              'ROI räknar varje positivt EV-pris som ett virtuellt spel. Flera priser gäller samma utfall. '}
             Utvärderad {time(report.asOf)} på nya matcher. Varje match väger lika i Brier-måttet. Lägre är bättre.
             {report.invalid > 0 && ` Ogiltiga observationer i kontrollen ${report.invalid}.`}
             {report.reviewRequired ? ' Resultatet kräver manuell granskning.' : ' Ingen statistiskt säkerställd fördel mot marknaden.'}
           </p>
+          <EvaluationChecks report={report} />
         </>
       ) : <p className="proof-caveat">
         Väntar på första utvärderingen av nya matcher.

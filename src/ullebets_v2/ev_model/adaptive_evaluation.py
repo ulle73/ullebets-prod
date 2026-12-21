@@ -24,6 +24,7 @@ def evaluate(rows, *, now: datetime, formula: str = FORMULA) -> dict:
     names = ("adaptive", "v6", "market", "control") if is_shot else ("adaptive", "v6", "market")
     losses = defaultdict(list)
     stakes = defaultdict(list)
+    markets = set()
     seen = set()
     clv = []
     earlier = invalid = pending = 0
@@ -56,6 +57,9 @@ def evaluate(rows, *, now: datetime, formula: str = FORMULA) -> dict:
             invalid += 1
             continue
         stakes[match].append(row["pnl_units"])
+        # A new price is a new virtual observation of the same outcome.
+        # Report exposure separately without changing the registered test.
+        markets.add((match, row["stat_key"], row["period"], row["scope"], row["direction"], row["line_value"]))
         if row["snapshot_label"] == "T_MINUS_10M":
             continue
         earlier += 1
@@ -98,6 +102,7 @@ def evaluate(rows, *, now: datetime, formula: str = FORMULA) -> dict:
         "gates": gates, "pending": pending, "invalid": invalid,
         "paired_rows": sum(map(len, losses.values())), "paired_matches": len(losses),
         "brier": brier, "selections": count, "selection_matches": matches,
+        "selection_markets": len(markets),
         "roi_units": roi, "roi_cluster_lower_95": lower, "adjusted_p": adjusted,
         "earlier": earlier, "official": len(clv), "coverage": coverage, "mean_clv_pct": mean_clv,
     }
