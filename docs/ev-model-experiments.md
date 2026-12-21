@@ -36,6 +36,46 @@ against control (three-test Bonferroni, two-sided family 95%), at least
 strictly later close comparisons separately. No switching strategies or
 activating any result without independent forward review.
 
+### 081 results — REJECTED for all three statistics
+
+Protocol d5a9f3e. June archive hash pinned, 2,619 complete simultaneous
+training triples after de-duplication, supported leagues only. Checked
+home plus away equals total. Read-only V2 snapshot at 20:10 UTC.
+9,752 V6 overs passed the fingerprint and timing audit. 2,722 outside
+the domain and 21 without matching current fixture and kickoff excluded.
+7,009 eligible prices, 6,966 in complete balanced triples, 6,825 graded.
+141 ungraded rows excluded from losses and profits. Daily refit used the
+latest available grade strictly before 00:00 UTC, or the pre-July seed.
+
+| Stat | Seed matches | Graded prices / matches | Brier 081 / price / control / V6 | Settled picks | ROI | Official CLV |
+|---|---:|---:|---|---:|---:|---|
+| Total shots | 818 | 1,599 / 285 | .253066 / .250722 / .253089 / .272155 | 0 | n/a | n/a |
+| Shots on goal | 858 | 2,598 / 338 | .251584 / .248659 / .252137 / .253179 | 3 | +112.33% | 3 at -0.64% |
+| Corners | 943 | 2,628 / 338 | .248502 / .248404 / .248403 / .252829 | 140 | -10.85% | 6 at -0.46% |
+
+Paired Brier difference intervals vs control, 10,000 match draws,
+seed 81, family 95%: total shots [-.000189, +.000144], shots on
+goal [-.001850, +.000032], corners [-.000043, +.000241]. All cross
+zero and all three models lost to the quoted probability proxy.
+Corner ROI interval [-27.12%, +6.37%]. Three wins on shots on goal
+cannot estimate downside risk and fall well below the sample gate.
+The historical screen is only for rejection. The independent forward
+requirements in the readiness checklist remain unchanged.
+
+Reproduce locally with
+`python scripts/offline_v2/run_price_coherence.py --reuse-sha256 d0188ab6fb435e930e9a2d02347c22456420f0c07fefddc67b30b0fe20b19d0c`.
+Omit the flag for a fresh read of a database that may have changed.
+No new policy, production score, or model artifact.
+
+Period coverage among the 347 V2 fixture IDs with supported full-time
+quotes: 12,228 first-half and 10,072 second-half corner snapshots.
+All three scopes occur in 343 and 323 fixtures respectively, which
+does not imply simultaneous availability. Zero team or match half-time
+shot snapshots. The two Dec 21 T-10 payloads include first-half player
+props and full-time most-shots-on-target prices. Individual player
+events cannot be graded as team counts. Assess coverage and timestamps
+of these additional prices before proposing a new feature.
+
 ## 080 — Multi-season team strength, 2026-12-21
 
 Protocol before replay. Research only. No change to a frozen model,

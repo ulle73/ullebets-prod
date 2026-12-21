@@ -13,10 +13,11 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Rätta gamla lagprofiler, tidsgränser och saknad historik för totala skott vid nya prognoser.
 - [x] Särredovisa prisobservationer, spelmarknader och matcher. Visa modellernas fem granskningskrav under **Modell**.
 - [x] Träna och testa flersäsongsmodellen 080 på tidigare lagstatistik. Den tar hänsyn till motstånd, hemma/borta och hur gammal matchen är. Den gav bättre sannolikheter än V6 i testet.
+- [x] Testa om skillnaden mellan lagens odds och oddset för matchens totalsiffra ger en fördel. Alla tre heltidstester i 081 föll på jämförelsen mot oddsen.
 
 ## Kvar i prioriterad ordning
 
-- [ ] **Slå oddsen.** Modell 080 klarade inte kravet mot priset. Kontrollera vilka nya uppgifter som går att hämta före avspark och som kan förklara mer än oddset.
+- [ ] **Slå oddsen.** Pröva nya samband för hörnor i första och andra halvlek och undersök om övriga skottpriser ger information om lagens skott.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

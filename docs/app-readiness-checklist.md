@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] Independent full-time price consistency tests for the three target
+  statistics finished. [081](ev-model-experiments.md) rejected all three.
 - [x] [080 multi-season strength test](ev-model-experiments.md) completed
   offline on 261 later matches. Lower Brier than V6, but rejected against
   price-only calibration. No production model or policy change.

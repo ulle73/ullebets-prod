@@ -109,7 +109,7 @@ def quote(row, fixture):
                 v6=row["predicted_win_probability"], key=row["score_key"])
 
 
-def read_live(db, root: Path, until: datetime):
+def read_live(db, root: Path, until: datetime, *, include_offer_details=False):
     folder = root / "models/ev" / BASE
     manifest = json.loads((folder / "model_manifest.json").read_text(encoding="utf-8"))
     path = folder / manifest["artifact"]
@@ -141,6 +141,9 @@ def read_live(db, root: Path, until: datetime):
         elif not fixture or row["match_start_time"] != fixture["start_time"]:
             excluded["fixture"] += 1
         elif (item := quote(row, fixture)) is not None:
+            if include_offer_details:
+                item.update(under=row["feature_values"]["under_odds"], offer=row["offer_key"],
+                            created=row["score_created_at"].timestamp())
             prices.append(item)
         else:
             excluded["price_type"] += 1

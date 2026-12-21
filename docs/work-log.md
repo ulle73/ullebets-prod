@@ -19,6 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Three separate Unibet price coherence tests
+
+Status: `VERIFIED` historical replay. [081](ev-model-experiments.md)
+`REJECTED` for all targets. Long-term profit `UNPROVEN`.
+
+- Added price_coherence, run_price_coherence, optional offer metadata in
+  strength_data, test_price_coherence and updated both checklists.
+  Protocol d5a9f3e preceded replay. No production or database writes.
+- `python scripts/offline_v2/run_price_coherence.py --reuse-sha256 d0188ab6fb435e930e9a2d02347c22456420f0c07fefddc67b30b0fe20b19d0c`
+  on 9,752 audited scores, zero invalid. 6,825 graded prices. Zero
+  total-shot selections, three shots-on-goal wins with negative mean
+  CLV, 61/140 corner wins at -10.85% ROI. No price benchmark beaten.
+  Independent DuckDB reconstruction matched all Brier and profit
+  figures, zero duplicate keys, late inputs, grade errors, missed
+  earlier positive decisions or invalid CLV comparisons.
+- `python -m pytest tests/v2 -q --tb=short` passed 677 in 20.91 s.
+  Read-only half-period counts across 347 fixture IDs: 22,300 corner
+  snapshots and zero team or total shot prices. Inspecting the two
+  20:00 UTC fixtures confirmed four quote times each including T-35
+  and T-10. Hosted close watch 50885430122 succeeded. Next test
+  timestamp alignment for unused shot markets and historical first-
+  and second-half corner splits. No retrospective parameter search.
+
 ### 2026-12-21 - Multi-season attack and defence versus market prices
 
 Status: `VERIFIED` offline replay, `REJECTED` experiment 080.
