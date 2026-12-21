@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Conditional accuracy and inconsistent archived counts
+
+Status: `VERIFIED` 088 replay. [Both models rejected](ev-model-experiments.md).
+Historical source consistency `FAILED` for 73 of 6,093 fixtures.
+
+- Added shot_accuracy, archive_integrity, run_shot_accuracy, tests
+  and checklist updates. Extended strength_data to read all three
+  periods and exposed the unchanged team_strength predictor.
+  Protocol fa7cee7, input amendment de1277f before fitting.
+- `python scripts/offline_v2/run_shot_accuracy.py` caught seven impossible
+  count pairs. DuckDB cross-check of ALL vs 1ST + 2ND identified 73
+  fixtures for quarantine. Fixed all-null under price column type on
+  retry. Final replay produced 2,106 forecasts, 2,076 grades, +6.97
+  units for shots on target and -15.59 for shots. Independent DuckDB
+  audit reproduced Brier, ROI and CLV, zero grade, pairing, timing,
+  duplicate or earliest-selection errors. `python -m pytest tests/v2/test_shot_accuracy.py -q --tb=short`
+  passed 4. `python -m pytest tests/v2 -q --tb=short` passed 705 in 22.20 s.
+- Compared both raw JSON copies of 12468444. Numeric fields differ
+  despite identical displayed shot counts. Next audit numeric vs text
+  and duplicate fixtures throughout the raw archive. No raw or frozen
+  data changed. Independent verification of future edge still required.
+
 ### 2026-12-21 - Next price prediction and separate outcome calibration
 
 Status: `VERIFIED` offline replay. [087](ev-model-experiments.md)

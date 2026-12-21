@@ -42,6 +42,36 @@ on the remaining history at each forecast date. Keep the 080 quote
 universe unchanged, including all earlier domain and availability checks.
 Do not overwrite historical inputs, outputs or classifications.
 
+### 088 result — REJECTED
+
+Protocol fa7cee7 and input correction de1277f. Reproduce with
+`python scripts/offline_v2/run_shot_accuracy.py`. In the pinned long
+table the label Total shots uses totalShotsOnGoal, renamed totalShots
+in V2. Shots on target uses shotsOnGoal throughout. The archive had
+37,046 rows for each of the two source names, zero for totalShots.
+Each V2 input had 630 full-time results per canonical key.
+
+Among the 73 removed matches, discrepancies between halves and full
+time affected 46 shot counts, 63 on-target counts and 43 corner counts,
+with overlap. Example 12468444, a local away file's numeric counts for
+attempts were 2/18, compared with display strings 18/10. The home file
+gave 18/10 for both fields. This is a source consistency failure.
+080's historical estimates and subsequent reuse of its features should
+be treated as affected pending source reconciliation.
+
+6,020 remaining archive matches plus 630 dated V2 results. 1,528 exact
+price pairs before warm-up. 15 pending predictions per target excluded.
+
+| Target | Graded / matches | Brier model / price / control / V6 | Wins / picks | ROI [95% interval] | Official CLV |
+|---|---:|---|---:|---:|---:|
+| Shots on goal | 1,038 / 196 | .259282 / .248718 / .256544 / .251612 | 87 / 175 | +3.98% [-11.51%, +19.35%] | 12 at +2.16% |
+| Total shots | 1,038 / 196 | .251118 / .251570 / .250513 / .266471 | 35 / 83 | -18.78% [-39.13%, +1.96%] | 3 at +3.67% |
+
+Paired Brier intervals versus the control were [-.000615, .006319]
+and [-.001006, .002371]. Neither beat the control. 12 of 169 and
+3 of 81 picks made with at least 15 minutes left had official CLV.
+No prospective promotion.
+
 ## 087 — Forecast the next price on a fixed line, 2026-12-21
 
 Before outcome evaluation. Predict the change in quoted probability on

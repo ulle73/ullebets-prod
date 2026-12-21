@@ -6,6 +6,10 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [088](ev-model-experiments.md) verified conditional shot model
+  with 73 inconsistent archive fixtures excluded. Both targets rejected.
+- [ ] Resolve historical numeric vs display conflicts across raw copies
+  before relying on earlier multiseason estimates.
 - [x] [087](ev-model-experiments.md) next-price test verified on
   14,660 later observations. All three candidates rejected.
 - [x] [086](ev-model-experiments.md) historical score-state features

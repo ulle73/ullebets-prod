@@ -51,7 +51,7 @@ def fit_rates(history: pd.DataFrame, cutoff: float) -> pd.DataFrame:
                              games=np.bincount(index)), index=teams)
 
 
-def _predict_counts(history, prices, cutoff):
+def predict_counts(history, prices, cutoff):
     rates = fit_rates(history, cutoff)
     home = rates.reindex(prices.home).set_axis(prices.index)
     away = rates.reindex(prices.away).set_axis(prices.index)
@@ -116,7 +116,7 @@ def replay(counts: pd.DataFrame, prices: pd.DataFrame):
             cutoff = day * DAY
             history = counts[(counts.stat == stat) & (counts.available < cutoff)]
             if not history.empty:
-                features.append(_predict_counts(history, batch, cutoff))
+                features.append(predict_counts(history, batch, cutoff))
         if not features:
             raise ValueError("No previous counts")
         frame = pd.concat(features, ignore_index=True).merge(

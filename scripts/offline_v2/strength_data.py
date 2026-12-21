@@ -24,7 +24,7 @@ ARCHIVE = {
 }
 
 
-def archive_counts(root: Path, *, include_halves=False):
+def archive_counts(root: Path, *, include_halves=False, all_periods=False):
     # Reject rebuilt files. A newer archive cannot inherit this availability date.
     with duckdb.connect() as conn:
         for name, digest in ARCHIVE.items():
@@ -44,14 +44,15 @@ def archive_counts(root: Path, *, include_halves=False):
                         ELSE stat_item_key END AS stat,
                    team_value AS h, opponent_value AS a, period
             FROM team_stats_long s JOIN teams t USING (match_id, kickoff_ts)
-            WHERE (period='ALL' OR ($1 AND period IN ('1ST','2ND') AND stat_item_key='cornerKicks'))
+            WHERE (period='ALL' OR (period IN ('1ST','2ND') AND
+                  ($2 OR ($1 AND stat_item_key='cornerKicks'))))
               AND team_role = 'home'
               AND stat_item_key IN ('cornerKicks', 'shotsOnGoal', 'totalShotsOnGoal')
               AND NOT EXISTS (SELECT 1 FROM team_stats_long e
                               WHERE e.match_id=s.match_id AND e.period LIKE 'ET%')
             ORDER BY match_key, stat, period
-        """, params=[include_halves]).df().drop(
-            columns=[] if include_halves else ["period"]
+        """, params=[include_halves, all_periods]).df().drop(
+            columns=[] if include_halves or all_periods else ["period"]
         ).assign(available=START.timestamp())
 
 
