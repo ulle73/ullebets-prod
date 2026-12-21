@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-21 - Multiseason pressure trees and grade-independent CLV
+
+Status: `VERIFIED` [092](ev-model-experiments.md) replay. All three
+targets `REJECTED`. Long-term edge still `UNPROVEN`.
+
+- Added capture_pressure, run_pressure, pressure and tests. Extended
+  archive_integrity and price_coherence, updated checklists. Registered
+  3bc24d6. `python -u scripts/offline_v2/capture_pressure.py` linked
+  567 exact receipts. `python scripts/offline_v2/run_pressure.py` fit
+  six count models on 10,114 team rows. 4,185 graded prices, 520 graded
+  picks and zero paired official closes. Independent DuckDB audit
+  reproduced Brier and returns with zero grade, timing, duplicate,
+  first-choice or excluded-label errors.
+- Rebuilt only write_report on pinned 092 predictions (6940a82d…6a48a83)
+  after separating closing evidence. 29/560 early price comparisons,
+  independently verified, all outside the graded set. `python -m pytest tests/v2/test_pressure.py -q --tb=short`
+  passed 3, `python -m pytest tests/v2/test_price_coherence.py -q --tb=short`
+  passed 5, `python -m pytest tests/v2 -q --tb=short` passed 719 in 20.98 s.
+- Pressure did not reliably improve prediction. Next test how much
+  historical half-specific pressure coverage survives strict timing and
+  period checks before modeling the two halves of corners separately.
+
 ### 2026-12-21 - Verify V2 outcomes and preserve repeated fetch evidence
 
 Status: `VERIFIED` [091 audit](ev-model-experiments.md) and local writer

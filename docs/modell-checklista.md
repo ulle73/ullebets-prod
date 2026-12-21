@@ -30,10 +30,13 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Jämföra 630 V2-matcher med rådata. 567 klarade samtliga kontroller. 63 används inte i nästa träning.
 - [x] Testa att samma matchsvar kan sparas vid två olika hämtningar och att en ofullständig halvlek stoppas.
 
+- [x] Träna sex modeller på 10 114 lagobservationer i 092. Skott på mål gav +0,05 % på 226 virtuella spel. Ingen av marknaderna klarade kraven.
+- [x] Mäta CLV även när matchresultat saknar godkänd rättning. 29 av 560 tidiga val i 092 hade officiella stängningsodds. Inget av dessa 29 hade ett verifierat utfall.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
-- [ ] **Testa anfallstryck.** Undersök blockerade skott, skott i straffområdet och motståndarnas rensningar.
+- [ ] **Hörnor per halvlek.** Kontrollera vilka matcher som har tillräckligt bra underlag för att skilja lagens anfallstryck i första och andra halvlek.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.

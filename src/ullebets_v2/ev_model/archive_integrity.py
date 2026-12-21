@@ -33,13 +33,13 @@ def reconcile(rows):
     return clean.drop(columns="period").reset_index(drop=True), audit
 
 
-def _read_copy(items):
+def _read_copy(items, *, stats=STATS):
     """Keep display evidence separate from numeric corroboration."""
     shown = {}
     inconsistent = set()
     for stat, period, home, away, h, a in items:
         key = stat, period
-        if stat not in STATS or period not in PERIODS:
+        if stat not in stats or period not in PERIODS:
             return None, set()
         if not all(str(value).isascii() and str(value).isdecimal() for value in (home, away)):
             return None, set()
@@ -48,9 +48,9 @@ def _read_copy(items):
             return None, set()
         if (not all(type(v) in (float, int) for v in (h, a)) or pair != (h, a)):
             inconsistent.add(stat)
-    if set(shown) != set(product(STATS, PERIODS)):
+    if set(shown) != set(product(stats, PERIODS)):
         return None, set()
-    return shown, set(STATS) - inconsistent
+    return shown, set(stats) - inconsistent
 
 
 def _resolve(records, identity, original):

@@ -31,6 +31,33 @@ team/total, own market logit and baseline tree logit deviation. Add
 only the change in logit from the richer trees. Apply the 081 rejection
 screen and selection unchanged. No tuning on returns or promotion.
 
+### 092 result — REJECTED
+
+Protocol 3bc24d6. `python -u scripts/offline_v2/capture_pressure.py`
+then `python scripts/offline_v2/run_pressure.py`. 567 raw receipts,
+566 with supplementary display and numeric confirmation, 530 with
+consistent period and attempt checks. 5,772 archive fixtures, 10,114
+eligible team training rows. Supplementary June fields are from the
+pinned numeric table with period checks. They lack the separate display
+audit of the three targets. 6,622 supported prices before calibration,
+4,963 forecasts after warm-up, 4,185 graded and 778 unmatched or pending.
+
+| Target | Graded / matches | Brier model / price / control / V6 | Wins / graded picks | ROI [95% interval] | Price-only T-10 CLV / early picks |
+|---|---:|---|---:|---:|---:|
+| Corners | 1,681 / 228 | .249707 / .247087 / .248528 / .252117 | 90 / 198 | -11.37% [-25.06%, +2.30%] | -1.91% on 8 / 209 |
+| Shots on goal | 1,655 / 228 | .251557 / .248878 / .250855 / .252765 | 110 / 226 | +0.05% [-13.19%, +14.48%] | +2.07% on 20 / 253 |
+| Shots | 849 / 172 | .250574 / .251654 / .250592 / .266615 | 45 / 96 | -9.47% [-28.55%, +9.90%] | +12.71% on 1 / 98 |
+
+Paired intervals against control [-.001016,.003411], [-.000926,.002389],
+[-.003970,.003947]. No reliable improvement. After scoring, separated
+the price diagnostic from ROI to avoid losing comparisons when outcomes
+are withheld. Official exact-line prices were later than the decisions
+and 9.94–9.98 minutes before kickoff. All 29 belong to selections
+without an audited result. None qualify as paired ROI and CLV evidence.
+On Dec 19–20 UTC kickoffs only, 25 of 25 selections made at least 15
+minutes before kickoff had official closes. This is a coverage check,
+never a post-hoc performance subset or a reason to retain the model.
+
 ## 091 — Verify V2 outcome releases, 2026-12-21
 
 Before any dependent training. Audit 081 historical V2 outcomes against

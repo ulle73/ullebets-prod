@@ -117,15 +117,21 @@ def select(frame):
             .drop_duplicates(["stat", "match_key"]))
 
 
-def settle(selections, closes, until):
-    graded = selections[selections.available < until].copy()
-    graded["profit"] = graded.taken * np.where(graded.side == "over", graded.y, 1 - graded.y) - 1
-    graded = graded.merge(closes, how="left", validate="many_to_one",
+def compare_closes(selections, closes, until):
+    """Compare exact later official quotes independently of grade availability."""
+    priced = selections.merge(closes, how="left", validate="many_to_one",
                           on=["offer", "match_key", "stat", "line", "scope", "start"])
-    last = graded.close_over.where(graded.side == "over", graded.close_under)
-    valid = ((graded.decision < graded.close_time) & (graded.close_time < graded.start)
+    last = priced.close_over.where(priced.side == "over", priced.close_under)
+    valid = ((priced.decision < priced.close_time) & (priced.close_time < priced.start)
+             & (priced.close_time < until) & priced.side.isin(["over", "under"])
              & (last > 1) & np.isfinite(last))
-    graded["clv"] = (graded.taken / last - 1).where(valid)
+    priced["clv"] = (priced.taken / last - 1).where(valid)
+    return priced
+
+
+def settle(selections, closes, until):
+    graded = compare_closes(selections[selections.available < until], closes, until)
+    graded["profit"] = graded.taken * np.where(graded.side == "over", graded.y, 1 - graded.y) - 1
     return graded
 
 

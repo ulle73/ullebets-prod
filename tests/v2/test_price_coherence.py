@@ -58,6 +58,20 @@ def test_first_decision_even_if_later_price_is_higher_and_no_self_clv():
     assert settle(selected, close, 6 * DAY).empty
 
 
+def test_price_comparison_does_not_depend_on_grade_or_accept_future_receipts():
+    from ullebets_v2.ev_model.price_coherence import compare_closes
+
+    p = prices(stat="cornerKicks").iloc[:1].assign(side="over", taken=2.)
+    p["decision"] = p.start - 1500
+    close = p[["offer", "match_key", "stat", "line", "scope", "start"]].assign(
+        close_time=p.start - 600, close_over=1.6, close_under=2.2)
+    cutoff = p.start.item()
+    assert compare_closes(p, close, cutoff).clv.item() == pytest.approx(.25)
+    assert compare_closes(p, close, cutoff - 600).clv.isna().all()
+    assert compare_closes(p, close.assign(line=99.5), cutoff).clv.isna().all()
+    assert compare_closes(p, close.assign(close_time=cutoff), cutoff + 1).clv.isna().all()
+
+
 def test_replay_never_trains_on_the_current_match_or_late_results():
     archive = triples(prices("old", 1)).assign(y=[0, 0, 1], available=2 * DAY)
     quotes = pd.concat([prices("a", 5), prices("b", 6), prices("c", 7)], ignore_index=True)
