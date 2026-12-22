@@ -4,6 +4,20 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 116 — First-price comparability, 2026-12-22
+
+Diagnostic on the fixed 115 forecasts. No retraining, thresholds,
+new selections, retention or policy changes. Classify each original
+V2 choice by whether it was the earliest 081 observed anchor for
+that fixture, scope and statistic, including observations before
+warm-up. Group decisions at or inside 15 minutes separately. Treat
+same-time duplicate openings as ambiguous. Compare counts, timing,
+observed over rate and quoted break-even on the graded opening
+forecasts to 115's earlier games. Give equal weight to fixtures.
+Decompose realized units and closing pairs of existing choices.
+The first recorded price need not be the bookmaker's true opening.
+This tests comparability, not the returns of a replacement strategy.
+
 ## 115 — Observed fixture congestion, 2026-12-22
 
 Before outcome evaluation. Test whether recently observed matches
