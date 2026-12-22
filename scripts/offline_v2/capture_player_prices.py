@@ -15,22 +15,29 @@ CRITERIA = [1002035662, 1004544421, 1002035664, 1001159807]
 FIELDS = ("type", "participantId", "eventParticipantId", "odds", "line", "status", "changedDate")
 
 
-def raw_receipts(db, matches, *, criteria=CRITERIA):
+def raw_receipts(db, matches, *, criteria=CRITERIA, inventory_totals=False):
+    condition = {"$in": ["$$o.criterion.id", criteria]}
+    if inventory_totals:
+        condition = {"$or": [condition, {"$eq": ["$$o.betOfferType.id", 6]}]}
     projection = {"_id": 0, "match_key": 1, "event_id": 1, "match_start_time": 1,
                   "payload_hash": 1, "fetched_at": 1, "events": "$payload.events",
                   "offers": {"$filter": {"input": "$payload.betOffers", "as": "o",
-                                         "cond": {"$in": ["$$o.criterion.id", criteria]}}}}
+                                         "cond": condition}}}
     pipeline = [{"$match": {"payload_kind": "event_odds", "source_provider": "kambi",
                             "match_key": {"$in": matches}}}, {"$project": projection}]
     for row in db.raw_odds_kambi.aggregate(pipeline, maxTimeMS=60000):
         row["fetched_at"] = row["fetched_at"].timestamp()
         row["match_start_time"] = row["match_start_time"].timestamp()
+        offers = row["offers"]
         row["offers"] = [
             dict(criterion=o["criterion"]["id"], lifetime=o["criterion"].get("lifetime"),
                  kind=o["betOfferType"]["id"], tags=o.get("tags", []), event_id=str(o["eventId"]),
                  outcomes=[{k: p.get(k) for k in FIELDS} for p in o["outcomes"]])
-            for o in row["offers"]
+            for o in offers
         ]
+        if inventory_totals:
+            for item, o in zip(row["offers"], offers, strict=True):
+                item.update(label=o["criterion"].get("englishLabel"), order=o["criterion"].get("order"))
         yield row
 
 

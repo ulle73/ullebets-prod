@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Kambi shot coverage
+
+Status: [102](ev-model-experiments.md) source direction `VERIFIED`,
+exact linkage `PARTIAL`.
+
+- Added capture_shot_offers, run_shot_offers, shot_offers, tests,
+  optional totals projection for 083/090 helpers and checklists.
+  Registered 5c3be61. `python -u scripts/offline_v2/capture_shot_offers.py`
+  read 902 projections. `python scripts/offline_v2/run_shot_offers.py`
+  verified 897 receipts and 4,245/4,311 anchors. No under outcome
+  across 17,632 full-time shot outcomes. 27 anchors failed receipt
+  checks, 39 lacked an exact verified line.
+  `python -m pytest tests/v2/test_shot_offers.py tests/v2/test_player_signal.py -q --tb=short`
+  passed 6. Next assess the combination of same-receipt goalkeeper
+  saves and goals against direct shots-on-goal quotes.
+
 ### 2026-12-22 - Fixed-choice price margin sensitivity
 
 Status: [101](ev-model-experiments.md) diagnostic `VERIFIED`.

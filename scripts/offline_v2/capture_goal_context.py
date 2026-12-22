@@ -17,7 +17,7 @@ def digest(folder=FOLDER):
     return sha256(b"".join(p.read_bytes() for p in sorted(folder.glob("context-*.json.gz")))).hexdigest()
 
 
-def capture_context(folder, criteria):
+def capture_context(folder, criteria, *, inventory_totals=False):
     data, _ = inputs(SOURCE)
     wanted = {(p["match_key"], p["observed"]) for p in data["prices"]}
     matches = sorted({m for m, _ in wanted})
@@ -31,7 +31,7 @@ def capture_context(folder, criteria):
             file = folder / f"context-{i:03}.json.gz"
             if file.exists():
                 continue
-            batch = [r for r in raw_receipts(db, keys, criteria=criteria)
+            batch = [r for r in raw_receipts(db, keys, criteria=criteria, inventory_totals=inventory_totals)
                      if (r["match_key"], r["fetched_at"]) in wanted]
             payload = json.dumps(batch, sort_keys=True, allow_nan=False).encode()
             temp = file.with_suffix(".partial")

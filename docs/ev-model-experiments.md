@@ -17,6 +17,27 @@ availability separately. Do not mix individual, interval, team or
 match markets. Do not infer a price from a missing side. Data audit
 only, no ROI or model evaluation.
 
+### 102 result — VERIFIED one-sided source, PARTIAL linkage
+
+Protocol 5c3be61. Captured 902 projections, hash
+87824562f015e4c6e63629e6c4a5d6f9d32009ca43a1a8d19a6cdee4785dad6a.
+All matched the 083 metadata including the stored payload digest,
+897 passed event and source-time checks. The subset projection does
+not permit independent hashing of the full payload. Fifty criteria,
+no unclassified shot label. The six full-time team and match shot
+criteria contained 6,091 shots and 11,541 shots-on-goal outcomes,
+all OT_OVER. 16 events had interval quotes. No inferred unders.
+
+| Target | Anchors | Rejected receipt | No verified line | Exact price and side / fixtures |
+|---|---:|---:|---:|---:|
+| Shots | 1,640 | 12 | 13 | 1,615 / 289 |
+| Shots on goal | 2,671 | 15 | 26 | 2,630 / 346 |
+
+109 raw offers excluded on label. No conflicting matched price or
+opposite quote. Goalkeeper saves were available at match or team
+level under three distinct criteria, also one-sided. These are
+potential predictors only, never substitutes for canonical grades.
+
 ## 101 — Corner margin stress, 2026-12-22
 
 After 100. Diagnostic only. The increase in second-half overround

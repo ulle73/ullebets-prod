@@ -58,6 +58,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 - [x] Räkna om samma 768 hörnval med decembers medianmarginal. För hörnor i andra halvlek behöll 0 av 140 val positivt EV. Detta är ett räkneexempel med senare priser.
 
+- [x] Kontrollera 902 råsvar från Unibet. Samtliga 17 632 granskade heltidsspel på skott och skott på mål hade bara överodds. 4 245 av 4 311 prognospriser kunde kopplas exakt till råsvaret.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
