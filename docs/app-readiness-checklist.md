@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [112](ev-model-experiments.md) checked count dispersion on
+  rolling archive forecasts. No target passed the historical screen.
 - [x] Local forward evaluation separates shot categories and corner periods.
   All four pooled reports matched prior values. Hosted refresh pending.
 - [x] [111](ev-model-experiments.md) verified fixed-player repricing.

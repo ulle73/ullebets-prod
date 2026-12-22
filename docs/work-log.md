@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Count dispersion and team dependence
+
+Status: [112](ev-model-experiments.md) `REJECTED` across three markets.
+
+- Protocol 0e84d0a. Added count_distribution, runner and tests.
+  python -u scripts/offline_v2/run_count_distribution.py produced
+  12,177 held-out archive rows and 4,858 V2 predictions. DuckDB
+  reproduced grades, choices, Brier, ROI and CLV. Zero duplicate,
+  timing or outcome errors. All control predictions exactly matched
+  105. Shots on goal +11.33% on 211 choices, both intervals span zero.
+- python -m pytest tests/v2/test_count_distribution.py -q --tb=short
+  initially 3 passed and 1 failed due to a test indexing the variance
+  instead of covariance. Corrected the expected matrix index, 4 passed.
+- Next challenge both 105 and 112 on different fixtures from 099
+  using only earlier count training. V1 release times remain proxies.
+
 ### 2026-12-22 - Separate forward evidence by market
 
 Status: reporting `VERIFIED` locally. Forward edge `UNPROVEN`.

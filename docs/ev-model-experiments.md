@@ -34,6 +34,25 @@ selection, three-way adjusted paired interval, price and V6 checks,
 ROI gate and exact CLV coverage. No fitting on measured returns,
 no subgroup search, no deployment.
 
+### 112 result — REJECTED
+
+Protocol 0e84d0a. Four held-out blocks covered 4,059 archive fixtures
+per target. 5,639 archive games, 459 V2 history games. 6,517 supported
+quotes. All 4,858 predictions after warm-up matched the exact 105
+candidate probabilities in the control. 4,080 verified grades.
+
+| Target | Grades / fixtures | Brier model / price / 105 / V6 | Wins / choices | ROI [95% interval] | Price-only CLV / early choices |
+|---|---:|---|---:|---:|---:|
+| Shots | 822 / 168 | .251919 / .251537 / .251558 / .265191 | 46 / 99 | −8.65% [−27.67%, +10.80%] | +7.75% on 2 / 102 |
+| Shots on goal | 1,616 / 224 | .248460 / .248916 / .248598 / .252249 | 115 / 211 | +11.33% [−2.82%, +25.28%] | +2.65% on 17 / 234 |
+| Corners | 1,642 / 224 | .248235 / .247163 / .247280 / .252030 | 108 / 213 | −2.15% [−15.23%, +10.79%] | −0.39% on 13 / 230 |
+
+Adjusted paired intervals against 105 were [−.001913,.002657],
+[−.003311,.003153] and [−.001571,.003375]. 106, 241 and 239
+selections before grading. Zero official closes among graded choices.
+The same inspected fixtures cannot establish replication of the
+positive shots-on-goal estimate.
+
 ## Forward diagnostics by market, 2026-12-22
 
 Each registered test still runs once on its full eligible population.
