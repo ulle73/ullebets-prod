@@ -171,6 +171,39 @@ def test_build_live_match_enrichment_source_rows_preserves_raw_metadata() -> Non
         build_match_enrichment_documents(source_rows=live_rows["source_rows"], support_docs=build_support_docs())
 
 
+def test_live_write_uses_completed_fetch_for_raw_and_canonical_availability(monkeypatch):
+    from tests.v2.test_match_enrichment import FakeDatabase, FakeReadCollection
+
+    completed = datetime(2026, 6, 23, 10, 5, 48, 298000, tzinfo=UTC)
+    clock = [datetime(2026, 6, 23, 10, 5, tzinfo=UTC)]
+    monkeypatch.setattr("ullebets_v2.enrichment.live.utc_now", lambda: clock[0])
+
+    def transport(url, headers, timeout_seconds):
+        if url.endswith("/statistics"):
+            return HttpJsonResponse(200, {}, {"statistics": [{"period": "ALL", "groups": [
+                {"statisticsItems": [{"key": "totalShots", "homeValue": 9, "awayValue": 7}]}
+            ]}]})
+        if url.endswith("/incidents"):
+            return HttpJsonResponse(200, {}, {"incidents": [{"incidentType": "period", "text": "FT"}]})
+        if url.endswith("/shotmap"):
+            clock[0] = completed
+            return HttpJsonResponse(200, {}, {"shotmap": [{"isHome": True}]})
+        return HttpJsonResponse(200, {}, {"event": {"status": {"type": "finished"},
+                                                    "homeScore": {"current": 2}, "awayScore": {"current": 1}}})
+
+    db = FakeDatabase()
+    db["job_runs"].insert_one = db["job_runs"].docs.append
+    db["match_results_canonical"].find = FakeReadCollection([]).find
+    run_live_match_enrichment_window(
+        targets=[build_fixture_target()], support_docs=build_support_docs(), database=db,
+        source_workflow="test", source_config=EnrichmentSourceConfig.from_env({}), transport=transport,
+    )
+    for collection in ("match_results_canonical", "raw_results", "raw_match_statistics",
+                       "raw_incidents", "raw_shotmaps"):
+        [record] = db[collection].docs
+        assert record["fetched_at"] == completed
+
+
 def test_incomplete_half_statistics_cannot_create_a_full_time_outcome():
     def transport(url, headers, timeout_seconds):
         if url.endswith("/event/14671649"):

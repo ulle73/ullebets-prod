@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -137,8 +137,8 @@ def load_replay_source_rows(
     return file_rows, "files"
 
 
-def _set_live_availability(database: Any, docs: dict, received_at: datetime) -> None:
-    """A refetch of identical stats must not erase the first availability time."""
+def _set_live_availability(database: Any, docs: dict) -> None:
+    """Keep the original receipt for unchanged results, else use the new source receipt."""
     keys = [row["match_key"] for row in docs["match_results"]]
     if not keys:
         return
@@ -160,9 +160,8 @@ def _set_live_availability(database: Any, docs: dict, received_at: datetime) -> 
         key = result["match_key"]
         old = prior.get(key, {})
         same = all(old.get(field) == result.get(field) for field in ("home_score", "away_score"))
-        result["fetched_at"] = (
-            old["fetched_at"] if same and key not in changed and old.get("fetched_at") else received_at
-        )
+        if same and key not in changed and old.get("fetched_at"):
+            result["fetched_at"] = old["fetched_at"]
 
 
 def _run_match_enrichment_pipeline(
@@ -182,7 +181,7 @@ def _run_match_enrichment_pipeline(
         support_docs=support_docs,
     )
     if job_args.get("mode") == "live" and database is not None and not dry_run:
-        _set_live_availability(database, docs, datetime.now(UTC))
+        _set_live_availability(database, docs)
     parity_rows = build_match_enrichment_parity_rows(
         source_workflow=source_workflow,
         source_rows=source_rows,

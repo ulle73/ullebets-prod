@@ -618,11 +618,12 @@ def test_repeated_live_statistics_preserve_availability_until_an_actual_changes(
     stat = {"match_key": "m", "stat_key": "cornerKicks", "period": "ALL", "scope": "home", "actual_value": 1}
     database = {"match_results_canonical": FakeReadCollection([result]),
                 "match_stats_canonical": FakeReadCollection([stat])}
-    docs = {"match_results": [dict(result)], "match_stats_canonical": [dict(stat)]}
-    _set_live_availability(database, docs, now)
+    docs = {"match_results": [dict(result, fetched_at=now)], "match_stats_canonical": [dict(stat)]}
+    _set_live_availability(database, docs)
     assert docs["match_results"][0]["fetched_at"] == first
     docs["match_stats_canonical"][0]["actual_value"] = 2
-    _set_live_availability(database, docs, now)
+    docs["match_results"] = [dict(result, fetched_at=now)]
+    _set_live_availability(database, docs)
     assert docs["match_results"][0]["fetched_at"] == now
 
 

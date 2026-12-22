@@ -4,6 +4,27 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 2026-12-22 — First 079 fit with both statistics
+
+50932204722 at 00:13:30.470 UTC. 079 trained on 1,119 shots-on-goal
+prices across 528 offers and 149 fixtures plus 18 total-shot prices
+across nine offers on two of those fixtures. The 08:13:02 UTC dry run
+reproduced the digest of the 07:59:10 cutoff. Zero total-shot forward
+forecasts yet. 078 used 6,470 prices on 1,371 offers and 151 fixtures.
+As of 08:10 UTC 078 had 954 grades across 20 games, Brier .246913 equal
+to market, V6 .251403, zero selections.
+
+The two new fixtures had 18 079 forecasts, five positive prices across
+three offers, all five lost. Cumulative 079 in-domain forward grades
+27 on three matches. Eight positive prices on four offers, -2.42 units,
+ROI -30.25%, six out of six early official CLVs, +2.20% mean from
+journal percentages. Brier .239610 vs .225635 V6, .237024 break-even,
+.240178 price control. Adjusted p 1. Zero pending and invalid under
+the original protocol. Neither model qualified. See the [receipt
+failure](v2-backend-verification-status.md) for the stricter 091
+check. Only 869 rows on 120 games for 079 and 5,036 on 120 for 078
+are corroborated. The two new games remain excluded from verified fits.
+
 ## 096 — Venue role and attack versus allowance, 2026-12-21
 
 Before outcome evaluation. Test whether a team's change in production

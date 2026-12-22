@@ -1,9 +1,25 @@
 # Ullebets V2 Backend Verification Status
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
+
+## 2026-12-22 — Receipt timing after hosted settlement
+
+Hosted 50932204722 on 0bff2cf saved new event, statistics and incident
+records for both matches at 00:10:51.225 UTC. All six raw payload hashes,
+receipt keys and both final scores checked out. Canonical fetched_at
+was 00:11:39.523 UTC for both, 48.298 s later. The previous fix preserved
+the raw content but the service stamped a second time after the batch.
+Both fixtures still fail the strict same-receipt test. No tolerance
+or historical corrections applied.
+
+Now assign a single receipt time at completion of each fixture's fetch.
+Retain it in raw documents and the canonical result for new or changed
+outcomes. Identical repeats retain first availability. Regression
+reproduced the separate service clock and now passes through persistence.
+New hosted writes remain unproven pending another finished match.
 
 ## 2026-12-21 — V2 raw outcome provenance
 

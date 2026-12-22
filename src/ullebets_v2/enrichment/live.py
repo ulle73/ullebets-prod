@@ -665,7 +665,6 @@ def build_live_match_enrichment_source_rows(
     from ullebets_v2.source_limits import respect_exhausted_quota
 
     transport = respect_exhausted_quota(transport or default_transport)
-    now = fetched_at or utc_now()
     source_rows: list[dict[str, Any]] = []
     match_rows: list[dict[str, Any]] = []
 
@@ -676,7 +675,7 @@ def build_live_match_enrichment_source_rows(
         source_date = str(
             target.get("fixture_date_stockholm")
             or target.get("source_date")
-            or (_parse_datetime(target.get("start_time")) or now).date().isoformat()
+            or (_parse_datetime(target.get("start_time")) or fetched_at or utc_now()).date().isoformat()
         )
         row: dict[str, Any] = {
             "match_key": match_key,
@@ -727,6 +726,8 @@ def build_live_match_enrichment_source_rows(
             source_config=source_config,
             transport=transport,
         )
+        # One availability instant per fixture, only after all responses have arrived.
+        now = fetched_at or utc_now()
 
         row["stats_source"] = stats_result.source_name
         row["incidents_source"] = incidents_result.source_name

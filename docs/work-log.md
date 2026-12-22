@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-22 - Hosted shot fit and raw receipt timing
+
+Status: `VERIFIED` [079 training](ev-model-experiments.md) on both stats,
+same-receipt test `FAILED` in production. Local fix `VERIFIED`, future
+[live writes](v2-backend-verification-status.md) `UNPROVEN`.
+
+- `gh run view 50932204722 --log` confirmed 18 total-shot prices on nine
+  offers across two fixtures. `python scripts/forward_v2/train_adaptive_ev.py --shots --dry-run`
+  verified 2,467 V6 scores, 1,137 training rows. `python -u scripts/offline_v2/audit_adaptive_training.py`
+  reproduced both latest digests. Both remained at 120 verified fixtures.
+  Read-only V2 comparison of 16363726 and 16462550 verified six raw
+  hashes and keys and 18 shots-on-goal grades. Home/away shots 19/8
+  and 18/11, on goal 5/3 and 4/4, corners 8/0 and 5/3. Five positive
+  079 observations lost. Raw times precede canonical by 48.298 s.
+- Changed enrichment live and service and tests. The clock used batch
+  start for raw and post-processing for canonical. One per-match receipt
+  now follows the last response. Preserved previous identical releases.
+  `python -m pytest tests/v2/test_match_enrichment_live.py -k live_write -q --tb=short`
+  initially needed an insert-capable fake, then reproduced the mismatch.
+  `python -m pytest tests/v2/test_match_enrichment_live.py tests/v2/test_match_enrichment.py tests/v2/test_outcome_evidence.py -q --tb=short`
+  passed 26. `python -m pytest tests/v2 -q --tb=short` passed 733 in
+  27.00 s. Next verify a fresh hosted receipt and isolate verified fits.
 
 ### 2026-12-21 - Role history, 079 support and training receipts
 

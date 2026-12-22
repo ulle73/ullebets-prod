@@ -1,6 +1,6 @@
 # Ullebets – vägen till en vinnande modell
 
-Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven ännu.** Alla insatser är virtuella.
+Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unibet.** Alla insatser är virtuella.
 
 ## Klart och kontrollerat
 
@@ -44,13 +44,15 @@ Lägesbild 21 december 2026. **Ingen av 20 testade strategier klarar kraven änn
 - [x] Visa träningsunderlaget per statistiktyp i träningsrapporten. Modell 079 använde 147 matcher för skott på mål och noll för totala skott vid kontrollen den 21 december kl. 22.58.
 - [x] Kontrollera exakt vilka värden modellerna tränat på. Råsvaren styrker 120 av 147 matcher för skott på mål och 120 av 149 för hörnor.
 
+- [x] Kontrollera nattens rättning och omträning. Modell 079 använder nu 18 priser på totala skott från två matcher och 1 119 på skott på mål från 149 matcher. För skott på mål gav åtta positiva priser på fyra spel −30,25 % avkastning över tre matcher.
+- [x] Reproducera och lokalt rätta tidsskillnaden på 48,298 sekunder mellan råsvar och rättning. Båda nattmatcherna är fortsatt uteslutna i den strikta datakontrollen.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
-- [ ] **Kvällens resultat.** Kontrollera rättning och efterföljande träning för matcherna som började kl. 21 svensk tid den 21 december.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Träning på styrkta utfall.** Mät effekten av att bara använda matcher där råsvar, halvlekar, slutvärden och lag stämmer överens. Behåll de tidigare modellerna för jämförelsen.
-- [ ] **Totala skott.** Verifiera att de nya prognoserna rättas, ingår i nästa träning och används på senare priser.
+- [ ] **Totala skott.** Verifiera första nya prognosen från 079 efter omträningen, dess CLV och rättning.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.
 - [ ] **Godkännande.** Minst 300 rättade positiva EV-observationer på minst 150 matcher, bättre Brier än samtliga jämförelser, positiv genomsnittlig CLV och minst 80 % täckning på tidigare priser. Den nedre 95-procentsgränsen för ROI ska vara positiv, justerat p-värde under 0,05 och datakontrollerna godkända. Därefter krävs en oberoende bekräftelse och manuell granskning.
 
