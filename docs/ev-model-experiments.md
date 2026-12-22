@@ -19,6 +19,30 @@ across comparisons or statistics. Count 091 failure reasons and
 intersect with existing exact CLV coverage. No imputed grades,
 retraining, choice changes, promotion or inference from extremes.
 
+### 114 result — VERIFIED sensitivity, advantage UNPROVEN
+
+Protocol 68af88b. These are bounds under completion of all unknown
+grades on unchanged choices, not estimates of actual performance.
+Every exact closing pair belongs to a choice lacking a verified grade.
+
+| Target | Unknown fixtures / total | Unknown picks / total | Missing receipt / half sum / no grade / unconfirmed / hash | ROI range | Optimistic bootstrap lower |
+|---|---:|---:|---:|---:|---:|
+| Shots | 26 / 194 | 7 / 106 | 2 / 4 / 0 / 1 / 0 | −14.68% to −1.85% | −20.42% |
+| Shots on goal | 34 / 258 | 30 / 241 | 18 / 8 / 3 / 1 / 0 | −2.53% to +22.80% | +9.55% |
+| Corners | 34 / 258 | 26 / 239 | 14 / 7 / 3 / 1 / 1 | −12.79% to +7.66% | −4.56% |
+
+| Target | Brier difference bounds vs price | vs 105 | vs V6 |
+|---|---|---|---|
+| Shots | [−.005413,.006662] | [−.001152,.001812] | [−.036061,.004423] |
+| Shots on goal | [−.008118,.008724] | [−.003700,.003762] | [−.012147,.007074] |
+| Corners | [−.005058,.007951] | [−.001462,.003405] | [−.010477,.004624] |
+
+All 2 shot closes, 15 of 17 on-target closes and 11 of 13 corner
+closes lack an identical receipt. Others lack a label in this capture.
+Even best-case missing outcomes cannot rescue the ROI screen for
+shots or corners. Each Brier ranking can reverse. The closure gap
+does not justify relaxing 091 or assigning any grade.
+
 ## 113 — Earlier season falsification, 2026-12-22
 
 Before outcome evaluation. Test both 105 and 112 on different

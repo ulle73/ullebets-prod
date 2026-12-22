@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Missing grade bounds
+
+Status: [114](ev-model-experiments.md) bounds `VERIFIED`, edge `UNPROVEN`.
+
+- Protocol 68af88b. Added grade_bounds, runner, tests and checklists.
+  python -u scripts/offline_v2/run_grade_bounds.py identified 7, 30 and
+  26 unknown choices. Recomputed all nine paired intervals of possible
+  Brier differences with direct squared errors on a larger integer
+  grid and all three ROI ranges from saved prices. All matched.
+  None of 32 exact closing pairs had a verified grade.
+- python -m pytest tests/v2/test_grade_bounds.py -q --tb=short passed 2.
+  python -m pytest tests/v2 -q --tb=short passed 786 in 22.97 s.
+  Even best-case missing outcomes fail the ROI screen on shots
+  and corners. Next verify automated forward diagnostics and raw
+  receipt matching before relying on future outcomes.
+
 ### 2026-12-22 - Falsification on earlier historical prices
 
 Status: [113](ev-model-experiments.md) shots on goal and corners

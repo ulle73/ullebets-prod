@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [114](ev-model-experiments.md) measured the impact of all
+  missing grades without imputation. No 112 closing pair had a grade.
 - [x] [113](ev-model-experiments.md) challenged 105 and 112 on
   earlier disjoint games. Neither reproduced the on-target returns.
 - [x] [112](ev-model-experiments.md) checked count dispersion on
