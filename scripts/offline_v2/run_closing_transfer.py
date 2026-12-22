@@ -16,7 +16,7 @@ HISTORY = "a0c87be0f1daea2828d523bac4fb475fdce7535ef321bf0e5291bc7a3d040362"
 FOLDER = ROOT / "data/v2/research_100"
 
 
-def archive():
+def archive_inputs():
     path = ROOT / "data/v2/research_099/historical_prices.parquet"
     verified = ROOT / "data/v2/research_089/verified_counts.parquet"
     if sha256(path.read_bytes()).hexdigest() != HISTORY or sha256(verified.read_bytes()).hexdigest() != OLD:
@@ -27,7 +27,11 @@ def archive():
     paired = full.merge(pd.read_parquet(verified), how="outer", indicator=True, validate="one_to_one")
     if len(full) != len(paired) or not paired._merge.eq("both").all():
         raise ValueError("Archive reconstruction changed")
-    return archive_prices(pd.read_parquet(path), counts)
+    return archive_prices(pd.read_parquet(path), counts), counts
+
+
+def archive():
+    return archive_inputs()[0]
 
 
 def universes(history):

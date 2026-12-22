@@ -1,7 +1,7 @@
 """104. Measure persistence of team-level errors on five pre-match markets."""
 import json
 
-from run_closing_transfer import ARCHIVE, CAPTURE, HISTORY, QUOTES, ROOT, SOURCE, TARGETS, archive, universes
+from run_closing_transfer import ARCHIVE, CAPTURE, HISTORY, QUOTES, ROOT, SOURCE, TARGETS, archive_inputs, universes
 from run_player_signal import with_labels
 from run_price_coherence import evaluate_choices
 from ullebets_v2.ev_model.team_errors import forecast
@@ -9,12 +9,16 @@ from ullebets_v2.ev_model.team_errors import forecast
 FOLDER = ROOT / "data/v2/research_104"
 
 
-def run(predict, folder, *, describe=None):
+def run(predict, folder, *, describe=None, with_counts=False):
     folder.mkdir(parents=True, exist_ok=True)
     results = {}
-    for stat, period, source, history, quotes, labels in universes(archive()):
+    prices, counts = archive_inputs()
+    for stat, period, source, history, quotes, labels in universes(prices):
         group = f"{stat}_{period}"
-        rows = predict(history, with_labels(quotes, labels))
+        extra = {}
+        if with_counts:
+            extra = dict(old=counts[(counts.stat == stat) & (counts.period == period)], live=labels)
+        rows = predict(history, with_labels(quotes, labels), **extra)
         priced, settled, metrics = evaluate_choices(rows, source, [stat], comparisons=len(TARGETS))
         results[group] = metrics[stat]
         if describe:

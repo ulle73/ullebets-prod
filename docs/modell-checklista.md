@@ -14,6 +14,7 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Verifiera att rättningen fortsätter i drift efter en ändring hos källan. Tre uppdaterade matcher har nu gemensam tidsstämpel för råsvar och resultat.
 - [x] Återskapa den automatiskt tränade skottmodellen 097. Skott på mål har 905 priser på 123 matcher. Totala skott har 18 priser på två matcher och står för 1,70 % av träningsvikten.
 - [x] Testa om det exakta slutantalet förbättrar prognosen jämfört med enbart över eller under. Ingen av fem marknader klarade kraven i [test 119](ev-model-experiments.md).
+- [x] Kontrollera laghistoriken för 15 kommande matcher. Alla har uppgifter för båda lagen i rätt roll. Nio har minst fem matcher per lag i rollen.
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
@@ -123,6 +124,10 @@ Det äldre arkivet använder uppskattad tid för när resultaten fanns tillgäng
 - [x] Kontrollera när oddsen hämtades i test 115. För skott på mål kom 20,77 av 21,81 vunna enheter vid första registrerade priset. I det äldre arkivet registrerades det normalt cirka 177 timmar före avspark, i det nyare cirka 64 timmar.
 
 - [x] Kontrollera tre uppdaterade matcher mot nya råsvar. Nu går det att styrka 144 hörnprognoser och alla 27 prognoser för skott på mål mot dagens underlag. 810 hörnprognoser på 17 äldre matcher saknar fortsatt en exakt tidskoppling.
+
+## Hur mycket hjälper äldre säsonger?
+
+I [test 120](ev-model-experiments.md) förbättrade längre historik prognoserna för skott och hörnor över hela matchen jämfört med 120 dagars laghistorik. Båda förlorade mot oddsens sannolikheter. Skott på mål gav +21,17 % på 161 rättade val. Ingen av de 161 hade verifierat stängningsodds och modellen gav sämre sannolikheter än oddsen. Testet underkändes.
 
 ## Prognoser med exakta slutantal
 

@@ -4,6 +4,23 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 121 — Missing grades and older-season challenge to 120, 2026-12-22
+
+Before evaluation. The positive shot-on-goal returns in 120 failed
+the Brier screen. Check all five targets. Apply 114 bounds and 091
+failure reasons on unchanged V2 predictions, comparing with the
+shorter control. Report the return range under all missing grades,
+exact CLV intersection, Brier bounds and control selections. No
+replacement of labels. Separately test the identical 120 equations
+on the 099 archive itself using chronological daily refits after
+50 released fixtures, 113 release proxy, choice, price reference,
+historical closing diagnostic and disjointness rules. Compare both
+models to the quoted probability and to each other on paired games,
+adjust paired intervals for five tests. Nonpositive ROI or worse
+Brier than price contradicts transfer. Require adjusted paired
+upper limit below zero and positive lower ROI limit for support.
+Historical falsification only. No selection, tuning or promotion.
+
 ## 120 — Older information beyond recent venue history, 2026-12-22
 
 Before outcome evaluation. At 14:51:34 UTC the read-only V6
@@ -37,6 +54,29 @@ kickoff plus three hours as a release proxy when building features.
 For V2 require actual 091 releases and July 1 for 089. Report
 coverage and paired differences across all five tests. No changes
 to live features, scores or model registrations.
+
+### 120 result — REJECTED
+
+Protocol a614abf. Same 11,627 individual keys, release cutoffs,
+grades, V6 and prices as 119. All had additional team history.
+Median combined history across teams went from 10 to 120 for
+shots and 9 to 120 for other targets. No market beat price on
+equal-fixture Brier. Older history lowered loss relative to the
+short history for shots and full-time corners with adjusted bounds
+excluding zero. Both still lost money.
+
+| Target | Brier long / short / price / V6 | Adjusted interval vs short | ROI [95% interval] | Graded CLV / matched of graded | All CLV / matched of choices |
+|---|---:|---:|---:|---:|---:|
+| Shots | .254952 / .265558 / .250547 / .275870 | [-.019716, -.002640] | -7.09% [-24.57%, +10.94%] | -3.24% 2/111 | +1.62% 12/129 |
+| On goal | .250220 / .250081 / .248681 / .253239 | [-.002576, .002816] | +21.17% [+5.06%, +37.49%] | unknown 0/161 | +1.22% 16/189 |
+| Corners | .251168 / .254820 / .248196 / .252381 | [-.006474, -.000925] | -16.77% [-30.68%, -2.69%] | -1.21% 2/173 | -0.91% 10/190 |
+| First half | .248892 / .248174 / .247058 / .249858 | [-.001016, .002507] | -11.49% [-33.82%, +11.37%] | -1.04% 2/65 | +0.32% 10/76 |
+| Second half | .248296 / .249145 / .245718 / .248535 | [-.002452, .000762] | -4.86% [-18.78%, +9.02%] | +0.40% 2/197 | +0.30% 21/226 |
+
+Shots on goal had positive nominal ROI bounds on this previously
+inspected sample. Neither the short model nor the market was beaten
+on Brier. All 16 exact closing quotes were outside the graded set.
+No independent confirmation, family-adjusted evidence or promotion.
 
 ## 119 — Ordered count likelihood at a pre-match price, 2026-12-22
 

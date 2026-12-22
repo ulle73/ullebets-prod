@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Compare short and longer histories
+
+Status: [120](ev-model-experiments.md) REJECTED, [121](ev-model-experiments.md)
+registered, advantage UNPROVEN.
+
+- Added team_memory, runner, shared count inputs and tests.
+  python -u scripts/offline_v2/run_team_memory.py completed 5/5.
+  Independent DuckDB key comparison to 119 and recomputation of
+  timing, choice and metrics passed on 11,627 prices and 10,495
+  grades. Full-time shots and corners beat the shorter control
+  with adjusted bounds. No target beat price on Brier.
+- python -m pytest tests/v2/test_team_memory.py tests/v2/test_ordinal_price.py tests/v2/test_team_errors.py -q --tb=short
+  passed 12. Shots on goal +21.17% on 161 choices without a single
+  verified closing comparison in that group. Next bound the missing
+  grades and test the identical method chronologically within V1.
+
 ### 2026-12-22 - Check role availability before new prices
 
 Status: history availability VERIFIED, [120](ev-model-experiments.md)

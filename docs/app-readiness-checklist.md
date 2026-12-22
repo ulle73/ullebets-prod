@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [120](ev-model-experiments.md) checked current team history for
+  15 upcoming fixtures and compared two memory horizons. No market
+  beat price on Brier. No approval.
 - [x] [119](ev-model-experiments.md) compared actual counts and binary
   outcomes on 11,627 prices. None of five tests passed the offline
   screen. No new model qualifies for deployment.
