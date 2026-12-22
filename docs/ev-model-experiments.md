@@ -4,6 +4,34 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 097 — Prospective training receipt comparison, 2026-12-22
+
+Before fitting. Does requiring same-receipt regulation results and
+corroborated side counts improve future probability estimates compared
+with the identical learner trained under its existing criteria?
+Two independent prospective shadow comparisons, 078 corners and 079
+shots. For each new original training digest, reconstruct membership
+under its frozen cutoff. Require exact agreement with that digest.
+Keep a fixture only if all three statistics satisfy 091 and all
+periods and sides used in training match the raw values. No time
+tolerance, no backfilling. Keep original eligibility, variables,
+weights, fitting rules and sample minima. Save a separate immutable
+pair with the original fit for the same cutoff. Never score historical
+prices. Stop scoring on insufficient verified history for a new digest.
+
+On future quotes, require both fits to predate the price and support
+the statistic. Compare on identical observed prices, before kickoff.
+Require lower paired match-averaged Brier than original fit, V6 and
+market plus both calibrated price controls for shots. Every positive
+EV observation carries one virtual unit. At least 300 graded positive
+observations on 150 matches, positive mean official strictly later
+T-10 CLV with at least 80% coverage on earlier selections, positive
+95% match-cluster ROI lower bound and adjusted one-sided p below .05
+using 458 comparisons or the larger final family. Require clean audits,
+independent confirmation and manual review. No automatic promotion.
+Loss of coverage and the risk of excluding hard-to-verify competitions
+are the main limitations. No selection using observed test results.
+
 ## 2026-12-22 — First 079 fit with both statistics
 
 50932204722 at 00:13:30.470 UTC. 079 trained on 1,119 shots-on-goal
