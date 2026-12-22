@@ -4,6 +4,21 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 114 — Sensitivity to missing verified grades, 2026-12-22
+
+Diagnostic on the fixed 112 predictions and choices. For each
+statistic bound full-sample ROI if all missing grades become
+available. Use one fixed choice per fixture, unit loss through
+quoted profit. Report the 081 bootstrap lower limit even under
+the optimistic extreme. Bound each equal-match mean Brier
+difference against price, 105 and V6 separately. For a missing
+fixture enumerate nonnegative integer home and away counts through
+one above the largest floor of its lines, preserving consistency
+across all prices for that statistic. No joint attainability claim
+across comparisons or statistics. Count 091 failure reasons and
+intersect with existing exact CLV coverage. No imputed grades,
+retraining, choice changes, promotion or inference from extremes.
+
 ## 113 — Earlier season falsification, 2026-12-22
 
 Before outcome evaluation. Test both 105 and 112 on different
