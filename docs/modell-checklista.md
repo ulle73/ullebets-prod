@@ -2,7 +2,24 @@
 
 Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unibet.** Alla insatser är virtuella.
 
-## Klart och kontrollerat
+## Kort checklista
+
+- [x] Hämta matcher och odds, räkna om EV och spara prisutvecklingen automatiskt.
+- [x] Skilja på skott (`totalShots`, tidigare `totalShotsOnGoal`), skott på mål (`shotsOnGoal`) och hörnor (`cornerKicks`).
+- [x] Jämföra tidigare priser med samma spel nära avspark och rätta efter matchen.
+- [x] Återställa 21 matcher och verifiera 378 värdepar i uppdaterade lagprofiler.
+- [ ] Verifiera nästa automatiska rättning med gemensam tidsstämpel för råsvar och resultat.
+- [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
+
+| Marknad | Historiskt test 105 med spelstilar | Vad som saknas |
+|---|---|---|
+| Skott | −6,26 % på 86 val | Bättre sannolikheter än oddsen och positiv avkastning |
+| Skott på mål | +9,49 % på 214 val | Nedre gränsen var −4,23 %. Fördelen i prognosprecision försvann i test 106. |
+| Hörnor | −6,06 % på 207 val | Bättre sannolikheter än oddsen och positiv avkastning |
+
+Inget rättat val i test 105 hade verifierat stängningsodds. [Detaljer och övriga experiment](ev-model-experiments.md).
+
+## Genomförda kontroller i tidsordning
 
 - [x] Hämta kommande matcher och odds automatiskt. Reservjobb minskar risken vid förseningar. Den 20 december fick 17 av 18 matcher odds. Adelaide hade redan startat när insamlingen kom igång.
 - [x] Räkna om EV vid nya priser med fem fasta ML-modeller där marknaden stöds.
@@ -69,6 +86,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Låsa både spelstil och prisjustering före säsongens första pris i test 106. Skott på mål gav +22,21 % på bara 29 rättade val. På samma priser som i test 105 blev sannolikheterna sämre än oddsen. Ingen marknad klarade kraven.
 
 - [x] Återställa 21 färdigspelade matcher i A-League med 5 542 statistikvärden. Åtta lag hade senast ett resultat för 45–53 dagar sedan. Nu har samtliga 32 lag i de kommande 19 matcherna ett resultat från de senaste fem dagarna. Inga historiska odds återskapades.
+
+- [x] Mäta effekten av att ta bort 40 dagars färsk lagstatistik. I test 108 saknade 102 priser sedan tillräckligt underlag. För 975 andra ändrades prognosen med minst fem procentenheter. Skillnaden i träffsäkerhet var statistiskt osäker.
 
 ## Kvar i prioriterad ordning
 

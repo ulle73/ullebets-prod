@@ -43,6 +43,20 @@ def test_profiles_require_earlier_releases_and_last_ten_in_kickoff_order():
         p.team("H", 14 * DAY, "11")
 
 
+def test_missing_weeks_exclude_recent_kickoffs_and_keep_release_guard():
+    frame = complete(*games())
+    profiles = Profiles(frame, gap_days=40)
+    assert profiles.team("H", 44 * DAY, "future") is None
+    expected, release = profiles.team("H", 45 * DAY, "future")
+    assert release == 6 * DAY
+    frame.loc[frame.start >= 5 * DAY, "h_totalShots"] = 100
+    np.testing.assert_allclose(Profiles(frame, gap_days=40).team("H", 45 * DAY, "future")[0], expected)
+    frame.loc[frame.start == 4 * DAY, "available"] = 45 * DAY
+    assert Profiles(frame, gap_days=40).team("H", 45 * DAY, "future") is None
+    with pytest.raises(ValueError, match="Negative"):
+        Profiles(frame, gap_days=-1)
+
+
 def test_half_specific_features_reject_inconsistent_halves_for_both_sides():
     counts, extra = games()
     full = counts.assign(period="ALL")

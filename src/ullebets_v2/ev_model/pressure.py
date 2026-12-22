@@ -63,7 +63,10 @@ def half_profiles(counts, details):
 class Profiles:
     """Index observations by team and use only games released before a UTC day."""
 
-    def __init__(self, frame, *, archive_fit=False, fields=FIELDS):
+    def __init__(self, frame, *, archive_fit=False, fields=FIELDS, gap_days=0):
+        if gap_days < 0:
+            raise ValueError("Negative history gap")
+        self.gap = gap_days * DAY
         self.fields = fields
         self.by_team = defaultdict(list)
         for row in frame.sort_values(["start", "match_key"]).itertuples():
@@ -74,7 +77,7 @@ class Profiles:
                 self.by_team[team].append((available, row.start, row.match_key, values))
 
     def team(self, team, day, key):
-        past = [r for r in self.by_team[team] if r[0] < day][-10:]
+        past = [r for r in self.by_team[team] if r[0] < day and r[1] < day - self.gap][-10:]
         if len(past) < 5:
             return None
         if any(r[2] == key for r in past):

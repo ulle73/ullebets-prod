@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Missing form sensitivity
+
+Status: [108](ev-model-experiments.md) stress replay `VERIFIED`,
+accuracy improvement `UNPROVEN`.
+
+- Added run_history_gap, parameterized pressure.Profiles, tests
+  and checklists. Registered f7ef50f. `python -u scripts/offline_v2/run_history_gap.py`
+  reproduced 4,858 pinned forecasts to 5.56e-17. Removing recent
+  form at inference cost 102 prices. Independent DuckDB check
+  reproduced 3,996 grades, Brier and changes. 975/4,756 prices
+  moved by five percentage points or more. No timing errors or
+  duplicate keys. All three adjusted intervals include zero.
+- `python -m pytest tests/v2/test_pressure.py tests/v2/test_style_matchup.py -q --tb=short`
+  passed 7. `python -m pytest tests/v2 -q --tb=short` passed 769
+  in 22.74 s. No inference about the specific 107 additions.
+  Next confirm the timing and fixture identity for the first
+  scheduled in-domain quotes and the paired 097 scores.
+
 ### 2026-12-22 - Missing A-League history and daily profiles
 
 Status: [107](ev-model-experiments.md) insert and [profile checks](v2-backend-verification-status.md)

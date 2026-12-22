@@ -20,6 +20,23 @@ The stress is deliberately more severe than a gap followed by a
 fresh match. No new selection rule, ROI, or promotion. Do not
 interpret a difference containing zero as evidence of improvement.
 
+### 108 result — VERIFIED sensitivity, UNPROVEN accuracy impact
+
+Protocol f7ef50f. `python -u scripts/offline_v2/run_history_gap.py`
+reproduced all 4,858 original keys with maximum absolute error
+5.56e-17. 102 lost support under the simulated gap. Among 4,756
+comparable prices, 975 moved by at least five percentage points.
+
+| Target | Lost / original | Mean / 90th percentile absolute change (pp) | Paired grades / fixtures | Brier gap / original | Adjusted difference interval |
+|---|---:|---:|---:|---:|---:|
+| Shots | 24 / 1,038 | 2.40 / 5.94 | 804 / 164 | .249427 / .250670 | [−.006714, +.004406] |
+| Shots on goal | 39 / 1,897 | 3.14 / 7.00 | 1,583 / 220 | .253216 / .248719 | [−.000332, +.009439] |
+| Corners | 39 / 1,923 | 3.18 / 7.02 | 1,609 / 220 | .250169 / .246554 | [−.001599, +.008802] |
+
+Earlier form alone changed many estimates. No adjusted interval
+excludes zero. This does not quantify the benefit of the particular
+21 added fixtures and does not change the rejection of 105.
+
 ## 107 — Recover missing A-League history, 2026-12-22
 
 Source coverage only. No pricing, retroactive scores or ROI. Eight
