@@ -4,7 +4,7 @@ import pytest
 
 from tests.v2.test_closing_transfer import current, sources
 from ullebets_v2.ev_model.closing_transfer import DAY, archive_prices
-from ullebets_v2.ev_model.team_memory import forecast, posterior, profiles
+from ullebets_v2.ev_model.team_memory import earlier, forecast, posterior, profiles
 
 
 def test_single_game_role_covariance_and_gaussian_conditioning():
@@ -62,3 +62,18 @@ def test_walk_forward_uses_only_released_inputs_and_known_grades():
     different = forecast(seed, batch, old=old, live=first.assign(h=12.).to_dict("records"))
     np.testing.assert_allclose(result.candidate[:2], different.candidate[:2])
     assert result.candidate.iloc[2] != pytest.approx(different.candidate.iloc[2])
+
+
+def test_earlier_season_enforces_disjoint_warmup_and_ignores_closes():
+    raw, old = sources()
+    seed = archive_prices(raw, old)
+    warm = old.iloc[:1].assign(match_key="warm", start=-2 * DAY, available=-DAY)
+    old = pd.concat([old, warm], ignore_index=True)
+    with pytest.raises(ValueError, match="universe"):
+        earlier(seed, old, {"warm"})
+    scored, _ = earlier(seed, old, set())
+    assert scored.train_matches.tolist() == list(range(50, 59))
+    assert (scored.latest_input < scored.day).all() and (scored.train_end < scored.day).all()
+    assert "closing_odds" not in scored
+    other, _ = earlier(seed.assign(closing_odds=12., target=.08), old, set())
+    np.testing.assert_allclose(scored.candidate, other.candidate)

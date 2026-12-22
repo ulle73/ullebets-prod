@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Missing grades and older fixture challenge
+
+Status: [121](ev-model-experiments.md) bounds VERIFIED, transfer
+REJECTED, forward advantage UNPROVEN.
+
+- Shared calibration between the 120 and historical 121 runners.
+  Added run_memory_challenge, adjustable multiplicity in earlier_season
+  and tests. python -u scripts/offline_v2/run_memory_challenge.py
+  completed five comparisons under 4762cdf. Pinned 120 predictions.
+  Python/DuckDB independently verified earlier decisions, cutoffs,
+  uniqueness, wins, returns for both models and V2 return extremes
+  and closing intersections. 10,866 earlier prices after warm-up.
+  All ten model/market combinations had negative earlier returns.
+- Shots on goal would retain +3.22% in V2 even losing 28/28 unknown
+  choices. V1 had 24 wins on 72 choices, -32.68%. First openings only
+  and proxy release times limit comparison. No promotion.
+- python -m pytest tests/v2/test_team_memory.py tests/v2/test_earlier_season.py tests/v2/test_grade_bounds.py -q --tb=short
+  passed 9. python -m pytest tests/v2 -q --tb=short passed 807.
+  Next distinguish first-price effects from multiple opportunities
+  on the same fixtures, without changing eligibility or optimizing
+  thresholds. Verify new official odds and receipt links when due.
+
 ### 2026-12-22 - Compare short and longer histories
 
 Status: [120](ev-model-experiments.md) REJECTED, [121](ev-model-experiments.md)

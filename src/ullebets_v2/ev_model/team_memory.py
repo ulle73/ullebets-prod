@@ -13,6 +13,10 @@ from ullebets_v2.ev_model.team_errors import prepare_prices
 
 HORIZONS = {"control": 120, "candidate": np.inf}
 FIELDS = ["match_key", "start", "available", "home", "away", "h", "a"]
+INDICATORS = ["intercept", "is_home", "total"]
+INPUTS = ["log_price", "lead"]
+CALIBRATION = ["day", "match_key", "key", "available", "y", "latest_input", *INDICATORS, *INPUTS,
+               *(name + k for name in HORIZONS for k in ("_gap", "_variance"))]
 
 
 def covariance(days, same_role):
@@ -108,25 +112,48 @@ def forecast(history, quotes, *, old, live):
     with threadpool_limits(limits=1):
         prior = features(seed.assign(day=seed.observed // DAY * DAY, key=seed.match_key), proxy)
         batch = features(batch, counts)
-        frame = pd.concat([prior[batch_columns(prior)], batch[batch_columns(batch)]], ignore_index=True)
-        if not (frame.latest_input < frame.day).all():
-            raise ValueError("Unreleased input")
+        return calibrate(batch, prior=prior)
+
+
+def calibrate(rows, *, prior=None):
+    batch = rows.copy()
+    frame = batch[CALIBRATION]
+    if prior is not None:
+        frame = pd.concat([prior[CALIBRATION], frame], ignore_index=True)
+    if (not (frame.latest_input < frame.day).all() or batch.key.duplicated().any()
+            or not (batch.day == batch.observed // DAY * DAY).all()
+            or not (batch.decision < batch.start - 900).all()):
+        raise ValueError("Invalid features or release")
+    with threadpool_limits(limits=1):
         for day, test in batch.groupby("day"):
             train = frame[frame.available < day]
             n = train.match_key.nunique()
-            if n < 50 or not (train.day < day).all():
+            if prior is None and n < 50:
+                continue
+            if n < 50 or not (train.day < day).all() or not train.y.isin([0, 1]).all():
                 raise ValueError("Missing or late calibration data")
             batch.loc[test.index, "train_end"] = train.available.max()
             batch.loc[test.index, "train_matches"] = n
             for name in HORIZONS:
-                columns = ["log_price", "lead", name + "_gap", name + "_variance"]
-                batch.loc[test.index, name] = predict(train, test, columns, ["intercept", "is_home", "total"])
+                columns = [*INPUTS, name + "_gap", name + "_variance"]
+                batch.loc[test.index, name] = predict(train, test, columns, INDICATORS)
+    if "train_end" not in batch:
+        raise ValueError("Insufficient calibration fixtures")
+    batch = batch[batch.train_end.notna()].copy()
     if not np.isfinite(batch[list(HORIZONS)]).all().all():
         raise ValueError("Invalid probability")
     return batch
 
 
-def batch_columns(frame):
-    return [k for k in frame if k in {"day", "match_key", "key", "available", "y", "latest_input",
-                                     "intercept", "is_home", "total", "log_price", "lead"}
-            or k.endswith(("_gap", "_variance"))]
+def earlier(history, old, excluded):
+    if (set(old.match_key) & excluded or not set(history.match_key) <= set(old.match_key)
+            or old.stat.nunique() != 1 or old.period.nunique() != 1):
+        raise ValueError("Invalid archive universe")
+    seed = first_balanced(history).reset_index(drop=True)
+    seed = seed.assign(day=seed.observed // DAY * DAY, available=seed.start + 10800,
+                       decision=seed.observed, key=seed.match_key + "|" + seed.stat + "|" + seed.scope)
+    columns = ["key", "match_key", "home", "away", "start", "observed", "decision", "day",
+               "stat", "period", "scope", "line", "odds", "under", "price", "y", "available"]
+    with threadpool_limits(limits=1):
+        rows = features(seed[columns], old.assign(available=old.start + 10800))
+        return calibrate(rows), seed

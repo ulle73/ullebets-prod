@@ -15,6 +15,7 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Återskapa den automatiskt tränade skottmodellen 097. Skott på mål har 905 priser på 123 matcher. Totala skott har 18 priser på två matcher och står för 1,70 % av träningsvikten.
 - [x] Testa om det exakta slutantalet förbättrar prognosen jämfört med enbart över eller under. Ingen av fem marknader klarade kraven i [test 119](ev-model-experiments.md).
 - [x] Kontrollera laghistoriken för 15 kommande matcher. Alla har uppgifter för båda lagen i rätt roll. Nio har minst fem matcher per lag i rollen.
+- [x] Pröva längre laghistorik på två perioder och mäta hur mycket saknade rättningar kan påverka resultatet. Modellen underkändes.
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
@@ -127,7 +128,17 @@ Det äldre arkivet använder uppskattad tid för när resultaten fanns tillgäng
 
 ## Hur mycket hjälper äldre säsonger?
 
-I [test 120](ev-model-experiments.md) förbättrade längre historik prognoserna för skott och hörnor över hela matchen jämfört med 120 dagars laghistorik. Båda förlorade mot oddsens sannolikheter. Skott på mål gav +21,17 % på 161 rättade val. Ingen av de 161 hade verifierat stängningsodds och modellen gav sämre sannolikheter än oddsen. Testet underkändes.
+I [test 120 och 121](ev-model-experiments.md) förbättrade längre historik prognoserna för skott och hörnor över hela matchen jämfört med 120 dagars laghistorik i den senare perioden. Oddsens sannolikheter var ändå bättre på alla fem marknader.
+
+| Marknad | Dec 2025–maj 2026 | Aug–dec 2026 |
+|---|---:|---:|
+| Skott | −18,75 % på 28 | −7,09 % på 111 |
+| Skott på mål | −32,68 % på 72 | +21,17 % på 161 |
+| Hörnor hela matchen | −7,14 % på 633 | −16,77 % på 173 |
+| Hörnor första halvlek | −10,13 % på 710 | −11,49 % på 65 |
+| Hörnor andra halvlek | −13,99 % på 310 | −4,86 % på 197 |
+
+**Skott på mål håller inte över båda perioderna.** Om alla 28 orättade val i den senare perioden förlorade skulle avkastningen där ändå vara +3,22 %. Däremot saknade samtliga 161 rättade val verifierat stängningsodds. De 16 stängningsodds som gick att matcha gällde orättade val. För den äldre perioden används första priser och uppskattade tidpunkter för rättning. I den senare finns fler prisuppdateringar.
 
 ## Prognoser med exakta slutantal
 

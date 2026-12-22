@@ -21,6 +21,54 @@ Brier than price contradicts transfer. Require adjusted paired
 upper limit below zero and positive lower ROI limit for support.
 Historical falsification only. No selection, tuning or promotion.
 
+### 121 result — VERIFIED bounds, REJECTED transfer
+
+Protocol 4762cdf. 120 V2 predictions pinned by five SHA-256 digests.
+Return bounds hold if every unresolved choice is a loss or a win.
+They are arithmetic limits, without sampling uncertainty. Brier
+differences use internally consistent possible counts for each game
+and bound each comparison separately. No inferred results are saved.
+
+| Target | Unknown fixtures | Unknown picks | Missing receipt / half sum / no grade / integrity / unconfirmed | ROI bounds | Optimistic bootstrap lower | Short control ROI / graded of all |
+|---|---:|---:|---:|---:|---:|---:|
+| Shots | 30/282 | 18/129 | 10/6/2/0/0 | -20.05% to +7.25% | -9.61% | -1.36% 148/156 |
+| On goal | 37/339 | 28/189 | 17/6/4/1/0 | +3.22% to +33.32% | +18.47% | +7.75% 220/241 |
+| Corners | 37/339 | 17/190 | 9/7/1/0/0 | -24.22% to -7.13% | -20.87% | -16.87% 201/217 |
+| First half | 37/339 | 11/76 | 8/1/2/0/0 | -24.30% to +4.09% | -16.54% | -14.73% 55/61 |
+| Second half | 31/322 | 29/226 | 17/6/5/0/1 | -17.07% to +8.13% | -4.88% | -6.21% 198/227 |
+
+| Target | Brier difference bounds vs price | vs short | vs V6 |
+|---|---:|---:|---:|
+| Shots | [-.000557, .009229] | [-.014566, -.005983] | [-.040003, -.003693] |
+| On goal | [-.001629, .004392] | [-.002006, .002433] | [-.006576, .001284] |
+| Corners | [-.000142, .005712] | [-.004587, -.002102] | [-.004799, .002664] |
+| First half | [-.001521, .005463] | [-.000339, .001763] | [-.004952, .003789] |
+| Second half | [-.002186, .007344] | [-.001291, -.000265] | [-.003231, .003123] |
+
+The 16 shot-on-goal closing matches in 120 split into 14 without
+verified receipts and two without labels. The 28 unresolved choices
+cannot erase this period's aggregate profit even under complete loss.
+This does not fix low closing coverage or the uncertain Brier result.
+
+V1 from December 2025 to May 2026. 11,675 opening quotes, 10,866
+after warm-up across five separate replays. Only the earliest
+balanced offers are available here. The later V2 evaluation can
+react to additional quotes. V1 assumes release after three hours.
+There is no official V2 closing evidence in this earlier period.
+
+| Target | Fixtures | Brier long / short / price | Adjusted paired interval | Long wins / picks | ROI [95% interval] | Historical CLV / pairs | Short ROI / picks |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Shots | 380 | .242083 / .241342 / .249926 | [-.000864, .002399] | 11/28 | -18.75% [-56.14%, +18.75%] | +3.01% 10 | -20.72% 39 |
+| On goal | 788 | .248551 / .252174 / .248451 | [-.006481, -.000993] | 24/72 | -32.68% [-53.97%, -10.37%] | -1.49% 19 | -21.17% 107 |
+| Corners | 882 | .253771 / .253888 / .248547 | [-.000940, .000706] | 310/633 | -7.14% [-14.80%, +0.19%] | +2.20% 98 | -2.89% 653 |
+| First half | 788 | .254174 / .255847 / .245790 | [-.002820, -.000591] | 338/710 | -10.13% [-17.02%, -3.08%] | -0.04% 98 | -10.16% 727 |
+| Second half | 788 | .249263 / .250016 / .247432 | [-.001818, .000240] | 141/310 | -13.99% [-24.55%, -3.35%] | +1.57% 88 | -13.77% 323 |
+
+All five long models and all five short controls lost on older
+matches. The positive shot-on-goal return in the recent sample
+reversed. Timing, number of decisions and season changed together,
+so this comparison cannot attribute the reversal to one cause.
+
 ## 120 — Older information beyond recent venue history, 2026-12-22
 
 Before outcome evaluation. At 14:51:34 UTC the read-only V6

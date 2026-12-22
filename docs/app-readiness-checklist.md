@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [121](ev-model-experiments.md) bounded missing returns and
+  tested transfer on older fixtures. All five markets lost on both
+  history horizons. A stable advantage remains unproven.
 - [x] [120](ev-model-experiments.md) checked current team history for
   15 upcoming fixtures and compared two memory horizons. No market
   beat price on Brier. No approval.

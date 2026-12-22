@@ -45,10 +45,10 @@ def settle_history(scored, seed, model):
     return selected.assign(profit=selected.taken * win - 1, historical_clv=(selected.taken / last - 1).where(valid))
 
 
-def summarize(frame, picks):
+def summarize(frame, picks, *, comparisons=3):
     losses = frame[["candidate", "control", "price"]].sub(frame.y, axis=0).pow(2).groupby(frame.match_key).mean()
     result = dict(fixtures=len(losses), prices=len(frame), brier=losses.mean().to_dict(),
-                  paired=interval(losses.candidate - losses.control, .05 / 3))
+                  paired=interval(losses.candidate - losses.control, .05 / comparisons))
     for model, rows in picks.items():
         subset = rows[rows.stat == frame.stat.iloc[0]]
         result[model] = dict(choices=len(subset), wins=int((subset.profit > 0).sum()),
