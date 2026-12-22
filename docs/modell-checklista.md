@@ -12,13 +12,14 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Testa spelstil, variation mellan matcher och matchtäthet på två perioder med olika matcher.
 - [x] Skydda låsta rättningar vid ändrad statistik. Aston Villas skott ändrades från 8 till 9 mot Chelsea. Alla 844 berörda rader ligger kvar med sin ursprungliga rättning. Övriga marknader kunde behandlas.
 - [x] Verifiera att rättningen fortsätter i drift efter en ändring hos källan. Tre uppdaterade matcher har nu gemensam tidsstämpel för råsvar och resultat.
-- [x] Återskapa den automatiskt tränade skottmodellen 097. Skott på mål har 905 priser på 123 matcher. Totala skott har 18 priser på två matcher och står för 1,70 % av träningsvikten.
+- [x] Återskapa skottmodellen 097 efter båda källrättningarna. Skott på mål har 903 priser på 123 matcher. Totala skott har 18 priser på två matcher och står för 1,70 % av träningsvikten.
 - [x] Testa om det exakta slutantalet förbättrar prognosen jämfört med enbart över eller under. Ingen av fem marknader klarade kraven i [test 119](ev-model-experiments.md).
 - [x] Kontrollera laghistoriken för 15 kommande matcher. Alla har uppgifter för båda lagen i rätt roll. Nio har minst fem matcher per lag i rollen.
 - [x] Pröva längre laghistorik på två perioder och mäta hur mycket saknade rättningar kan påverka resultatet. Modellen underkändes.
 - [x] Testa träning med enbart första oddsen och jämföra med samtliga prisuppdateringar på samma matcher. Ingen variant slog oddsens sannolikheter.
 - [x] Stoppa odds för 5 eller 15 minuter från att räknas som helmatch. Undanta 1 949 felmärkta prisrader från ny träning och jämförelser. Låsta resultat är oförändrade.
-- [x] Kontrollera stängningsodds i [test 124](ev-model-experiments.md). När en officiell hämtning fanns gick 1 153 av 1 155 tidigare priser att matcha. Bara 8 av 707 rättade val hade ett sådant pris.
+- [x] Skilja lagodds från matchtotaler med Unibets marknads-ID. Ytterligare 161 felmärkta rader i matcher med Sydney FC och Inter har identifierats. Totalt undantas 2 110 odds.
+- [x] Kontrollera stängningsodds i [test 124](ev-model-experiments.md). Efter båda källrättningarna hade bara 8 av 704 rättade val ett verifierat stängningsodds.
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 

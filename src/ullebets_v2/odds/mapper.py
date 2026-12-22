@@ -7,6 +7,19 @@ from ullebets_v2.odds.aliases import get_team_aliases
 
 
 STAT_PREFIX = "(?:Totala|Totalt antal|Antal)"
+# Kambi's criterion identifies the side in bookmaker event order. Display
+# labels can contain a shortened club name or a substring of both teams.
+REGULATION_CRITERIA = {
+    str(identifier): (stat, period, scope)
+    for stat, period, ids in (
+        ("totalShots", "ALL", (1004544389, 1004544390, 1004544391)),
+        ("shotsOnGoal", "ALL", (1002035667, 1002035672, 1002035671)),
+        ("cornerKicks", "ALL", (1001159897, 1001159598, 1001159697)),
+        ("cornerKicks", "1ST", (1001159820, 2100044966, 2100044968)),
+        ("cornerKicks", "2ND", (1001159951, 2100044967, 2100044969)),
+    )
+    for scope, identifier in zip(("total", "home", "away"), ids, strict=True)
+}
 # These criteria use minute ranges. The canonical periods have no such
 # dimension, so different intervals could otherwise share one offer key.
 INTERVAL_CRITERIA = frozenset({"2100095462", "2100128725", "2100128726", "2100121908"})
@@ -120,7 +133,8 @@ def normalize_offer_entries(unibet_odds: Any) -> list[tuple[str, dict[str, Any]]
     return []
 
 
-def map_unibet_odds(unibet_odds: Any, home_team: str | None = None, away_team: str | None = None) -> list[dict[str, Any]]:
+def map_unibet_odds(unibet_odds: Any, home_team: str | None = None, away_team: str | None = None,
+                    *, source_reversed: bool = False) -> list[dict[str, Any]]:
     tuples: list[dict[str, Any]] = []
     for label, market in normalize_offer_entries(unibet_odds):
         if is_player_specific_market(label) or is_interval_market(label, market):
@@ -142,8 +156,20 @@ def map_unibet_odds(unibet_odds: Any, home_team: str | None = None, away_team: s
         if not outcomes:
             continue
 
-        scope = determine_scope(label, home_team, away_team)
         period = determine_period(label)
+        criterion = market.get("criterion") or (market.get("betOffer") or {}).get("criterion") or {}
+        identity = REGULATION_CRITERIA.get(str(criterion.get("id")))
+        if identity:
+            if identity[:2] != (stat_key, period):
+                continue
+            scope = identity[2]
+            if source_reversed and scope != "total":
+                scope = "away" if scope == "home" else "home"
+        elif criterion.get("id") is not None and stat_key in {"totalShots", "shotsOnGoal", "cornerKicks"}:
+            # A new team or duration cannot safely default to a match total.
+            continue
+        else:
+            scope = determine_scope(label, home_team, away_team)
         lines_by_value: dict[float, dict[str, float | None]] = {}
         for outcome in outcomes:
             if not isinstance(outcome, dict):

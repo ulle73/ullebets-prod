@@ -17,7 +17,7 @@ from train_adaptive_ev import training_inputs
 def audit(db, version):
     model = db[ADAPTIVE_EV_MODELS].find_one({"version": version}, sort=[("fitted_at", -1)])
     inputs = training_inputs(db, ROOT, version=version, cutoff=model["cutoff"],
-                             interval_digest=model.get("interval_exclusion_digest"))
+                             reference=model)
     _, report = verified_inputs(db, model, inputs)
     return report
 

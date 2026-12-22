@@ -1169,6 +1169,7 @@ def run_unibet_odds_ingest(
                     odds_payload.get("betOffers", []),
                     discovered_event.home_team_name,
                     discovered_event.away_team_name,
+                    source_reversed=discovered_event.source_reversed,
                 )
                 row["v2_tuples"] = tuples
                 row["v2_offer_count"] = len(tuples)

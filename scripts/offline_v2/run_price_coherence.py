@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from strength_data import START, STATS, read_live
 from ullebets_v2.ev_model.price_coherence import compare_closes, evaluate, replay, select, settle, triples
 from ullebets_v2.config import V2Config
-from ullebets_v2.odds.interval_evidence import excluded_snapshot_keys
+from ullebets_v2.odds.market_evidence import excluded_snapshot_keys
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.mongo import get_database
 

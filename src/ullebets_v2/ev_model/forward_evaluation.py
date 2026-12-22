@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from ullebets_v2.odds.interval_evidence import is_interval_snapshot
+from ullebets_v2.odds.market_evidence import scope_keys
 
 
 PROMOTION_REQUIREMENTS = {
@@ -101,7 +102,11 @@ def build_forward_evaluation_report(
     valid_prediction_rows: list[dict[str, Any]] = []
 
     excluded_intervals = 0
+    excluded_scopes = 0
     for prediction in model_predictions:
+        if prediction.get("snapshot_key") in scope_keys():
+            excluded_scopes += 1
+            continue
         if is_interval_snapshot(prediction):
             excluded_intervals += 1
             continue
@@ -251,6 +256,7 @@ def build_forward_evaluation_report(
         and missing_timing == 0
         and outcome_mutation_rows == 0
         and excluded_intervals == 0
+        and excluded_scopes == 0
         and duplicate_exposures == 0
     )
     requirement_status = {
@@ -309,6 +315,7 @@ def build_forward_evaluation_report(
             "missing": missing_timing,
             "prediction_outcome_mutation_rows": outcome_mutation_rows,
             "interval_snapshots": excluded_intervals,
+            "scope_mismatches": excluded_scopes,
         },
         "duplicates": {
             "duplicate_exposures": duplicate_exposures,

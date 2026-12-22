@@ -27,7 +27,7 @@ def inspect(db, fit_id):
             or pair["artifact_sha256"] != parent["artifact_sha256"]):
         raise ValueError("Invalid pair reference")
     inputs = training_inputs(db, ROOT, version=shots.VERSION, cutoff=pair["cutoff"],
-                             interval_digest=parent.get("interval_exclusion_digest"))
+                             reference=parent)
     accepted, receipt_report = verified_inputs(db, parent, inputs)
     scores, results, stats, digest, _ = inputs
     report = dict(cutoff=pair["cutoff"].isoformat(), receipts=receipt_report)

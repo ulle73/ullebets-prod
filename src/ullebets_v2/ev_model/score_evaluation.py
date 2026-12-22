@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ullebets_v2.odds.interval_evidence import is_interval_snapshot
+from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.ev_model.domain import (
     audit_score_domain,
     score_feature_value,
@@ -111,7 +111,7 @@ def select_online_policy(
         row
         for row in rows
         if row.get("valid_for_policy_evaluation") is True
-        and not is_interval_snapshot(row)
+        and not excluded_market(row)
         and row.get("invalid_for_model") is not True
         and _valid_timing(row)
     ]

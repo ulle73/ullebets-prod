@@ -5,6 +5,49 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-22 — Verify e9940f2 and reconcile team scope
+
+Deployment dpl_8ekJTzMrMwUATr3SuanRwmfXqzBp READY. Public API at
+20:28 UTC returned 200 and 1,945,543 / 540,347 observations for
+all_scores / positive_ev. The three matches listed below matched
+local counts for offers, forecasts, forward selections and results.
+Hosted ev-shadow-settlement run 51161286685 succeeded in 7m23s.
+No remaining scopes. The existing 16363726 revision warning and
+17 incomplete historical receipts remain. 079 f292002d used the
+expected 1,132 rows. 097 c466c88c retained 923. Both fingerprints,
+training digests and 272 deletion tests reproduced. These fits still
+contain a separate source issue identified subsequently.
+
+The 109 label exceptions in 102 were 64 Borussia Mönchengladbach,
+26 Sydney FC and 19 Deportivo A Coruña. The event, canonical and
+offer display names can differ. The names Sydney and Western Sydney
+Wanderers also overlap. With canonical labels the original mapper
+assigned Sydney prices to total. With source names it assigned 26
+Western Sydney offers to home. For Inter the substring in Swedish
+“intervallet” incorrectly labelled match intervals as team markets.
+
+Read-only source projection through Dec 22 20:10 UTC. Two identical
+receipt projections collapsed in 2,384 raw records. Compared event,
+hash, fetch time, statistic, period, line and both prices on 129,523
+snapshots. 126,919 unique matches, 494 valid prices shared with a
+second scope, 1,949 previously identified intervals, 127 conflicting
+team prices on four Sydney fixtures and 34 unmatched prices on six
+Inter fixtures. Verified those 34 as 30 corner and four on-target
+intervals with full source data. The 127 include 88 corners and 39
+on target. Complete payload check of all 34 receipts for these ten
+fixtures retained all 1,366 other eligible prices. No inferred team
+substitutions, no mutations to locked records. Exclusion digest
+a7428840d56360e05b5035294e406d7c248503b81d92b72041ccd5681c5c915b.
+
+For these three statistics the live mapper now uses the 15 audited
+criterion IDs, checks period and statistic and preserves reversed
+event order. Unknown IDs are withheld. Legacy label-only inputs
+retain their original fallback. Previous fits reproduce with their
+own exclusion sets. The additional keys intersect 60 frozen scores,
+two V6 choices, and 3,788 formula observations/results on seven
+fixtures. None is an adaptive observation. The combined sample
+excludes 2,110 distinct snapshot keys.
+
 ## 2026-12-22 — Interval markets and immutable historical evidence
 
 The original Kambi mapper assigned every unrecognized duration to

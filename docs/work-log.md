@@ -19,6 +19,40 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Verify hosted training and correct Kambi team scope
+
+Status: [source mapping](v2-backend-verification-status.md) VERIFIED,
+[forward advantage](ev-model-experiments.md) UNPROVEN.
+
+- gh workflow run ev-shadow-settlement.yml --ref main -f dry_run=false
+  succeeded, run 51161286685 on e9940f2. Verified both public
+  comparison totals and three match views. python -u scripts/offline_v2/run_shot_support.py
+  --fit-id c466c88c30e5165904971f37de17f3df9302b41f6c32857948d5c1d77ac781d3
+  reproduced 1,132 and 923 observations, 272 deletion tests.
+- Checked the 109 label exceptions from 102. Compared Kambi
+  criterion, side prices, times, event and hash at the 124 cutoff.
+  Two repeated projections, missing odds on some outcomes. The
+  initial strict uniqueness check and direct price lookup failed.
+  Collapsed identical projections and compared quoted sides only.
+  Of 129,523 snapshots, 161 additional errors on ten fixtures.
+  python -m pytest tests/v2/test_odds_ingest.py -k criterion_scope -q --tb=short
+  reproduced Sydney home as total. Corrected mapper and discovery.
+  python -u scripts/offline_v2/audit_market_scopes.py verified all
+  34 raw hashes, 161 exclusions and 1,366 retained prices. Counted
+  60 model scores and two selections. Rechecked 120/123 choice
+  files against original keys. Three graded choices removed from
+  each. No replacement bets or changes to original grades.
+- Updated API, comparison_v3, offline inputs and calibration lineage.
+  python -m pytest tests/v2 -q --tb=short passed 817 in 30.95 s.
+  python -u scripts/forward_v2/train_adaptive_ev.py with and without
+  --shots, first --dry-run then write. 8,524 and 2,467 V6 scores
+  passed integrity. 6,460 and 1,130 observations after exclusions.
+  python -u scripts/forward_v2/train_verified_ev.py produced 5,212
+  and 921 paired rows, each on 123 matches. Repeated run_shot_support.py
+  --fit-id 937ebeaa6a3a2391ce396ead5eb616910026f9e5d6b8ece3eff8c5a6210344f9
+  reproduced 1,130/921 and 272 deletions. Next verify derived
+  projection, published reads and the next real capture.
+
 ### 2026-12-22 - Separate minute intervals from regular markets
 
 Status: [124](ev-model-experiments.md) and [projection](v2-backend-verification-status.md)

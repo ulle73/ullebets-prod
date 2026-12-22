@@ -20,13 +20,18 @@ from ullebets_v2.ev_model.domain import extract_categorical_training_domain
 from ullebets_v2.ev_model.forward_scores import audit_forward_score_docs
 from ullebets_v2.formula_journal.materialize import annotate_score_domain
 from ullebets_v2.odds.interval_evidence import DIGEST, is_interval_snapshot
+from ullebets_v2.odds.market_evidence import SCOPE_DIGEST, scope_keys
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import ADAPTIVE_EV_MODELS
 from ullebets_v2.storage.mongo import get_database
 
 
-def training_inputs(db, root: Path, *, cutoff: datetime, version: str, interval_digest: str | None = DIGEST):
+def training_inputs(db, root: Path, *, cutoff: datetime, version: str, reference=None):
     # A previous fit must still be reproducible with its original population.
+    interval_digest = DIGEST if reference is None else reference.get("interval_exclusion_digest")
+    scope_digest = SCOPE_DIGEST if reference is None else reference.get("scope_exclusion_digest")
+    if scope_digest not in (SCOPE_DIGEST, None):
+        raise ValueError("Unknown scope exclusion set")
     if interval_digest not in (DIGEST, None):
         raise ValueError("Unknown interval exclusion set")
     folder = root / "models" / "ev" / BASE
@@ -51,6 +56,10 @@ def training_inputs(db, root: Path, *, cutoff: datetime, version: str, interval_
         retained = [row for row in scores if not is_interval_snapshot(row)]
         audit["interval_exclusions"] = len(scores) - len(retained)
         scores = retained
+    if scope_digest:
+        retained = [row for row in scores if row["snapshot_key"] not in scope_keys()]
+        audit["scope_exclusions"] = len(scores) - len(retained)
+        scores = retained
     keys = sorted({row["match_key"] for row in scores})
     results, stats = [], []
     for offset in range(0, len(keys), 50):
@@ -67,6 +76,7 @@ def train(db, root: Path, *, dry_run: bool, version: str = VERSION) -> dict:
                                       artifact_sha=digest, version=version)
     if model["status"] == "shadow_only":
         model["interval_exclusion_digest"] = DIGEST
+        model["scope_exclusion_digest"] = SCOPE_DIGEST
         model["fitted_at"] = datetime.now(UTC)
         model["fitted_at"] = model["fitted_at"].replace(microsecond=model["fitted_at"].microsecond // 1000 * 1000)
         model["_id"] = model_fingerprint(model)

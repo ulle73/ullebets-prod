@@ -15,7 +15,7 @@ from ullebets_v2.ev_model.support import classify_v6_market_support
 from ullebets_v2.matchups.service import build_matchups_score_docs, select_latest_profiles
 from ullebets_v2.matchup_evaluation.metrics import build_matchup_evaluation_summary
 from ullebets_v2.settlement.common import result_is_finished
-from ullebets_v2.odds.interval_evidence import is_interval_snapshot
+from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.storage.collections import (
     AUDIT_REPORTS,
     EV_MODEL_SCORES,
@@ -102,7 +102,7 @@ def _find_rows(
     if limit is not None:
         cursor = cursor.limit(limit)
     if collection_name in (FORWARD_BETS, FORWARD_RESULTS, FORMULA_OBSERVATIONS):
-        return [row for row in cursor if not is_interval_snapshot(row)]
+        return [row for row in cursor if not excluded_market(row)]
     return list(cursor)
 
 
@@ -725,11 +725,11 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         else []
     )
     snapshot_rows = _find_rows(database, MARKET_SNAPSHOTS, {"match_key": match_key}, sort=[("snapshot_time", 1)])
-    interval_offers = {(s["offer_key"], s["raw_payload_hash"]) for s in snapshot_rows
-                       if is_interval_snapshot(s) and s.get("raw_payload_hash")}
+    excluded_offers = {(s["offer_key"], s["raw_payload_hash"]) for s in snapshot_rows
+                       if excluded_market(s) and s.get("raw_payload_hash")}
     checkpoints: dict[str, dict[str, Any]] = {}
     for row in snapshot_rows:
-        if is_interval_snapshot(row):
+        if excluded_market(row):
             continue
         label = str(row.get("snapshot_label") or "")
         if not label:
@@ -815,7 +815,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "result": _result_summary(result),
         "actualStats": [_actual_stat_summary(row) for row in actual_rows],
         "marketOffers": [_market_offer_summary(row) for row in market_rows
-                         if (row.get("offer_key"), row.get("raw_payload_hash")) not in interval_offers],
+                         if (row.get("offer_key"), row.get("raw_payload_hash")) not in excluded_offers],
         "teamProfiles": {
             "home": _profile_summary(home_profile),
             "away": _profile_summary(away_profile),
@@ -1079,7 +1079,7 @@ def _market_snapshot_history_lookup(
     )
     lookup: dict[str, list[dict[str, Any]]] = {}
     for snapshot in snapshot_rows:
-        if is_interval_snapshot(snapshot):
+        if excluded_market(snapshot):
             continue
         offer_key = str(snapshot.get("offer_key") or "")
         if offer_key:

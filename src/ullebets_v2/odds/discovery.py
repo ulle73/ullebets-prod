@@ -29,6 +29,7 @@ class DiscoveredEvent:
     away_team_name: str
     score: float
     diff_ms: int | None
+    source_reversed: bool = False
 
 
 def _to_timestamp_ms(value: Any) -> int | None:
@@ -192,6 +193,7 @@ def find_unibet_event_for_match(
                 away_team_name=canonical_away,
                 score=score,
                 diff_ms=diff_ms,
+                source_reversed=matches_swapped_order,
             )
         )
 

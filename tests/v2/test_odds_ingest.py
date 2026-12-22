@@ -919,6 +919,30 @@ def test_run_unibet_odds_ingest_marks_empty_historical_offer_set() -> None:
     assert summary["match_rows"][0]["historical_source_found"] is True
 
 
+def test_criterion_scope_beats_canonical_aliases_and_overlapping_names():
+    def offer(criterion, label):
+        return {"criterion": {"id": criterion, "label": label},
+                "outcomes": [{"line": 3500, "odds": 2100, "englishLabel": "Over"}]}
+
+    markets = [offer(1002035672, "Antal skott på mål av Sydney"),
+               offer("2100044968", "Antal hörnor för Western Sydney Wanderers - Första halvlek"),
+               offer(1004544391, "Antal skott av Western Sydney Wanderers"),
+               offer(1001159897, "Antal hörnor")]
+    for home in ("Sydney FC", "Sydney"):
+        rows = map_unibet_odds(markets, home, "Western Sydney Wanderers")
+        assert [r["scope"] for r in rows] == ["home", "away", "away", "total"]
+    assert not map_unibet_odds([offer(1002035672, "Antal skott av Sydney")])
+    assert not map_unibet_odds([offer(2100044968, "Antal hörnor för Sydney")])
+    event = find_unibet_event_for_match(
+        match={"home_team_name": "Western Sydney Wanderers", "away_team_name": "Sydney FC"},
+        list_view_events=[{"id": 12, "homeName": "Sydney", "awayName": "Western Sydney Wanderers"}],
+        support_docs={"teams": [{"team_name": "Sydney FC"}]})
+    assert event.source_reversed
+    reversed_rows = map_unibet_odds(markets, event.home_team_name, event.away_team_name,
+                                    source_reversed=event.source_reversed)
+    assert [r["scope"] for r in reversed_rows] == ["away", "home", "home", "total"]
+
+
 def test_verified_team_aliases_still_require_the_exact_opponent_and_window():
     for official, bookmaker in [
         ("M\xe1laga CF", "M\xe1laga"), ("Hull City", "Hull "), ("Deportivo de A Coru\xf1a", "Dep. La Coru\xf1a")

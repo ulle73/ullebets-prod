@@ -4,6 +4,28 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 2026-12-22 — Source correction following 124
+
+See [team scope evidence](v2-backend-verification-status.md).
+Seven additional 120/123 decision prices were wrong. Five full-time
+corner and two on-target prices from 16541524 and 16541533. Checked
+the exact selection keys against the original predictions in both
+experiments. Applied both source exclusions to the original choices
+without substituting a later action.
+
+| Study | Market | Retained picks | Graded | Historical ROI | Exact close / graded |
+|---|---|---:|---:|---:|---:|
+| 120 | Corners | 188 | 171 | -16.77% | 2 |
+| 120 | On target | 187 | 160 | +21.93% | 0 |
+| 123 | Corners | 158 | 149 | -14.17% | 2 |
+| 123 | On target | 219 | 188 | +11.59% | 0 |
+
+No changes to total shots or half corners. 120 now has 68/806
+official pairs and 8/704 among graded choices. This supersedes
+124 for choice counts. Original fits used contaminated training
+history, so subtraction alone does not establish a clean backtest.
+Both experiments remain REJECTED. Preserve old reports for audit.
+
 ## 124 — Closing coverage and joint evidence, 2026-12-22
 
 Before diagnosis. Partition all 120 prices by where an exact official

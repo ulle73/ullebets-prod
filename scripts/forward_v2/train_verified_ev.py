@@ -37,7 +37,7 @@ def train(db, version, *, dry_run):
     if previous and previous["reference"]["training_digest"] == reference["training_digest"]:
         return dict(version=previous["version"], status="unchanged", fit=previous["_id"])
     inputs = training_inputs(db, ROOT, version=version, cutoff=reference["cutoff"],
-                             interval_digest=reference.get("interval_exclusion_digest"))
+                             reference=reference)
     accepted, report = verified_inputs(db, reference, inputs)
     model = fit_pair(reference, inputs, accepted)
     stamp = datetime.now(UTC)

@@ -27,6 +27,21 @@ def test_exact_snapshot_quarantine_and_policy():
     assert report["valid_predictions"] == 0 and report["timing"]["interval_snapshots"] == 1
 
 
+def test_scope_mismatch_cannot_count_as_a_match_total():
+    from ullebets_v2.odds.market_evidence import excluded_snapshot_keys as all_keys, scope_keys
+    assert len(scope_keys()) == 161 and len(all_keys()) == 2110
+    key = "sofascore:16541524|sofascore:16541524|shotsOnGoal|total|ALL|3.5|T_MINUS_2D"
+    assert key in scope_keys() and key.replace("|total|", "|home|") not in all_keys()
+    bad = dict(_score(model_id="v3", direction="over", probability=.6, odds=2.), snapshot_key=key)
+    assert not select_online_policy([bad], minimum_ev=.01, maximum_ev=None)
+    report = build_forward_evaluation_report(
+        predictions=[bad], settled_rows=[], clv_rows=[], model_id="v3", bootstrap_iterations=5)
+    assert report["valid_predictions"] == 0 and report["timing"]["scope_mismatches"] == 1
+    good = _row(key="a", match_key="sofascore:16541524")
+    doc = build_projection(good["match_key"], [good, {**good, "snapshot_key": key}])
+    assert doc["source_count"] == 2 and doc["count"] == 1
+
+
 def test_projection_and_fallback_exclude_identical_unmodified_rows():
     good = _row(key="a", match_key="sofascore:16363721")
     bad = {**good, "snapshot_key": AFFECTED}

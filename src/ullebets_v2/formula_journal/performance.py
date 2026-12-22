@@ -8,7 +8,7 @@ from typing import Any
 import json
 import zlib
 
-from ullebets_v2.odds.interval_evidence import is_interval_snapshot
+from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.storage.collections import FORMULA_PERFORMANCE, FORMULA_RESULTS
 
 
@@ -133,7 +133,7 @@ PROJECTION = {
 }
 
 FIELDS = tuple(key for key in PROJECTION if key != "_id")
-VERSION = "comparison_v2"
+VERSION = "comparison_v3"
 
 
 # Decode the fixed-width projection directly. Avoid building a dictionary
@@ -142,7 +142,7 @@ _Row = namedtuple("_Row", FIELDS)
 
 
 def accumulate(rows):
-    return _aggregate(_Row._make(row.get(k) for k in FIELDS) for row in rows if not is_interval_snapshot(row))
+    return _aggregate(_Row._make(row.get(k) for k in FIELDS) for row in rows if not excluded_market(row))
 
 
 def _aggregate(rows):
@@ -205,7 +205,7 @@ def build_projection(key, rows):
     if not key or any(r["match_key"] != key for r in rows):
         raise ValueError("Formula projection must contain exactly one fixture")
     source_count = len(rows)
-    rows = [r for r in rows if not is_interval_snapshot(r)]
+    rows = [r for r in rows if not excluded_market(r)]
     # Keep one self-contained document per match. A failed refresh never
     # publishes a mixture of old metrics and new filtered results.
     return {

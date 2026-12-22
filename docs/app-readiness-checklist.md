@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] Verified 15 Kambi criterion IDs and event orientation for
+  regulation markets. Verified another 161 mislabelled snapshots
+  on ten matches against complete raw responses. See [source audit](v2-backend-verification-status.md).
 - [x] [124](ev-model-experiments.md) separated minute intervals from
   match and half markets. Verified 1,949 historical source exclusions
   and rebuilt derived comparison data without changing locked grades.

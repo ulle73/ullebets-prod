@@ -17,7 +17,7 @@ from ullebets_v2.formula_journal.performance import (
     FIELDS, PROJECTION, VERSION, build_projection, publish_projection, _matching_rows,
 )
 from ullebets_v2.formula_journal.recovery import JOB
-from ullebets_v2.odds.interval_evidence import is_interval_snapshot
+from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import FORMULA_PERFORMANCE, FORMULA_RESULTS, JOB_RUNS
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_formula_journal_index_plan
@@ -78,7 +78,7 @@ def rebuild(db, *, apply, force=False):
         doc = build_projection(key, rows)
         # Sparse historical rows can have absent fields. A round trip must
         # preserve every value used by filters, scores, settlement and CLV.
-        eligible = (r for r in rows if not is_interval_snapshot(r))
+        eligible = (r for r in rows if not excluded_market(r))
         for source, rebuilt in zip(eligible, _matching_rows([doc], {}), strict=True):
             if tuple(source.get(field) for field in FIELDS) != rebuilt:
                 raise RuntimeError(f"Projection mismatch for {key}")
