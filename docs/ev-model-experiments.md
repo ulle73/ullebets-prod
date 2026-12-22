@@ -4,6 +4,25 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 101 — Corner margin stress, 2026-12-22
+
+After 100. Diagnostic only. The increase in second-half overround
+was observed before this plan. No hypothesis test of profitability,
+reselection, gate changes, new weights or deployment. Use 100 on
+all three corner periods separately. Aggregate overround 1/over +
+1/under - 1 by kickoff month UTC and scope, taking a median of
+per-fixture medians over all eligible early decisions. Report changes
+within identical fixture/line/scope/period from first to last quote
+as a separate check. One-sided shot prices cannot identify overround.
+
+Fix every original selection, probability and side. Preserve the
+margin-free probability ratio. Replace its overround with the observed
+December fixture-median for its period and scope. No rounding to
+bookmaker ticks. Count retained positive EVs among all original picks
+and report theoretical flat-stake return on the entire unchanged
+graded set. Never use prices from December as earlier features.
+Also record implied maximum tolerable overround per selection.
+
 ## 100 — Transfer early-to-close movement across seasons, 2026-12-22
 
 Before fitting. Does the closing price movement of an exact historical
