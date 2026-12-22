@@ -62,6 +62,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 - [x] Testa motståndarmålvaktens räddningar och lagets mål som stöd för skott på mål. Modell 103 gav +1,30 % på 236 rättade val men sämre sannolikheter än oddsen. De 17 val som hade stängningsodds saknade godkänd rättning i testunderlaget.
 
+- [x] Testa om Unibet systematiskt missbedömer vissa lags anfall eller försvar. Modell 104 klarade ingen av fem jämförelser på 10 495 rättade prognoser.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

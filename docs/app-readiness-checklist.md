@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [104](ev-model-experiments.md) measured team-specific price
+  errors across five targets. No adjusted paired improvement.
 - [x] [103](ev-model-experiments.md) tested opposing goalkeeper
   saves on 243 graded fixtures. Lost to both price and control.
   Official closes on 17 of 256 early choices, none on graded picks.

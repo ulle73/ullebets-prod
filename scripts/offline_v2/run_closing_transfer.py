@@ -30,6 +30,21 @@ def archive():
     return archive_prices(pd.read_parquet(path), counts)
 
 
+def universes(history):
+    full, status = audited()
+    halves, _ = inputs(QUOTES, folder=CORNERS, corner_halves=True)
+    verified_half_counts(halves["counts"])
+    for stat, period in TARGETS:
+        source = full if period == "ALL" else halves
+        quotes = pd.DataFrame([dict(p, period=period) for p in source["prices"]
+                               if p["stat"] == stat and p.get("period", "ALL") == period])
+        train = history[(history.stat == stat) & (history.period == period)]
+        labels = [{k: v for k, v in r.items() if k != "period"} for r in source["counts"]
+                  if status.get(r["match_key"]) == "verified" and r["stat"] == stat
+                  and r.get("period", "ALL") == period]
+        yield stat, period, source, train, quotes, labels
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--coverage-only", action="store_true")
@@ -40,21 +55,11 @@ def main():
         {"match_key": "nunique", "line": "size"}))
     if args.coverage_only:
         return
-    full, status = audited()
-    halves, _ = inputs(QUOTES, folder=CORNERS, corner_halves=True)
-    verified_half_counts(halves["counts"])
     FOLDER.mkdir(parents=True, exist_ok=True)
     metrics = {}
-    for stat, period in TARGETS:
+    for stat, period, source, train, quotes, labels in universes(history):
         group = f"{stat}_{period}"
-        source = full if period == "ALL" else halves
-        quotes = pd.DataFrame([dict(p, period=period) for p in source["prices"]
-                               if p["stat"] == stat and p.get("period", "ALL") == period])
-        train = history[(history.stat == stat) & (history.period == period)]
         predictions = forecast(train, quotes)
-        labels = [{k: v for k, v in r.items() if k != "period"} for r in source["counts"]
-                  if status.get(r["match_key"]) == "verified" and r["stat"] == stat
-                  and r.get("period", "ALL") == period]
         frame = with_labels(predictions, labels)
         result, rows, prices, grades = assess(frame, pd.DataFrame(source["closes"]), source["until"])
         metrics[group] = result

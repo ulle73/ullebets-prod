@@ -30,6 +30,27 @@ with five-way interval adjustment. Record all-price and graded
 official closing comparisons separately. Historical rejection only,
 no change to prospective models or approval requirements.
 
+### 104 result — REJECTED
+
+Protocol 29e757e. The five daily fits started with 434, 842, 936,
+842 and 842 distinct archive matches and finished with 686, 1,144,
+1,238, 1,144 and 1,133. 11,627 predictions, 10,495 graded.
+
+| Target | Graded matches | Brier model / price / control / V6 | Wins / graded choices | ROI [95% interval] | Price-only CLV / choices |
+|---|---:|---|---:|---:|---:|
+| Shots | 252 | .252708 / .250547 / .252543 / .275870 | 0 / 0 | missing | none |
+| Shots on goal | 302 | .254097 / .248681 / .254268 / .253239 | 0 / 1 | −100%, single choice | missing on 1 |
+| Corners | 302 | .248817 / .248196 / .248107 / .252381 | 100 / 191 | −4.65% [−17.68%, +8.29%] | +0.09% on 14 / 211 |
+| Corners 1H | 302 | .249294 / .247058 / .248615 / .249858 | 53 / 105 | −12.65% [−29.50%, +3.70%] | −1.20% on 2 / 111 |
+| Corners 2H | 291 | .245039 / .245718 / .244570 / .248535 | 71 / 132 | −3.55% [−18.76%, +11.60%] | +2.34% on 3 / 140 |
+
+Paired intervals vs control in order [-.001164,.001477],
+[-.001700,.001312], [-.000359,.001822], [-.000414,.001799],
+[-.000632,.001587]. Only second-half corners beat the raw price
+on mean loss, and shared calibration was better. One graded choice
+with CLV per corner period, respectively zero, zero and +1.25%.
+No evidence to retain any team-specific adjustment.
+
 ## 103 — Opposing goalkeeper saves and scoring, 2026-12-22
 
 Before outcome evaluation. Does the difference between the quoted

@@ -22,14 +22,14 @@ FOLDER = ROOT / "data/v2/research_081"
 ARCHIVE_HASH = "0ff45e71f61625996c7f463b2c67af616f8eabae82cda5753a71559327775e07"
 
 
-def evaluate_choices(predictions, data, targets):
+def evaluate_choices(predictions, data, targets, *, comparisons=len(STATS)):
     """Keep grade-independent CLV coverage separate from settled performance."""
     picks = select(predictions)
     closes = pd.DataFrame(data["closes"])
     settled = settle(picks, closes, data["until"])
     priced = compare_closes(picks, closes, data["until"])
     metrics = {stat: evaluate(predictions[predictions.stat == stat], settled[settled.stat == stat],
-                              data["until"]) for stat in targets}
+                              data["until"], comparisons=comparisons) for stat in targets}
     for stat, group in priced.groupby("stat"):
         early = group[group.start - group.decision >= 900]
         metrics[stat]["price_only"] = dict(

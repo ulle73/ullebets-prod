@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Team-specific market errors
+
+Status: [104](ev-model-experiments.md) `REJECTED` across five markets.
+
+- Added team_errors, run_team_errors, tests, checklists. Shared
+  verified price and outcome universes with run_closing_transfer
+  and explicit adjustment count with run_price_coherence.
+  Registered 29e757e. `python -u scripts/offline_v2/run_team_errors.py`
+  produced 11,627 prices and 10,495 grades. 429 graded selections,
+  none profitable by target. Second-half corner Brier beat price
+  but lost to calibration. Independent DuckDB grouping and anti-join
+  reproduced Brier, ROI and CLV with no duplicate keys, timing,
+  grade or choice errors.
+- `python -m pytest tests/v2/test_team_errors.py tests/v2/test_closing_transfer.py -q --tb=short`
+  passed 10. `python -m pytest tests/v2 -q --tb=short` passed 762 in
+  22.09 s. DuckDB inventory of team_stats_long found 6,171 matches
+  with final-third entries and successful crosses. Next separate
+  interactions between styles from the predictive value of their
+  individual statistics. Forward improvement remains unproven.
+
 ### 2026-12-22 - Opposing goalkeeper quotes
 
 Status: [103](ev-model-experiments.md) `REJECTED`, forward edge `UNPROVEN`.
