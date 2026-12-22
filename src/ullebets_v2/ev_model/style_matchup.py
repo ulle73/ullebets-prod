@@ -66,7 +66,10 @@ def matrices(train, current):
 
 
 def score(history, live, quotes):
-    train, current, counts = design_profiles(history, live, quotes, fields=FIELDS)
+    return score_profiles(*design_profiles(history, live, quotes, fields=FIELDS))
+
+
+def score_profiles(train, current, counts):
     rows = []
     with threadpool_limits(limits=1):
         design, test, fraction = matrices(train, current)

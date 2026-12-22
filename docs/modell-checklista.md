@@ -66,6 +66,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 - [x] Testa 64 kombinationer av spelstilar i modell 105. Skott på mål slog oddsen och båda jämförelsemodellerna i genomsnittlig prognosprecision. 214 rättade val gav +9,49 %, med ett intervall från −4,23 % till +23,24 %. Inget rättat val hade verifierad CLV. Modellen är underkänd.
 
+- [x] Låsa både spelstil och prisjustering före säsongens första pris i test 106. Skott på mål gav +22,21 % på bara 29 rättade val. På samma priser som i test 105 blev sannolikheterna sämre än oddsen. Ingen marknad klarade kraven.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

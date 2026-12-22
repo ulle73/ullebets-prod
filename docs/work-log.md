@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Prior-season style calibration
+
+Status: [106](ev-model-experiments.md) `REJECTED` for all three targets.
+
+- Added style_transfer and runner, tests and checklists. Shared
+  105 inputs and profile fitting. Registered e93bf10.
+  `python -u scripts/offline_v2/run_style_transfer.py` and two
+  tests first failed on pandas GroupBy.observed property collision.
+  Explicit column selection fixed both. Replayed 6,517 forecasts,
+  5,661 grades, 135 graded choices. Independent DuckDB audit
+  reproduced Brier, ROI and later prices with no timing, grade,
+  delta, duplicate or earliest-choice errors. All 4,858 keys from
+  105 matched. Shots on goal lost to price on the same fixtures
+  despite +22.21% on only 29 graded picks and no graded CLV.
+- `python -m pytest tests/v2/test_style_transfer.py tests/v2/test_style_matchup.py -q --tb=short`
+  passed 4. `python -m pytest tests/v2 -q --tb=short` passed 766
+  in 24.14 s. Next investigate Nov 9 to Dec 18 price coverage
+  across stored sources. Forward evidence is still missing.
+
 ### 2026-12-22 - Interactions between styles
 
 Status: [105](ev-model-experiments.md) `REJECTED` on all targets.

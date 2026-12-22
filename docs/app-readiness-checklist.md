@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [106](ev-model-experiments.md) verified a prior-season fit.
+  The on-target Brier improvement disappeared on identical keys.
+  All targets failed minimum selections and uncertainty bounds.
 - [x] [105](ev-model-experiments.md) measured opposing styles.
   Shots on goal beat three mean Brier scores but failed paired
   and ROI bounds. Zero official closes among graded selections.

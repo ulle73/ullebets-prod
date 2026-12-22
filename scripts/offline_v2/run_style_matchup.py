@@ -11,13 +11,18 @@ from ullebets_v2.ev_model.style_matchup import ADDITIONAL, score
 DIGEST = "b30bf4422aa05dff88d5744c1d1c4d42222160abe9040efee63460ab9ec7b8e7"
 
 
-def main():
+def sources():
     data, status = audited()
     labels = [r for r in data["counts"] if status[r["match_key"]] == "verified"]
     live = complete(pd.DataFrame(labels), live_details(file=FILE, digest=DIGEST), extra_fields=ADDITIONAL)
     history = archive(extra_fields=ADDITIONAL)
     quotes = pd.DataFrame(data["prices"])
     quotes["day"] = quotes.observed // DAY * DAY
+    return history, live, quotes, labels, data
+
+
+def main():
+    history, live, quotes, labels, data = sources()
     print(len(history), len(live), flush=True)
     scores, n, fraction = score(history, live, quotes)
     frame = features(quotes, scores)

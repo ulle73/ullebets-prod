@@ -29,6 +29,30 @@ earliest selections, and separate official CLV for all and graded
 choices. This is a sensitivity test on inspected history, no new
 confirmation or promotion even if results are positive.
 
+### 106 result — REJECTED
+
+Protocol e93bf10. 6,974 team rows for the count models. 6,623
+earlier price observations for calibration. All training releases
+July 1 UTC. 6,517 V2 prices and 5,661 grades.
+
+| Target | Seed prices / fixtures | Graded fixtures | Brier model / price / additive / V6 | Wins / graded choices | ROI [95% interval] | Price-only CLV / early choices |
+|---|---:|---:|---|---:|---:|---:|
+| Shots | 1,302 / 434 | 238 | .256600 / .250300 / .256610 / .269910 | 10 / 20 | −3.90% [−44.50%, +37.40%] | +6.45% on 1 / 24 |
+| Shots on goal | 2,526 / 842 | 284 | .251320 / .248504 / .250991 / .252489 | 16 / 29 | +22.21% [−18.45%, +62.55%] | +3.73% on 4 / 35 |
+| Corners | 2,795 / 936 | 284 | .247019 / .248205 / .247126 / .251784 | 44 / 86 | −2.43% [−23.13%, +17.49%] | +0.21% on 7 / 91 |
+
+Paired intervals vs additive [-.000029,.000010], [-.000400,.001056]
+and [-.000541,.000349]. Before grading 25, 37 and 97 choices.
+One graded corner choice had an official close, zero CLV. None
+on the other two markets. All three missed the selection minimum.
+
+Diagnostic comparison after evaluation. All 4,858 keys from 105
+matched, including the same 4,080 grades. On those exact shot-on-goal
+prices, Brier .251606 for 106, .248598 for 105, .248916 for price.
+Only 17 identical graded first selections between the two runs.
+Both the count training boundary and price calibration changed.
+This weakens the case for transfer. No independent replication.
+
 ## 105 — Opponent style interactions, 2026-12-22
 
 Before outcome evaluation. Test whether a team's style interacts
