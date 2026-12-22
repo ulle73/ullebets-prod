@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [098](ev-model-experiments.md) verified the historical xG
+  distribution comparison. All three targets rejected.
 - [x] [097](ev-model-experiments.md) verified the frozen receipt-filtered
   pairs and the stored parent identities on V2.
 - [ ] Verify automated 097 scoring, official CLV and evaluation on new

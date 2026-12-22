@@ -49,6 +49,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 - [x] Frysa två jämförelser i test 097. Rådatakontrollen godkände 120 matcher för hörnor och 120 för skott på mål. Totala skott inväntar första styrkta matchen. Ordinarie modeller fortsätter parallellt.
 
+- [x] Testa om lagens skottchanser liknar dem motståndaren brukar släppa till. Modell 098 gav +5,04 % på 203 virtuella spel för skott på mål. Intervallet sträckte sig från −9,31 % till +19,54 %. Alla tre marknaderna fick sämre sannolikheter än oddsen.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

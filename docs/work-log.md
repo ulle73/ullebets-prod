@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Chance quality and opponent overlap
+
+Status: [098](ev-model-experiments.md) `REJECTED` on all targets.
+
+- Added quality_mix, run_quality_mix, tests and checklists. Registered
+  4a9f3e6. `python scripts/offline_v2/run_quality_mix.py --coverage-only`
+  verified 3,098 prior maps. `python scripts/offline_v2/run_quality_mix.py`
+  made 4,668 predictions with 3,948 grades. Of 490 graded picks none
+  had official CLV. DuckDB verified Brier, ROI and later prices with
+  zero duplicate, time, grade, overlap range or earliest-choice errors.
+  `python -m pytest tests/v2/test_quality_mix.py -q --tb=short` passed
+  3 and `python -m pytest tests/v2 -q --tb=short` passed 740 in 22.44 s.
+- DuckDB anti-join of normalized snapshots vs exact primary markets
+  found missing historical stat/period combinations on existing
+  fixtures. 70 total shot and 68 on-target fixture candidates before
+  timing/type checks. Initial local-zone timestamps would shift prices
+  by an hour. Use explicit UTC like the V1 extractor. Next require
+  verified identity, unambiguous half-lines and earlier forward receipts.
+
 ### 2026-12-22 - Prospective corroborated training pairs
 
 Status: [097](ev-model-experiments.md) fit and storage `VERIFIED`.

@@ -31,6 +31,25 @@ matches per target, and 081 first-choice and rejection rules unchanged.
 Report later exact T-10 prices separately. Reused history can reject
 the hypothesis but cannot establish a forward advantage.
 
+### 098 result — REJECTED
+
+Protocol 4a9f3e6. 3,098 complete verified maps, 2,804 missing, 484
+incomplete, eight conflicting and one unmatched attempts count. No
+current fixture in its history. Pre-July dates inferred from savedAt
+and file metadata. Same historical caveats as 095.
+
+| Target | Supported / matches | Graded / matches | Brier model / price / control / V6 | Wins / graded picks | ROI [95% interval] | Price-only CLV / early picks |
+|---|---:|---:|---:|---:|---:|---:|
+| Shots | 1,544 / 271 | 849 / 172 | .252772 / .251654 / .252400 / .266615 | 39 / 88 | -13.17% [-33.24%, +7.67%] | missing on 90 |
+| Shots on goal | 2,367 / 302 | 1,545 / 212 | .253420 / .249487 / .252994 / .254881 | 102 / 203 | +5.04% [-9.31%, +19.54%] | +3.75% on 17 / 221 |
+| Corners | 2,377 / 302 | 1,554 / 212 | .250166 / .247171 / .249400 / .252852 | 94 / 199 | -8.22% [-21.70%, +5.20%] | -1.28% on 14 / 213 |
+
+Paired intervals vs the volume and quality control [-.005050,.005847],
+[-.002755,.003772], [-.003731,.005487]. 94, 229 and 221 choices before
+grading. None of the graded choices had official closing evidence.
+Positive shots-on-goal ROI is compatible with a loss. Each target
+improved on frozen V6 but lost to price and the matched control.
+
 ## 097 — Prospective training receipt comparison, 2026-12-22
 
 Before fitting. Does requiring same-receipt regulation results and
