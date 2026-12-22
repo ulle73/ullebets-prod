@@ -4,6 +4,24 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 118 — Training concentration in the prospective shot pair, 2026-12-22
+
+Diagnostic only. After the new result receipts, reconstruct the
+latest 097 shot pair and its exact parent under the frozen cutoff.
+Require both model fingerprints, parent identity, 091 membership,
+training digests, counts and coefficient vectors to match. Do not
+replay, price or grade any observation with either fit.
+
+Measure training mass per statistic with the actual 45-day decay
+and within-fixture row fractions. Report Kish effective sample size
+over fixture contributions, largest share and concentration across
+the whole pair. Refit the same penalized coefficients in memory after
+omitting each single eligible fixture, retaining the registered
+minimum. Report coefficient ranges and the two intercept combinations
+for shots and shots on goal. No new forecast, model, persistence,
+threshold, selection, subgroup outcome check or change to 097.
+These are deterministic sensitivity ranges, not confidence intervals.
+
 ## 117 — Comparable operational lead times, 2026-12-22
 
 Before outcome evaluation. After 116 measure how much the historical
