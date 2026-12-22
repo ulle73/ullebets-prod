@@ -93,6 +93,8 @@ Inget rättat val i test 105 hade verifierat stängningsodds. [Detaljer och övr
 
 - [x] Jämföra hemmalag, bortalag och matchens total direkt i modell 110. Skott på mål gav +9,00 % på 218 val men klart sämre sannolikheter än jämförelsemodellen.
 
+- [x] Testa prisändringar för samma spelare och lina. Modell 111 gav −20,41 % på 135 val för skott på mål och −29,78 % på 18 val för skott. Båda är underkända.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

@@ -33,6 +33,24 @@ and rejection screen, including three-way interval adjustment.
 Report all and graded CLV separately. Smaller shot coverage already
 limits this to diagnostics. No changes to prospective scoring.
 
+### 111 result — REJECTED
+
+Protocol c0bb077. Matched 1,304 later quotes on 260 fixtures
+for shots on goal and 320 on 116 fixtures for shots. 123 later
+quotes lacked stable ownership or sufficient same-line overlap.
+382 anchors lacked enough listed players. After warmup, 1,012
+predictions, 813 grades. No official CLV on graded selections.
+
+| Target | Graded fixtures | Brier model / price / control / V6 | Wins / graded choices | ROI [95% interval] | Price-only CLV / early choices |
+|---|---:|---|---:|---|---|
+| Shots | 40 | .254772 / .253790 / .253466 / .268227 | 6 / 18 | −29.78% [−76.28%, +17.67%] | +2.13% on 8 / 27 |
+| Shots on goal | 145 | .254958 / .246081 / .253721 / .248748 | 51 / 135 | −20.41% [−37.31%, −2.86%] | +0.29% on 19 / 160 |
+
+Paired intervals vs the team price movement control
+[-.014524,.019117] and [-.001161,.003831]. 34 and 162 choices
+before grading. Neither target had the required 150 graded fixtures
+or improved on price and control. No evidence for retention.
+
 ## 110 — Within-match ranking of simultaneous quotes, 2026-12-22
 
 Before outcome evaluation. Test whether conditional ranking can

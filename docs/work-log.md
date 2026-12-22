@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Fixed-player shot revisions
+
+Status: [111](ev-model-experiments.md) `REJECTED` on both markets.
+
+- Registered c0bb077. Added player_revisions, runner, tests and
+  checklists. `python -u scripts/offline_v2/run_player_revisions.py`
+  linked 1,624 later same-line anchors, 1,012 predictions, 813
+  grades and 153 graded selections. Both estimates lost to price.
+  DuckDB independently reproduced Brier, ROI and CLV with no
+  duplicate, timing, feature, outcome or choice errors.
+- `python -m pytest tests/v2/test_player_revisions.py -q --tb=short`
+  passed 3. `python -m pytest tests/v2 -q --tb=short` passed 778
+  in 44.71 s. The forward 079 and 097 reports currently pool
+  both shot statistics. Next separate diagnostic support and
+  graded performance before any new forward observations.
+
 ### 2026-12-22 - Rank simultaneous team and total prices
 
 Status: [110](ev-model-experiments.md) `REJECTED` across three markets.
