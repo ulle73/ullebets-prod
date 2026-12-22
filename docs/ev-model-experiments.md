@@ -4,6 +4,31 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 106 — Transfer of style calibration across seasons, 2026-12-22
+
+Before outcome evaluation. Does the 105 interaction carry over
+when the entire calibration is fixed before the first V2 quote?
+One run for each of the same three full-time statistics, without
+selecting on 105 returns. Fit the two count models and PCA once on
+105 archive histories ending before Nov 1, 2025 UTC. Form training
+features for the price regression using only subsequent 099 data.
+Use one earliest valid timestamp per market scope and fixture and
+the closest line to 50% over at that timestamp, lower line first
+on ties. Use both sides for corners and over only for shots.
+Historical profile updates within the archive use kickoff plus
+three hours as in 092, a proxy for training only. No pre-July
+test claims. Actual 089 release boundary applies to all V2 forecasts.
+
+Fit the same two 105 price-offset models with unit fixture weights
+and minimum 50 matches on the earlier calibration sample only.
+Freeze both layers. Allow released prior matches to update the last
+ten game profiles, with 091 and 105 checks. Score all supported
+081 anchors at creation, no V2 calibration warm-up or refitting.
+Use the 081 rejection requirements with adjusted paired intervals,
+earliest selections, and separate official CLV for all and graded
+choices. This is a sensitivity test on inspected history, no new
+confirmation or promotion even if results are positive.
+
 ## 105 — Opponent style interactions, 2026-12-22
 
 Before outcome evaluation. Test whether a team's style interacts
