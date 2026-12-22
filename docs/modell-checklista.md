@@ -8,6 +8,7 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Skilja på skott (`totalShots`, tidigare `totalShotsOnGoal`), skott på mål (`shotsOnGoal`) och hörnor (`cornerKicks`).
 - [x] Jämföra tidigare priser med samma spel nära avspark och rätta efter matchen.
 - [x] Återställa 21 matcher och verifiera 378 värdepar i uppdaterade lagprofiler.
+- [x] Dela upp modellrapporterna per skottyp och hörnperiod. I modell 079 gäller alla 27 rättade prognoser skott på mål. Åtta virtuella val på tre matcher gav −30,25 %. Sex val hade stängningsodds med i snitt +2,20 % CLV.
 - [ ] Verifiera nästa automatiska rättning med gemensam tidsstämpel för råsvar och resultat.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 

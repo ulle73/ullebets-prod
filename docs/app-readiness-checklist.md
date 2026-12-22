@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] Local forward evaluation separates shot categories and corner periods.
+  All four pooled reports matched prior values. Hosted refresh pending.
 - [x] [111](ev-model-experiments.md) verified fixed-player repricing.
   Both shot models lost to the anchor price and its movement control.
 - [x] [110](ev-model-experiments.md) tested relative ranking.

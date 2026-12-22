@@ -116,3 +116,7 @@ def test_forward_report_counts_all_in_domain_prices_but_only_earlier_selections_
     report = evaluate([pending], now=end)
     assert report["pending"] == 1 and report["invalid"] == report["selections"] == 0
     assert report["selection_markets"] == 0
+    groups = {r["period"]: r for r in report["market_diagnostics"]}
+    assert set(groups) == {"ALL", "1ST", "2ND"}
+    assert groups[pending["period"]]["pending"] == 1
+    assert all(r["roi_units"] is None and r["official"] == 0 for r in groups.values())

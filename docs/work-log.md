@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Separate forward evidence by market
+
+Status: reporting `VERIFIED` locally. Forward edge `UNPROVEN`.
+
+- Added descriptive groups and domain checks in adaptive_evaluation and
+  tests for 078, 079 and 097. No new candidates, scores or grade writes.
+- python -m pytest tests/v2/test_adaptive_ev.py tests/v2/test_shot_calibration.py tests/v2/test_verified_pairs.py tests/v2/test_formula_performance_api.py -q --tb=short
+  passed 38. python -m pytest tests/v2 -q --tb=short passed 778.
+- Read formula_results for each of the four IDs before and after the
+  change. All four pooled report digests matched, zero invalid rows.
+  python scripts/forward_v2/refresh_formula_results.py --dry-run --max-seconds 1
+  reproduced 324/324/306 corner rows, 27 shots-on-goal rows, zero total
+  shot rows and zero paired rows for 097. The bounded dry run left
+  39 scopes unprocessed. [Metrics](ev-model-experiments.md).
+- Next verify the hosted report and the first new 097 in-domain price.
+
 ### 2026-12-22 - Fixed-player shot revisions
 
 Status: [111](ev-model-experiments.md) `REJECTED` on both markets.

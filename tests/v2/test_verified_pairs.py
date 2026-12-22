@@ -71,6 +71,8 @@ def test_two_fits_share_market_and_settlement_but_cannot_be_substituted(runner, 
     report = evaluate([result], now=end, formula=formula)
     assert report["paired_rows"] == 1 and report["invalid"] == 0
     assert report["brier"]["reference"] == pytest.approx((1 - row["reference_probability"]) ** 2)
+    [market] = [r for r in report["market_diagnostics"] if r["paired_rows"]]
+    assert market["brier"] == report["brier"] and market["stat_key"] == row["stat_key"]
     if version == shots.VERSION:
         assert report["brier"]["reference_control"] == pytest.approx(
             (1 - original["price_control_probability"]) ** 2)

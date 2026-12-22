@@ -116,6 +116,23 @@ def test_paired_predictions_are_forward_only_and_cannot_borrow_a_corner_fit():
     assert report["roi_units"] == 1 and report["status"] == "unproven"
     assert report["brier"]["control"] == pytest.approx(0.25)
     assert report["gates"]["brier"]
+    on_target, attempts = report["market_diagnostics"]
+    assert on_target["stat_key"] == "shotsOnGoal" and on_target["official"] == 1
+    assert attempts["stat_key"] == "totalShots" and attempts["paired_rows"] == 0
+    assert attempts["roi_units"] is None and attempts["coverage"] is None
+    other = dict(result, stat_key="totalShots", source_score_key="different-market",
+                 pnl_units=-1., settlement_result="loss", official_clv=False)
+    other["result_fingerprint_sha256"] = _result_fingerprint(other)
+    mixed = evaluate(iter([result, other]), now=end, formula=shots.FORMULA)
+    assert mixed["selections"] == 2 and mixed["selection_matches"] == 1 and mixed["roi_units"] == 0
+    assert mixed["coverage"] == .5 and mixed["selection_markets"] == 2
+    on_target, attempts = mixed["market_diagnostics"]
+    assert on_target["roi_units"] == 1 and attempts["roi_units"] == -1
+    assert attempts["coverage"] == 0 and "gates" not in attempts
+    invalid = dict(other, domain_status="out_of_domain")
+    invalid["result_fingerprint_sha256"] = _result_fingerprint(invalid)
+    excluded = evaluate([result, invalid], now=end, formula=shots.FORMULA)
+    assert excluded["invalid"] == 1 and excluded["market_diagnostics"] == report["market_diagnostics"]
     assert evaluate([result], now=end)["invalid"] == 1
     tied = {**result, "price_control_probability": b["predicted_win_probability"]}
     tied["result_fingerprint_sha256"] = _result_fingerprint(tied)

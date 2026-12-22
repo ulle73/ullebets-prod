@@ -4,6 +4,28 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## Forward diagnostics by market, 2026-12-22
+
+Each registered test still runs once on its full eligible population.
+Descriptive slices use the same validated rows, within-fixture weights,
+unit selections and strictly later T-10 prices. Unexpected stat-period
+pairs invalidate integrity. Empty groups report null rates.
+
+| Model and target | Rows | Match-average Brier model / price / V6 |
+|---|---:|---|
+| 078 corners ALL | 324 | .248248 / .248248 / .250877 |
+| 078 corners 1ST | 324 | .246262 / .246262 / .244970 |
+| 078 corners 2ND | 306 | .246378 / .246378 / .258668 |
+| 079 shots on goal ALL | 27 | .239610 / .237024 / .225635 |
+| 079 total shots ALL | 0 | — |
+
+078 selected nothing. 079 price control .240178. Eight selections
+across three fixtures returned −30.25%, six official closes averaged
++2.20%. Both 097 variants empty. SHA256 prefixes of sorted JSON after
+excluding as_of and the new market_diagnostics before and after,
+078, 079, 097 corners and 097 shots respectively, were 2e702652ec91e4f3,
+2486bd810f3c6d87, d5b9c4a3ec95e147 and 97efbfeaf00b6b6d.
+
 ## 111 — Changes in listed shooter prices, 2026-12-22
 
 Before outcome evaluation. Are revisions to player shot offers
