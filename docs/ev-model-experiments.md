@@ -4,6 +4,22 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 099 — Historical snapshot recovery, 2026-12-22
+
+Inventory only. Compare exact forward snapshots against the prior
+primary price universe. Use the same supported competitions as 081.
+Require 089 fixture, exact kickoff, team IDs, event, league and both
+names matched to a V1 exact-ID market record. Discard multi-event
+fixtures and event collisions. Parse naive archive times as UTC.
+Only forward prices more than 15 minutes before kickoff, positive
+half-lines, over or under on corners and over on shots. Reject
+conflicting odds for the same key and instant. Keep the first price
+per distinct side and line for coverage counts. Link only an identical
+later closing key, nearest to ten minutes, between five and fifteen
+minutes before kickoff. Report duplicates and missing market blocks
+separately. No imputed prices, labels, fitting, ROI, or V2 official
+closing credit. No claim these are new independent fixtures.
+
 ## 098 — Shot quality distribution matchup, 2026-12-22
 
 Before outcome evaluation. Does an attacking side typically create
