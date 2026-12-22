@@ -5,6 +5,33 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-22 — Hosted retry of the blocked settlement
+
+Dispatched ev-shadow-settlement.yml on main at f4252d1, run
+51083178787, after both earlier failures. Its write-mode
+refresh e8b847d83e8e455396b83c6058afe5b1 at 14:35:51.271 UTC
+returned zero queued matches, zero pending rows in this batch,
+and preserved the 16363726 revision warning in the health report.
+The three exact receipts and 17 incomplete historical receipts were
+still separate. All five downstream forward audit jobs ran after
+the refresh. No reevaluation of locked outcomes.
+
+The 079 training digest changed from 13b11c4bb6c9 at 11:13 UTC to
+16b0236540ef at 12:42 UTC. No V6 total-shot line on 16363726 changed
+its win/loss label. Away 12.5 and total 28.5 or 29.5 stayed above
+the revised counts. The numeric actual is part of the digest.
+Both reference fits retained 149 fixtures and 1,137 samples.
+The 078 digest remained 1088f168be. Only the shot pair is due for
+a new verified fit under 097's predeclared digest rule.
+
+Run 51083178787 completed successfully at 14:40:30 UTC, including
+score archive evaluation and verified training. The new [097 shot
+pair](ev-model-experiments.md) contains 905 shots-on-goal rows and
+18 total-shot rows. Readback reproduced both frozen pairs and parent
+fingerprints. No 097 observations yet. All 9,567 stored result hashes
+on 16363726 still matched the pre-refresh digest. The source change
+remains under quarantine.
+
 ## 2026-12-22 — Upstream revisions after settlement
 
 Hosted write 51042221300 on 152f192 saved the new receipt diagnostic.

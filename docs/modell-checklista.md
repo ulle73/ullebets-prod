@@ -11,7 +11,9 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Dela upp rapporterna per skottyp och hörnperiod och kontrollera att uppdelningen fungerar i drift.
 - [x] Testa spelstil, variation mellan matcher och matchtäthet på två perioder med olika matcher.
 - [x] Skydda låsta rättningar vid ändrad statistik. Aston Villas skott ändrades från 8 till 9 mot Chelsea. Alla 844 berörda rader ligger kvar med sin ursprungliga rättning. Övriga marknader kunde behandlas.
-- [ ] Verifiera nästa automatiska rättning med gemensam tidsstämpel för råsvar och resultat.
+- [x] Verifiera att rättningen fortsätter i drift efter en ändring hos källan. Tre uppdaterade matcher har nu gemensam tidsstämpel för råsvar och resultat.
+- [x] Återskapa den automatiskt tränade skottmodellen 097. Skott på mål har 905 priser på 123 matcher. Totala skott har 18 priser på två matcher och står för 1,70 % av träningsvikten.
+- [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
 ## Samma modell på två perioder
@@ -126,7 +128,7 @@ Det äldre arkivet använder uppskattad tid för när resultaten fanns tillgäng
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
 - [ ] **Test 097.** Mät på nya priser om träning med styrkta utfall ger bättre prognoser än både den ordinarie modellen och oddsen.
-- [ ] **Totala skott.** Verifiera första nya prognosen från 079 efter omträningen, dess CLV och rättning.
+- [ ] **Totala skott.** Verifiera de första nya prognoserna från 079 och 097 efter omträningen, deras CLV och rättning.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.
 - [ ] **Godkännande.** Minst 300 rättade positiva EV-observationer på minst 150 matcher, bättre Brier än samtliga jämförelser, positiv genomsnittlig CLV och minst 80 % täckning på tidigare priser. Den nedre 95-procentsgränsen för ROI ska vara positiv, justerat p-värde under 0,05 och datakontrollerna godkända. Därefter krävs en oberoende bekräftelse och manuell granskning.
 

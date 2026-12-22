@@ -22,6 +22,48 @@ for shots and shots on goal. No new forecast, model, persistence,
 threshold, selection, subgroup outcome check or change to 097.
 These are deterministic sensitivity ranges, not confidence intervals.
 
+### 118 result — VERIFIED concentration, UNPROVEN predictive value
+
+Protocol 91ffd43. Hosted run 51083178787, cutoff 14:35:42 UTC,
+pair frozen 14:40:24.487 UTC. Reconstructed both training digests
+and both coefficient vectors within 1e-8, including the price
+controls. 130 matching receipts per raw source. Of 149 fixtures
+and 1,137 rows, 123 / 923 verified, 6 / 42 had inconsistent half
+sums, 19 / 160 missing receipts and 1 / 12 unconfirmed final.
+Fixture 16310992 had two kickoff times in 079. Three of its nine
+samples use Oct 24 15:15 UTC and six Oct 25 16:15 UTC. The latter
+matches the canonical fixture and is the first sample by score key,
+which determines 079 decay. The original reproducer stopped here
+because it assumed all starts were identical. The diagnostic now
+reports mixed starts in 079 and reproduces its exact weight. 097
+still requires the exact canonical kickoff and contains no such mix.
+There were also 18 older kickoff rows among 54 corner samples for
+that game in 078. No frozen input changed.
+
+| Fit and target | Rows / fixtures | Weight | Effective fixtures | Largest fixture share |
+|---|---:|---:|---:|---:|
+| 079 shots | 18 / 2 | 1.21% | 2.00 | 50.00% |
+| 079 on target | 1,119 / 149 | 98.79% | 126.74 | 1.42% |
+| 097 shots | 18 / 2 | 1.70% | 2.00 | 50.00% |
+| 097 on target | 905 / 123 | 98.30% | 119.12 | 2.00% |
+
+| Term | 079 fitted [149 deletions] | 097 fitted [123 deletions] |
+|---|---:|---:|
+| Intercept | −.03395 [−.06699,−.00596] | −.15137 [−.18401,−.12060] |
+| Type | .04229 [.02610,.04913] | .01178 [−.00339,.01610] |
+| V6 residual | .07859 [.03396,.12235] | .04568 [.01621,.06559] |
+| Role history | .12600 [.07980,.16281] | .04158 [.01649,.06619] |
+| Shots intercept | −.07624 [−.10267,−.03347] | −.16314 [−.18592,−.11941] |
+| On-target intercept | .00834 [−.03131,.03865] | −.13959 [−.18209,−.11678] |
+
+Algebraic implication of the fitted 097 coefficients only. EV is
+positive when the logit adjustment exceeds zero. Even with the role
+feature at its cap of 2, the V6 probability must exceed break-even
+by more than 17.51 percentage points for shots or 12.36 points on
+target. Solve (−stat intercept − 2 × history weight) × 10 / residual
+weight in percentage points before rounding. This limits opportunity
+volume. No old prices scored. The actual forward frequency is unknown.
+
 ## 117 — Comparable operational lead times, 2026-12-22
 
 Before outcome evaluation. After 116 measure how much the historical

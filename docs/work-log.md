@@ -19,6 +19,33 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Hosted recovery and verified shot training
+
+Status: hosted pipeline and [118](ev-model-experiments.md)
+training reproduction `VERIFIED`, forward returns `UNPROVEN`.
+
+- gh workflow run ev-shadow-settlement.yml --ref main -f dry_run=false
+  and gh run watch 51083178787 --exit-status --interval 20.
+  Success on f4252d1. Five downstream audits, archive evaluation and
+  paired fitting completed. Read-only V2 checks reproduced the
+  quarantine and original digest on all 9,567 rows. Health report
+  still warns, with 17 old fixtures lacking exact receipt timing.
+  [Details](v2-backend-verification-status.md).
+- Added shot_support, runner and tests under protocol 91ffd43.
+  python -u scripts/offline_v2/run_shot_support.py --fit-id 30acc049350aa0d1004cfc733fa28a1a52161219d9d3d51df5f3f9987bf22eb2
+  initially stopped on fixture 16310992 with two kickoff dates.
+  Checked both reference samples directly for original times. Replicated
+  the registered parent decay while flagging the mismatch and retaining
+  strict exact time for 097. Rerun reproduced 149 parent and 123 paired
+  training fixtures, 272 deletion fits and both sets of coefficients.
+  python -m pytest tests/v2/test_shot_support.py -q --tb=short passed 2.
+  python -m pytest tests/v2 -q --tb=short passed 797 in 22.62 s.
+- Only 2 total-shot fixtures, 18 rows and 1.70% of paired training
+  weight. Algebraic positive-EV conditions remain restrictive. Zero
+  097 forecasts and 15 upcoming fixtures within seven days. Next
+  verify the first actual eligible price, cutoff and dual predictions.
+  Historical replays with the new 097 pair are prohibited.
+
 ### 2026-12-22 - Compare the same operational opening window
 
 Status: [117](ev-model-experiments.md) `REJECTED`, total shots
