@@ -10,10 +10,10 @@ from ullebets_v2.ev_model.style_matchup import ADDITIONAL
 FOLDER = ROOT / "data/v2/research_113"
 
 
-def report_earlier(scored, seed, audit, folder):
+def report_earlier(scored, seed, audit, folder, *, price_digest=HISTORY):
     picks = {name: settle_history(scored, seed, name) for name in ("control", "candidate")}
     results = {stat: summarize(batch, picks) for stat, batch in scored.groupby("stat")}
-    report = json.dumps(dict(prices=HISTORY, archive=OLD, excluded=SOURCE, audit=audit, results=results),
+    report = json.dumps(dict(prices=price_digest, archive=OLD, excluded=SOURCE, audit=audit, results=results),
                         indent=2, allow_nan=False)
     folder.mkdir(exist_ok=True)
     scored.to_parquet(folder / "predictions.parquet", index=False)

@@ -61,8 +61,8 @@ def main():
     write_report(predictions, data, audit)
 
 
-def write_report(predictions, data, audit, *, folder=FOLDER, input_digest=DIGEST):
-    priced, settled, metrics = evaluate_choices(predictions, data, STATS)
+def write_report(predictions, data, audit, *, folder=FOLDER, input_digest=DIGEST, targets=STATS):
+    priced, settled, metrics = evaluate_choices(predictions, data, targets)
     content = json.dumps(dict(input_digest=input_digest, archive=OLD, evidence=CAPTURE, audit=audit,
                               results=metrics), indent=2, allow_nan=False)
     priced.to_parquet(folder / "priced.parquet", index=False)

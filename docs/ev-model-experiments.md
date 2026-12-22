@@ -35,6 +35,34 @@ cutoffs, 50-fixture minimum for training, 091 verification, 113 archive
 timing caveats and all 115 rejection requirements. No new promotion,
 no parameter search. This only tests the effect of comparable sampling.
 
+### 117 result — REJECTED, insufficient support for total shots
+
+Protocol de2d573. 5,665 earlier opening prices, 5,046 after training
+warm-up. 62 / 220 / 221 eligible V2 fixtures and 1,394 supported
+quotes. After warm-up 716 forecasts, 670 grades. Median hours before
+kickoff among forecasts, earlier / V2, were 58.53 / 51.48 for shots,
+79.99 / 80.51 for shots on goal and 79.67 / 80.61 for corners.
+
+| Target | Earlier prices / fixtures | Model / price / control Brier | Wins / choices | ROI [95% interval] | Historical CLV |
+|---|---:|---|---:|---:|---:|
+| Shots | 882 / 294 | .234089 / .249776 / .233059 | 12 / 22 | +0.45% [−39.96%, +38.37%] | −0.98% on 3 |
+| Shots on goal | 1,977 / 659 | .245136 / .247486 / .245056 | 74 / 170 | −5.82% [−22.16%, +10.72%] | +3.03% on 30 |
+| Corners | 2,187 / 733 | .248765 / .247754 / .249085 | 276 / 517 | −3.01% [−10.78%, +4.82%] | +1.95% on 44 |
+
+| Target | V2 grades / fixtures | Model / price / control / V6 Brier | Wins / choices | ROI [95% interval] |
+|---|---:|---|---:|---:|
+| Shots | 12 / 4 | .200122 / .251714 / .227546 / .256004 | 1 / 1 | +1.07 units once, no interval |
+| Shots on goal | 329 / 110 | .263194 / .249894 / .259734 / .246990 | 47 / 104 | −7.64% [−27.55%, +12.19%] |
+| Corners | 329 / 110 | .255396 / .247738 / .251742 / .254154 | 42 / 87 | −7.15% [−27.55%, +13.51%] |
+
+Adjusted Brier difference intervals in table order were
+[−.002487,.005044], [−.001512,.001806], [−.002517,.001828] earlier,
+and [−.041939,−.010431], [−.003047,.010231], [.000168,.007313]
+in V2. No V2 official close on any of 1, 112 and 91 choices before
+grading. All three V2 samples fell below 150 graded fixtures. Both
+the choice of quotes and the daily training populations changed, so
+this does not isolate a causal effect of earlier odds collection.
+
 ## 116 — First-price comparability, 2026-12-22
 
 Diagnostic on the fixed 115 forecasts. No retraining, thresholds,

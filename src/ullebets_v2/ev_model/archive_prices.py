@@ -1,7 +1,7 @@
 """099. Offline-only recovery from V1 snapshot receipts, independent of price outcomes."""
 
 # Use a dedicated connection. Naive source times are UTC, never host-local.
-def recover(db):
+def load_receipts(db):
     db.execute("SET TimeZone='UTC'")
     db.execute("""
         create temp view identity_map as
@@ -44,6 +44,10 @@ def recover(db):
            or (snapshot_type='closing' and start-observed between 300 and 900)
         group by all
     """)
+
+
+def recover(db):
+    load_receipts(db)
     audit = db.sql("""
         select count(*) as instants, sum(copies-1) as repeats,
                count(*) filter(where valid is not true) as rejected

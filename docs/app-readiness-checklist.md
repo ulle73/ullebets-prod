@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [117](ev-model-experiments.md) compared the same first quote
+  window in V1 and V2. No target passed the screen.
 - [x] [Source revisions](v2-backend-verification-status.md) retained
   844 frozen shot rows and allowed V2 settlement to finish all five
   scopes. Three existing fixtures passed current receipt validation.

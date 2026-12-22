@@ -19,11 +19,13 @@ def probabilities(prices: pd.DataFrame) -> pd.Series:
             or prices.duplicated(GROUP + ["scope", "line"]).any()):
         raise ValueError("Invalid or conflicting price")
     corner = prices.stat == "cornerKicks"
+    # An all-null, one-sided shot batch can arrive with an object column.
+    under = pd.to_numeric(prices.under, errors="raise")
     if (not (prices.under.notna() == corner).all()
-            or not ((prices.under[corner] > 1) & np.isfinite(prices.under[corner])).all()):
+            or not ((under[corner] > 1) & np.isfinite(under[corner])).all()):
         raise ValueError("Unexpected under odds")
     p = 1 / prices.odds
-    p = p.where(~corner, p / (p + 1 / prices.under))
+    p = p.where(~corner, p / (p + 1 / under))
     if "price" in prices and not np.allclose(p, prices.price, atol=1e-10, rtol=0):
         raise ValueError("Mismatched market probability")
     return p

@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Compare the same operational opening window
+
+Status: [117](ev-model-experiments.md) `REJECTED`, total shots
+coverage `PARTIAL`.
+
+- Read-only window inventory on 099 receipts and 081 anchors
+  established common 36–84h availability. Protocol de2d573. Added
+  common_window, runner, shared receipt loader and report arguments.
+  python -u scripts/offline_v2/run_common_window.py produced 5,046
+  earlier and 716 later forecasts. DuckDB independently reproduced
+  Brier, ROI and closing pairs, with zero timing, repeated scope,
+  correction, grade or choice failures.
+- python -m pytest tests/v2/test_archive_prices.py -q --tb=short
+  passed 6, failed 1 on an all-null single-sided odds column. Made
+  the numeric conversion explicit without adding missing prices.
+  python -m pytest tests/v2/test_archive_prices.py tests/v2/test_price_coherence.py -q --tb=short
+  passed 12. python -m pytest tests/v2 -q --tb=short passed 795 in 24.49 s.
+- Median on-target observation 79.99 vs 80.51 hours before kickoff,
+  negative returns in both. No grade-independent V2 closing pairs.
+  Next check new verified fit coverage after the corrected receipts.
+
 ### 2026-12-22 - Protect frozen grades from upstream revisions
 
 Status: two automated runs `FAILED`, guarded V2 recovery `VERIFIED`,

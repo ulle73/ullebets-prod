@@ -27,6 +27,8 @@ Tabellen visar virtuell avkastning och antal rättade val i test 115 med matcht�
 Det äldre arkivet använder uppskattad tid för när resultaten fanns tillgängliga och de första oddsen. I den senare perioden finns fler prisuppdateringar. Inget rättat val i den senare perioden hade verifierat stängningsodds i detta test. [Detaljer och övriga experiment](ev-model-experiments.md).
 
 
+**Kontroll med samma tidsfönster.** I test 117 jämfördes första priset 36–84 timmar före avspark. Skott på mål gav −5,82 % på 170 äldre val och −7,64 % på 104 nyare. Hörnor gav −3,01 % respektive −7,15 %. För totala skott återstod bara ett nyare val.
+
 ## Genomförda kontroller i tidsordning
 
 - [x] Hämta kommande matcher och odds automatiskt. Reservjobb minskar risken vid förseningar. Den 20 december fick 17 av 18 matcher odds. Adelaide hade redan startat när insamlingen kom igång.
