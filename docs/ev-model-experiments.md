@@ -4,6 +4,35 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 100 — Transfer early-to-close movement across seasons, 2026-12-22
+
+Before fitting. Does the closing price movement of an exact historical
+line transfer to the next season? Use 099 prices with 089 archive
+counts, including both corner halves. Test on the disjoint 081 and 082
+V6 in-domain price keys with 091 corroborated outcomes. Require more
+than 15 minutes until kickoff at score creation. Keep all eligible
+quotes even if no subsequent price or outcome exists. No fitting on V2.
+
+Separate fixed models for shots, shots on goal and three corner periods.
+Use simultaneous two-sided margin removal for corners, one-sided
+break-even for shots. On historical matched prices estimate the
+change in logit probability by unit ridge with an unpenalized mean,
+standardized using equal match weights. Predictors are price logit,
+its square, home and total flags, log line, log(1 + hours to kickoff),
+and price logit interacted with lead time and log line. Require 50
+historical paired fixtures. Fit a shared 087 logistic calibration on
+all early historical quotes including those without a close. Apply
+it to shifted and unchanged prices. No tuning on returns.
+
+Check movement against no change on all available later exact
+official closing pairs, in probability space. Require at least 150
+matched fixtures and below-zero upper paired MSE difference bound.
+Keep 081 first positive selection and historical gates, correcting
+both paired comparisons over five tests. Show outcome-free CLV
+separately. The 22 V2 fixtures with any official close already rule
+out qualification. A rejection study only. No promotion or change
+to the forward registry.
+
 ## 099 — Historical snapshot recovery, 2026-12-22
 
 Inventory only. Compare exact forward snapshots against the prior
