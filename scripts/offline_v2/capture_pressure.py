@@ -30,9 +30,9 @@ def extract(payload):
     return [dict(stat=k, period=p, h=h, a=a) for (k, p), (h, a) in sorted(shown.items())]
 
 
-def main():
-    FOLDER.mkdir(parents=True, exist_ok=True)
-    if FILE.exists():
+def capture(file, extractor):
+    file.parent.mkdir(parents=True, exist_ok=True)
+    if file.exists():
         raise FileExistsError("Use pinned capture")
     _, status = audited()
     records = json.loads(gzip.decompress(EVIDENCE.read_bytes()))["records"]
@@ -52,15 +52,19 @@ def main():
             if (key in rows or original != row["payload_hash"]
                     or original != canonical_json_hash(row["payload"])):
                 raise ValueError("Unexpected statistics receipt")
-            rows[key] = extract(row["payload"])
+            rows[key] = extractor(row["payload"])
     finally:
         db.client.close()
     if rows.keys() != valid.keys():
         raise ValueError("Missing audited receipt")
     payload = json.dumps(dict(evidence=CAPTURE, rows=rows), sort_keys=True, allow_nan=False).encode()
-    with FILE.open("xb") as file:
-        file.write(payload)
+    with file.open("xb") as output:
+        output.write(payload)
     print("Matched", len(rows), "complete", sum(bool(v) for v in rows.values()), sha256(payload).hexdigest())
+
+
+def main():
+    capture(FILE, extract)
 
 
 if __name__ == "__main__":

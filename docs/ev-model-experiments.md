@@ -32,6 +32,28 @@ Preserve 081 first-choice, adjusted paired and ROI rejection
 criteria and later exact CLV reporting on both graded and all
 choices. No tuning on results or deployment.
 
+### 105 result — REJECTED
+
+Protocol 99d041b. 566/567 exact 091 receipts had complete numeric
+details. After consistency checks 459 V2 history fixtures and
+5,639 archive fixtures, 9,848 training rows. Eight components
+explained 74.04% of standardized historical profile variance.
+6,517 supported prices, 4,858 after warmup and 4,080 graded.
+
+| Target | Graded / matches | Brier model / price / additive / V6 | Wins / graded choices | ROI [95% interval] | Price-only CLV / early choices |
+|---|---:|---|---:|---:|---:|
+| Shots | 822 / 168 | .251558 / .251537 / .249943 / .265191 | 41 / 86 | −6.26% [−26.95%, +14.78%] | +5.00% on 1 / 85 |
+| Shots on goal | 1,616 / 224 | .248598 / .248916 / .250109 / .252249 | 114 / 214 | +9.49% [−4.23%, +23.24%] | +1.63% on 18 / 238 |
+| Corners | 1,642 / 224 | .247280 / .247163 / .248030 / .252030 | 101 / 207 | −6.06% [−19.27%, +7.33%] | −1.58% on 10 / 222 |
+
+Paired intervals vs the additive control [-.004021,.007282],
+[-.005509,.002538], [-.005007,.003632]. 90, 245 and 230 choices
+before grading. No graded choice had an official close. Shots on
+goal improved on all three mean Brier scores but the adjusted
+paired and ROI intervals include zero. September and October alone
+accounted for 202/214 graded choices and +24.52 of the +20.31 units.
+No prospective evidence or retention.
+
 ## 104 — Persistent team errors in quoted probabilities, 2026-12-22
 
 Before outcome evaluation. Does the market persistently misprice the

@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [105](ev-model-experiments.md) measured opposing styles.
+  Shots on goal beat three mean Brier scores but failed paired
+  and ROI bounds. Zero official closes among graded selections.
 - [x] [104](ev-model-experiments.md) measured team-specific price
   errors across five targets. No adjusted paired improvement.
 - [x] [103](ev-model-experiments.md) tested opposing goalkeeper

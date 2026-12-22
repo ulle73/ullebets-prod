@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Interactions between styles
+
+Status: [105](ev-model-experiments.md) `REJECTED` on all targets.
+
+- Added style_matchup, capture and run scripts, tests and checklists.
+  Parameterized shared pressure profiles and receipt readers.
+  Registered 99d041b. `python -u scripts/offline_v2/capture_style_matchup.py`
+  verified 567 receipts, 566 complete before consistency checks.
+  `python -u scripts/offline_v2/run_style_matchup.py` trained six
+  models using 9,848 team rows. DuckDB verified 4,858 predictions,
+  4,080 grades and 507 graded choices. No duplicate, timing,
+  feature delta, grade or earliest selection errors. Shots on goal
+  beat mean Brier references with +9.49% on 214 virtual choices.
+  ROI lower bound −4.23%. 18 closes on 238 early choices and none
+  paired with grades. No deployment.
+- `python -m pytest tests/v2/test_style_matchup.py tests/v2/test_pressure.py -q --tb=short`
+  passed 6. `python -m pytest tests/v2 -q --tb=short` passed 764 in
+  21.07 s. First 099 quote Nov 28, 2025 UTC. 4,185 earlier verified
+  fixtures before Nov 1. Next test whether estimating the price
+  adjustment from the prior season transfers to the later one.
+
 ### 2026-12-22 - Team-specific market errors
 
 Status: [104](ev-model-experiments.md) `REJECTED` across five markets.

@@ -15,15 +15,15 @@ OLD = "d4d2d763c3c494225278bef63a12502b68f5117a5dc678bd040516aefabdea64"
 DIGEST = "c5976a25ae508a071eb946f31db48b5a514ede3d12abe96ca21f29d515cb4dfa"
 
 
-def archive():
+def archive(*, extra_fields=EXTRA):
     base = ROOT / "data/v2/research_089/verified_counts.parquet"
     if sha256(base.read_bytes()).hexdigest() != OLD:
         raise ValueError("Unverified archive")
     counts = pd.read_parquet(base)
-    return complete(counts, archive_details(counts))
+    return complete(counts, archive_details(counts, extra_fields=extra_fields), extra_fields=extra_fields)
 
 
-def archive_details(counts):
+def archive_details(counts, *, extra_fields=EXTRA):
     path = ROOT / "data/derived/offline_v1/normalized/team_stats_long.parquet"
     if sha256(path.read_bytes()).hexdigest() != ARCHIVE["team_stats_long"]:
         raise ValueError("Unverified archive")
@@ -34,14 +34,14 @@ def archive_details(counts):
             SELECT match_key, stat_item_key as stat, period, team_value as h, opponent_value as a
             FROM stats JOIN matches ON match_key='sofascore:' || match_id AND start=kickoff_ts
             WHERE period IN ('ALL','1ST','2ND') AND team_role='home' AND stat_item_key IN $1
-        """, params=[list(EXTRA)]).df()
+        """, params=[list(extra_fields)]).df()
     return extra
 
 
-def live_details():
-    payload = FILE.read_bytes()
+def live_details(*, file=FILE, digest=DIGEST):
+    payload = file.read_bytes()
     batch = json.loads(payload)
-    if sha256(payload).hexdigest() != DIGEST or batch["evidence"] != CAPTURE:
+    if sha256(payload).hexdigest() != digest or batch["evidence"] != CAPTURE:
         raise ValueError("Bad supplementary statistics")
     return pd.DataFrame([dict(row, match_key=k) for k, rows in batch["rows"].items() for row in rows])
 

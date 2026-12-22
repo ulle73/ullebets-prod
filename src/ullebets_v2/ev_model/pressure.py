@@ -15,12 +15,12 @@ FIELDS = STATS + EXTRA
 META = ["match_key", "home", "away", "start", "available"]
 
 
-def complete(counts, details, *, period="ALL"):
+def complete(counts, details, *, period="ALL", extra_fields=EXTRA):
     """Use only internally consistent histories, separate from evaluation labels."""
     if counts.duplicated(["match_key", "stat"]).any() or details.duplicated(
             ["match_key", "period", "stat"]).any():
         raise ValueError("Duplicate statistics")
-    if (not counts.stat.isin(STATS).all() or not details.stat.isin(EXTRA).all()
+    if (not counts.stat.isin(STATS).all() or not details.stat.isin(extra_fields).all()
             or not (counts.available >= counts.start + 10800).all()):
         raise ValueError("Invalid history")
     primary = counts.pivot(index=META, columns="stat", values=["h", "a"])
@@ -28,7 +28,7 @@ def complete(counts, details, *, period="ALL"):
     names = ("ALL", "1ST", "2ND")
     if period not in names:
         raise ValueError("Invalid pressure period")
-    expected = pd.MultiIndex.from_product([["h", "a"], names, EXTRA], names=periods.columns.names)
+    expected = pd.MultiIndex.from_product([["h", "a"], names, extra_fields], names=periods.columns.names)
     periods = periods.reindex(columns=expected)
     blocks = [periods.xs(p, level="period", axis=1) for p in names]
     good = blocks[0].eq(blocks[1] + blocks[2]).all(axis=1)
@@ -63,12 +63,13 @@ def half_profiles(counts, details):
 class Profiles:
     """Index observations by team and use only games released before a UTC day."""
 
-    def __init__(self, frame, *, archive_fit=False):
+    def __init__(self, frame, *, archive_fit=False, fields=FIELDS):
+        self.fields = fields
         self.by_team = defaultdict(list)
         for row in frame.sort_values(["start", "match_key"]).itertuples():
             available = row.start + 10800 if archive_fit else row.available
-            h = [getattr(row, "h_" + stat) for stat in FIELDS]
-            a = [getattr(row, "a_" + stat) for stat in FIELDS]
+            h = [getattr(row, "h_" + stat) for stat in fields]
+            a = [getattr(row, "a_" + stat) for stat in fields]
             for team, values in ((row.home, h + a), (row.away, a + h)):
                 self.by_team[team].append((available, row.start, row.match_key, values))
 
@@ -93,25 +94,30 @@ class Profiles:
                 row = dict(match_key=fixture.match_key, day=fixture.day, venue=venue,
                            latest_input=max(own[1], opp[1]))
                 for prefix, vals in (("own", own[0]), ("opp", opp[0])):
-                    for j, field in enumerate(FIELDS):
+                    for j, field in enumerate(self.fields):
                         row[prefix + "_for_" + field] = vals[j]
-                        row[prefix + "_against_" + field] = vals[j + len(FIELDS)]
+                        row[prefix + "_against_" + field] = vals[j + len(self.fields)]
                 rows.append(row)
         return pd.DataFrame(rows)
 
 
-def trees(history, live, quotes, *, targets=STATS):
+def design_profiles(history, live, quotes, *, fields=FIELDS):
     if (set(history.match_key) & set(quotes.match_key)
             or set(history.match_key) & set(live.match_key)
             or history.available.max() >= quotes.day.min()):
         raise ValueError("Unsafe archive boundary")
     past = history.assign(day=history.start // DAY * DAY)
-    train = Profiles(past, archive_fit=True).design(past)
-    features = ["venue"] + [k for k in train if k.startswith(("own_", "opp_"))]
-    simple = [k for k in features if not k.endswith(EXTRA)]
+    train = Profiles(past, archive_fit=True, fields=fields).design(past)
     counts = past.set_index("match_key").loc[train.match_key]
     tests = quotes[["match_key", "home", "away", "day"]].drop_duplicates()
-    current = Profiles(pd.concat([history, live], ignore_index=True)).design(tests)
+    current = Profiles(pd.concat([history, live], ignore_index=True), fields=fields).design(tests)
+    return train, current, counts
+
+
+def trees(history, live, quotes, *, targets=STATS):
+    train, current, counts = design_profiles(history, live, quotes)
+    features = ["venue"] + [k for k in train if k.startswith(("own_", "opp_"))]
+    simple = [k for k in features if not k.endswith(EXTRA)]
     scores = []
     with threadpool_limits(limits=1):
         for stat in targets:

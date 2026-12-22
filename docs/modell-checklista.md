@@ -64,6 +64,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 - [x] Testa om Unibet systematiskt missbedömer vissa lags anfall eller försvar. Modell 104 klarade ingen av fem jämförelser på 10 495 rättade prognoser.
 
+- [x] Testa 64 kombinationer av spelstilar i modell 105. Skott på mål slog oddsen och båda jämförelsemodellerna i genomsnittlig prognosprecision. 214 rättade val gav +9,49 %, med ett intervall från −4,23 % till +23,24 %. Inget rättat val hade verifierad CLV. Modellen är underkänd.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
