@@ -19,11 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
-### 2026-12-22 - Specify decision timing diagnostic
+### 2026-12-22 - Reconcile decision timing
 
-Status: [122](ev-model-experiments.md) registered, timing UNPROVEN.
-Use pinned 120 actions to check whether multiple observations
-account for the profit. No new score or decision rule.
+Status: [122](ev-model-experiments.md) attribution VERIFIED,
+advantage UNPROVEN. Protocol 3170467.
+
+- Added choice_timing.sql and run_choice_timing. Direct DuckDB
+  calculation and python scripts/offline_v2/run_choice_timing.py
+  matched. All five pins, graded price totals, selections, profit
+  and closing pairs reconcile. No new score or selection rule.
+- 148 graded first shot-on-goal choices returned 29.62 units and
+  13 later choices 4.46. All ten timing groups had worse Brier
+  than price. Later opportunities alone cannot explain 121.
+  Next check the effect of repeated quotes on fitting separately
+  from choice timing. Actual new prices still needed for 097.
 
 ### 2026-12-22 - Missing grades and older fixture challenge
 

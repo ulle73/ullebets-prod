@@ -140,6 +140,8 @@ I [test 120 och 121](ev-model-experiments.md) förbättrade längre historik pro
 
 **Skott på mål håller inte över båda perioderna.** Om alla 28 orättade val i den senare perioden förlorade skulle avkastningen där ändå vara +3,22 %. Däremot saknade samtliga 161 rättade val verifierat stängningsodds. De 16 stängningsodds som gick att matcha gällde orättade val. För den äldre perioden används första priser och uppskattade tidpunkter för rättning. I den senare finns fler prisuppdateringar.
 
+I [test 122](ev-model-experiments.md) kom 29,62 av 34,08 virtuella vinstenheter på skott på mål redan vid det första observerade priset. Senare val förklarar alltså bara en mindre del av vinsten. Modellen var sämre än oddsens sannolikheter både vid första priset och vid senare uppdateringar.
+
 ## Prognoser med exakta slutantal
 
 Test 119 kunde använda alla 615 äldre skottpriser som saknade laghistorik och låg mer än 15 minuter före avspark. Av dem hade 483 verifierade utfall. Modellen tränades om dagligen på tidigare resultat. Tabellen visar samtliga rättade virtuella val per marknad.

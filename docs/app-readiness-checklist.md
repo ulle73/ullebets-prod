@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [122](ev-model-experiments.md) reconciled first and later
+  choices without refitting. All ten timing groups had worse
+  Brier than price. No additional policy approved.
 - [x] [121](ev-model-experiments.md) bounded missing returns and
   tested transfer on older fixtures. All five markets lost on both
   history horizons. A stable advantage remains unproven.

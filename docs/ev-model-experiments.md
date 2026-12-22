@@ -83,6 +83,35 @@ matches. The positive shot-on-goal return in the recent sample
 reversed. Timing, number of decisions and season changed together,
 so this comparison cannot attribute the reversal to one cause.
 
+### 122 result — VERIFIED attribution, UNPROVEN future returns
+
+Protocol 3170467. Five prediction hashes and all five partitions
+reconcile with 120. First means the first observation in the
+eligible price sample for that fixture, statistic, period and
+home, away or total scope. It need not be Unibet's actual opening.
+Delta is model minus price Brier on all graded rows in the group,
+averaged equally over fixtures within the group. Positive is worse.
+Counts in the closing column are graded pairs over all pairs.
+
+| Target | Observation | Graded prices | Delta | Choices / unknown | First decision / repeated offer | Wins | Profit units | Closes |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Shots | First | 756 | .005004 | 124/15 | 124/0 | 53 | -7.76 | 2/10 |
+| Shots | Later | 593 | .006018 | 5/3 | 0/4 | 1 | -0.11 | 0/2 |
+| On goal | First | 904 | .001551 | 171/23 | 171/0 | 84 | +29.62 | 0/12 |
+| On goal | Later | 1408 | .002368 | 18/5 | 0/13 | 8 | +4.46 | 0/4 |
+| Corners | First | 904 | .002491 | 143/13 | 143/0 | 55 | -25.86 | 2/9 |
+| Corners | Later | 1435 | .004310 | 47/4 | 0/40 | 21 | -3.16 | 0/1 |
+| First half | First | 904 | .002418 | 64/5 | 64/0 | 29 | -5.27 | 2/4 |
+| First half | Later | 1425 | .000544 | 12/6 | 0/12 | 2 | -2.20 | 0/6 |
+| Second half | First | 859 | .002517 | 102/5 | 100/0 | 41 | -15.55 | 1/2 |
+| Second half | Later | 1307 | .003336 | 124/24 | 0/102 | 53 | +5.98 | 1/19 |
+
+On goal, 29.62 of 34.08 net units came from the first observed
+prices. Later choices alone cannot explain the reversal in 121.
+Repeated observations can still affect training, and lead times
+can differ. Neither timing group beat price on any Brier comparison.
+This attribution supplies no new rule or independent evidence.
+
 ## 120 — Older information beyond recent venue history, 2026-12-22
 
 Before outcome evaluation. At 14:51:34 UTC the read-only V6
