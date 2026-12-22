@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Archive recovery and hosted 097 dry run
+
+Status: [099](ev-model-experiments.md) inventory and 097 hosted dry
+run `VERIFIED`. New forward results and profitability `UNPROVEN`.
+
+- Added archive_prices, recover_archive_prices and tests, updated
+  checklists. Protocol a6c9d18. `python scripts/offline_v2/recover_archive_prices.py`
+  exported 108,728 historical prices for 936 fixtures including 4,338
+  prices from missing stat/period blocks. Independent pandas UTC
+  grouping, exact-key merge and timing audit found zero duplicate
+  keys or differences on all 108,728 first and 17,387 closing prices.
+  `python -m pytest tests/v2/test_archive_prices.py -q --tb=short`
+  passed 5. `python -m pytest tests/v2 -q --tb=short` passed 745 in
+  20.51 s. 140 fixtures with pairs cannot satisfy forward criteria.
+- `gh workflow run ev-shadow-settlement.yml --ref main -f dry_run=true`
+  and `gh run view 51009418446 --log` confirmed successful dry run
+  on fe5eb0a. Both 097 evaluations printed. Both fit statuses unchanged.
+  First live 097 prices still pending. Next test whether 099 historical
+  closing movement can predict later V2 closing movement without
+  conditioning the price selection on future availability.
+
 ### 2026-12-22 - Chance quality and opponent overlap
 
 Status: [098](ev-model-experiments.md) `REJECTED` on all targets.

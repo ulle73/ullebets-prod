@@ -51,6 +51,9 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 - [x] Testa om lagens skottchanser liknar dem motståndaren brukar släppa till. Modell 098 gav +5,04 % på 203 virtuella spel för skott på mål. Intervallet sträckte sig från −9,31 % till +19,54 %. Alla tre marknaderna fick sämre sannolikheter än oddsen.
 
+- [x] Återskapa 4 338 extra historiska priser på 54 matcher. Av dessa fick 2 725 ett senare pris på samma spel mellan fem och femton minuter före avspark. De räknas inte som officiell CLV i V2.
+- [x] Provköra det uppdaterade rättningsjobbet på GitHub. Båda jämförelserna i 097 behöll föregående träning när inga nya utfall tillkom.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

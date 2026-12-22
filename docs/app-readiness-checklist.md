@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [099](ev-model-experiments.md) verified historical forward/closing
+  price extraction. 097 no-change path verified on hosted dry run.
 - [x] [098](ev-model-experiments.md) verified the historical xG
   distribution comparison. All three targets rejected.
 - [x] [097](ev-model-experiments.md) verified the frozen receipt-filtered

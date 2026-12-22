@@ -20,6 +20,34 @@ minutes before kickoff. Report duplicates and missing market blocks
 separately. No imputed prices, labels, fitting, ROI, or V2 official
 closing credit. No claim these are new independent fixtures.
 
+### 099 result — VERIFIED archive inventory
+
+Protocol a6c9d18. `python scripts/offline_v2/recover_archive_prices.py`.
+Hash-locked V1 market_lines and market_snapshots and 089 verified
+counts. DuckDB grouped 545,321 receipt instants with 8,735 repeated
+rows and rejected 639 ambiguous or invalid instants. Kept only
+the first valid forward price per identity, paired with the closest
+eligible closing instant to T-10, earlier first on ties. V1 stores
+naive timestamps interpreted as UTC by its coverage builder. An
+initial local-zone exploratory query was discarded. Excluded fixture
+15592862 with two event IDs. No V2 official CLV credit.
+
+| Target | Forward / fixtures | Paired / fixtures | Missing block forward / fixtures | Missing block paired / fixtures |
+|---|---:|---:|---:|---:|
+| Shots | 5,655 / 434 | 1,284 / 90 | 852 / 46 | 495 / 27 |
+| Shots on goal | 10,003 / 842 | 1,413 / 140 | 570 / 52 | 348 / 32 |
+| Corners | 42,548 / 936 | 6,458 / 140 | 96 / 2 | 96 / 2 |
+| Corners 1H | 24,324 / 842 | 3,996 / 140 | 1,136 / 38 | 752 / 25 |
+| Corners 2H | 26,198 / 842 | 4,236 / 140 | 1,684 / 54 | 1,034 / 33 |
+
+108,728 first prices across 936 fixtures, 17,387 later quotes on 140.
+4,338 first prices in fixture/event/stat/period blocks absent from
+the exact primary market table on 54 fixtures, 2,725 paired on 33.
+Explicit forward and closing labels are historical metadata only.
+These dates remain inspected history. No overlap between 089 archive
+IDs and the 347 fixtures in 081. Output historical_prices.parquet
+SHA256 a0c87be0f1daea2828d523bac4fb475fdce7535ef321bf0e5291bc7a3d040362.
+
 ## 098 — Shot quality distribution matchup, 2026-12-22
 
 Before outcome evaluation. Does an attacking side typically create
