@@ -54,6 +54,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Återskapa 4 338 extra historiska priser på 54 matcher. Av dessa fick 2 725 ett senare pris på samma spel mellan fem och femton minuter före avspark. De räknas inte som officiell CLV i V2.
 - [x] Provköra det uppdaterade rättningsjobbet på GitHub. Båda jämförelserna i 097 behöll föregående träning när inga nya utfall tillkom.
 
+- [x] Träna på 10 042 äldre prispar och jämföra med 718 senare prispar i V2. Modell 100 gav +4,74 % på 136 virtuella spel för hörnor i andra halvlek, men missade kraven. Stängningsprognosen blev sämre än oförändrat pris på alla fem marknader.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

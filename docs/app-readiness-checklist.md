@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [100](ev-model-experiments.md) historical movement transfer
+  evaluated on five V2 markets. All five rejected.
 - [x] [099](ev-model-experiments.md) verified historical forward/closing
   price extraction. 097 no-change path verified on hosted dry run.
 - [x] [098](ev-model-experiments.md) verified the historical xG

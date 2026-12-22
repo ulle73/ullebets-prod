@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Season transfer of closing movements
+
+Status: [100](ev-model-experiments.md) `REJECTED` on all five targets.
+
+- Added closing_transfer and run_closing_transfer, reused verified
+  half counts, parameterized paired corrections, tests and checklists.
+  Protocol 1bd3738. `python scripts/offline_v2/run_closing_transfer.py --coverage-only`
+  verified 10,042 training pairs. The first full run failed on the
+  all-null JSON under column for single-sided shots. Explicit numeric
+  conversion and regression test added. `python scripts/offline_v2/run_closing_transfer.py`
+  made 11,627 forecasts, 10,495 graded, 718 matched closing pairs.
+  DuckDB independently reproduced Brier, ROI and movement errors with
+  no duplicate keys, timing, outcome, close or selection discrepancies.
+  `python -m pytest tests/v2/test_closing_transfer.py tests/v2/test_price_coherence.py -q --tb=short`
+  passed 12. `python -m pytest tests/v2 -q --tb=short` passed 752 in
+  22.65 s before the final all-null regression assertion.
+- No 2H corner pick on any match with an official closing comparison.
+  Mean total 2H overround rose from 7.91% in August to 11.45% in
+  December on pinned quotes. Next quantify the effect of December
+  margins on the unchanged choices. No model retained.
+
 ### 2026-12-22 - Archive recovery and hosted 097 dry run
 
 Status: [099](ev-model-experiments.md) inventory and 097 hosted dry

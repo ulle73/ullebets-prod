@@ -142,7 +142,7 @@ def interval(sample, alpha=.05):
     return np.quantile(samples.mean(axis=1), [alpha / 2, 1 - alpha / 2]).tolist()
 
 
-def evaluate(frame, settled, until):
+def evaluate(frame, settled, until, *, comparisons=len(STATS)):
     if not (frame.train_end < frame.day).all():
         raise ValueError("Late training data")
     graded = frame[frame.available < until]
@@ -151,7 +151,7 @@ def evaluate(frame, settled, until):
     columns = ["candidate", "price", "control", "v6"]
     loss = graded[columns].sub(graded.y, axis=0).pow(2).groupby(graded.match_key).mean()
     mean = loss.mean()
-    delta = interval(loss.candidate - loss.control, .05 / len(STATS))
+    delta = interval(loss.candidate - loss.control, .05 / comparisons)
     roi = interval(settled.profit)
     passed = (len(loss) >= 150 and mean.candidate < mean.drop("candidate").min()
               and delta[1] < 0 and len(settled) >= 100 and roi[0] > 0)

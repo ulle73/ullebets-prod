@@ -29,7 +29,7 @@ def read_pinned(file, digest):
     return json.loads(content)
 
 
-def live_inputs(counts):
+def verified_half_counts(counts):
     _, status = audited()
     records = read_pinned(EVIDENCE, CAPTURE)["records"]
     rows = []
@@ -49,6 +49,11 @@ def live_inputs(counts):
     paired = checked.merge(reported, how="outer", indicator=True, validate="one_to_one")
     if len(checked) != len(reported) or not paired._merge.eq("both").all():
         raise ValueError("Unverified half grades")
+    return frame, checked
+
+
+def live_inputs(counts):
+    frame, checked = verified_half_counts(counts)
     return half_profiles(frame, live_details()), checked
 
 

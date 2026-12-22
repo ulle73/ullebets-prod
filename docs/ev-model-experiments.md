@@ -33,6 +33,37 @@ separately. The 22 V2 fixtures with any official close already rule
 out qualification. A rejection study only. No promotion or change
 to the forward registry.
 
+### 100 result — REJECTED
+
+Protocol 1bd3738. Use 099 and 089 from the pinned files plus
+raw_counts for both halves. Release July 1 is inferred from historical
+metadata. 10,042 matched early and closing probability pairs.
+Decision time is the original V6 creation time. No preselection on
+the future availability of another quote. Same 091 grade restrictions.
+
+| Target | Archive early / paired | Graded / matches | Brier shifted / price / control / V6 | Wins / graded picks | ROI [95% interval] |
+|---|---:|---:|---:|---:|---:|
+| Shots | 5,655 / 1,284 | 1,349 / 252 | .253693 / .250547 / .253652 / .275870 | 0 / 0 | n/a |
+| Shots on goal | 10,003 / 1,413 | 2,312 / 302 | .257037 / .248681 / .256773 / .253239 | 0 / 0 | n/a |
+| Corners | 21,274 / 3,229 | 2,339 / 302 | .248073 / .248196 / .247995 / .252381 | 156 / 292 | -1.91% [-12.47%, +8.63%] |
+| Corners 1H | 12,162 / 1,998 | 2,329 / 302 | .249750 / .247058 / .249543 / .249858 | 136 / 283 | -14.10% [-24.52%, -3.52%] |
+| Corners 2H | 13,099 / 2,118 | 2,166 / 291 | .244360 / .245718 / .244441 / .248535 | 82 / 136 | +4.74% [-9.72%, +18.93%] |
+
+| Target | V2 pairs / fixtures | Shifted / unchanged MSE x 1e6 | Adjusted paired MSE difference interval x 1e6 | Price-only CLV / selections |
+|---|---:|---:|---:|---:|
+| Shots | 130 / 21 | 855.24 / 785.32 | [12.83,128.22] | n/a |
+| Shots on goal | 150 / 22 | 945.44 / 752.11 | [32.99,352.93] | n/a |
+| Corners | 150 / 22 | 255.45 / 187.48 | [-13.46,149.65] | -0.87% on 19 / 325 |
+| Corners 1H | 150 / 22 | 153.34 / 109.55 | [1.55,86.90] | -2.04% on 5 / 303 |
+| Corners 2H | 138 / 21 | 106.41 / 64.95 | [14.43,75.42] | missing on 140 |
+
+All five movement forecasts lost to no change. All paired Brier
+intervals vs calibration crossed zero. Only two graded full-time and
+two graded first-half picks had official CLV. Every selection was
+under on the match total. All 140 second-half choices were in August
+through October. No positive EV among the 21 fixtures with second-half
+early and closing quotes. Zero CLV comparisons here is not a join error.
+
 ## 099 — Historical snapshot recovery, 2026-12-22
 
 Inventory only. Compare exact forward snapshots against the prior
