@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Opposing goalkeeper quotes
+
+Status: [103](ev-model-experiments.md) `REJECTED`, forward edge `UNPROVEN`.
+
+- Added keeper_signal, run_keeper_signal, tests and checklists.
+  Shared price evaluation with run_pressure in run_price_coherence.
+  Explicit same-receipt clock in player_signal. Registered 52480d1.
+  `python -u scripts/offline_v2/run_keeper_signal.py` linked 2,489
+  prices. 1,633 grades across 243 fixtures. Worse than price and
+  control. +1.30% ROI on 236 picks with lower bound −11.95%.
+  DuckDB independently reproduced Brier, earliest selection, ROI,
+  side and discrepancy, 0 duplicate, timing or outcome errors.
+  17 official closes, 15 missing identical receipts and two without
+  labels in 091. Historical price and ROI samples are disjoint.
+- `python -m pytest tests/v2/test_keeper_signal.py tests/v2/test_player_signal.py tests/v2/test_shot_offers.py -q --tb=short`
+  passed 9. `python -m pytest tests/v2 -q --tb=short` passed 759 in
+  25.78 s. Next test whether team-specific market errors persist
+  across fixtures after shared calibration.
+
 ### 2026-12-22 - Kambi shot coverage
 
 Status: [102](ev-model-experiments.md) source direction `VERIFIED`,

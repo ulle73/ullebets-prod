@@ -60,6 +60,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 - [x] Kontrollera 902 råsvar från Unibet. Samtliga 17 632 granskade heltidsspel på skott och skott på mål hade bara överodds. 4 245 av 4 311 prognospriser kunde kopplas exakt till råsvaret.
 
+- [x] Testa motståndarmålvaktens räddningar och lagets mål som stöd för skott på mål. Modell 103 gav +1,30 % på 236 rättade val men sämre sannolikheter än oddsen. De 17 val som hade stängningsodds saknade godkänd rättning i testunderlaget.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

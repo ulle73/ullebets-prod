@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [103](ev-model-experiments.md) tested opposing goalkeeper
+  saves on 243 graded fixtures. Lost to both price and control.
+  Official closes on 17 of 256 early choices, none on graded picks.
 - [x] [102](ev-model-experiments.md) verified that full-time shot
   criteria in the audited Kambi projections only offer overs.
   Exact linkage succeeded for 4,245/4,311 original price anchors.

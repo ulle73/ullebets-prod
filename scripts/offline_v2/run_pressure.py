@@ -7,10 +7,9 @@ import pandas as pd
 
 from capture_pressure import CAPTURE, EXTRA, FILE, FOLDER, ROOT, audited
 from run_player_signal import with_labels
-from run_price_coherence import STATS, evaluate, select, settle
+from run_price_coherence import STATS, evaluate_choices
 from strength_data import ARCHIVE
 from ullebets_v2.ev_model.pressure import DAY, complete, features, replay, trees
-from ullebets_v2.ev_model.price_coherence import compare_closes
 
 OLD = "d4d2d763c3c494225278bef63a12502b68f5117a5dc678bd040516aefabdea64"
 DIGEST = "c5976a25ae508a071eb946f31db48b5a514ede3d12abe96ca21f29d515cb4dfa"
@@ -63,18 +62,7 @@ def main():
 
 
 def write_report(predictions, data, audit, *, folder=FOLDER, input_digest=DIGEST):
-    picks = select(predictions)
-    closes = pd.DataFrame(data["closes"])
-    settled = settle(picks, closes, data["until"])
-    priced = compare_closes(picks, closes, data["until"])
-    metrics = {stat: evaluate(predictions[predictions.stat == stat], settled[settled.stat == stat],
-                              data["until"]) for stat in STATS}
-    for stat, group in priced.groupby("stat"):
-        early = group[group.start - group.decision >= 900]
-        metrics[stat]["price_only"] = dict(
-            picks=len(group), official=int(group.clv.count()), early=len(early),
-            early_official=int(early.clv.count()),
-            mean_clv=group.clv.mean() if group.clv.count() else None)
+    priced, settled, metrics = evaluate_choices(predictions, data, STATS)
     content = json.dumps(dict(input_digest=input_digest, archive=OLD, evidence=CAPTURE, audit=audit,
                               results=metrics), indent=2, allow_nan=False)
     priced.to_parquet(folder / "priced.parquet", index=False)

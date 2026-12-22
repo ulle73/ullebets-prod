@@ -30,6 +30,22 @@ prices. Use unchanged 081 first-choice, paired and ROI rejection
 rules including its three-way interval adjustment. Record all-price
 and graded CLV separately. No forward deployment on this historical test.
 
+### 103 result — REJECTED
+
+Protocol 52480d1. 2,489 matched anchors across 346 fixtures and
+141 without a usable opposing save market. After the 50-match
+warmup, 1,867 predictions, 1,633 graded across 243 fixtures.
+Equal-match Brier .253454 vs price .249557, goals control .252911,
+V6 .253852. Adjusted paired difference vs control [-.001152,.002408].
+113 wins on 236 graded first choices, +3.06 units, +1.30% ROI
+[−11.95%, +14.97%]. No official CLV on these graded choices.
+
+Of 263 choices before grading, 256 had at least 15 minutes left,
+17 had exact later official quotes, mean +2.74%. All 17 were Dec
+20–21. 15 failed identical receipt linkage in 091. Two had no
+grade in the frozen input. Do not mix this small price sample with
+the ROI cohort. Neither the primary nor incremental test passed.
+
 ## 102 — Audit raw Kambi shot markets, 2026-12-22
 
 Before any dependent training. Check whether 081's one-sided shot

@@ -12,7 +12,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from strength_data import START, STATS, read_live
-from ullebets_v2.ev_model.price_coherence import evaluate, replay, select, settle, triples
+from ullebets_v2.ev_model.price_coherence import compare_closes, evaluate, replay, select, settle, triples
 from ullebets_v2.config import V2Config
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.mongo import get_database
@@ -20,6 +20,23 @@ from ullebets_v2.storage.mongo import get_database
 CUTOFF = datetime(2026, 12, 21, 20, 10, tzinfo=UTC)
 FOLDER = ROOT / "data/v2/research_081"
 ARCHIVE_HASH = "0ff45e71f61625996c7f463b2c67af616f8eabae82cda5753a71559327775e07"
+
+
+def evaluate_choices(predictions, data, targets):
+    """Keep grade-independent CLV coverage separate from settled performance."""
+    picks = select(predictions)
+    closes = pd.DataFrame(data["closes"])
+    settled = settle(picks, closes, data["until"])
+    priced = compare_closes(picks, closes, data["until"])
+    metrics = {stat: evaluate(predictions[predictions.stat == stat], settled[settled.stat == stat],
+                              data["until"]) for stat in targets}
+    for stat, group in priced.groupby("stat"):
+        early = group[group.start - group.decision >= 900]
+        metrics[stat]["price_only"] = dict(
+            picks=len(group), official=int(group.clv.count()), early=len(early),
+            early_official=int(early.clv.count()),
+            mean_clv=group.clv.mean() if group.clv.count() else None)
+    return priced, settled, metrics
 
 
 def capture(*, corner_halves=False):

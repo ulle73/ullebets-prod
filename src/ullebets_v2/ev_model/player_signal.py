@@ -167,11 +167,13 @@ def replay(frame):
                    targets=TARGETS, indicators=INDICATORS, base=BASE, extra=EXTRA)
 
 
-def compare(frame, *, targets, indicators, base, extra):
+def compare(frame, *, targets, indicators, base, extra, same_receipt=False):
     """Matched daily test of incremental features using a price offset."""
     frame = frame.assign(intercept=1., log_price=logit(frame.price))
+    valid_time = (frame.latest_input == frame.observed if same_receipt
+                  else frame.latest_input < frame.day)
     if (frame.key.duplicated().any() or not frame.stat.isin(targets).all()
-            or not (frame.latest_input < frame.day).all()
+            or not valid_time.all()
             or not (frame.day == frame.observed // DAY * DAY).all()
             or not ((frame.observed <= frame.created) & (frame.created <= frame.decision)
                     & (frame.decision < frame.start)).all()
