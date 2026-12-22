@@ -8,20 +8,29 @@ from statistics import fmean
 
 from scipy.stats import t
 
-from ullebets_v2.ev_model.adaptive import FORMULA
-from ullebets_v2.ev_model.shot_calibration import FORMULA as SHOT_FORMULA
+from ullebets_v2.ev_model.adaptive import FORMULA, VERIFIED, VERSION
+from ullebets_v2.ev_model.shot_calibration import FORMULA as SHOT_FORMULA, VERSION as SHOT_VERSION
 from ullebets_v2.formula_journal.results import _result_fingerprint
 
 COMPARISONS = 455
+VERIFIED_CORNER = f"adaptive:{VERIFIED[VERSION]}"
+VERIFIED_SHOT = f"adaptive:{VERIFIED[SHOT_VERSION]}"
 PROBABILITIES = ("predicted_win_probability", "v6_probability", "market_probability")
 
 
 def evaluate(rows, *, now: datetime, formula: str = FORMULA) -> dict:
-    if formula not in (FORMULA, SHOT_FORMULA):
+    paired = formula in (VERIFIED_CORNER, VERIFIED_SHOT)
+    if formula not in (FORMULA, SHOT_FORMULA) and not paired:
         raise ValueError("Unknown prospective formula")
-    is_shot = formula == SHOT_FORMULA
+    is_shot = formula in (SHOT_FORMULA, VERIFIED_SHOT)
     fields = (*PROBABILITIES, "price_control_probability") if is_shot else PROBABILITIES
     names = ("adaptive", "v6", "market", "control") if is_shot else ("adaptive", "v6", "market")
+    if paired:
+        fields += ("reference_probability",)
+        names += ("reference",)
+        if is_shot:
+            fields += ("reference_control_probability",)
+            names += ("reference_control",)
     losses = defaultdict(list)
     stakes = defaultdict(list)
     markets = set()
@@ -31,6 +40,8 @@ def evaluate(rows, *, now: datetime, formula: str = FORMULA) -> dict:
     for row in rows:
         key = row["source_score_key"]
         if (key in seen or row.get("formula_id") != formula
+                or (paired and (not row.get("reference_fit_id")
+                                or row["reference_fit_id"] == row.get("artifact_sha256")))
                 or row.get("source_type") != "adaptive_model"
                 or row.get("result_fingerprint_sha256") != _result_fingerprint(row)
                 or row.get("domain_status") != "in_domain"
@@ -86,7 +97,8 @@ def evaluate(rows, *, now: datetime, formula: str = FORMULA) -> dict:
         se = math.sqrt(matches / (matches - 1) * math.fsum(r*r for r in residuals)) / count
         if se > 0:
             lower = float(roi - t.ppf(0.975, matches - 1) * se)
-            adjusted = min(1.0, float(t.sf(roi / se, matches - 1)) * (456 if is_shot else COMPARISONS))
+            comparisons = 458 if paired else (456 if is_shot else COMPARISONS)
+            adjusted = min(1.0, float(t.sf(roi / se, matches - 1)) * comparisons)
     coverage = len(clv) / earlier if earlier else None
     mean_clv = fmean(clv) if clv else None
     gates = {

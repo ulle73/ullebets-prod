@@ -47,11 +47,13 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Kontrollera nattens rättning och omträning. Modell 079 använder nu 18 priser på totala skott från två matcher och 1 119 på skott på mål från 149 matcher. För skott på mål gav åtta positiva priser på fyra spel −30,25 % avkastning över tre matcher.
 - [x] Reproducera och lokalt rätta tidsskillnaden på 48,298 sekunder mellan råsvar och rättning. Båda nattmatcherna är fortsatt uteslutna i den strikta datakontrollen.
 
+- [x] Frysa två jämförelser i test 097. Rådatakontrollen godkände 120 matcher för hörnor och 120 för skott på mål. Totala skott inväntar första styrkta matchen. Ordinarie modeller fortsätter parallellt.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
 - [ ] **Mer användbar historik.** Koppla fler gamla matcher till tidsstämplade odds, exakt lina och verifierade utfall. Behåll ofullständiga rader som okända. Fyll källuckan 9 november–18 december om uppgifterna finns.
-- [ ] **Träning på styrkta utfall.** Mät effekten av att bara använda matcher där råsvar, halvlekar, slutvärden och lag stämmer överens. Behåll de tidigare modellerna för jämförelsen.
+- [ ] **Test 097.** Mät på nya priser om träning med styrkta utfall ger bättre prognoser än både den ordinarie modellen och oddsen.
 - [ ] **Totala skott.** Verifiera första nya prognosen från 079 efter omträningen, dess CLV och rättning.
 - [ ] **Oberoende prov.** Frys modell och spelregler före nya matcher. Jämför mot marknaden på precis samma priser. Räkna osäkerhet per match.
 - [ ] **Godkännande.** Minst 300 rättade positiva EV-observationer på minst 150 matcher, bättre Brier än samtliga jämförelser, positiv genomsnittlig CLV och minst 80 % täckning på tidigare priser. Den nedre 95-procentsgränsen för ROI ska vara positiv, justerat p-värde under 0,05 och datakontrollerna godkända. Därefter krävs en oberoende bekräftelse och manuell granskning.

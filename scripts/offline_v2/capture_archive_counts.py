@@ -7,8 +7,7 @@ import json
 from run_team_strength import ROOT
 from strength_data import START, archive_counts
 from ullebets_v2.config import V2Config
-from ullebets_v2.enrichment.replay import normalize_stat_key
-from ullebets_v2.ev_model.team_strength import STATS
+from ullebets_v2.ev_model.training_receipts import stat_items
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.mongo import get_database
 
@@ -17,18 +16,10 @@ FILE = FOLDER / "raw_counts.json.gz"
 
 
 def compact(row, source):
-    items = []
-    blocks = (row.get("matchDetails") or {}).get("statistics") or []
-    for period in blocks:
-        for group in period.get("groups", []):
-            for item in group.get("statisticsItems", []):
-                key = normalize_stat_key(item.get("key"))
-                if key in STATS:
-                    items.append([key, period.get("period"), item.get("home"), item.get("away"),
-                                  item.get("homeValue"), item.get("awayValue")])
+    items = stat_items(row.get("matchDetails"))
     return dict(match_key=f"sofascore:{row['matchId']}", home=str(row.get("homeTeamId")),
                 away=str(row.get("awayTeamId")), start=row.get("timestamp"), source=source,
-                items=sorted(items, key=json.dumps))
+                items=items)
 
 
 def local(ids):

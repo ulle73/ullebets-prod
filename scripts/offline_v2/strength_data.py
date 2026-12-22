@@ -1,6 +1,6 @@
 """Read-only, point-in-time inputs for experiment 080."""
-from collections import Counter, defaultdict
-from datetime import datetime, UTC, timedelta
+from collections import Counter
+from datetime import datetime, UTC
 from hashlib import sha256
 import json
 import math
@@ -15,7 +15,8 @@ from ullebets_v2.ev_model.forward_scores import audit_forward_score_docs
 from ullebets_v2.ev_model.market import fair_over_probability
 from ullebets_v2.ev_model.team_strength import STATS
 from ullebets_v2.formula_journal.materialize import annotate_score_domain
-from ullebets_v2.settlement.common import normalize_scope, result_is_finished
+from ullebets_v2.settlement.common import normalize_scope
+from ullebets_v2.ev_model.training_receipts import live_counts, teams
 
 START = datetime(2026, 7, 1, tzinfo=UTC)
 ARCHIVE = {
@@ -54,43 +55,6 @@ def archive_counts(root: Path, *, include_halves=False, all_periods=False):
         """, params=[include_halves, all_periods]).df().drop(
             columns=[] if include_halves or all_periods else ["period"]
         ).assign(available=START.timestamp())
-
-
-def teams(row):
-    ids = []
-    for side in ("home", "away"):
-        league, _, team = row[f"{side}_team_key"].partition(":")
-        if league != row["league_key"] or not team.isdigit() or int(team) <= 0:
-            raise ValueError("Invalid team key")
-        ids.append(team)
-    if ids[0] == ids[1] or row["match_key"] != f"sofascore:{row['source_match_id']}":
-        raise ValueError("Inconsistent match identity")
-    return tuple(ids)
-
-
-def live_counts(results, stats):
-    pairs = defaultdict(dict)
-    for row in stats:
-        key = (row["match_key"], row["stat_key"], *teams(row))
-        scope = normalize_scope(row["scope"])
-        value = row.get("actual_value")
-        if value is not None and pairs[key].setdefault(scope, value) != value:
-            raise ValueError("Conflicting final count")
-    for result in results:
-        start, fetched = result["start_time"], result.get("fetched_at")
-        if not result_is_finished(result) or not fetched or fetched < start:
-            continue
-        home, away = teams(result)
-        for stat in STATS:
-            counts = pairs[result["match_key"], stat, home, away]
-            if not {"home", "away"} <= counts.keys():
-                continue
-            h, a = counts["home"], counts["away"]
-            if counts.get("all", h + a) != h + a:
-                raise ValueError("Conflicting match total")
-            yield dict(match_key=result["match_key"], start=start.timestamp(),
-                       available=max(fetched, start + timedelta(hours=3)).timestamp(),
-                       home=home, away=away, stat=stat, h=h, a=a)
 
 
 def quote(row, fixture):

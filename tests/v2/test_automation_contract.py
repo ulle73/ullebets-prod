@@ -423,6 +423,8 @@ def test_settlement_workflow_refreshes_clv_forward_results_then_formula_results(
     assert workflow.count("refresh_clv_tracking.py") == 1
     assert workflow.count("refresh_forward_results.py") == 1
     assert workflow.count("refresh_formula_results.py") == 1
+    assert workflow.rindex("train_adaptive_ev.py") < workflow.index("train_verified_ev.py")
+    assert re.search(r"train_verified_ev\.py\s+\\\s+--dry-run", workflow)
     assert re.search(
         r"refresh_clv_tracking\.py\s+\\\s+--dry-run",
         workflow,

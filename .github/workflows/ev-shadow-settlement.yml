@@ -74,3 +74,5 @@ jobs:
         python scripts/forward_v2/evaluate_ev_score_archive.py \
           --repo-root . \
           --dry-run
+        python scripts/forward_v2/train_verified_ev.py \
+          --dry-run

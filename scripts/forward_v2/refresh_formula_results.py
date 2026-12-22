@@ -14,7 +14,7 @@ if str(SRC) not in sys.path:
 
 from ullebets_v2.config import V2Config
 from ullebets_v2.ev_model.adaptive import FORMULA
-from ullebets_v2.ev_model.adaptive_evaluation import evaluate
+from ullebets_v2.ev_model.adaptive_evaluation import VERIFIED_CORNER, VERIFIED_SHOT, evaluate
 from ullebets_v2.ev_model.shot_calibration import FORMULA as SHOT_FORMULA
 from ullebets_v2.formula_journal.recovery import resume_formula_results
 from ullebets_v2.jobs.job_runs import (
@@ -120,6 +120,12 @@ def main() -> int:
                 database["formula_results"].find({"formula_id": SHOT_FORMULA}, projection={"_id": 0}),
                 now=datetime.now(UTC), formula=SHOT_FORMULA,
             )
+            for name, formula in (("verified_corner_forward", VERIFIED_CORNER),
+                                  ("verified_shot_forward", VERIFIED_SHOT)):
+                summary[name] = evaluate(
+                    database["formula_results"].find({"formula_id": formula}, projection={"_id": 0}),
+                    now=datetime.now(UTC), formula=formula,
+                )
         report_path = _write_report(config, run_doc["run_id"], summary)
         summary["local_report"] = str(report_path)
         if not args.dry_run:

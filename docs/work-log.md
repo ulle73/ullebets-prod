@@ -19,6 +19,33 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Prospective corroborated training pairs
+
+Status: [097](ev-model-experiments.md) fit and storage `VERIFIED`.
+Hosted refit, new quotes, settlement and advantage `UNPROVEN`.
+
+- Registered a53c060. Shared training_receipts across the offline
+  captures and live fit. Added train_verified_ev to settlement,
+  paired adaptive predictions, journal loading, refresh reporting,
+  workflow and evaluation tests. Only train on a changed original
+  digest. Keep independent 078/079 and new 097 observations.
+- `python -u scripts/forward_v2/train_verified_ev.py --dry-run` then
+  `python -u scripts/forward_v2/train_verified_ev.py` froze two V2
+  shadow pairs at 08:18:58 and 08:19:03 UTC, 120 matches each.
+  5,036 corner rows and 869 on-target rows. Zero total-shot rows.
+  Readback checked both hashes, complete nested originals, time
+  ordering and one document each. Zero observations, no pre-existing
+  scores on future fixtures. 15 fixtures inside seven days, earliest
+  16541571 on Dec 26 08:40 UTC. Repeated dry run returned unchanged
+  for both. No old rows updated.
+- `python -m pytest tests/v2/test_verified_pairs.py tests/v2/test_automation_contract.py -q --tb=short`
+  initially failed twice on a mutated test fit. Corrected its identity
+  and skipped prediction on empty batches. 30 passed in 4.72 s.
+  `python -m pytest tests/v2 -q --tb=short` passed 737 in 26.76 s.
+  Next confirm hosted no-op, first paired score and future result
+  timing. For new research check which independent market prices or
+  non-overlapping historical blocks remain available before fitting.
+
 ### 2026-12-22 - Hosted shot fit and raw receipt timing
 
 Status: `VERIFIED` [079 training](ev-model-experiments.md) on both stats,

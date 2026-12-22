@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ullebets_v2.config import V2Config
 from ullebets_v2.ev_model import shot_calibration as shots
-from ullebets_v2.ev_model.adaptive import BASE, VERSION, fit_with_support
+from ullebets_v2.ev_model.adaptive import BASE, VERSION, fit_with_support, model_fingerprint
 from ullebets_v2.ev_model.domain import extract_categorical_training_domain
 from ullebets_v2.ev_model.forward_scores import audit_forward_score_docs
 from ullebets_v2.formula_journal.materialize import annotate_score_domain
@@ -60,7 +60,7 @@ def train(db, root: Path, *, dry_run: bool, version: str = VERSION) -> dict:
     if model["status"] == "shadow_only":
         model["fitted_at"] = datetime.now(UTC)
         model["fitted_at"] = model["fitted_at"].replace(microsecond=model["fitted_at"].microsecond // 1000 * 1000)
-        model["_id"] = sha256(json.dumps(model, sort_keys=True, default=str).encode()).hexdigest()
+        model["_id"] = model_fingerprint(model)
         if not dry_run:
             db[ADAPTIVE_EV_MODELS].create_index(
                 [("version", 1), ("fitted_at", -1)], name="adaptive_version_time",

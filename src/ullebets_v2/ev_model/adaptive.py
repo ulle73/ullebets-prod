@@ -17,6 +17,8 @@ BASE = "ev_scope_interaction_recency45_asof_capped_v6_shadow"
 VERSION = "corner_market_calibration_078_v1"
 FORMULA = f"adaptive:{VERSION}"
 MIN_MATCHES = 30
+VERIFIED = {VERSION: "corner_receipts_097_v1", shots.VERSION: "shot_receipts_097_v1"}
+VERSIONS = (VERSION, shots.VERSION, *VERIFIED.values())
 
 
 def eligible(row: dict, artifact_sha: str, *, version: str = VERSION) -> bool:
@@ -94,6 +96,11 @@ def training_samples(scores: list[dict], results: list[dict], stats: list[dict],
     return by_match, evidence
 
 
+def model_fingerprint(doc: dict) -> str:
+    payload = {k: v for k, v in doc.items() if k != "_id"}
+    return sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+
+
 def training_digest(evidence: dict) -> str:
     return sha256(json.dumps(evidence, sort_keys=True).encode()).hexdigest()
 
@@ -139,16 +146,19 @@ def predict_asof(scores: list[dict], models: list[dict], *, now: datetime,
                  fixtures: dict[str, dict[str, Any]]) -> list[dict]:
     # If fitting overlaps scoring, use the model that existed at quote time.
     docs = []
-    for version in (VERSION, shots.VERSION):
+    for version in VERSIONS:
         remaining = list(scores)
-        candidates = [m for m in models if m.get("version") == version and m.get("status") == "shadow_only"]
+        # A newer insufficient sample suspends its pair, without falling back to an old fit.
+        candidates = [m for m in models if m.get("version") == version
+                      and (m.get("status") == "shadow_only" or version in VERIFIED.values())]
         for model in sorted(candidates, key=lambda row: row["fitted_at"], reverse=True):
             ready, earlier = [], []
             for row in remaining:
                 observed = to_utc_datetime(row.get("odds_snapshot_time"))
                 if observed:
                     (ready if model["fitted_at"] < observed else earlier).append(row)
-            docs.extend(predict(ready, model, now=now, fixtures=fixtures))
+            if ready:
+                docs.extend(predict(ready, model, now=now, fixtures=fixtures))
             remaining = earlier
             if not remaining:
                 break
@@ -158,6 +168,8 @@ def predict_asof(scores: list[dict], models: list[dict], *, now: datetime,
 def predict(scores: list[dict], model: dict, *, now: datetime,
             fixtures: dict[str, dict[str, Any]]) -> list[dict]:
     version = model.get("version")
+    if version in VERIFIED.values() and model.get("status") == "shadow_only":
+        return _paired_predictions(scores, model, now=now, fixtures=fixtures)
     if model.get("status") != "shadow_only" or version not in (VERSION, shots.VERSION):
         return []
     created = now.replace(microsecond=now.microsecond // 1000 * 1000)
@@ -198,3 +210,29 @@ def predict(scores: list[dict], model: dict, *, now: datetime,
             "prediction_created_at": created, "journaled_at": created,
         }))
     return docs
+
+
+def _paired_predictions(scores, model, *, now, fixtures):
+    reference = model["reference"]
+    parent = reference["version"]
+    version = model["version"]
+    if (VERIFIED.get(parent) != version or model["cutoff"] != reference["cutoff"]
+            or model["_id"] != model_fingerprint(model) or reference["_id"] != model_fingerprint(reference)
+            or model["artifact_sha256"] != reference["artifact_sha256"]
+            or reference["fitted_at"] >= model["fitted_at"] or reference["status"] != "shadow_only"):
+        raise ValueError("Mismatched receipt comparison")
+    original = {r["source_score_key"]: r for r in predict(scores, reference, now=now, fixtures=fixtures)}
+    audited = predict(scores, {**model, "version": parent}, now=now, fixtures=fixtures)
+    paired = []
+    for row in audited:
+        prior = original.get(row["source_score_key"])
+        if prior is None:
+            raise ValueError("No matching original prediction")
+        row.update(formula_id=f"adaptive:{version}", formula_version=version, model_id=version,
+                   formula_label="Skott (097)" if parent == shots.VERSION else "Hörnor (097)",
+                   reference_fit_id=reference["_id"],
+                   reference_probability=prior["predicted_win_probability"])
+        if parent == shots.VERSION:
+            row["reference_control_probability"] = prior["price_control_probability"]
+        paired.append(_finish_observation(row))
+    return paired

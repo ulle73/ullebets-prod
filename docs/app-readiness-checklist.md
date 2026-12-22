@@ -6,6 +6,10 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [097](ev-model-experiments.md) verified the frozen receipt-filtered
+  pairs and the stored parent identities on V2.
+- [ ] Verify automated 097 scoring, official CLV and evaluation on new
+  in-domain matches. No performance evidence at freeze.
 - [x] [096](ev-model-experiments.md) verified role reconstruction
   and reproduced the 078 and 079 training digests. All three role
   models rejected. Same-fetch raw verification remains partial.

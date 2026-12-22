@@ -32,6 +32,28 @@ independent confirmation and manual review. No automatic promotion.
 Loss of coverage and the risk of excluding hard-to-verify competitions
 are the main limitations. No selection using observed test results.
 
+### 097 initial pairs — VERIFIED fits, UNPROVEN performance
+
+Protocol a53c060. First dry run and frozen V2 fits match. At
+08:18:58.701 UTC, 120 fixtures, 1,103 offers and 5,036 corner
+samples. V6 weight 0 both before and after the filter, so market
+probabilities are identical. At 08:19:03.141 UTC, 120 fixtures,
+423 offers and 869 shots-on-goal prices. No total-shot training
+fixture passed. The verified model withholds that category.
+
+| 079 feature | Parent | Verified |
+|---|---:|---:|
+| Intercept | -.034014 | -.122235 |
+| Shot type | .042435 | -.030559 |
+| V6 residual | .078761 | -.016081 |
+| Role history | .126274 | .052581 |
+
+Shot type is constant in the verified fit. Its coefficient cannot
+identify a cross-statistic difference yet. Zero forecasts at first
+readback. Both nested references matched the original model and its
+fingerprint. The test only measures the paired market subset and
+requires another independent period and an audit before any use.
+
 ## 2026-12-22 — First 079 fit with both statistics
 
 50932204722 at 00:13:30.470 UTC. 079 trained on 1,119 shots-on-goal
