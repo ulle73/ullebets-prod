@@ -4,6 +4,20 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 123 — Isolate repeated prices in fitting, 2026-12-22
+
+Before evaluation. Following 121 and 122, keep all current V2
+decisions of 120. Change only V2 calibration inputs for previously
+released fixtures. Use one balanced line at the earliest receipt
+per scope, as with 099. Preserve equal fixture weights, daily fit,
+all outcome and timing restrictions, history, virtual choice rule
+and closing comparison. Check reference predictions against 120
+to 1e-8 on the same features. Use the long model with all prices
+from 120 as matched control. Report five adjusted paired Brier
+intervals, Brier vs price and V6, mean absolute probability changes,
+choice overlap, return intervals and CLV. Keep 119 screen. A change
+in historical profit alone is insufficient. No new prospective rule.
+
 ## 122 — When the 120 choices first became possible, 2026-12-22
 
 Diagnostic before looking at the split. Keep every 120 prediction,

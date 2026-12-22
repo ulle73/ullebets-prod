@@ -19,6 +19,12 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Isolate repeated observations during fitting
+
+Status: [123](ev-model-experiments.md) registered, effects UNPROVEN.
+Use identical 120 inputs except the number of receipts per earlier
+scope contributing to the calibration. Keep all decisions.
+
 ### 2026-12-22 - Reconcile decision timing
 
 Status: [122](ev-model-experiments.md) attribution VERIFIED,
