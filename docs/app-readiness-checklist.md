@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [123](ev-model-experiments.md) isolated training receipt
+  frequency. No improvement over price across the five targets.
+  Positive forward EV remains unproven.
 - [x] [122](ev-model-experiments.md) reconciled first and later
   choices without refitting. All ten timing groups had worse
   Brier than price. No additional policy approved.

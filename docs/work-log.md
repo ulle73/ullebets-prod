@@ -21,9 +21,26 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-22 - Isolate repeated observations during fitting
 
-Status: [123](ev-model-experiments.md) registered, effects UNPROVEN.
-Use identical 120 inputs except the number of receipts per earlier
-scope contributing to the calibration. Keep all decisions.
+Status: [123](ev-model-experiments.md) REJECTED, arithmetic VERIFIED,
+advantage UNPROVEN.
+
+- Added optional opening-only training in team_memory, pinned
+  input loader, run_training_receipts and regression test. Protocol
+  d13fe9b. python -u scripts/offline_v2/run_training_receipts.py
+  reproduced 120 to 1e-8 and completed five comparisons. Direct
+  DuckDB checks verified times, probabilities of the reference,
+  graded rows, Brier, selections, profit and closing comparisons.
+  4,327 first rows of 10,495 graded, 11,627 decisions unchanged.
+  All five missed price. On goal +10.99% on 189, lower -4.25%.
+- python -m pytest tests/v2/test_team_memory.py -q --tb=short
+  initially 5 passed and 1 failed. Synthetic first prior was
+  unavailable on the next UTC day. Moved the test decision later
+  without relaxing the guard. Rerun 6 passed. python scripts/offline_v2/run_choice_timing.py
+  reconciled after sharing the loader. python -m pytest tests/v2 -q --tb=short
+  passed 808 in 36.93 s. No operational change. Next check new
+  079 and 097 prices against source timestamps and role values.
+  The missing independent prices and exact closing links cannot
+  be replaced by more splits of this historical return.
 
 ### 2026-12-22 - Reconcile decision timing
 

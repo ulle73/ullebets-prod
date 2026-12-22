@@ -22,11 +22,15 @@ PINS = {
 }
 
 
-def sensitivity(name, source, status):
+def pinned_predictions(name):
     path = SOURCE / f"{name}_predictions.parquet"
     if sha256(path.read_bytes()).hexdigest() != PINS[name]:
         raise ValueError("Unverified 120 predictions")
-    frame = pd.read_parquet(path)
+    return pd.read_parquet(path)
+
+
+def sensitivity(name, source, status):
+    frame = pinned_predictions(name)
     closes = pd.DataFrame(source["closes"])
     choices = compare_closes(select(frame), closes, source["until"])
     result = bounds(frame, choices, status)

@@ -4,7 +4,7 @@ import pytest
 
 from tests.v2.test_closing_transfer import current, sources
 from ullebets_v2.ev_model.closing_transfer import DAY, archive_prices
-from ullebets_v2.ev_model.team_memory import earlier, forecast, posterior, profiles
+from ullebets_v2.ev_model.team_memory import calibrate, earlier, forecast, posterior, profiles
 
 
 def test_single_game_role_covariance_and_gaussian_conditioning():
@@ -77,3 +77,24 @@ def test_earlier_season_enforces_disjoint_warmup_and_ignores_closes():
     assert "closing_odds" not in scored
     other, _ = earlier(seed.assign(closing_odds=12., target=.08), old, set())
     np.testing.assert_allclose(scored.candidate, other.candidate)
+
+
+def test_opening_only_trains_once_per_scope_but_still_scores_later_receipts():
+    raw, old = sources()
+    seed = archive_prices(raw, old)
+    warm = old.iloc[:1].assign(match_key="warm", start=-2 * DAY, available=-DAY)
+    scored, _ = earlier(seed, pd.concat([old, warm], ignore_index=True), set())
+    prior = scored.iloc[:1].copy()
+    priors = pd.concat([prior.assign(match_key=f"old-{i}") for i in range(50)], ignore_index=True)
+    future = scored.iloc[2:].assign(candidate=-1., control=-1.)
+    repeat = future.iloc[:1].assign(key="again", observed=lambda x: x.observed + 300,
+                                    decision=lambda x: x.decision + 300, candidate_gap=5.)
+    batch = pd.concat([future, repeat], ignore_index=True)
+    expected = calibrate(future, prior=priors)
+    first = calibrate(batch, prior=priors, opening_only=True)
+    assert first.key.tolist() == batch.key.tolist() and (first.candidate > 0).all()
+    np.testing.assert_allclose(first.candidate.iloc[:-1], expected.candidate, atol=1e-8)
+    assert not np.allclose(first.candidate, calibrate(batch, prior=priors).candidate)
+    batch.loc[0, "available"] = np.nan
+    with pytest.raises(ValueError, match="fixture release"):
+        calibrate(batch, prior=priors, opening_only=True)

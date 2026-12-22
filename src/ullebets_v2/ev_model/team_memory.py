@@ -115,9 +115,18 @@ def forecast(history, quotes, *, old, live):
         return calibrate(batch, prior=prior)
 
 
-def calibrate(rows, *, prior=None):
-    batch = rows.copy()
-    frame = batch[CALIBRATION]
+def calibrate(rows, *, prior=None, opening_only=False):
+    batch = rows.drop(columns=[*HORIZONS, "train_end", "train_matches"], errors="ignore")
+    frame = batch
+    if opening_only:
+        # A match enters the fit only once all its eligible quotes precede
+        # the same release. Keep all rows on the prediction side.
+        released = batch[batch.available.notna()]
+        if (batch.groupby("match_key").available.nunique(dropna=False).gt(1).any()
+                or not (released.decision < released.available).all()):
+            raise ValueError("Inconsistent fixture release")
+        frame = first_balanced(released)
+    frame = frame[CALIBRATION]
     if prior is not None:
         frame = pd.concat([prior[CALIBRATION], frame], ignore_index=True)
     if (not (frame.latest_input < frame.day).all() or batch.key.duplicated().any()

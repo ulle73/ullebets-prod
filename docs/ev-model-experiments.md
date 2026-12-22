@@ -18,6 +18,36 @@ intervals, Brier vs price and V6, mean absolute probability changes,
 choice overlap, return intervals and CLV. Keep 119 screen. A change
 in historical profit alone is insufficient. No new prospective rule.
 
+### 123 result — REJECTED
+
+Protocol d13fe9b. Reproduced both original 120 predictions to
+1e-8. Same 11,627 decisions. Reduced eligible V2 training pool
+from 10,495 graded rows to 4,327 first observations, still requiring
+release before each day. Identical training fixture counts and latest
+release for every forecast. Changes below are absolute probability
+differences averaged over decisions, in percentage points.
+
+| Target | First / all graded | Mean change | Brier first / 120 / price / V6 | Adjusted interval vs 120 |
+|---|---:|---:|---:|---:|
+| Shots | 756/1349 | 1.539 | .255200 / .254952 / .250547 / .275870 | [-.001864, .002344] |
+| On goal | 904/2312 | .675 | .250279 / .250220 / .248681 / .253239 | [-.000901, .000992] |
+| Corners | 904/2339 | .482 | .250940 / .251168 / .248196 / .252381 | [-.000856, .000405] |
+| First half | 904/2329 | 1.429 | .248346 / .248892 / .247058 / .249858 | [-.002580, .001493] |
+| Second half | 859/2166 | .389 | .248521 / .248296 / .245718 / .248535 | [-.000311, .000745] |
+
+| Target | Same key and side / 120 choices | ROI [95% interval] | Graded CLV / matched of graded | All CLV / matched of choices |
+|---|---:|---:|---:|---:|
+| Shots | 119/129 | -9.53% [-25.05%, +6.20%] | -3.24% 2/151 | +0.64% 21/178 |
+| On goal | 173/189 | +10.99% [-4.25%, +26.18%] | unknown 0/189 | -0.35% 20/221 |
+| Corners | 142/190 | -14.21% [-29.19%, +0.89%] | -1.21% 2/151 | +0.74% 5/160 |
+| First half | 54/76 | -10.16% [-26.03%, +5.75%] | -1.04% 2/136 | +0.17% 22/165 |
+| Second half | 169/226 | -4.75% [-18.46%, +8.57%] | +0.40% 2/212 | +0.40% 21/242 |
+
+No comparison excluded zero. Small changes in probability can
+change the set of positive-EV choices. Changing only the training
+receipts retained a positive recent point estimate on goal, with
+negative lower bound. No price benchmark beaten. No promotion.
+
 ## 122 — When the 120 choices first became possible, 2026-12-22
 
 Diagnostic before looking at the split. Keep every 120 prediction,

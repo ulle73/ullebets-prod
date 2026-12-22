@@ -16,6 +16,7 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Testa om det exakta slutantalet förbättrar prognosen jämfört med enbart över eller under. Ingen av fem marknader klarade kraven i [test 119](ev-model-experiments.md).
 - [x] Kontrollera laghistoriken för 15 kommande matcher. Alla har uppgifter för båda lagen i rätt roll. Nio har minst fem matcher per lag i rollen.
 - [x] Pröva längre laghistorik på två perioder och mäta hur mycket saknade rättningar kan påverka resultatet. Modellen underkändes.
+- [x] Testa träning med enbart första oddsen och jämföra med samtliga prisuppdateringar på samma matcher. Ingen variant slog oddsens sannolikheter.
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
@@ -141,6 +142,8 @@ I [test 120 och 121](ev-model-experiments.md) förbättrade längre historik pro
 **Skott på mål håller inte över båda perioderna.** Om alla 28 orättade val i den senare perioden förlorade skulle avkastningen där ändå vara +3,22 %. Däremot saknade samtliga 161 rättade val verifierat stängningsodds. De 16 stängningsodds som gick att matcha gällde orättade val. För den äldre perioden används första priser och uppskattade tidpunkter för rättning. I den senare finns fler prisuppdateringar.
 
 I [test 122](ev-model-experiments.md) kom 29,62 av 34,08 virtuella vinstenheter på skott på mål redan vid det första observerade priset. Senare val förklarar alltså bara en mindre del av vinsten. Modellen var sämre än oddsens sannolikheter både vid första priset och vid senare uppdateringar.
+
+I [test 123](ev-model-experiments.md) fick modellen bara träna på det första priset per lag eller matchtotal i V2. Alla senare odds fanns kvar vid besluten. Skott på mål gav då +10,99 % på 189 rättade val. Det 95-procentiga intervallet gick från −4,25 % till +26,18 %. Ingen marknad klarade kraven.
 
 ## Prognoser med exakta slutantal
 

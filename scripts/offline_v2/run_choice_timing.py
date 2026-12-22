@@ -1,18 +1,15 @@
 """122. Reconcile first observations and later decisions against 120."""
-from hashlib import sha256
 import json
 from pathlib import Path
 
 import duckdb
 
-from run_memory_challenge import PINS, SOURCE
+from run_memory_challenge import PINS, SOURCE, pinned_predictions
 
 
 def main():
-    for name, pin in PINS.items():
-        path = SOURCE / f"{name}_predictions.parquet"
-        if sha256(path.read_bytes()).hexdigest() != pin:
-            raise ValueError(f"Unverified predictions for {name}")
+    for name in PINS:
+        pinned_predictions(name)
     results = json.loads((SOURCE / "report.json").read_text())["results"]
     sql = Path(__file__).with_name("choice_timing.sql").read_text()
     rows = duckdb.sql(sql).df()
