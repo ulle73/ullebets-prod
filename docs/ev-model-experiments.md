@@ -4,6 +4,29 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 113 — Earlier season falsification, 2026-12-22
+
+Before outcome evaluation. Test both 105 and 112 on different
+fixtures using 106's 099 historical openings for all three full-time
+targets. Use only 105 archive statistics, never V2 inputs. Freeze
+both count fits and 112's four rolling error blocks before Nov 1,
+2025 UTC. Within V1 only, assume every grade and profile is released
+at kickoff plus three hours. Use strict prior-day cutoffs for both.
+Never use this proxy for V2 or forward evidence. Check for overlap
+with the 081 fixture universe. Use 106 first balanced lines, daily
+calibration after 50 fixtures, 081 first choice including its fixed
+key tie-break. No access to later prices in forecasts. Reconstruct
+the selected side's exact 099 closing price when available.
+
+Report both models and compare 112 against 105. Track unit returns,
+95% fixture bootstrap intervals and equal-match Brier vs price.
+For 112 also report three-target adjusted paired intervals against
+105. A nonpositive return or worse Brier than price contradicts
+replication for that model and market. Require both intervals
+strictly favorable to support the incremental feature. No V6 or
+official closing evidence possible. This is a falsification test
+on previously used archive data, never eligible for retention.
+
 ## 112 — Conditional count distributions, 2026-12-22
 
 Before outcome evaluation. Does the shape of the count distribution
