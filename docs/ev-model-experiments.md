@@ -4,6 +4,33 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 115 — Observed fixture congestion, 2026-12-22
+
+Before outcome evaluation. Test whether recently observed matches
+modify attacking or defending intensity differently across styles.
+These are proxies for workload. Missing competitions, incomplete
+histories and late receipts prevent interpreting gaps as true rest.
+Use 105 views and strict release rules on V2 and separately the 113
+earlier archive challenge with its proxy times. All three full-time
+targets. No future schedules or unreleased outcomes.
+
+For both sides sum weights 2^(−days to current kickoff / 4) over the
+ten most recent released games. Also sum away-game weights and flag a
+previous kickoff within four days. Use the same prior-day cutoff as
+the profiles. Append six archive-standardized, ±3 clipped terms to
+the 105 rich design. Include the product of the two overall loads
+and each overall load times its own team's standardized production
+and allowance for final-third entries, tackles and ball recoveries.
+Keep the 105 Poisson specification and daily price offset. Compare
+against the full 105 model by adding only the difference in count
+tail logits between the augmented and interaction models.
+
+Preserve the 081 rejection requirements on V2, including adjusted
+paired intervals over three targets, and require positive return,
+lower Brier than both price and 105 on the earlier games as well.
+Report later exact prices separately. No deployment, changes to
+forward scores or optimization on either season.
+
 ## 114 — Sensitivity to missing verified grades, 2026-12-22
 
 Diagnostic on the fixed 112 predictions and choices. For each
