@@ -4,6 +4,38 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 119 — Ordered count likelihood at a pre-match price, 2026-12-22
+
+Before outcome evaluation. Does the distance between realized counts
+and a quoted line improve calibration compared with binary outcomes?
+Use five separate full-time and half-corner tests from 104. Use the
+first balanced 099 half-line at the earliest valid receipt per fixture
+and scope for archive training. Require 089 grades. Include all
+in-domain V2 081/082 anchors decided more than 15 minutes before
+kickoff. Keep unknown grades in decisions. Require 091 and exact
+period counts for V2 training and evaluation. No frozen 079 history
+features, no replay of 097, no change to earlier artifacts.
+
+At UTC day start train on strictly released fixtures. Weight each
+fixture one across its prices. At half-line L anchor a latent normal
+at 2 sqrt(L) + inverse normal CDF of quoted probability. With unit
+scale this exactly reproduces price. Use thresholds 2 sqrt(k+0.5)
+between k and k+1, lower endpoint negative infinity for zero counts.
+Learn an additive location shift and a log scale bounded by tanh.
+Both linear predictors have intercept, home, match total, log line
+and log hours to kickoff. Standardize the two continuous features on
+earlier fixtures with the same weights. Fixed ridge precision 10.
+Fit the model by log probability of the actual integer. Fit the
+identical control by log probability of the observed side only.
+
+Use the 081 first choice, minimum 150 graded fixtures, better
+match-averaged Brier than price, V6 and control, adjusted paired
+upper bound below zero across five tests, at least 100 choices with
+positive lower 95% return bound. Separate exact T-10 comparisons
+before and after grading. Check coverage on 096's frozen missing
+shot history keys. No tuning by line, venue or time. A historical
+pass does not qualify a model for promotion.
+
 ## 118 — Training concentration in the prospective shot pair, 2026-12-22
 
 Diagnostic only. After the new result receipts, reconstruct the
