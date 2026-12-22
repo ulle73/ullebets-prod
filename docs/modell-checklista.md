@@ -114,6 +114,8 @@ Det äldre arkivet använder uppskattad tid för när resultaten fanns tillgäng
 
 - [x] Jämföra matchtäthet och spelstil i test 115. Ingen marknad klarade båda perioderna.
 
+- [x] Kontrollera när oddsen hämtades i test 115. För skott på mål kom 20,77 av 21,81 vunna enheter vid första registrerade priset. I det äldre arkivet registrerades det normalt cirka 177 timmar före avspark, i det nyare cirka 64 timmar.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

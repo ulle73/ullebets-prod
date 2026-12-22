@@ -18,6 +18,28 @@ Decompose realized units and closing pairs of existing choices.
 The first recorded price need not be the bookmaker's true opening.
 This tests comparability, not the returns of a replacement strategy.
 
+### 116 result — VERIFIED attribution
+
+Protocol 2413778. Times in hours are medians of fixture averages.
+Over rates and quoted probabilities first averaged within fixtures.
+Shots use break-even, corners use both sides. No ambiguous choices.
+
+| Target | Earlier / later graded fixtures | Earlier / later hours | Earlier / later over rate | Earlier / later price |
+|---|---:|---:|---:|---:|
+| Shots | 380 / 156 | 58.4 / 19.3 | .38684 / .44231 | .50489 / .50877 |
+| Shots on goal | 788 / 213 | 177.3 / 63.9 | .42809 / .50548 | .49822 / .49790 |
+| Corners | 882 / 213 | 176.8 / 65.2 | .47222 / .49531 | .49800 / .49980 |
+
+| V2 target | First graded / all and units | Repeat graded / all and units | Late graded / all and units | Exact closes by group |
+|---|---:|---:|---:|---|
+| Shots | 89 / 101 −2.91 | 6 / 6 +3.65 | 3 / 3 −0.86 | 7 / 0 / 0 |
+| Shots on goal | 202 / 231 +20.77 | 4 / 5 −2.20 | 7 / 7 +3.24 | 16 / 1 / 0 |
+| Corners | 192 / 212 −13.26 | 11 / 12 +2.64 | 8 / 8 −0.32 | 10 / 1 / 0 |
+
+Repeats do not explain most of the on-target units. The timing gap
+remains large even for first observations. Changing competitions,
+releases and source coverage are possible confounders.
+
 ## 115 — Observed fixture congestion, 2026-12-22
 
 Before outcome evaluation. Test whether recently observed matches

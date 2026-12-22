@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Compare first observed prices
+
+Status: [116](ev-model-experiments.md) attribution `VERIFIED`.
+
+- Protocol 2413778. Added price_sampling, runner and tests.
+  python -u scripts/offline_v2/run_price_sampling.py initially
+  stopped at pandas GroupBy.observed. Used explicit column access.
+  Re-run accounted for 585 choices, 522 graded. DuckDB independently
+  matched all nine choice groups, units, closing counts and six
+  opening panels. python -m pytest tests/v2 -q --tb=short passed 791
+  in 21.94 s.
+- 20.77 of 21.81 on-target units came from first observations,
+  at substantially different lead times from the earlier games.
+  Next assess coverage inside a common operational price window.
+
 ### 2026-12-22 - Observed schedule and playing styles
 
 Status: [115](ev-model-experiments.md) `REJECTED` across three markets.
