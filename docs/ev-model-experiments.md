@@ -4,6 +4,34 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 105 — Opponent style interactions, 2026-12-22
+
+Before outcome evaluation. Test whether a team's style interacts
+with its opponent beyond additive effects. Three full-match targets
+from 081, with 089 archive counts and 091 verified V2 grades. Use
+092 history windows and releases. Keep only complete histories
+with integer half sums. Add passes, successful crosses, successful
+long balls, final-third entries, throw-ins, ball recoveries, tackles,
+interceptions, dispossessions and goal kicks to the six 092 counts.
+Check the numerator against the numeric raw value for ratio displays
+in V2. Same 091 receipt required. Archive uses pinned normalized
+team counts, with the same timestamp limitations as 092.
+
+On prior archive games standardize the 32 production and allowance
+averages for a team. Learn eight principal components on these
+profiles without labels. Use the same frozen transform for both
+teams. Fit Poisson regressions on team counts with home indicator
+and all standardized profiles for both sides. Additional model
+includes all 64 products of opposing standardized principal scores.
+Clip standardized values at ±3 before multiplication. Fixed sklearn
+PoissonRegressor alpha=1 for both. Freeze both before scoring V2.
+
+Use 092 daily price-offset control and its single incremental
+logit-difference feature. Require 50 earlier graded fixtures.
+Preserve 081 first-choice, adjusted paired and ROI rejection
+criteria and later exact CLV reporting on both graded and all
+choices. No tuning on results or deployment.
+
 ## 104 — Persistent team errors in quoted probabilities, 2026-12-22
 
 Before outcome evaluation. Does the market persistently misprice the
