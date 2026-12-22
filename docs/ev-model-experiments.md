@@ -4,6 +4,20 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 125 — Effect of correcting the training prices, 2026-12-22
+
+Before refitting. On the two affected markets only, exclude all
+verified bad keys before daily calibration, selection and closing
+comparison. Replay both 120 and 123 unchanged, including the same
+archive, fixed features, verified release dates, five-way adjustment,
+and 119 screen. Check retained decision keys, prices and grades
+against 120. Recompute the first eligible action and quantify changes
+against the frozen choices after direct exclusions. No new features,
+parameters or promotion. Historical V6 inputs and older archive data
+remain as originally captured. Only the V2 scope and interval errors
+are addressed. Do not reinterpret a successful replay as an
+independent evaluation.
+
 ## 2026-12-22 — Source correction following 124
 
 See [team scope evidence](v2-backend-verification-status.md).

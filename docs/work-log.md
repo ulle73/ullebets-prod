@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Verify scope release and first corrected live capture
+
+Status: [capture and publication](v2-backend-verification-status.md)
+VERIFIED. Forward evidence PARTIAL. [125](ev-model-experiments.md)
+specified before recalibration.
+
+- python -u scripts/forward_v2/rebuild_formula_performance.py --apply
+  checked 1,964,462 rows and rebuilt 368 projections. Readback and
+  six public API requests on 4f24663 matched. 1,941,755 total and
+  538,361 positive observations before new fixture grades.
+- gh run watch 51164480415 --exit-status --interval 20 succeeded.
+  V2 read-only verification of 16541571 matched the event, kickoff,
+  payload hash and 19 prices. Initial fingerprint probe included
+  Mongo ObjectId and failed serialization. Repeated with the standard
+  _id exclusion. 60/60 original scores valid. Verified EV, timing and
+  both fit IDs for 24 adaptive observations. No positive adaptive EV.
+  Two virtual V6 choices, zero grades. Next check a later distinct
+  capture, exact T-10, release and grades when available. Before
+  then isolate training effects on the two affected historical markets.
+
 ### 2026-12-22 - Verify hosted training and correct Kambi team scope
 
 Status: [source mapping](v2-backend-verification-status.md) VERIFIED,

@@ -5,6 +5,32 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-22 — First post-correction capture on 4f24663
+
+Deployment dpl_75nt1fMNR55MzhoAuyc8bJGKqy1q READY. Six HTTP 200
+responses at 20:41 UTC. Both formula-performance modes matched
+comparison_v3 at 1,941,755 and 538,361. Of 1,964,462 originals
+across 368 projections, 22,707 were excluded. Matches 16541524,
+16541533 and 16285052 returned 26/26/78 markets, 180/40/240
+forecasts and 2/2/8 selections and results. Match 16541571
+returned 19 markets, 84 forecasts, two selections and no grades.
+
+Odds scheduler dispatch 51164480415. Event 1028404477, Western
+Sydney Wanderers v Newcastle Jets. Kambi NOT_STARTED, Dec 26 08:40
+UTC. T_MINUS_3D received Dec 22 at 20:40:47.258 UTC. Original
+payload hash matched. 212 offers, four detected intervals. Exact
+price and direction equality for six match totals, four home and
+three away full-time lines plus two of each first-half scope.
+Corners only. No shot prices in this capture.
+
+Five registered models, each 12/12 scores verified. The checkpoint
+marker reports 692 inserts with no conflicts. 608 JS observations,
+60 frozen ML and 24 adaptive. 078 fit 0372cbeb and 097 pair 16254bfd
+predated the price. Reference ID and probabilities matched for all
+12 paired lines/directions. Both weights on V6 were zero, so both
+estimated market probability, with zero positive EV. Two separate
+V6 exploratory virtual selections. These remain ungraded.
+
 ## 2026-12-22 — Verify e9940f2 and reconcile team scope
 
 Deployment dpl_8ekJTzMrMwUATr3SuanRwmfXqzBp READY. Public API at
