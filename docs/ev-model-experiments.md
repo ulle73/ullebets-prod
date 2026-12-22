@@ -4,6 +4,32 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 104 — Persistent team errors in quoted probabilities, 2026-12-22
+
+Before outcome evaluation. Does the market persistently misprice the
+same team's production or allowance, after accounting for the odds?
+Test the five 100 stat-period pairs separately. Start with all 099
+first prices with 089 grades, ignoring closing fields. Use only 081
+and 082 in-domain anchors created more than 15 minutes before kickoff,
+whether or not a later close exists. At each UTC quote day refit
+using only earlier-day prices whose grades are available strictly
+before the day. For V2 grades require 091 and verified half counts.
+Each fixture has weight one across all its training quotes.
+
+Control is price-offset logistic regression, unit ridge on intercept,
+home, match total and logit price. Use two-sided proportional removal
+on corners and reciprocal odds on shots. Add partially pooled team
+effects on log odds, separate for attacking and conceding. Unit ridge
+on coefficients with fixed scale 0.20 for each role, unseen teams
+zero. For totals add both teams' production and allowance effects
+divided by sqrt(2), preserving prior variance. No tuning or selection
+by team, competition, period or thresholds.
+
+Apply unchanged 081 first-choice, ROI and paired rejection rules
+with five-way interval adjustment. Record all-price and graded
+official closing comparisons separately. Historical rejection only,
+no change to prospective models or approval requirements.
+
 ## 103 — Opposing goalkeeper saves and scoring, 2026-12-22
 
 Before outcome evaluation. Does the difference between the quoted
