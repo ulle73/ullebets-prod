@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Falsification on earlier historical prices
+
+Status: [113](ev-model-experiments.md) shots on goal and corners
+`REJECTED`, total shots `UNPROVEN`.
+
+- Protocol d51cf13. Added earlier_season, runner and two tests.
+  python -u scripts/offline_v2/run_earlier_season.py scored 6,138
+  first-price observations on disjoint fixtures. DuckDB verified
+  timing, outcomes, unique keys, selection, Brier, ROI and historical
+  closing pairs. Zero inconsistencies. python -m pytest
+  tests/v2/test_earlier_season.py -q --tb=short passed 2.
+- 112 shots on goal lost 26.93% on 57 choices and 105 lost 36.62%
+  on 53. V1 timing is assumed. The V2 winning estimate did not
+  replicate here. Next bound the effect of missing verified V2 grades.
+
 ### 2026-12-22 - Count dispersion and team dependence
 
 Status: [112](ev-model-experiments.md) `REJECTED` across three markets.

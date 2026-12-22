@@ -10,6 +10,7 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Återställa 21 matcher och verifiera 378 värdepar i uppdaterade lagprofiler.
 - [x] Dela upp modellrapporterna per skottyp och hörnperiod. I modell 079 gäller alla 27 rättade prognoser skott på mål. Åtta virtuella val på tre matcher gav −30,25 %. Sex val hade stängningsodds med i snitt +2,20 % CLV.
 - [x] Testa hur mycket lagen varierar och hur lagens siffror samvarierar. Modell 112 gav +11,33 % på 211 virtuella val för skott på mål. Intervallet från −2,82 % till +25,28 % omfattar förlust. Inget rättat val hade verifierat stängningsodds.
+- [x] Testa modellerna 105 och 112 på andra matcher från december 2025 till maj 2026. Skott på mål gav −36,62 % respektive −26,93 %. Arkivet saknar exakt publiceringstid för resultaten.
 - [ ] Verifiera nästa automatiska rättning med gemensam tidsstämpel för råsvar och resultat.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 

@@ -27,6 +27,30 @@ strictly favorable to support the incremental feature. No V6 or
 official closing evidence possible. This is a falsification test
 on previously used archive data, never eligible for retention.
 
+### 113 result — REJECTED transfer for shots on goal and corners
+
+Protocol d51cf13. 4,181 prior games, 3,075 held out within those,
+1,458 subsequent history games. 6,623 first prices, 6,138 after
+warm-up. No 081 fixtures in training or replay. First forecasts in
+December 2025, last in May 2026. All prices over-only for both shot
+markets, so price is a break-even threshold including any margin.
+
+| Target | Prices / games | Brier 112 / 105 / price | 105 wins / choices and ROI | 112 wins / choices and ROI [95% interval] | 112 historical CLV |
+|---|---:|---|---:|---:|---:|
+| Shots | 1,140 / 380 | .236636 / .235952 / .249926 | 6 / 10 +18.30% | 7 / 12 +16.92% [−37.25%, +71.33%] | +3.88% on 2 |
+| Shots on goal | 2,364 / 788 | .245477 / .245301 / .248451 | 17 / 53 −36.62% | 21 / 57 −26.93% [−51.25%, −0.94%] | −4.79% on 24 |
+| Corners | 2,634 / 882 | .251156 / .250554 / .248547 | 241 / 519 −11.20% | 253 / 555 −12.86% [−20.88%, −4.82%] | +2.10% on 83 |
+
+105 ROI intervals [−43.10%, +78.10%], [−60.21%, −10.60%],
+[−19.54%, −2.81%]. Corresponding historical closes 0, 22
+(−5.67%) and 85 (+2.91%). Adjusted Brier difference intervals
+[−.000513,.001957], [−.000345,.000695], [−.000116,.001333].
+112 worsened all three means relative to 105. The estimated gain
+on shots is inconclusive and did not recur in V2. Both methods lost
+on shots on goal despite beating break-even Brier over all fixtures.
+Differences include the time window, grade availability, and first
+prices vs multiple receipts. No causal attribution to seasons.
+
 ## 112 — Conditional count distributions, 2026-12-22
 
 Before outcome evaluation. Does the shape of the count distribution
