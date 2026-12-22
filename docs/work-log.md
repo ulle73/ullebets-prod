@@ -19,6 +19,12 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Plan exact closing evidence audit
+
+Status: [124](ev-model-experiments.md) registered. Sources of
+incomplete joint coverage UNPROVEN. Compare fixed decisions to
+checkpoint evidence without revisiting returns or selection.
+
 ### 2026-12-22 - Isolate repeated observations during fitting
 
 Status: [123](ev-model-experiments.md) REJECTED, arithmetic VERIFIED,

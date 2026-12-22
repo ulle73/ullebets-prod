@@ -4,6 +4,22 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 124 — Closing coverage and joint evidence, 2026-12-22
+
+Before diagnosis. Partition all 120 prices by where an exact official
+closing comparison becomes unavailable. Use pinned 081/082 at their
+original cutoff and 091 outcome status. Use both over and any quoted
+under as separate directions. Report distinct fixtures and counts
+of earlier odds, with no future filtering or return analysis. Keep
+unfinished events separate. Check for an official T-10 at the same
+kickoff, statistic, period, scope, line, offer and direction strictly
+after the decision. Measure coverage conditional on any official
+capture and separately for all earlier decisions. Validate the
+registered rounded-minute checkpoint policy. Attribute the original
+120 picks separately and reconcile against stored coverage and grades.
+Cross-check the source snapshots and closing rows read-only in V2.
+No score changes, synthetic grades, line interpolation or new gate.
+
 ## 123 — Isolate repeated prices in fitting, 2026-12-22
 
 Before evaluation. Following 121 and 122, keep all current V2
