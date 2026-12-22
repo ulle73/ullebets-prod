@@ -4,6 +4,40 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 120 — Older information beyond recent venue history, 2026-12-22
+
+Before outcome evaluation. At 14:51:34 UTC the read-only V6
+history check found 15 fixtures inside seven days with supported
+leagues, 10 Premier League and 5 A-League Men. 304 team history
+fixture keys, 253 earlier receipts and 4,554 stats. Across all five
+markets the smaller of the two role samples was 3, 4, 5, 6, 7, 8, 9
+on 1, 5, 1, 1, 2, 3, 2 fixtures respectively. Zero future V6 scores.
+
+Does a longer team memory improve prices beyond recent observations?
+Use 119 decisions, grades and screen unchanged. Fit a separate
+Gaussian process per team for production and allowance using the
+most recent 60 released games, in both roles. Control keeps only
+games within 120 days of kickoff. Both share baseline role means
+of 2 sqrt(count + 3/8) from all games released before the UTC quote
+day. Center production by role and allowance by the opposite role.
+Fix unit observation noise and latent covariance of .16 times
+2^(-days apart/365) plus .04 times 2^(-days apart/90) for identical
+roles. Use the zero residual prior if no observations qualify.
+
+Sum own production and opponent allowance posterior deviations on
+the transformed scale with the appropriate baseline. Invert with
+a floor at zero, add team means for totals. At the posted line
+use (estimate minus line) / sqrt(line) plus the mean posterior
+variance of contributing deviations. Both logistic price-offset
+regressions use those two standardized features, price logit, log
+lead hours, intercept, home and total indicators. Unit ridge, one
+weight per match. Use 099 first balanced archive prices and daily
+refits as in 119. As in 113 only inside the older archive use
+kickoff plus three hours as a release proxy when building features.
+For V2 require actual 091 releases and July 1 for 089. Report
+coverage and paired differences across all five tests. No changes
+to live features, scores or model registrations.
+
 ## 119 — Ordered count likelihood at a pre-match price, 2026-12-22
 
 Before outcome evaluation. Does the distance between realized counts

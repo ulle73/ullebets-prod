@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Check role availability before new prices
+
+Status: history availability VERIFIED, [120](ev-model-experiments.md)
+registered, new odds UNPROVEN.
+
+- Guarded read-only V2 Python query at 14:51:34 UTC. Verified V6
+  artifact SHA and extracted domain. Applied _history_match_keys,
+  _build_history_groups and _recent_mean to canonical games in the
+  next seven days. 253 earlier receipts and 4,554 stats. All 15
+  fixtures had both role means for each target, 9 had at least
+  five observations in each role, none had ten in both. No future
+  V6 scores. Test longer memory separately from production.
+
 ### 2026-12-22 - Ordered counts versus binary results
 
 Status: [119](ev-model-experiments.md) REJECTED, arithmetic VERIFIED,
