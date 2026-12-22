@@ -23,6 +23,27 @@ and report theoretical flat-stake return on the entire unchanged
 graded set. Never use prices from December as earlier features.
 Also record implied maximum tolerable overround per selection.
 
+### 101 result — VERIFIED sensitivity, no new model
+
+Protocol c97bf19. December through the pinned Dec 21 cutoff only.
+All 768 fixed choices were unders on match totals. August, December
+and maximum tolerable margins are medians. December has only 20
+fixtures for full and 1H totals and 19 for 2H.
+
+| Corners | August / December | Max tolerable | Median EV original / scenario | Positive after repricing | ROI original / theoretical, all graded choices |
+|---|---:|---:|---:|---:|---:|
+| Full | 8.70% / 8.76% | 11.14% | +2.09% / +2.19% | 325 / 325 | -1.91% / -1.91% on 292 |
+| 1H | 9.54% / 11.47% | 11.91% | +2.05% / +0.39% | 243 / 303 | -14.10% / -15.64% on 283 |
+| 2H | 7.86% / 11.44% | 8.78% | +0.76% / -2.38% | 0 / 140 | +4.74% / +1.44% on 136 |
+
+Within the same line, first-to-last median change was zero in each
+period. Changes above one percentage point in absolute value occurred
+on 0/780, 10/799 and 14/731 repeated lines respectively. The 2H
+signal was smaller than the observed change across months. The +1.44%
+scenario uses the original graded choices regardless of repriced EV.
+There would be no 2H selections with positive EV under this scenario.
+No inference about price causality, future returns or shot margins.
+
 ## 100 — Transfer early-to-close movement across seasons, 2026-12-22
 
 Before fitting. Does the closing price movement of an exact historical

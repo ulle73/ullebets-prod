@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [101](ev-model-experiments.md) verified fixed-choice margin
+  sensitivity. None of the 140 second-half corner selections retained
+  positive EV at the sample's December median overround.
 - [x] [100](ev-model-experiments.md) historical movement transfer
   evaluated on five V2 markets. All five rejected.
 - [x] [099](ev-model-experiments.md) verified historical forward/closing

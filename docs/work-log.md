@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Fixed-choice price margin sensitivity
+
+Status: [101](ev-model-experiments.md) diagnostic `VERIFIED`.
+100 remains `REJECTED` with no model or policy change.
+
+- Added margin_stress, run_margin_stress, tests and checklists.
+  Protocol c97bf19. `python scripts/offline_v2/run_margin_stress.py`
+  kept 768 exact choices. DuckDB recomputed the December match medians
+  and every price from the original three priced files. Zero membership,
+  odds, EV or return discrepancies. At the observed December overround,
+  325/325 full, 243/303 first-half, 0/140 second-half EVs stayed
+  positive. This measures historical sensitivity only.
+- `python -m pytest tests/v2/test_margin_stress.py -q --tb=short`
+  passed 2. `python -m pytest tests/v2 -q --tb=short` passed 754 in
+  20.83 s. The next justified data check is whether two-sided prices
+  for the shot markets exist elsewhere in the corresponding raw events.
+  Do not impute shot margins from corner prices.
+
 ### 2026-12-22 - Season transfer of closing movements
 
 Status: [100](ev-model-experiments.md) `REJECTED` on all five targets.
