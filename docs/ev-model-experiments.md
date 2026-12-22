@@ -4,6 +4,37 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 117 — Comparable operational lead times, 2026-12-22
+
+Before outcome evaluation. After 116 measure how much the historical
+contrast survives when the same opening definition applies to both
+periods. Inventory of valid 099 forward receipts and 081 prices by
+the six nonclosing checkpoint windows found these fixture counts
+before training or grading. Count corner prices only with both
+directions on a single receipt and line. No filtering by results.
+
+| Hours before kickoff | Shots old / V2 | On target old / V2 | Corners old / V2 |
+|---|---:|---:|---:|
+| 60–84 | 131 / 2 | 717 / 181 | 801 / 189 |
+| 36–60 | 263 / 61 | 496 / 186 | 580 / 187 |
+| 18–36 | 56 / 213 | 56 / 238 | 56 / 238 |
+| 6–18 | 50 / 0 | 50 / 0 | 50 / 0 |
+| 1–6 | 1 / 190 | 1 / 206 | 5 / 206 |
+| 15–50 minutes | 0 / 59 | 0 / 60 | 1 / 60 |
+
+Use the first two adjacent operational windows together, 36h inclusive
+to 84h exclusive, where at least 150 fixtures are possible in each era
+for two markets. Total shots cannot meet this minimum. Report coverage
+anyway. On both periods take the earliest eligible observed time per
+fixture, statistic and scope. Require decision in the same window.
+At ties take the most balanced over probability, then lowest line.
+V1 from exact 099 receipts including repeats, two simultaneous sides
+for corners, exact same-line historical closes only. V2 from 081.
+No closing fields in the forecast input. Repeat the fixed 115 learner,
+cutoffs, 50-fixture minimum for training, 091 verification, 113 archive
+timing caveats and all 115 rejection requirements. No new promotion,
+no parameter search. This only tests the effect of comparable sampling.
+
 ## 116 — First-price comparability, 2026-12-22
 
 Diagnostic on the fixed 115 forecasts. No retraining, thresholds,
