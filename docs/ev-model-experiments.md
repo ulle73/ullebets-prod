@@ -4,6 +4,22 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 108 — Missing-history stress test, 2026-12-22
+
+Before evaluation. How much does missing recent form affect the
+105 estimates? Keep the count models and pricing regressions
+identical. At inference only, remove all games kicking off in
+the preceding 40 days of each quote day, separately for both
+teams. Maintain the exact release, weighting and minimum history
+rules. No change to prior fit data or price inputs. Check that the
+unmasked run reproduces every pinned 105 probability to 1e-8.
+Report how many quotes lose support, absolute probability changes,
+and difference in fixture-averaged Brier on the identical verified
+keys for all three targets. Adjust paired intervals as in 081.
+The stress is deliberately more severe than a gap followed by a
+fresh match. No new selection rule, ROI, or promotion. Do not
+interpret a difference containing zero as evidence of improvement.
+
 ## 107 — Recover missing A-League history, 2026-12-22
 
 Source coverage only. No pricing, retroactive scores or ROI. Eight
