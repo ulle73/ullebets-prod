@@ -4,6 +4,19 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 107 — Recover missing A-League history, 2026-12-22
+
+Source coverage only. No pricing, retroactive scores or ROI. Eight
+teams in the next 19 fixtures have no detailed final in over 40
+days. Recover actual matches for league 136 from the missing
+Nov 9 to Dec 18 dates, starting with the most recent. Use the
+configured real-time tournament and statistics provider. Require
+finished regulation events, exact team and match identity, consistent
+raw and numeric labels for all three targets and both halves,
+half sums and feasible counts. Missing data stay unknown. Keep
+actual availability after receipt, never backdate results. Keep
+historical inputs frozen and only add previously absent fixtures.
+
 ## 106 — Transfer of style calibration across seasons, 2026-12-22
 
 Before outcome evaluation. Does the 105 interaction carry over
