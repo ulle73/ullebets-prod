@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from strength_data import START, STATS, read_live
 from ullebets_v2.ev_model.price_coherence import compare_closes, evaluate, replay, select, settle, triples
 from ullebets_v2.config import V2Config
+from ullebets_v2.odds.interval_evidence import excluded_snapshot_keys
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.mongo import get_database
 
@@ -59,6 +60,7 @@ def capture(*, corner_halves=False):
                  start=c["match_start_time"].timestamp(), close_time=c["closing_snapshot_time"].timestamp(),
                  close_over=c.get("closing_over_odds"), close_under=c.get("closing_under_odds"))
             for c in closes if c.get("eligible_for_promotion_clv", True) is True
+            and f"{c['match_key']}|{c['offer_key']}|T_MINUS_10M" not in excluded_snapshot_keys()
         ]
         return data
     finally:

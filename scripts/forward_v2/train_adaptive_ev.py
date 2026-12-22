@@ -19,12 +19,16 @@ from ullebets_v2.ev_model.adaptive import BASE, VERSION, fit_with_support, model
 from ullebets_v2.ev_model.domain import extract_categorical_training_domain
 from ullebets_v2.ev_model.forward_scores import audit_forward_score_docs
 from ullebets_v2.formula_journal.materialize import annotate_score_domain
+from ullebets_v2.odds.interval_evidence import DIGEST, is_interval_snapshot
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import ADAPTIVE_EV_MODELS
 from ullebets_v2.storage.mongo import get_database
 
 
-def training_inputs(db, root: Path, *, cutoff: datetime, version: str):
+def training_inputs(db, root: Path, *, cutoff: datetime, version: str, interval_digest: str | None = DIGEST):
+    # A previous fit must still be reproducible with its original population.
+    if interval_digest not in (DIGEST, None):
+        raise ValueError("Unknown interval exclusion set")
     folder = root / "models" / "ev" / BASE
     manifest = json.loads((folder / "model_manifest.json").read_text(encoding="utf-8"))
     path = folder / manifest["artifact"]
@@ -43,6 +47,10 @@ def training_inputs(db, root: Path, *, cutoff: datetime, version: str):
     audit = audit_forward_score_docs(scores, model_id=BASE)
     if audit["invalid_scores"]:
         raise RuntimeError(f"V6 training data failed integrity audit: {audit}")
+    if interval_digest:
+        retained = [row for row in scores if not is_interval_snapshot(row)]
+        audit["interval_exclusions"] = len(scores) - len(retained)
+        scores = retained
     keys = sorted({row["match_key"] for row in scores})
     results, stats = [], []
     for offset in range(0, len(keys), 50):
@@ -58,10 +66,13 @@ def train(db, root: Path, *, dry_run: bool, version: str = VERSION) -> dict:
     model, support = fit_with_support(scores, results, stats, cutoff=cutoff,
                                       artifact_sha=digest, version=version)
     if model["status"] == "shadow_only":
+        model["interval_exclusion_digest"] = DIGEST
         model["fitted_at"] = datetime.now(UTC)
         model["fitted_at"] = model["fitted_at"].replace(microsecond=model["fitted_at"].microsecond // 1000 * 1000)
         model["_id"] = model_fingerprint(model)
         if not dry_run:
+            if db.name != "ullebets_v2":
+                raise ValueError("Unexpected write database")
             db[ADAPTIVE_EV_MODELS].create_index(
                 [("version", 1), ("fitted_at", -1)], name="adaptive_version_time",
             )

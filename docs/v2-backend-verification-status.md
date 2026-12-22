@@ -5,6 +5,46 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-22 — Interval markets and immutable historical evidence
+
+The original Kambi mapper assigned every unrecognized duration to
+ALL. In the 22 official T-10 captures for 081/082, 134 source
+interval quotes produced 95 snapshot keys. There were 32 conflicting
+corner duplicates and seven shot-on-goal duplicates. The mapper now
+rejects minute ranges via the criterion order, explicit identifiers
+and labels, before generating snapshot keys. Kept legitimate 0.5
+and 1.5 lines. All 1,332 remaining quotes matched the old values.
+
+At cutoff 20:10 UTC, 916 historical interval receipts on 292 matches.
+910 distinct match/hash pairs. Six payloads recurred. Joined on
+fixture, event, receipt time and hash and required the same market,
+line, price and direction. Full V2 replay reproduced the 24 groups
+in interval_snapshots.json with digest
+e11bca4bf2e86d90f73b115a1f810a096d6c4a68353fb07f5e1a8778c2a3b2b8.
+1,899 corner and 50 shot-on-goal snapshots across 286 fixtures.
+No change to the original raw payloads, snapshots, observations,
+scores, bets, settled rows, older artifacts or policy registries.
+
+The five affected V6 scores were all total shots on target 1.5.
+16363721 and 16285127 at T-30 and T-10, 16462556 at T-30. Confirmed
+the exact 0:00–14:59 criterion and price in 102. No adaptive 079
+predictions on those keys. Dry-run 079 at 20:19:16 UTC audited
+2,467 V6 scores with no fingerprint issues. It excluded five and
+fit 1,132 observations from 149 fixtures. The 1,114 on-target
+and 18 total-shot observations have distinct features. New fits
+record the exclusion digest. Earlier fits retain their original
+population for reproduction. [124](ev-model-experiments.md)
+supersedes the affected offline closing counts.
+
+Rebuilt comparison_v2 alongside comparison_v1. At 20:22:40 UTC
+all 368 documents validated against 1,964,462 source records.
+Readback found 1,945,543 included rows with 540,347 performance
+rows. Excluded 18,919 on 171 fixtures. These counts include
+multiple formulas per quote. They are not independent wagers.
+Local read_match_detail against V2 on 16363721 / 16285127 / 16462556
+returned 92 / 87 / 90 markets, 404 / 404 / 409 forecasts and
+2 / 6 / 3 grouped forward decisions with no offending offers.
+
 ## 2026-12-22 — Hosted retry of the blocked settlement
 
 Dispatched ev-shadow-settlement.yml on main at f4252d1, run

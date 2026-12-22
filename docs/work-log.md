@@ -19,11 +19,32 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
-### 2026-12-22 - Plan exact closing evidence audit
+### 2026-12-22 - Separate minute intervals from regular markets
 
-Status: [124](ev-model-experiments.md) registered. Sources of
-incomplete joint coverage UNPROVEN. Compare fixed decisions to
-checkpoint evidence without revisiting returns or selection.
+Status: [124](ev-model-experiments.md) and [projection](v2-backend-verification-status.md)
+VERIFIED. Future live import and advantage UNPROVEN.
+
+- Protocol b057286. python scripts/offline_v2/run_closing_coverage.py
+  reconciled five markets. 1,153/1,155 conditional pairs, 8/707
+  graded choices with official closes. V2 read-only Kambi replay
+  matched all 22 hashes. Reproduced 39 conflicting interval keys.
+  Corrected mapper kept 1,332 prices and removed 95 interval rows.
+- python -m pytest tests/v2/test_odds_ingest.py -k interval -q --tb=short
+  reproduced the defect. After correction all 19 file tests passed.
+  Initial match/hash uniqueness assertion failed. Added receipt time
+  and event identity. python -u scripts/offline_v2/audit_interval_markets.py
+  verified 1,949 exclusions across 286 fixtures. Applied exact keys
+  in future capture, calibration inputs, evaluation and API reads.
+  python -u scripts/forward_v2/train_adaptive_ev.py --shots --dry-run
+  excluded 5 and retained 1,132 observations on 149 fixtures.
+- Preflight uncovered obsolete _filtered import in rebuild script.
+  Updated to _matching_rows, checked the DB name and verified a
+  7,022-row sample. python -u scripts/forward_v2/rebuild_formula_performance.py --apply
+  validated 1,964,462 source rows and created a separate projection
+  over 368 fixtures. Readback verified 18,919 exclusions and the
+  three affected V6 match views. python -m pytest tests/v2 -q --tb=short
+  passed 815 in 26.91 s. Next verify hosted training, published
+  comparison and first newly collected odds.
 
 ### 2026-12-22 - Isolate repeated observations during fitting
 

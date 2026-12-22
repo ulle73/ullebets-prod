@@ -15,6 +15,7 @@ from ullebets_v2.ev_model.forward_scores import audit_forward_score_docs
 from ullebets_v2.ev_model.market import fair_over_probability
 from ullebets_v2.ev_model.team_strength import STATS
 from ullebets_v2.formula_journal.materialize import annotate_score_domain
+from ullebets_v2.odds.interval_evidence import is_interval_snapshot
 from ullebets_v2.settlement.common import normalize_scope
 from ullebets_v2.ev_model.training_receipts import live_counts, teams
 
@@ -106,7 +107,9 @@ def read_live(db, root: Path, until: datetime, *, include_offer_details=False,
         fixture = fixture_map.get(row["match_key"])
         if row["artifact_sha256"] != digest or row.get("invalid_for_model") is not False:
             raise ValueError("Unexpected V6 score")
-        if annotate_score_domain(row, domain)["formula_domain_status"] != "in_domain":
+        if is_interval_snapshot(row):
+            excluded["interval"] += 1
+        elif annotate_score_domain(row, domain)["formula_domain_status"] != "in_domain":
             excluded["domain"] += 1
         elif row["line_value"] <= 0 or row["line_value"] % 1 != 0.5:
             excluded["line"] += 1

@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ullebets_v2.odds.aliases import get_team_aliases
 
 
 STAT_PREFIX = "(?:Totala|Totalt antal|Antal)"
+# These criteria use minute ranges. The canonical periods have no such
+# dimension, so different intervals could otherwise share one offer key.
+INTERVAL_CRITERIA = frozenset({"2100095462", "2100128725", "2100128726", "2100121908"})
+INTERVAL_LABEL = re.compile(r"\b(?:interval(?:l)?|\d{1,3}:\d{2}\s*[-–—]\s*\d{1,3}:\d{2})\b", re.I)
 STAT_PATTERNS: list[tuple[str, str]] = [
     ("shotsOnGoal", rf"{STAT_PREFIX} skott på mål"),
     ("totalShots", rf"{STAT_PREFIX} skott(?! på mål)"),
@@ -21,8 +26,6 @@ STAT_PATTERNS: list[tuple[str, str]] = [
 
 
 def _matches_pattern(label: str, pattern: str) -> bool:
-    import re
-
     return re.search(pattern, label, flags=re.IGNORECASE) is not None
 
 
@@ -82,9 +85,19 @@ def determine_period(label: str | None) -> str:
 def is_player_specific_market(label: str | None) -> bool:
     if not label:
         return False
-    import re
-
     return re.search(r"\bspelar(?:en|ens|e|are)\b", label, flags=re.IGNORECASE) is not None
+
+
+def is_interval_market(label: str, market: dict[str, Any]) -> bool:
+    """Keep subperiods out of every full-time and half-time consumer."""
+    criterion = market.get("criterion") or (market.get("betOffer") or {}).get("criterion") or {}
+    order = criterion.get("order")
+    return (
+        str(criterion.get("id")) in INTERVAL_CRITERIA
+        or (isinstance(order, (list, tuple)) and len(order) == 2)
+        or any(INTERVAL_LABEL.search(str(value)) for value in
+               (label, criterion.get("label"), criterion.get("englishLabel")))
+    )
 
 
 def normalize_offer_entries(unibet_odds: Any) -> list[tuple[str, dict[str, Any]]]:
@@ -110,7 +123,7 @@ def normalize_offer_entries(unibet_odds: Any) -> list[tuple[str, dict[str, Any]]
 def map_unibet_odds(unibet_odds: Any, home_team: str | None = None, away_team: str | None = None) -> list[dict[str, Any]]:
     tuples: list[dict[str, Any]] = []
     for label, market in normalize_offer_entries(unibet_odds):
-        if is_player_specific_market(label):
+        if is_player_specific_market(label) or is_interval_market(label, market):
             continue
 
         stat_key = None

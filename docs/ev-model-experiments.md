@@ -20,6 +20,45 @@ registered rounded-minute checkpoint policy. Attribute the original
 Cross-check the source snapshots and closing rows read-only in V2.
 No score changes, synthetic grades, line interpolation or new gate.
 
+### 124 result — VERIFIED attribution, PARTIAL joint evidence
+
+Protocol b057286. Pinned 120 and 091 before any exclusions. All
+choice counts and official comparisons reconciled. The 081/082
+sample had 22 fixtures with official captures. 22/22 original
+Kambi event payload hashes, kickoff times and receipt times matched.
+The 298.481-second historical quote meets the registered rounded
+minute policy. The other 21 were between 554 and 599 seconds.
+
+The old mapper assigned minute intervals to ALL. Of 1,427 observed
+T-10 offers, 95 belong to intervals. The corrected mapper returned
+1,332 identical valid prices and no interval keys or duplicates.
+Three of the original 11,627 earlier anchors are also intervals.
+All three are ungraded. The table excludes those exact quotes
+and their closing equivalents. Both sides count where offered.
+Keep original choices and never substitute a subsequent action.
+
+| Target | Fixtures with capture / all | Earlier sides | No capture | Exact / with capture | Graded and exact | Exact / picks | Exact / graded picks |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Shots | 21/282 | 1532 | 1400 | 130/132 | 15 | 12/129 | 2/111 |
+| On goal | 22/339 | 2557 | 2410 | 147/147 | 21 | 15/188 | 0/161 |
+| Corners | 22/339 | 5174 | 4874 | 300/300 | 42 | 10/190 | 2/173 |
+| First half | 22/339 | 5154 | 4854 | 300/300 | 42 | 10/76 | 2/65 |
+| Second half | 21/322 | 4742 | 4466 | 276/276 | 42 | 21/226 | 2/197 |
+
+1,153/1,155 conditional pairs. Two shot lines unavailable. Only
+68/809 actions have a corresponding official quote and just 8/707
+graded actions. Conditional coverage cannot satisfy the 80% gate.
+
+**Correction to 120–123.** The 16363721 T-30 interval was one
+ungraded action in both 120 and 123. 120 has 27 unresolved of
+188, 15 official pairs, average +1.33% CLV before grading. Removing
+this row changes the 121 arithmetic limits to +3.77% through +32.87%.
+123 has 19 pairs on 220 actions, mean -0.35%. None of these pairs
+have verified grades. The graded sample, returns and rejection
+stand. Earlier archived price-only coverage may contain interval
+offers. Do not reuse the original samples as clean evidence.
+See [source audit and exclusions](v2-backend-verification-status.md).
+
 ## 123 — Isolate repeated prices in fitting, 2026-12-22
 
 Before evaluation. Following 121 and 122, keep all current V2

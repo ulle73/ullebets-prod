@@ -17,6 +17,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Kontrollera laghistoriken för 15 kommande matcher. Alla har uppgifter för båda lagen i rätt roll. Nio har minst fem matcher per lag i rollen.
 - [x] Pröva längre laghistorik på två perioder och mäta hur mycket saknade rättningar kan påverka resultatet. Modellen underkändes.
 - [x] Testa träning med enbart första oddsen och jämföra med samtliga prisuppdateringar på samma matcher. Ingen variant slog oddsens sannolikheter.
+- [x] Stoppa odds för 5 eller 15 minuter från att räknas som helmatch. Undanta 1 949 felmärkta prisrader från ny träning och jämförelser. Låsta resultat är oförändrade.
+- [x] Kontrollera stängningsodds i [test 124](ev-model-experiments.md). När en officiell hämtning fanns gick 1 153 av 1 155 tidigare priser att matcha. Bara 8 av 707 rättade val hade ett sådant pris.
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
@@ -139,7 +141,7 @@ I [test 120 och 121](ev-model-experiments.md) förbättrade längre historik pro
 | Hörnor första halvlek | −10,13 % på 710 | −11,49 % på 65 |
 | Hörnor andra halvlek | −13,99 % på 310 | −4,86 % på 197 |
 
-**Skott på mål håller inte över båda perioderna.** Om alla 28 orättade val i den senare perioden förlorade skulle avkastningen där ändå vara +3,22 %. Däremot saknade samtliga 161 rättade val verifierat stängningsodds. De 16 stängningsodds som gick att matcha gällde orättade val. För den äldre perioden används första priser och uppskattade tidpunkter för rättning. I den senare finns fler prisuppdateringar.
+**Skott på mål håller inte över båda perioderna.** Efter periodkontrollen i test 124 återstår 27 orättade val. Om alla förlorade skulle avkastningen i den senare perioden ändå vara +3,77 %. Samtliga 161 rättade val saknade verifierat stängningsodds. De 15 stängningsodds som gick att matcha gällde orättade val. För den äldre perioden används första priser och uppskattade tidpunkter för rättning. I den senare finns fler prisuppdateringar.
 
 I [test 122](ev-model-experiments.md) kom 29,62 av 34,08 virtuella vinstenheter på skott på mål redan vid det första observerade priset. Senare val förklarar alltså bara en mindre del av vinsten. Modellen var sämre än oddsens sannolikheter både vid första priset och vid senare uppdateringar.
 

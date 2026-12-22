@@ -6,6 +6,11 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [124](ev-model-experiments.md) separated minute intervals from
+  match and half markets. Verified 1,949 historical source exclusions
+  and rebuilt derived comparison data without changing locked grades.
+- [ ] Confirm corrected capture on fresh live odds and exact T-10
+  matching on new settlements. Historical joint coverage remains low.
 - [x] [123](ev-model-experiments.md) isolated training receipt
   frequency. No improvement over price across the five targets.
   Positive forward EV remains unproven.

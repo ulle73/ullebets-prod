@@ -6,6 +6,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ullebets_v2.odds.interval_evidence import is_interval_snapshot
+
 
 PROMOTION_REQUIREMENTS = {
     "minimum_settled_bets": 500,
@@ -98,7 +100,11 @@ def build_forward_evaluation_report(
     start_times: list[datetime] = []
     valid_prediction_rows: list[dict[str, Any]] = []
 
+    excluded_intervals = 0
     for prediction in model_predictions:
+        if is_interval_snapshot(prediction):
+            excluded_intervals += 1
+            continue
         prediction_is_valid = True
         key = str(prediction.get("prediction_key") or "")
         snapshot_time = _to_datetime(prediction.get("odds_snapshot_time"))
@@ -244,6 +250,7 @@ def build_forward_evaluation_report(
         timing_violations == 0
         and missing_timing == 0
         and outcome_mutation_rows == 0
+        and excluded_intervals == 0
         and duplicate_exposures == 0
     )
     requirement_status = {
@@ -301,6 +308,7 @@ def build_forward_evaluation_report(
             "violations": timing_violations,
             "missing": missing_timing,
             "prediction_outcome_mutation_rows": outcome_mutation_rows,
+            "interval_snapshots": excluded_intervals,
         },
         "duplicates": {
             "duplicate_exposures": duplicate_exposures,

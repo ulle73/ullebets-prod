@@ -314,6 +314,31 @@ def test_map_unibet_odds_matches_original_mapper_behavior() -> None:
     assert player_specific == []
 
 
+def test_interval_quotes_never_become_regulation_or_half_markets() -> None:
+    outcome = {"englishLabel": "Over", "odds": 2170, "line": 1500}
+    offers = [
+        {"criterion": {"label": "Totala hörnor för Bologna - 0:00-14:59"}},
+        {"criterion": {"label": "Totala hörnor för Bologna - 0:00–4:59"}},
+        {"criterion": {"label": "Totala hörnor", "order": [0, 14]}},
+        {"criterion": {"label": "Totala hörnor", "englishLabel": "Total Corners Interval"}},
+        {"criterion": {"label": "Antal skott på mål", "id": 2100121908}},
+        {"betOffer": {"criterion": {"label": "Antal skott på mål", "order": [15, 29]}}},
+        {"criterion": {"label": "Totala skott - 15:00 - 29:59"}},
+        {"criterion": {"label": "Totala hörnor - första halvlek - 0:00-14:59"}},
+    ]
+    for offer in offers:
+        assert not map_unibet_odds([{**offer, "outcomes": [outcome]}], "Fiorentina", "Bologna")
+
+    valid = {"criterion": {"label": "Antal skott på mål", "order": [], "lifetime": "FULL_TIME"},
+             "outcomes": [outcome]}
+    half = {"criterion": {"label": "Totala hörnor - andra halvlek", "order": []},
+            "outcomes": [outcome]}
+    mapped = map_unibet_odds([valid, half, {**offers[4], "outcomes": [outcome]}])
+    assert [(row["statKey"], row["period"], row["line"]) for row in mapped] == [
+        ("shotsOnGoal", "ALL", 1.5), ("cornerKicks", "2ND", 1.5),
+    ]
+
+
 def test_map_unibet_odds_includes_goal_kicks_and_throw_ins() -> None:
     mapped = map_unibet_odds(
         [

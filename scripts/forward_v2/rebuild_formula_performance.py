@@ -14,9 +14,11 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ullebets_v2.config import V2Config
 from ullebets_v2.formula_journal.performance import (
-    FIELDS, PROJECTION, VERSION, build_projection, publish_projection, _filtered,
+    FIELDS, PROJECTION, VERSION, build_projection, publish_projection, _matching_rows,
 )
 from ullebets_v2.formula_journal.recovery import JOB
+from ullebets_v2.odds.interval_evidence import is_interval_snapshot
+from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import FORMULA_PERFORMANCE, FORMULA_RESULTS, JOB_RUNS
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_formula_journal_index_plan
 from ullebets_v2.storage.mongo import get_database
@@ -54,11 +56,13 @@ def stream_matches(db):
 
 def rebuild(db, *, apply, force=False):
     if apply:
+        if db.name != "ullebets_v2":
+            raise ValueError("Unexpected write database")
         bootstrap_indexes(db, plan=build_formula_journal_index_plan())
     expected = Counter()
     read_at = datetime.now(UTC)
     existing = {r["match_key"]: r for r in db[FORMULA_PERFORMANCE].find(
-        {"version": VERSION}, projection={"match_key": 1, "count": 1, "published_at": 1},
+        {"version": VERSION}, projection={"match_key": 1, "source_count": 1, "published_at": 1},
     )}
     markers = {r["match_key"]: r["started_at"] for r in db[JOB_RUNS].find(
         {"job_name": JOB}, projection={"match_key": 1, "started_at": 1},
@@ -68,14 +72,15 @@ def rebuild(db, *, apply, force=False):
     for key, rows in stream_matches(db):
         count = expected[key] = len(rows)
         prior = existing.get(key)
-        if (not force and prior and prior["count"] == count
+        if (not force and prior and prior["source_count"] == count
                 and (key not in markers or markers[key] < prior["published_at"])):
             continue
         doc = build_projection(key, rows)
         # Sparse historical rows can have absent fields. A round trip must
         # preserve every value used by filters, scores, settlement and CLV.
-        for source, rebuilt in zip(rows, _filtered([doc], {}), strict=True):
-            if any(source.get(field) != value for field, value in rebuilt.items()):
+        eligible = (r for r in rows if not is_interval_snapshot(r))
+        for source, rebuilt in zip(eligible, _matching_rows([doc], {}), strict=True):
+            if tuple(source.get(field) for field in FIELDS) != rebuilt:
                 raise RuntimeError(f"Projection mismatch for {key}")
         if apply:
             retry_idempotent(lambda: publish_projection(db, doc, started_at=read_at))
@@ -84,8 +89,8 @@ def rebuild(db, *, apply, force=False):
         if changed % 10 == 0:
             print("verified", changed, verified, flush=True)
     if apply:
-        stored = {r["match_key"]: r["count"] for r in db[FORMULA_PERFORMANCE].find(
-            {"version": VERSION}, projection={"match_key": 1, "count": 1},
+        stored = {r["match_key"]: r["source_count"] for r in db[FORMULA_PERFORMANCE].find(
+            {"version": VERSION}, projection={"match_key": 1, "source_count": 1},
         )}
         if stored != expected or sum(stored.values()) != db[FORMULA_RESULTS].count_documents({}):
             raise RuntimeError("Journal changed during rebuild, rerun before activation")
@@ -102,7 +107,9 @@ if __name__ == "__main__":
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
-    db = get_database(V2Config.from_env(ROOT))
+    config = V2Config.from_env(ROOT)
+    ensure_v2_database(config)
+    db = get_database(config)
     try:
         print(json.dumps(rebuild(db, apply=args.apply, force=args.force)))
     finally:
