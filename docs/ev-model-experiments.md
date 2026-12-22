@@ -4,6 +4,35 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 111 — Changes in listed shooter prices, 2026-12-22
+
+Before outcome evaluation. Are revisions to player shot offers
+informative beyond the team's own price movement? Only full-time
+shots and shots on goal. No player wagers or lineup assumptions.
+Use pinned 083 and 102 receipts, verified anchors at both ends.
+For each fixed fixture, stat, scope and line compare each later
+quote to its first eligible receipt, with identical event and
+teams. Require the opening anchor to have been created before the
+new receipt. At each receipt require at least five listed players
+per team under 083. Reject conflicting participant ownership.
+
+On each relevant side, freeze the initial top five by 083 rate,
+using the line closest to 50% over, lower threshold on ties.
+Measure movement only for identical participants and initial
+lines, minimum three continuing on each relevant side. Add mean
+change in log odds-implied Poisson intensity for continuing players
+and fraction of original top-five intensity whose participant is
+no longer listed. Average each signal across teams for totals.
+Control includes current price logit, intercept, total indicator,
+opening-to-current change in anchor logit and log hours elapsed
+using log1p. Exclude first receipts and any missing inputs.
+
+Use the 083 daily price-offset regression, 50 earlier graded
+matches, 091 confirmed grades only. Apply unchanged 081 selection
+and rejection screen, including three-way interval adjustment.
+Report all and graded CLV separately. Smaller shot coverage already
+limits this to diagnostics. No changes to prospective scoring.
+
 ## 110 — Within-match ranking of simultaneous quotes, 2026-12-22
 
 Before outcome evaluation. Test whether conditional ranking can
