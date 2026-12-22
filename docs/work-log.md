@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Ordered counts versus binary results
+
+Status: [119](ev-model-experiments.md) REJECTED, arithmetic VERIFIED,
+forward edge UNPROVEN.
+
+- Shared the 104 input checks and offline runner with ordinal_price.
+  python -u scripts/offline_v2/run_ordinal_price.py completed five
+  chronological comparisons under d3699eb. 11,627 prices, 10,495
+  graded, zero passes. Only second-half corners beat all three
+  Brier references. ROI was -1.18% on 286 graded choices.
+- Independent Python/DuckDB checks on data/v2/research_119 parquet
+  verified unique keys, time ordering, sides from period counts,
+  prices, all 20 Briers, first choices, graded ROI and later CLV.
+  Initial missing-key join kept JSON quotes and returned zero.
+  json_extract_string matched 615/693 keys, 483 graded. All other
+  78 fell inside the excluded 15 minutes in 081 input.json.
+- python -m pytest tests/v2/test_ordinal_price.py tests/v2/test_team_errors.py -q --tb=short
+  passed 8. python -m pytest tests/v2 -q --tb=short passed 802.
+  No live model or grade changes. Next inspect live role availability
+  for upcoming teams before 079 and 097 receive fresh shot prices.
+
 ### 2026-12-22 - Hosted recovery and verified shot training
 
 Status: hosted pipeline and [118](ev-model-experiments.md)

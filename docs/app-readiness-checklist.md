@@ -6,6 +6,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [119](ev-model-experiments.md) compared actual counts and binary
+  outcomes on 11,627 prices. None of five tests passed the offline
+  screen. No new model qualifies for deployment.
 - [x] [118](ev-model-experiments.md) verified the new 097 shot pair.
   Two fixtures contribute all total-shot training weight. Forward
   probability quality and opportunity frequency remain unproven.

@@ -13,6 +13,7 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Skydda låsta rättningar vid ändrad statistik. Aston Villas skott ändrades från 8 till 9 mot Chelsea. Alla 844 berörda rader ligger kvar med sin ursprungliga rättning. Övriga marknader kunde behandlas.
 - [x] Verifiera att rättningen fortsätter i drift efter en ändring hos källan. Tre uppdaterade matcher har nu gemensam tidsstämpel för råsvar och resultat.
 - [x] Återskapa den automatiskt tränade skottmodellen 097. Skott på mål har 905 priser på 123 matcher. Totala skott har 18 priser på två matcher och står för 1,70 % av träningsvikten.
+- [x] Testa om det exakta slutantalet förbättrar prognosen jämfört med enbart över eller under. Ingen av fem marknader klarade kraven i [test 119](ev-model-experiments.md).
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
@@ -122,6 +123,20 @@ Det äldre arkivet använder uppskattad tid för när resultaten fanns tillgäng
 - [x] Kontrollera när oddsen hämtades i test 115. För skott på mål kom 20,77 av 21,81 vunna enheter vid första registrerade priset. I det äldre arkivet registrerades det normalt cirka 177 timmar före avspark, i det nyare cirka 64 timmar.
 
 - [x] Kontrollera tre uppdaterade matcher mot nya råsvar. Nu går det att styrka 144 hörnprognoser och alla 27 prognoser för skott på mål mot dagens underlag. 810 hörnprognoser på 17 äldre matcher saknar fortsatt en exakt tidskoppling.
+
+## Prognoser med exakta slutantal
+
+Test 119 kunde använda alla 615 äldre skottpriser som saknade laghistorik och låg mer än 15 minuter före avspark. Av dem hade 483 verifierade utfall. Modellen tränades om dagligen på tidigare resultat. Tabellen visar samtliga rättade virtuella val per marknad.
+
+| Marknad | Val | Avkastning | Val med verifierat stängningsodds |
+|---|---:|---:|---:|
+| Skott | 2 | +8,00 % | 0 |
+| Skott på mål | 28 | +0,71 % | 0 |
+| Hörnor hela matchen | 259 | −3,95 % | 1 |
+| Hörnor första halvlek | 178 | −8,64 % | 1 |
+| Hörnor andra halvlek | 286 | −1,18 % | 2 |
+
+Prognoserna för hörnor i andra halvlek var något träffsäkrare än alla tre jämförelser. Skillnaden var statistiskt osäker. Ingen marknad hade en positiv nedre gräns för avkastningen.
 
 ## Kvar i prioriterad ordning
 

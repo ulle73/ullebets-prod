@@ -36,6 +36,38 @@ before and after grading. Check coverage on 096's frozen missing
 shot history keys. No tuning by line, venue or time. A historical
 pass does not qualify a model for promotion.
 
+### 119 result — REJECTED
+
+Protocol d3699eb. All 11,627 decisions were in time. 10,495 prices
+were graded. Match-weighted scores below, lower is better. The price
+reference for one-sided shots is break-even. Corners use both sides.
+Each return counts at most one unit per fixture within a test.
+
+| Target | Archive fixtures / rows | V2 graded / prices / graded matches | Brier ordered / price / binary / V6 | Adjusted interval vs binary |
+|---|---:|---:|---:|---:|
+| Shots | 434 / 1302 | 1349 / 1532 / 252 | .252615 / .250547 / .251776 / .275870 | [-.001181, .003043] |
+| On goal | 842 / 2526 | 2312 / 2560 / 302 | .255401 / .248681 / .253140 / .253239 | [-.000594, .005120] |
+| Corners | 936 / 2795 | 2339 / 2587 / 302 | .249009 / .248196 / .249029 / .252381 | [-.001366, .001329] |
+| First half | 842 / 2526 | 2329 / 2577 / 302 | .248901 / .247058 / .248220 / .249858 | [-.001303, .002655] |
+| Second half | 842 / 2526 | 2166 / 2371 / 291 | .245306 / .245718 / .245542 / .248535 | [-.003332, .002910] |
+
+| Target | ROI [95% interval] | Graded CLV / matched of graded | All CLV / matched of choices |
+|---|---:|---:|---:|
+| Shots | +8.00% [-100%, +116%] | unknown 0/2 | -1.78% 2/4 |
+| On goal | +0.71% [-36.54%, +38.36%] | unknown 0/28 | -0.36% 19/49 |
+| Corners | -3.95% [-15.68%, +7.72%] | -0.51% 1/259 | -1.67% 5/276 |
+| First half | -8.64% [-22.47%, +5.23%] | -1.08% 1/178 | +0.95% 8/192 |
+| Second half | -1.18% [-11.85%, +9.74%] | -1.00% 2/286 | +0.21% 21/317 |
+
+The 096 sample had 693 missing total-shot role values. Exactly 78
+decisions were inside the excluded final 15 minutes. All remaining
+615 had forecasts on 447 offers across 119 fixtures. 483 had grades
+on 362 offers across 96 fixtures. This is coverage of a separate
+offline model. No changes to 079, 097 or immutable inputs.
+Only second-half corners beat all three point estimates. None
+excluded zero in either interval. The very low overlap of official
+closing prices with verified grades prevents a useful CLV test.
+
 ## 118 — Training concentration in the prospective shot pair, 2026-12-22
 
 Diagnostic only. After the new result receipts, reconstruct the

@@ -45,7 +45,7 @@ def estimate(matrix, offset, labels, weight, train, test):
     return expit(offset[test] + matrix[test] @ opt.x)
 
 
-def forecast(history, quotes):
+def prepare_prices(history, quotes, *, additional=()):
     fields = ["stat", "period"]
     if (len(pd.concat([history[fields], quotes[fields]]).drop_duplicates()) != 1
             or quotes.key.duplicated().any() or set(history.match_key) & set(quotes.match_key)
@@ -59,13 +59,18 @@ def forecast(history, quotes):
     batch["day"] = batch.observed // DAY * DAY
     if history.empty or batch.empty or not history.available.max() < batch.day.min():
         raise ValueError("Invalid archive boundary")
-    keep = ["home", "away", "match_key", "observed", "start", "price", "scope", "y", "available"]
+    keep = ["home", "away", "match_key", "observed", "start", "price", "scope", "y", "available", *additional]
     frame = pd.concat([history.assign(price=probabilities(history))[keep], batch[keep]], ignore_index=True)
     graded = frame[frame.available.notna()]
     if (not (graded.available >= graded.start + 10800).all() or not graded.y.isin([0, 1]).all()
             or frame.groupby("match_key")[["home", "away", "start", "available"]]
                     .nunique(dropna=False).gt(1).any().any()):
         raise ValueError("Inconsistent fixture or release")
+    return batch, frame
+
+
+def forecast(history, quotes):
+    batch, frame = prepare_prices(history, quotes)
     offset = logit(frame.price.to_numpy())
     base = csr_matrix(np.column_stack([np.ones(len(frame)), frame.scope == "home",
                                        frame.scope == "all", offset]))
