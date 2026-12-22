@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [115](ev-model-experiments.md) measured fixture load against
+  both price universes. No market passed the two-period check.
 - [x] [Hosted 51024818972](v2-backend-verification-status.md)
   persisted four market breakdowns. Local recent-grade evidence
   check found 20 older fixtures with mismatched receipt times.

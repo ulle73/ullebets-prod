@@ -8,21 +8,23 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Skilja på skott (`totalShots`, tidigare `totalShotsOnGoal`), skott på mål (`shotsOnGoal`) och hörnor (`cornerKicks`).
 - [x] Jämföra tidigare priser med samma spel nära avspark och rätta efter matchen.
 - [x] Återställa 21 matcher och verifiera 378 värdepar i uppdaterade lagprofiler.
-- [x] Dela upp modellrapporterna per skottyp och hörnperiod. I modell 079 gäller alla 27 rättade prognoser skott på mål. Åtta virtuella val på tre matcher gav −30,25 %. Sex val hade stängningsodds med i snitt +2,20 % CLV.
-- [x] Testa hur mycket lagen varierar och hur lagens siffror samvarierar. Modell 112 gav +11,33 % på 211 virtuella val för skott på mål. Intervallet från −2,82 % till +25,28 % omfattar förlust. Inget rättat val hade verifierat stängningsodds.
-- [x] Testa modellerna 105 och 112 på andra matcher från december 2025 till maj 2026. Skott på mål gav −36,62 % respektive −26,93 %. Arkivet saknar exakt publiceringstid för resultaten.
-- [x] Kontrollera saknade rättningar i test 112. Samtliga 32 val med stängningsodds saknar verifierat utfall. För skott på mål kan de 30 okända utfallen ändra resultatet till mellan −2,53 % och +22,80 %.
-- [x] Verifiera den uppdelade rapporten i drift och testa en ny kontroll mot råstatistiken lokalt. För 20 äldre matcher sparades resultatet och statistiken 30–365 sekunder före den registrerade rättningen. De kan därför inte styrkas enligt tidskravet.
+- [x] Dela upp rapporterna per skottyp och hörnperiod och kontrollera att uppdelningen fungerar i drift.
+- [x] Testa spelstil, variation mellan matcher och matchtäthet på två perioder med olika matcher.
 - [ ] Verifiera nästa automatiska rättning med gemensam tidsstämpel för råsvar och resultat.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
-| Marknad | Historiskt test 105 med spelstilar | Vad som saknas |
-|---|---|---|
-| Skott | −6,26 % på 86 val | Bättre sannolikheter än oddsen och positiv avkastning |
-| Skott på mål | +9,49 % på 214 val | Nedre gränsen var −4,23 %. Fördelen i prognosprecision försvann i test 106. |
-| Hörnor | −6,06 % på 207 val | Bättre sannolikheter än oddsen och positiv avkastning |
+## Samma modell på två perioder
 
-Inget rättat val i test 105 hade verifierat stängningsodds. [Detaljer och övriga experiment](ev-model-experiments.md).
+Tabellen visar virtuell avkastning och antal rättade val i test 115 med matchtäthet och spelstil.
+
+| Marknad | Dec 2025–maj 2026 | Aug–dec 2026 | Bedömning |
+|---|---:|---:|---|
+| Skott | +28,29 % på 14 | −0,12 % på 98 | Något bättre prognoser i båda perioderna. För få val och osäker avkastning. |
+| Skott på mål | −17,85 % på 118 | +10,24 % på 213 | Resultatet bytte tecken. Den senare perioden har ett 95-procentigt intervall från −3,57 % till +24,52 %. |
+| Hörnor | −8,08 % på 528 | −5,18 % på 211 | Förlust i båda perioderna. |
+
+Det äldre arkivet använder uppskattad tid för när resultaten fanns tillgängliga och de första oddsen. I den senare perioden finns fler prisuppdateringar. Inget rättat val i den senare perioden hade verifierat stängningsodds i detta test. [Detaljer och övriga experiment](ev-model-experiments.md).
+
 
 ## Genomförda kontroller i tidsordning
 
@@ -99,6 +101,18 @@ Inget rättat val i test 105 hade verifierat stängningsodds. [Detaljer och övr
 - [x] Jämföra hemmalag, bortalag och matchens total direkt i modell 110. Skott på mål gav +9,00 % på 218 val men klart sämre sannolikheter än jämförelsemodellen.
 
 - [x] Testa prisändringar för samma spelare och lina. Modell 111 gav −20,41 % på 135 val för skott på mål och −29,78 % på 18 val för skott. Båda är underkända.
+
+- [x] Dela upp modellrapporterna per skottyp och hörnperiod. I modell 079 gäller alla 27 rättade prognoser skott på mål. Åtta virtuella val på tre matcher gav −30,25 %. Sex val hade stängningsodds med i snitt +2,20 % CLV.
+
+- [x] Testa hur mycket lagen varierar och hur lagens siffror samvarierar. Modell 112 gav +11,33 % på 211 virtuella val för skott på mål. Intervallet från −2,82 % till +25,28 % omfattar förlust. Inget rättat val hade verifierat stängningsodds.
+
+- [x] Testa modellerna 105 och 112 på andra matcher från december 2025 till maj 2026. Skott på mål gav −36,62 % respektive −26,93 %. Arkivet saknar exakt publiceringstid för resultaten.
+
+- [x] Kontrollera saknade rättningar i test 112. Samtliga 32 val med stängningsodds saknar verifierat utfall. För skott på mål kan de 30 okända utfallen ändra resultatet till mellan −2,53 % och +22,80 %.
+
+- [x] Verifiera den uppdelade rapporten i drift och testa en ny kontroll mot råstatistiken lokalt. För 20 äldre matcher sparades resultatet och statistiken 30–365 sekunder före den registrerade rättningen. De kan därför inte styrkas enligt tidskravet.
+
+- [x] Jämföra matchtäthet och spelstil i test 115. Ingen marknad klarade båda perioderna.
 
 ## Kvar i prioriterad ordning
 

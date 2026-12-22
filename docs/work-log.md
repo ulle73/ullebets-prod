@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Observed schedule and playing styles
+
+Status: [115](ev-model-experiments.md) `REJECTED` across three markets.
+
+- Protocol afda9ad. Added fixture_load, runner and tests. Shared the
+  pressure history selection, style count fits and earlier-season
+  replay. Updated [Swedish checklist](modell-checklista.md).
+  python -u scripts/offline_v2/run_fixture_load.py produced 6,138
+  earlier and 4,858 V2 predictions. DuckDB verified all 10,996
+  control rows exactly against 113 and 105, with zero missing keys,
+  timing, choice or outcome errors. Reproduced Brier, ROI and CLV.
+- python -m pytest tests/v2/test_fixture_load.py tests/v2/test_style_matchup.py tests/v2/test_count_distribution.py tests/v2/test_earlier_season.py -q --tb=short
+  passed 10. python -m pytest tests/v2 -q --tb=short passed 789 in
+  22.69 s. Shots improved mean Brier twice but lost 0.12% on 98
+  V2 choices. Shots on goal returned −17.85% and +10.24% across
+  periods. The proxy cannot measure missing competitions or actual
+  rest. Next check whether the difference in price sampling between
+  periods affects comparability before attributing changes to form.
+
 ### 2026-12-22 - Compare recent forward grades to exact receipts
 
 Status: hosted market reports and local receipt diagnostic `VERIFIED`,

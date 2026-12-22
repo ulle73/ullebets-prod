@@ -76,12 +76,18 @@ class Profiles:
             for team, values in ((row.home, h + a), (row.away, a + h)):
                 self.by_team[team].append((available, row.start, row.match_key, values))
 
-    def team(self, team, day, key):
+    def recent(self, team, day, key):
         past = [r for r in self.by_team[team] if r[0] < day and r[1] < day - self.gap][-10:]
         if len(past) < 5:
             return None
         if any(r[2] == key for r in past):
             raise ValueError("Fixture leakage")
+        return past
+
+    def team(self, team, day, key):
+        past = self.recent(team, day, key)
+        if past is None:
+            return None
         weight = np.exp2((np.array([r[1] for r in past]) - day) / (90 * DAY))
         features = np.average([r[3] for r in past], weights=weight, axis=0)
         return features, max(r[0] for r in past)

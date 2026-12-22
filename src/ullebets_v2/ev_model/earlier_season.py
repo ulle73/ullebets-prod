@@ -16,17 +16,19 @@ def partition(history, quotes, excluded):
     return proxy[before].copy(), proxy[~before].copy()
 
 
-def predict_history(history, archive, excluded):
+def predict_history(history, archive, excluded, *, prepare_features=prepare):
     seed = first_prices(archive)
     prior, subsequent = partition(history, seed, excluded)
     cols = ["key", "match_key", "home", "away", "start", "observed", "created", "day",
             "stat", "scope", "line", "odds", "under", "price"]
-    frame, held = prepare(prior, subsequent, seed[cols])
+    frame, held = prepare_features(prior, subsequent, seed[cols])
     labels = seed[["key", "h", "a", "y"]]
     labeled = frame.merge(labels, on="key", how="left", validate="one_to_one")
     scored = replay(labeled.assign(available=labeled.start + 10800))
-    return scored, seed, dict(prior=len(prior), subsequent=len(subsequent), held=held.match_key.nunique(),
-                              seed=len(seed), supported=len(frame))
+    audit = dict(prior=len(prior), subsequent=len(subsequent), seed=len(seed), supported=len(frame))
+    if held is not None:
+        audit["held"] = held.match_key.nunique()
+    return scored, seed, audit
 
 
 def settle_history(scored, seed, model):

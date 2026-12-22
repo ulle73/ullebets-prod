@@ -69,18 +69,24 @@ def score(history, live, quotes):
     return score_profiles(*design_profiles(history, live, quotes, fields=FIELDS))
 
 
-def score_profiles(train, current, counts):
+def score_designs(train, current, counts, designs):
     rows = []
     with threadpool_limits(limits=1):
-        design, test, fraction = matrices(train, current)
         for stat in STATS:
             target = np.where(train.venue == 1, counts["h_" + stat], counts["a_" + stat])
             result = current[["match_key", "day", "venue", "latest_input"]].copy()
             result["stat"] = stat
-            for name, x, batch in zip(("base", "rich"), design, test):
+            for name, (x, batch) in designs.items():
                 model = PoissonRegressor(alpha=1., max_iter=500, tol=1e-8).fit(x, target)
                 if model.n_iter_ >= model.max_iter:
                     raise ValueError("Unconverged style model")
                 result[name] = model.predict(batch)
             rows.append(result)
-    return pd.concat(rows, ignore_index=True), len(train), float(fraction)
+    return pd.concat(rows, ignore_index=True)
+
+
+def score_profiles(train, current, counts):
+    with threadpool_limits(limits=1):
+        design, test, fraction = matrices(train, current)
+    designs = dict(zip(("base", "rich"), zip(design, test)))
+    return score_designs(train, current, counts, designs), len(train), float(fraction)

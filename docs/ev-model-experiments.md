@@ -31,6 +31,34 @@ lower Brier than both price and 105 on the earlier games as well.
 Report later exact prices separately. No deployment, changes to
 forward scores or optimization on either season.
 
+### 115 result — REJECTED
+
+Protocol afda9ad. All 4,858 V2 and 6,138 earlier control predictions
+matched 105 and the 113 control respectively. No changes in support.
+V2 results with 091 verified outcomes, identical 105 price and V6
+benchmarks. No graded choices had exact official closing prices.
+
+| Target | Model / price / 105 Brier | Wins / choices | ROI [95% interval] | Price-only CLV / early choices |
+|---|---|---:|---:|---:|
+| Shots | .250008 / .251537 / .251558 | 50 / 98 | −0.12% [−19.83%, +18.99%] | +1.99% on 7 / 107 |
+| Shots on goal | .24891648 / .24891607 / .24859761 | 113 / 213 | +10.24% [−3.57%, +24.52%] | +1.76% on 17 / 236 |
+| Corners | .248447 / .247163 / .247280 | 104 / 211 | −5.18% [−18.40%, +7.84%] | −0.44% on 11 / 224 |
+
+110, 243 and 232 choices before grading. Adjusted paired intervals
+[−.004796,.001834], [−.002663,.003182], [−.002211,.004504].
+Earlier archive below, with the same timing caveats as 113.
+
+| Target | Model / price / 105 Brier | Wins / choices | ROI [95% interval] | Historical CLV |
+|---|---|---:|---:|---:|
+| Shots | .235917 / .249926 / .235952 | 9 / 14 | +28.29% [−25.14%, +76.71%] | +0.23% on 2 |
+| Shots on goal | .245252 / .248451 / .245301 | 47 / 118 | −17.85% [−36.07%, +0.55%] | −5.93% on 31 |
+| Corners | .250133 / .248547 / .250554 | 253 / 528 | −8.08% [−16.37%, −0.07%] | +3.18% on 85 |
+
+Earlier adjusted intervals [−.001354,.001319], [−.001375,.001283],
+[−.000942,.000097]. Total shots improved the mean Brier relative to
+both controls in both periods, but the differences were uncertain.
+The V2 return was negative. No target passed in both periods.
+
 ## 114 — Sensitivity to missing verified grades, 2026-12-22
 
 Diagnostic on the fixed 112 predictions and choices. For each
