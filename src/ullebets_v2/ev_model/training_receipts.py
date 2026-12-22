@@ -77,7 +77,7 @@ def extract(kind, payload):
     return record
 
 
-def capture(db, counts, *, cutoff):
+def capture(db, counts, *, cutoff, verbose=True):
     query = {"match_key": {"$in": sorted({row["match_key"] for row in counts})},
              "fetched_at": {"$lt": cutoff}}
     matches = {}
@@ -104,7 +104,8 @@ def capture(db, counts, *, cutoff):
                 valid=canonical_json_hash(payload) == row["payload_hash"],
                 data=extract(kind, payload)))
             linked += 1
-        print(kind, linked, flush=True)
+        if verbose:
+            print(kind, linked, flush=True)
     return matches
 
 

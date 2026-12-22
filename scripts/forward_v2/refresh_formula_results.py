@@ -15,6 +15,7 @@ if str(SRC) not in sys.path:
 from ullebets_v2.config import V2Config
 from ullebets_v2.ev_model.adaptive import FORMULA
 from ullebets_v2.ev_model.adaptive_evaluation import VERIFIED_CORNER, VERIFIED_SHOT, evaluate
+from ullebets_v2.ev_model.forward_receipts import RecentReceipts
 from ullebets_v2.ev_model.shot_calibration import FORMULA as SHOT_FORMULA
 from ullebets_v2.formula_journal.recovery import resume_formula_results
 from ullebets_v2.jobs.job_runs import (
@@ -112,26 +113,28 @@ def main() -> int:
             }
         )
         if not args.match_key and not args.now:
-            summary["adaptive_forward"] = evaluate(
-                database["formula_results"].find({"formula_id": FORMULA}, projection={"_id": 0}),
-                now=datetime.now(UTC),
-            )
-            summary["shot_forward"] = evaluate(
-                database["formula_results"].find({"formula_id": SHOT_FORMULA}, projection={"_id": 0}),
-                now=datetime.now(UTC), formula=SHOT_FORMULA,
-            )
-            for name, formula in (("verified_corner_forward", VERIFIED_CORNER),
+            cutoff = datetime.now(UTC)
+            receipts = RecentReceipts(cutoff)
+            for name, formula in (("adaptive_forward", FORMULA),
+                                  ("shot_forward", SHOT_FORMULA),
+                                  ("verified_corner_forward", VERIFIED_CORNER),
                                   ("verified_shot_forward", VERIFIED_SHOT)):
                 summary[name] = evaluate(
                     database["formula_results"].find({"formula_id": formula}, projection={"_id": 0}),
-                    now=datetime.now(UTC), formula=formula,
+                    now=cutoff, formula=formula, on_grade=receipts.add,
                 )
+            summary["recent_grade_receipts"] = receipts.audit(database)
         report_path = _write_report(config, run_doc["run_id"], summary)
         summary["local_report"] = str(report_path)
         if not args.dry_run:
             report_date = now.date().isoformat()
             unresolved = summary["pending"] + summary["remaining_scopes"]
-            status = "ok" if unresolved == 0 else "warn"
+            findings = []
+            if unresolved:
+                findings.append(f"{summary['pending']} pending results, {summary['remaining_scopes']} queued matches.")
+            if summary.get("recent_grade_receipts", {}).get("status") == "incomplete":
+                findings.append("Some recent adaptive grades lack matching raw evidence. See recent_grade_receipts.")
+            status = "warn" if findings else "ok"
             database[AUDIT_REPORTS].update_one(
                 {
                     "audit_type": "formula_result_refresh",
@@ -144,11 +147,7 @@ def main() -> int:
                         "scope_key": run_doc["run_id"],
                         "report_date": report_date,
                         "status": status,
-                        "findings": (
-                            []
-                            if unresolved == 0
-                            else [f"{summary['pending']} pending results, {summary['remaining_scopes']} queued matches."]
-                        ),
+                        "findings": findings,
                         "metrics": summary,
                         "created_at": now,
                     }

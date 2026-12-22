@@ -68,6 +68,13 @@ def test_two_fits_share_market_and_settlement_but_cannot_be_substituted(runner, 
         match_results_canonical=_results(), refreshed_at=end,
         closing_line_docs=[{**_closing()[0], "stat_key": row["stat_key"],
                             "closing_snapshot_time": start - timedelta(minutes=10)}])
+    grades = []
+    report = evaluate([result, result], now=end, formula=formula, on_grade=grades.append)
+    assert grades == [result] and report["invalid"] == 1
+    pending = dict(result, settlement_status="pending_result")
+    pending["result_fingerprint_sha256"] = _result_fingerprint(pending)
+    assert evaluate([pending], now=end, formula=formula, on_grade=grades.append)["pending"] == 1
+    assert grades == [result]
     report = evaluate([result], now=end, formula=formula)
     assert report["paired_rows"] == 1 and report["invalid"] == 0
     assert report["brier"]["reference"] == pytest.approx((1 - row["reference_probability"]) ** 2)

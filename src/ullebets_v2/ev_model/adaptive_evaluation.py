@@ -45,7 +45,7 @@ class _Sample:
         }
 
 
-def evaluate(rows, *, now: datetime, formula: str = FORMULA) -> dict:
+def evaluate(rows, *, now: datetime, formula: str = FORMULA, on_grade=None) -> dict:
     paired = formula in (VERIFIED_CORNER, VERIFIED_SHOT)
     if formula not in (FORMULA, SHOT_FORMULA) and not paired:
         raise ValueError("Unknown prospective formula")
@@ -90,6 +90,8 @@ def evaluate(rows, *, now: datetime, formula: str = FORMULA) -> dict:
             invalid += 1
             continue
         match = row["match_key"]
+        if on_grade is not None:
+            on_grade(row)
         y = int(row["settlement_result"] == "win")
         loss = tuple((row[p] - y) ** 2 for p in fields)
         for sample in samples:

@@ -6,6 +6,11 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [Hosted 51024818972](v2-backend-verification-status.md)
+  persisted four market breakdowns. Local recent-grade evidence
+  check found 20 older fixtures with mismatched receipt times.
+- [ ] Confirm the first new automated grade passes the recent raw
+  evidence check and matches the actual team and period.
 - [x] [114](ev-model-experiments.md) measured the impact of all
   missing grades without imputation. No 112 closing pair had a grade.
 - [x] [113](ev-model-experiments.md) challenged 105 and 112 on
@@ -13,7 +18,7 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [x] [112](ev-model-experiments.md) checked count dispersion on
   rolling archive forecasts. No target passed the historical screen.
 - [x] Local forward evaluation separates shot categories and corner periods.
-  All four pooled reports matched prior values. Hosted refresh pending.
+  All four pooled reports matched prior values.
 - [x] [111](ev-model-experiments.md) verified fixed-player repricing.
   Both shot models lost to the anchor price and its movement control.
 - [x] [110](ev-model-experiments.md) tested relative ranking.

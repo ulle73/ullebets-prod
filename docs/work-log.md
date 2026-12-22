@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Compare recent forward grades to exact receipts
+
+Status: hosted market reports and local receipt diagnostic `VERIFIED`,
+historical evidence `PARTIAL`, first new grade `UNPROVEN`.
+
+- gh run view 51024818972 --log and read-only V2 health and job
+  queries verified write mode, four market reports, 39 scopes,
+  105,294 unchanged rows, 0 conflicts. 12,025 pending in the batch.
+- Added forward_receipts to refresh_formula_results, shared capture
+  and evaluation hooks, tests and [details](v2-backend-verification-status.md).
+  python scripts/forward_v2/refresh_formula_results.py --dry-run --max-seconds 1
+  returned zero remaining scopes and missing_receipt for 981 rows.
+  Independent timestamp comparison found all 20 fixtures have result
+  and statistics receipts 30.168–365.441 s before the canonical time.
+  No historical mutation, no performance claim.
+- python -m pytest tests/v2/test_outcome_evidence.py tests/v2/test_adaptive_ev.py tests/v2/test_verified_pairs.py tests/v2/test_shot_calibration.py -q --tb=short
+  passed 33. Added callback coverage for duplicate and pending rows.
+  python -m pytest tests/v2 -q --tb=short passed 787 in 22.15 s.
+  Next inspect recent_grade_receipts on the next hosted refresh and
+  after a new finished fixture under the fixed writer.
+
 ### 2026-12-22 - Missing grade bounds
 
 Status: [114](ev-model-experiments.md) bounds `VERIFIED`, edge `UNPROVEN`.

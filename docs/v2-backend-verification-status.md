@@ -5,6 +5,39 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-22 — Forward grade evidence
+
+Hosted write 51024818972 on 543ba99 succeeded. Its refresh processed
+39 scopes with 105,294 existing observations, zero conflicts, inserts,
+updates or queued scopes. 91,854 settled, 1,415 excluded and 12,025
+pending in that batch. The health report warned. Across all match
+markers, 20 older fixtures have 12,617 pending rows including 6,181
+on postponed 16416341. No inference about model ROI from this batch.
+All four market_diagnostics blocks appeared in the log and V2 health
+report, identical counts to the local dry run. The two 097 pairs had
+no graded rows.
+
+Added a separate diagnostic to unrestricted real-clock refreshes.
+For kickoffs in the last 14 days, take only rows admitted to paired
+probability evaluation. Verify the three full-match statistics and
+raw evidence under 091 once per fixture, then check each admitted
+grade's kickoff, period, team values, selected scope, direction, line
+and win against those same raw counts. Persist reason counts per model
+and fixture exceptions with the regular report. An incomplete check
+warns. No change to eligibility, grades or performance gates. This
+rolling operational check does not replace a full promotion audit.
+
+Local 09:50:55 UTC dry run 1d46149885324806b547ab3893d6a18d found
+20 distinct fixtures, 954 corner and 27 on-target grades, all lacking
+an exact receipt. Independently counted 38 result, 38 statistics and
+36 incident receipt instants. All three sources present for all 20
+games. None shared the canonical time. Latest result and statistics
+timestamps were 30.168–365.441 seconds earlier, incidents 30.168–
+75,738.339 seconds earlier. The last canonical timestamp was Dec 22
+00:11:39.523 UTC. These observations predate the writer fix. No
+historical changes. Hosted execution of this additional check and
+its first new verified grade are still outstanding.
+
 ## 2026-12-22 — Missing A-League fixtures
 
 Read-only Nov 9 inclusive to Dec 19 exclusive UTC checks found
