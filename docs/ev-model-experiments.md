@@ -4,6 +4,33 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 098 — Shot quality distribution matchup, 2026-12-22
+
+Before outcome evaluation. Does an attacking side typically create
+the kinds of shots its next opponent concedes? Test distributional
+overlap beyond volume and mean expected goals. Use only 095 validated
+maps and 089/091 verified counts. Three separate full-time in-domain
+081 targets, same release and outcome restrictions as 096. At the
+UTC start of each quote day use up to ten most recent released maps
+per team, minimum five, 90-day half-life by kickoff. Never use a
+target match's own shots. Use the same prior games for all inputs.
+
+Bucket individual attempts by xG in [0,.05), [.05,.15), [.15,.30)
+and [.30,1]. For attack and opposing allowance separately, weight
+counts by match recency then add 0.5 per bin. Use probability
+histograms p and q. Additional features are overlap sum sqrt(p*q)
+and matched dangerous mass sum sqrt(p*q) in the two highest bins.
+Average these and the mean per-shot xG across sides for match prices.
+The control includes price logit, intercept, total indicator, mean
+quality and the gap of expected target volume to line over sqrt(line).
+Use the average of weighted attack and opponent allowance for volume
+and quality. Sum volumes across the relevant sides.
+
+Use the frozen 083 price-offset regression, 50 previously graded
+matches per target, and 081 first-choice and rejection rules unchanged.
+Report later exact T-10 prices separately. Reused history can reject
+the hypothesis but cannot establish a forward advantage.
+
 ## 097 — Prospective training receipt comparison, 2026-12-22
 
 Before fitting. Does requiring same-receipt regulation results and
