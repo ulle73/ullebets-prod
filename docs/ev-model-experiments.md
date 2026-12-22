@@ -4,6 +4,36 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 112 — Conditional count distributions, 2026-12-22
+
+Before outcome evaluation. Does the shape of the count distribution
+carry information beyond both mean forecasts of 105? Use the same
+105 sources, samples and full-time markets. Freeze a nonparametric
+correction before V2, estimated on rolling held-out archive games.
+Split sorted distinct eligible archive days into five consecutive
+equal-size blocks. Use block one for warm-up. For each later block
+refit the 105 count model only on earlier games ending (start+3h)
+strictly before the block. Predict both sides on the block. As in
+105 use prior-day history only. Preserve the archive release caveat.
+
+Use the full interaction mean at home and away. For totals use the
+sum and the observed joint total, preserving within-match dependence.
+For each historical result k use the full Poisson probability interval
+[F(k−1), F(k)] and integrate a uniform distribution across that jump.
+For each V2 quote find 300 nearest historical fixtures by Euclidean
+distance in eight coordinates standardized on those archive predictions.
+Use both log means and, for each team, weighted variance for, variance
+against and covariance of sqrt(count+3/8) on the same histories as 105.
+Estimate the probability of exceeding the line by averaging the
+fraction above its Poisson CDF across these intervals, same statistic
+and scope. Clip probabilities at 1e-6 from either boundary.
+
+Use the unchanged daily 105 interaction model as control. Add one
+feature, corrected minus original interaction logit. Preserve 081
+selection, three-way adjusted paired interval, price and V6 checks,
+ROI gate and exact CLV coverage. No fitting on measured returns,
+no subgroup search, no deployment.
+
 ## Forward diagnostics by market, 2026-12-22
 
 Each registered test still runs once on its full eligible population.
