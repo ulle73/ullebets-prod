@@ -93,9 +93,18 @@ def resume_formula_results(
 ) -> dict[str, Any]:
     deadline = time.monotonic() + max_seconds
     keys = list(dict.fromkeys(match_keys or pending_matches(database, now)))
+    # Keep unresolved revisions visible on quiet runs too. A new publication
+    # or result receipt reopens its fixture via pending_matches.
+    held = {
+        r["match_key"]: r["metrics"]["source_revisions"]
+        for r in database["job_runs"].find(
+            {"job_name": JOB, "status": "quarantined"},
+            projection={"match_key": 1, "metrics.source_revisions": 1},
+        ) if not match_keys or r["match_key"] in keys
+    }
     totals = Counter(dict.fromkeys((
         "observations", "match_keys", "match_stats", "match_results",
-        "closing_lines", "result_docs", "settled", "pending", "excluded", "official_clv",
+        "closing_lines", "result_docs", "settled", "pending", "excluded", "official_clv", "retained",
     ), 0))
     writes = Counter(dict.fromkeys(("inserted", "updated", "unchanged", "conflicts"), 0))
     completed = 0
@@ -111,6 +120,10 @@ def resume_formula_results(
         )
         totals.update({field: report[field] for field in totals})
         writes.update(report["persistence"])
+        if report["source_revisions"]:
+            held[key] = report["source_revisions"]
+        else:
+            held.pop(key, None)
         if not dry_run:
             if report["result_docs"]:
                 # Read only committed results. Include prior rows for this
@@ -127,7 +140,7 @@ def resume_formula_results(
             marker = {
                 "run_id": identity, "job_name": JOB, "match_key": key,
                 "kickoff": fixture["start_time"], "pending": report["pending"],
-                "status": "succeeded", "started_at": started,
+                "status": "quarantined" if key in held else "succeeded", "started_at": started,
                 "finished_at": datetime.now(UTC), "metrics": report,
             }
             retry_idempotent(lambda: database["job_runs"].update_one(
@@ -136,5 +149,6 @@ def resume_formula_results(
         completed += 1
     return {
         **totals, "persistence": dict(writes), "dry_run": dry_run,
+        "source_revisions": held,
         "completed_scopes": completed, "remaining_scopes": len(keys) - completed,
     }

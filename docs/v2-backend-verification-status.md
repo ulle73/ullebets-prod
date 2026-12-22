@@ -5,6 +5,46 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-22 — Upstream revisions after settlement
+
+Hosted write 51042221300 on 152f192 saved the new receipt diagnostic.
+20 historical fixtures incomplete. Runs 51059681405 and 51078231630
+failed in persist_formula_results on the same settled Chelsea–Aston
+Villa away shot observation for 16363726. The source changed the
+away first half from five shots to six, hence eight to nine at full
+time. Both raw statistics hashes verified, fetched at 00:10:51.225
+and 12:37:51.235 UTC respectively. New result, statistics and incident
+records for 16363726, 16462550 and 16541569 all match the respective
+canonical receipt exactly and pass 091. This confirms hosted receipt
+alignment on revised enrichment of existing games. No new fixture
+had its first result captured during this check.
+
+Preflight a fixture before any write batch. When source counts
+change on settled rows with identical terms, preserve that entire
+statistic and period across all lines and sides. Keep new rows in
+that market out of settlement, retain the original rows in counts,
+and report revisions in match markers, audit and health reports.
+Quarantined markers do not count as successful daily verification.
+New source publications can reopen the match. Other markets continue
+normally. Unexpected terms, grade-only changes and concurrent write
+conflicts still fail. No reconciliation by overwriting frozen grades.
+
+Local preview beaeb2097f8c4d4a8931a5299fda7557 over three fixtures
+reproduced 21,290 journal rows. Only the 844 full-time totalShots rows
+on 16363726 differed (784 JS, 60 ML). A regrade would flip 64 JS
+outcomes, four carrying virtual stakes. Zero ML outcomes would flip.
+
+Guarded V2 refresh 7441c9967a6a4c4c8d654b0bcfb17139 processed all
+five scopes, 33,018 observations, 32,186 settled, 240 excluded and
+592 pending. 32,174 unchanged, 844 retained, no inserts, updates
+or conflicts. All 9,567 fingerprints on 16363726 recomputed and
+matched before and after, sorted digest 1298fba8b6bbfa75e95246e5f072e1a4b385ba302532b101f8385c5a0a8f97cf.
+Marker quarantined. Recent monitoring found 3 verified games,
+144 verified 078 rows and 27 verified 079 rows against currently
+available receipts. 810 rows on 17 fixtures still lack an exact
+receipt. This verifies agreement now, not availability at the
+original grade time. No modification to retrospective experiments.
+
 ## 2026-12-22 — Forward grade evidence
 
 Hosted write 51024818972 on 543ba99 succeeded. Its refresh processed

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ullebets_v2.formula_journal.recovery import JOB, pending_matches
+from ullebets_v2.formula_journal.recovery import JOB, pending_matches, resume_formula_results
 from ullebets_v2.formula_journal.results import (
     FormulaResultConflict,
     build_formula_result_docs,
@@ -181,7 +181,7 @@ class FakeCollection:
                 return SimpleNamespace(upserted_id=None, modified_count=1)
         if not upsert:
             return SimpleNamespace(upserted_id=None, modified_count=0)
-        doc = deepcopy(update.get("$setOnInsert") or update.get("$set") or {})
+        doc = deepcopy({**query, **update.get("$setOnInsert", {}), **update.get("$set", {})})
         self.rows.append(doc)
         return SimpleNamespace(upserted_id=str(len(self.rows)), modified_count=0)
 
@@ -231,6 +231,59 @@ class FakeDatabase(dict):
         if key not in self:
             self[key] = FakeCollection()
         return super().__getitem__(key)
+
+
+def test_source_revision_holds_entire_market_before_writes_and_allows_other_settlements(monkeypatch):
+    from ullebets_v2.formula_journal import recovery
+
+    monkeypatch.setattr(recovery, "publish_projection", lambda *args, **kwargs: None)
+    observations = [_observation(key=str(i)) for i in range(102)]
+    db = FakeDatabase({
+        FORMULA_OBSERVATIONS: FakeCollection(observations),
+        MATCH_STATS_CANONICAL: FakeCollection(_stats(4)),
+        MATCH_RESULTS_CANONICAL: FakeCollection(_results()),
+        "fixtures_canonical": FakeCollection([dict(match_key="match-1", start_time=KICKOFF)]),
+    })
+    refresh_formula_results(database=db, refreshed_at=NOW)
+    frozen = deepcopy(db[FORMULA_RESULTS].rows)
+    db[MATCH_STATS_CANONICAL].rows[0]["actual_value"] = 5
+    db[MATCH_STATS_CANONICAL].rows.append(dict(_stats()[0], stat_key="totalShots"))
+    db[FORMULA_OBSERVATIONS].rows.extend([_observation(key="new"), dict(_observation(key="shots"), stat_key="totalShots")])
+    db[CLOSING_LINES].rows = _closing()
+
+    def run(dry=False):
+        return resume_formula_results(database=db, match_keys=["match-1"], now=NOW, dry_run=dry)
+
+    preview = run(True)
+    assert preview["retained"] == 102 and db[FORMULA_RESULTS].rows == frozen
+    report = run()
+    assert report["source_revisions"] == preview["source_revisions"]
+    [issue] = report["source_revisions"]["match-1"]
+    assert issue["withheld"] == 103 and issue["new_withheld"] == 1
+    assert issue["changed_rows"] == issue["changed_outcomes"] == issue["staked_outcomes"] == 102
+    assert issue["original"]["actual_value"] == 4 and issue["current"]["actual_value"] == 5
+    assert report["settled"] == 103 and report["persistence"]["inserted"] == 1
+    assert db[FORMULA_RESULTS].rows[:102] == frozen
+    assert db["job_runs"].rows[0]["status"] == "quarantined"
+    quiet = resume_formula_results(database=db, now=NOW, dry_run=True)
+    assert quiet["completed_scopes"] == 0 and quiet["source_revisions"] == report["source_revisions"]
+    db[MATCH_STATS_CANONICAL].rows[0]["actual_value"] = 4
+    restored = run()
+    assert not restored["source_revisions"] and restored["settled"] == 104
+    assert db["job_runs"].rows[0]["status"] == "succeeded"
+
+
+def test_changed_terms_are_not_mistaken_for_a_source_revision():
+    db = FakeDatabase({
+        FORMULA_OBSERVATIONS: FakeCollection([_observation()]),
+        MATCH_STATS_CANONICAL: FakeCollection(_stats(4)),
+        MATCH_RESULTS_CANONICAL: FakeCollection(_results()),
+    })
+    refresh_formula_results(database=db, match_key="match-1", refreshed_at=NOW)
+    db[MATCH_STATS_CANONICAL].rows[0]["actual_value"] = 5
+    db[FORMULA_OBSERVATIONS].rows[0]["offered_odds"] = 3.
+    with pytest.raises(FormulaResultConflict):
+        refresh_formula_results(database=db, match_key="match-1", refreshed_at=NOW)
 
 
 def test_positive_shadow_observation_is_settled_and_gets_official_clv() -> None:

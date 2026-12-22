@@ -19,6 +19,30 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Protect frozen grades from upstream revisions
+
+Status: two automated runs `FAILED`, guarded V2 recovery `VERIFIED`,
+hosted follow-up and first receipt for a new game `UNPROVEN`.
+
+- gh run view 51059681405 --log-failed and 51078231630, job_runs
+  and raw hash checks localized a source revision to 16363726.
+  Aston Villa totalShots rose from 8 to 9. 844 differing rows and
+  64 outcome flips in read-only comparison. 091 now passes three
+  revised receipts. [Details](v2-backend-verification-status.md).
+- Added preflight and durable market quarantine to formula journal
+  results, recovery, CLI reporting and tests. python -m pytest
+  tests/v2/test_formula_journal_results.py -q --tb=short first passed
+  12 and failed 1 because the fake upsert lost the query identity.
+  Fixed that fake, 13 passed. python -m pytest tests/v2 -q --tb=short
+  passed 793 in 27.63 s.
+- python scripts/forward_v2/refresh_formula_results.py --match-key sofascore:16363726 --dry-run
+  followed by adding --match-key sofascore:16462550 --match-key sofascore:16541569
+  reproduced 21,290 rows. python scripts/forward_v2/refresh_formula_results.py --max-seconds 240
+  completed five scopes, 33,018 rows, 0 inserts, updates or conflicts.
+  844 retained. All 9,567 Chelsea fingerprints unchanged. 592 pending.
+  Next confirm hosted reporting retains the warning without blocking
+  downstream audits. Source revision remains unresolved.
+
 ### 2026-12-22 - Compare first observed prices
 
 Status: [116](ev-model-experiments.md) attribution `VERIFIED`.

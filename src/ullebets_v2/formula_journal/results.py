@@ -354,6 +354,62 @@ def _find_rows(collection: Any, query: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _market(row):
+    return row["match_key"], row["stat_key"], row["period"]
+
+
+def _separate_revisions(collection, match_key, candidates):
+    """Preflight the whole fixture before any batch can publish revised grades.
+
+    All lines, sides and scopes for one statistic and period share the
+    same source counts. Keep that market on its original evidence, including
+    withholding new rows, while unrelated markets continue to settle.
+    """
+    if not candidates:
+        return candidates, [], []
+    identity = ("match_key", "stat_key", "period", "scope", "direction", "line_value",
+                "offered_odds", "stake_units", "observation_fingerprint_sha256")
+    counts = ("home_value", "away_value", "actual_value")
+    fields = (*identity, *SETTLED_IMMUTABLE_FIELDS, "observation_key", "official_clv")
+    old = {r["observation_key"]: r for r in collection.find(
+        {"match_key": match_key}, projection={k: 1 for k in fields}
+    )}
+    revisions = {}
+    for row in candidates:
+        prior = old.get(row["observation_key"])
+        if not prior or prior["settlement_status"] != "settled" or not _settled_fields_changed(prior, row):
+            continue
+        if (row["settlement_status"] != "settled"
+                or any(prior.get(k) != row.get(k) for k in identity)
+                or all(prior.get(k) == row.get(k) for k in counts)):
+            raise FormulaResultConflict(f"settled formula result conflict: {row['observation_key']}")
+        info = revisions.setdefault(_market(row), {
+            "stat_key": row["stat_key"], "period": row["period"], "changed_rows": 0,
+            "changed_outcomes": 0, "staked_outcomes": 0, "withheld": 0, "new_withheld": 0,
+            "example_key": row["observation_key"], "scope": row["scope"],
+            "original": {k: prior.get(k) for k in counts}, "current": {k: row.get(k) for k in counts},
+        })
+        info["changed_rows"] += 1
+        if prior["settlement_result"] != row["settlement_result"]:
+            info["changed_outcomes"] += 1
+            info["staked_outcomes"] += int(prior["stake_units"] > 0)
+    if not revisions:
+        return candidates, [], []
+    writable, retained = [], []
+    for row in candidates:
+        info = revisions.get(_market(row))
+        if info is None:
+            writable.append(row)
+            continue
+        info["withheld"] += 1
+        prior = old.get(row["observation_key"])
+        if prior is None:
+            info["new_withheld"] += 1
+        else:
+            retained.append(prior)
+    return writable, retained, list(revisions.values())
+
+
 def refresh_formula_results(
     *,
     database: Any,
@@ -390,6 +446,11 @@ def refresh_formula_results(
         closing_line_docs=closing_lines,
         refreshed_at=timestamp,
     )
+    retained, revisions = [], []
+    if match_key:
+        result_docs, retained, revisions = retry_idempotent(
+            lambda: _separate_revisions(database[FORMULA_RESULTS], match_key, result_docs)
+        )
     persistence = {
         "inserted": 0,
         "updated": 0,
@@ -404,7 +465,11 @@ def refresh_formula_results(
             )
             for field, value in metrics.items():
                 persistence[field] += value
+    # Counts describe the preserved journal, never the hypothetical regrade.
+    result_docs = result_docs + retained
     return {
+        "source_revisions": revisions,
+        "retained": len(retained),
         "observations": len(observations),
         "match_keys": len(match_keys),
         "match_stats": len(stats),

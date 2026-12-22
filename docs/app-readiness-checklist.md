@@ -6,6 +6,11 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [Source revisions](v2-backend-verification-status.md) retained
+  844 frozen shot rows and allowed V2 settlement to finish all five
+  scopes. Three existing fixtures passed current receipt validation.
+- [ ] Confirm next hosted workflow completes and reports the held
+  market while preserving the original grades.
 - [x] [116](ev-model-experiments.md) measured opening times and
   contributions of repeated prices without changing selections.
 - [x] [115](ev-model-experiments.md) measured fixture load against

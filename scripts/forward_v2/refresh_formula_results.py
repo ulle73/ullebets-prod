@@ -132,6 +132,9 @@ def main() -> int:
             findings = []
             if unresolved:
                 findings.append(f"{summary['pending']} pending results, {summary['remaining_scopes']} queued matches.")
+            if summary["source_revisions"]:
+                findings.append(f"{len(summary['source_revisions'])} fixtures have revised source counts. "
+                                "Affected markets remain quarantined. See source_revisions.")
             if summary.get("recent_grade_receipts", {}).get("status") == "incomplete":
                 findings.append("Some recent adaptive grades lack matching raw evidence. See recent_grade_receipts.")
             status = "warn" if findings else "ok"

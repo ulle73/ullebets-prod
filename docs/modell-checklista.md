@@ -10,6 +10,7 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Återställa 21 matcher och verifiera 378 värdepar i uppdaterade lagprofiler.
 - [x] Dela upp rapporterna per skottyp och hörnperiod och kontrollera att uppdelningen fungerar i drift.
 - [x] Testa spelstil, variation mellan matcher och matchtäthet på två perioder med olika matcher.
+- [x] Skydda låsta rättningar vid ändrad statistik. Aston Villas skott ändrades från 8 till 9 mot Chelsea. Alla 844 berörda rader ligger kvar med sin ursprungliga rättning. Övriga marknader kunde behandlas.
 - [ ] Verifiera nästa automatiska rättning med gemensam tidsstämpel för råsvar och resultat.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
@@ -115,6 +116,8 @@ Det äldre arkivet använder uppskattad tid för när resultaten fanns tillgäng
 - [x] Jämföra matchtäthet och spelstil i test 115. Ingen marknad klarade båda perioderna.
 
 - [x] Kontrollera när oddsen hämtades i test 115. För skott på mål kom 20,77 av 21,81 vunna enheter vid första registrerade priset. I det äldre arkivet registrerades det normalt cirka 177 timmar före avspark, i det nyare cirka 64 timmar.
+
+- [x] Kontrollera tre uppdaterade matcher mot nya råsvar. Nu går det att styrka 144 hörnprognoser och alla 27 prognoser för skott på mål mot dagens underlag. 810 hörnprognoser på 17 äldre matcher saknar fortsatt en exakt tidskoppling.
 
 ## Kvar i prioriterad ordning
 
