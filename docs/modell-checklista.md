@@ -68,6 +68,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 - [x] Låsa både spelstil och prisjustering före säsongens första pris i test 106. Skott på mål gav +22,21 % på bara 29 rättade val. På samma priser som i test 105 blev sannolikheterna sämre än oddsen. Ingen marknad klarade kraven.
 
+- [x] Återställa 21 färdigspelade matcher i A-League med 5 542 statistikvärden. Åtta lag hade senast ett resultat för 45–53 dagar sedan. Nu har samtliga 32 lag i de kommande 19 matcherna ett resultat från de senaste fem dagarna. Inga historiska odds återskapades.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

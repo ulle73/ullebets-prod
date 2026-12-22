@@ -5,6 +5,38 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-22 — Missing A-League fixtures
+
+Read-only Nov 9 inclusive to Dec 19 exclusive UTC checks found
+zero V2 canonical fixtures and results by start, zero market
+snapshots by match start and zero raw fixture, statistic and Kambi
+receipts by fetch time. The legacy app date, backtest, tracking,
+result loop, analysis and teamstats queries and legacy Unibet
+match and raw odds queries also returned zero. These predicates do
+not prove absence from every possible external source.
+
+The configured real-time category endpoint returned finished games
+with complete event metadata. See [107](ev-model-experiments.md).
+The import preserved the original dates and recorded availability
+at the later receipt of schedule and statistics. Only the target
+event projection, links, statistics and results were added to V2.
+Full category payloads remain local. The independent database
+091 read returned 21 verified matches, 21 raw results, 21 raw
+statistics, 63 count pairs, no incident payloads. A repeat preflight
+found zero missing documents. V2 has zero market snapshots, ML
+scores, closing lines or forward bets for these matches.
+
+Hosted profiles-only run 51021138677 on fedf75a succeeded, 292
+profiles dated Dec 22. In 24 A-League home/away profiles, 42 new
+game memberships checked once each and all 378 pairs of own and
+opposition counts matched the canonical records across ALL, 1ST
+and 2ND for all three requested statistics. Earlier in the day
+eight of 32 distinct teams in the upcoming eight-day fixture set
+had gone 45–53 days without a detailed final. After recovery,
+all 32 were within five days. This says nothing about completeness
+of each team's preceding ten matches. New hosted live settlement
+and forward performance remain unverified.
+
 ## 2026-12-22 — Receipt timing after hosted settlement
 
 Hosted 50932204722 on 0bff2cf saved new event, statistics and incident

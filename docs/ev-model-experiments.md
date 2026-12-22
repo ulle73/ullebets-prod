@@ -17,6 +17,31 @@ half sums and feasible counts. Missing data stay unknown. Keep
 actual availability after receipt, never backdate results. Keep
 historical inputs frozen and only add previously absent fixtures.
 
+Boundary clarification from source metadata, before import. The
+Dec 18 category feed also contains three Dec 19 UTC kickoffs that
+are absent from V2. Include those fixtures subject to the same
+checks. Deduplicate adjacent feeds by event ID, checking actual
+kickoff, team IDs and scores. No Dec 20 or later kickoffs.
+
+### 107 result — VERIFIED 21 fixtures, PARTIAL wider coverage
+
+Protocol 5090424. `python -u scripts/offline_v2/capture_missing_history.py`
+read 40 dates and 21 statistics responses from the configured
+real-time provider, leaving 341 requests on the tested quota.
+41 schedule rows, 22 IDs, one postponed (16541552). The others
+passed ID, regulation score, release and 091 checks plus exact
+side, total and half validation. 18 kickoffs inside the 40-day
+gap and three Dec 19. The receipt batch digest was
+`7120d738eec080ef335e1897687b2c2905e327a72945d1a19f875b841f6ff583`.
+
+Read-only preflight, then insert-only recovery and record equality
+check across 5,668 documents. 5,542 statistics, including 189
+canonical values per requested target. Available Dec 22 from
+09:18:24.845 to 09:19:46.525 UTC. No incidents or shot maps
+collected. No price, closing, frozen score or forward bet for
+these IDs in V2. This changes future history only. No updates
+to the pinned inputs above. See [backend](v2-backend-verification-status.md).
+
 ## 106 — Transfer of style calibration across seasons, 2026-12-22
 
 Before outcome evaluation. Does the 105 interaction carry over

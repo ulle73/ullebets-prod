@@ -19,6 +19,33 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Missing A-League history and daily profiles
+
+Status: [107](ev-model-experiments.md) insert and [profile checks](v2-backend-verification-status.md)
+`VERIFIED`. Wider source gap `PARTIAL`. Historical odds `BLOCKED`.
+
+- Added capture_missing_history, recover_missing_history,
+  enrichment/missing_history, tests, reports and checklists.
+  Registered 5090424. Read-only date checks across V2 and both
+  references found no usable prices in the 40-day gap. Dec 12
+  provider probes returned 404, 200 (three requests left), 403
+  and 200 with usable event and statistic coverage. Used only
+  the latter for recovery. `python -u scripts/offline_v2/capture_missing_history.py`
+  used 61 calls on 40 days, 41 A-League rows, 22 IDs, one postponed.
+- `python -u scripts/offline_v2/recover_missing_history.py` preflight,
+  then `python -u scripts/offline_v2/recover_missing_history.py --insert-digest 7120d738eec080ef335e1897687b2c2905e327a72945d1a19f875b841f6ff583`
+  verified 5,668 documents including 21 new finals and 5,542
+  statistics. Repeat preflight zero missing. Independent 091
+  verification passed 21/21, no retroactive prices or scores.
+  `gh workflow run update-teamstats-and-teamprofiles.yml --ref main -f profiles_only=true`
+  and `gh run view 51021138677 --log` confirmed 292 profiles.
+  Database comparison found zero differences on 378 stat pairs.
+- `python -m pytest tests/v2/test_missing_history.py tests/v2/test_outcome_evidence.py -q --tb=short`
+  passed 6. `python -m pytest tests/v2 -q --tb=short` passed 768
+  in 21.62 s. No historical odds available to establish an edge.
+  Next measure the effect of missing weeks on lagged features
+  and confirm first new supported quotes once the window opens.
+
 ### 2026-12-22 - Prior-season style calibration
 
 Status: [106](ev-model-experiments.md) `REJECTED` for all three targets.

@@ -6,6 +6,11 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [107](ev-model-experiments.md) verified 21 previously absent
+  A-League fixtures. All 32 teams in the upcoming eight-day window
+  had a detailed final in the preceding five days as of Dec 22.
+- [ ] Restore remaining missing history where a source exists.
+  No Unibet prices recovered for the 40-day outage.
 - [x] [106](ev-model-experiments.md) verified a prior-season fit.
   The on-target Brier improvement disappeared on identical keys.
   All targets failed minimum selections and uncertainty bounds.
