@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [109](ev-model-experiments.md) verified the contribution of
+  changed choices. All three week-based ROI intervals include zero.
 - [x] [108](ev-model-experiments.md) measured the sensitivity of
   105 to missing recent form. No demonstrated improvement in Brier.
 - [x] [107](ev-model-experiments.md) verified 21 previously absent

@@ -89,6 +89,8 @@ Inget rättat val i test 105 hade verifierat stängningsodds. [Detaljer och övr
 
 - [x] Mäta effekten av att ta bort 40 dagars färsk lagstatistik. I test 108 saknade 102 priser sedan tillräckligt underlag. För 975 andra ändrades prognosen med minst fem procentenheter. Skillnaden i träffsäkerhet var statistiskt osäker.
 
+- [x] Förklara vinsten i test 105. De 178 identiska valen för skott på mål gav +21,55 enheter. Övriga val i modellen gav −1,24. En enda vecka stod för +15,95 av totalt +20,31 enheter.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.

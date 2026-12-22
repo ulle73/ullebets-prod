@@ -26,6 +26,26 @@ symmetric weekly differences. Few weeks and team overlap limit
 inference. Descriptive only, no replacement of the 105 rejection,
 forward family correction, or approval requirements.
 
+### 109 result — VERIFIED attribution, UNPROVEN advantage
+
+Protocol 5c4f80e. Reproduced 565 candidate choices and 507 grades
+exactly. Independent SQL matched all keys and profits, including
+506 control choices before grading. Eight kickoff weeks only.
+
+| Target | Candidate vs additive units | Extra units / graded match [adjusted interval] | ROI 95% by week | Leave one week out ROI range | Weekly sign tail |
+|---|---:|---|---|---|---:|
+| Shots | −5.38 / −10.26 | +.02905 [−.13709, +.16975] | [−33.85%, +10.44%] | −11.56% to +1.85% | .34375 |
+| Shots on goal | +20.31 / +7.85 | +.05563 [+.01594, +.10049] | [−3.39%, +24.78%] | +2.49% to +14.33% | .0078125 |
+| Corners | −12.55 / −11.42 | −.00504 [−.09770, +.07762] | [−19.86%, +7.18%] | −12.03% to −2.38% | .55469 |
+
+Shots on goal had 178 identical choices (+21.55 units), 34 different
+choices (+.76 vs −15.91), two candidate-only (−2), six control-only
+(+2.21) and four abstentions. Seven positive weekly differences, one
+tie. Week 36 alone contributed +15.95 of +20.31. Evidence of smaller
+losses on changed decisions is distinct from positive absolute returns.
+Even the exploratory .0078125 tail would be 1 after Bonferroni with
+458 tests. This is post-selection analysis of inspected outcomes.
+
 ## 108 — Missing-history stress test, 2026-12-22
 
 Before evaluation. How much does missing recent form affect the

@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Fixed choice comparison by week
+
+Status: [109](ev-model-experiments.md) attribution `VERIFIED`,
+forward advantage `UNPROVEN`.
+
+- At 09:28 UTC a guarded read of adaptive_ev_models reproduced
+  both 097 fingerprints and reference models. No observations or
+  upcoming V6 scores. First 16541571 checkpoint opens near 20:41
+  UTC according to pick_due_checkpoint. No new finals after Dec 21.
+- Registered 5c4f80e. Added choice_attribution, runner, tests and
+  checklists. `python -u scripts/offline_v2/run_choice_attribution.py`
+  verified all 565 choices, 507 settled. DuckDB independent ranking
+  and profit reconstruction matched all choices of both models.
+  `python -m pytest tests/v2/test_choice_attribution.py -q --tb=short`
+  passed 3. Identical shots-on-goal choices made +21.55 of +20.31
+  units. Weekly ROI interval includes zero. Next test an explicit
+  within-fixture probability comparison on simultaneous prices.
+
 ### 2026-12-22 - Missing form sensitivity
 
 Status: [108](ev-model-experiments.md) stress replay `VERIFIED`,
