@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Rank simultaneous team and total prices
+
+Status: [110](ev-model-experiments.md) `REJECTED` across three markets.
+
+- Registered 31ffdd4. Added relative_rank, runner, tests and shared
+  player_signal design. `python -u scripts/offline_v2/run_relative_rank.py`
+  produced 4,824 predictions on 1,608 triples, 4,062 grades and 528
+  graded choices. Independent DuckDB grouping and earliest choice
+  audit reproduced Brier, ROI and CLV. Zero timing, grading or
+  probability sum failures. Shots on goal +9.00%, but worse than
+  the control throughout the paired interval.
+- `python -m pytest tests/v2/test_relative_rank.py tests/v2/test_player_signal.py -q --tb=short`
+  passed 7. Inventory of pinned 083 player ladders found two or
+  more valid receipts on 263 on-target fixtures and 128 shot
+  fixtures. 256 and 127 changed top-five implied volumes or
+  individual rates. Next test player price changes while holding
+  participant, line and team identity constant.
+
 ### 2026-12-22 - Fixed choice comparison by week
 
 Status: [109](ev-model-experiments.md) attribution `VERIFIED`,

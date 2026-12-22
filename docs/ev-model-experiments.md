@@ -29,6 +29,24 @@ Apply unchanged 081 first choice and historical rejection rules
 including adjusted paired intervals. Report official CLV separately
 for all and graded choices. This study cannot establish a forward edge.
 
+### 110 result — REJECTED
+
+Protocol 31ffdd4. 1,608 complete same-receipt triples, 4,824
+forecasts with 4,062 grades. Maximum difference in total over
+probability from the pointwise reference 9.44e-16.
+
+| Target | Graded fixtures | Brier ranking / price / control / V6 | Wins / graded choices | ROI [95% interval] | Price-only CLV / early choices |
+|---|---:|---|---:|---|---|
+| Shots | 168 | .252551 / .251537 / .251438 / .265191 | 46 / 107 | −12.45% [−31.20%, +6.63%] | +6.85% on 4 / 109 |
+| Shots on goal | 222 | .252102 / .248961 / .248069 / .252438 | 122 / 218 | +9.00% [−4.16%, +22.17%] | +0.97% on 17 / 240 |
+| Corners | 222 | .247926 / .247313 / .247751 / .252560 | 108 / 203 | +0.10% [−12.94%, +13.20%] | +0.03% on 16 / 222 |
+
+Paired intervals vs the pointwise model [-.000981,.003239],
+[+.000482,+.007938], [-.002868,.003254]. 115, 247 and 230
+choices before grading. No graded choice had official CLV.
+Ranking made shots-on-goal probabilities measurably worse in
+this sample despite positive historical profit.
+
 ## 109 — Attribute 105 gains to changed choices, 2026-12-22
 
 Before comparison. How much of 105's profit would also be made

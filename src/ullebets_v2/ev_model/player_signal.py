@@ -136,7 +136,7 @@ def features(quote, summary):
                 late_volume=relative if quote["start"] - quote["observed"] <= 4500 else 0.)
 
 
-def predict(train, batch, columns, indicators):
+def paired_design(train, batch, columns, indicators):
     weight = 1 / train.groupby("match_key").key.transform("size").to_numpy()
     x = train[columns].to_numpy()
     center = np.average(x, axis=0, weights=weight)
@@ -147,7 +147,11 @@ def predict(train, batch, columns, indicators):
         scaled = (frame[columns].to_numpy()[:, active] - center[active]) / sd[active]
         return np.column_stack([frame[indicators].to_numpy(), scaled])
 
-    matrix = design(train)
+    return design(train), design(batch), weight
+
+
+def predict(train, batch, columns, indicators):
+    matrix, test, weight = paired_design(train, batch, columns, indicators)
     offset = train.log_price.to_numpy()
     y = train.y.to_numpy()
 
@@ -159,7 +163,7 @@ def predict(train, batch, columns, indicators):
     opt = minimize(loss, np.zeros(matrix.shape[1]), method="L-BFGS-B", jac=True)
     if not opt.success or not np.isfinite(opt.x).all():
         raise ValueError(f"Price model did not converge: {opt.message}")
-    return expit(batch.log_price + design(batch) @ opt.x)
+    return expit(batch.log_price + test @ opt.x)
 
 
 def replay(frame):

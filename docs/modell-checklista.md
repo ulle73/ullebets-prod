@@ -91,6 +91,8 @@ Inget rättat val i test 105 hade verifierat stängningsodds. [Detaljer och övr
 
 - [x] Förklara vinsten i test 105. De 178 identiska valen för skott på mål gav +21,55 enheter. Övriga val i modellen gav −1,24. En enda vecka stod för +15,95 av totalt +20,31 enheter.
 
+- [x] Jämföra hemmalag, bortalag och matchens total direkt i modell 110. Skott på mål gav +9,00 % på 218 val men klart sämre sannolikheter än jämförelsemodellen.
+
 ## Kvar i prioriterad ordning
 
 - [ ] **Kontrollera rättningen i drift.** Bekräfta ändringarna på en ny färdigspelad match. Unibets egna rättningar saknas som oberoende jämförelse.
