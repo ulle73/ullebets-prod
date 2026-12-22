@@ -4,6 +4,31 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 110 — Within-match ranking of simultaneous quotes, 2026-12-22
+
+Before outcome evaluation. Test whether conditional ranking can
+improve marginal estimates for shots, shots on goal and corners.
+Require the three balanced 081 scopes from one receipt, decision
+at last creation. Use 105 feature construction with 091 outcomes,
+fixed prior count fits and daily price adjustment after 50 earlier
+graded fixtures. No subset choice based on 109. Pointwise control
+has the complete 105 predictors, including style interactions.
+
+Conditional model uses identical features, price offset, unit ridge,
+standardization and training dates. On prior triples with one winning
+over, maximize softmax probability of the winner. With two, maximize
+softmax of negated logits for the loser. All-win or all-loss triples
+contribute zero rank information. Give each fixture unit weight
+across its triples, including ties. This is a ranking surrogate
+because team and total outcomes are dependent. At prediction, shift
+the three fitted logits by a common constant so the sum of over
+probabilities equals the pointwise control's predicted sum. Never
+use the realized winner count or later lines in prediction.
+
+Apply unchanged 081 first choice and historical rejection rules
+including adjusted paired intervals. Report official CLV separately
+for all and graded choices. This study cannot establish a forward edge.
+
 ## 109 — Attribute 105 gains to changed choices, 2026-12-22
 
 Before comparison. How much of 105's profit would also be made
