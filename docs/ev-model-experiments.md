@@ -4,6 +4,28 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 109 — Attribute 105 gains to changed choices, 2026-12-22
+
+Before comparison. How much of 105's profit would also be made
+by its additive control? No retraining. Reconstruct the frozen
+first positive selection independently for each model and target
+from the pinned 105 forecasts, before seeing grade availability.
+Require an exact reconstruction of the archived candidate. Include
+all graded fixtures, assigning zero profit for abstentions. Report
+identical key and side, different decisions on the same fixture,
+and one-sided participation separately. No subset selection.
+
+Primary diagnostic is profit difference per graded fixture.
+Resample UTC kickoff calendar weeks as whole clusters, preserving
+the fixture denominator, 50,000 draws with seed 109, family 95%
+intervals across three targets. Also report candidate ROI with
+its own stake denominator using the same week draws and unadjusted
+95% bounds, leave-one-week-out ROI range, and exact one-sided
+week sign-flip tail for incremental profit under independent
+symmetric weekly differences. Few weeks and team overlap limit
+inference. Descriptive only, no replacement of the 105 rejection,
+forward family correction, or approval requirements.
+
 ## 108 — Missing-history stress test, 2026-12-22
 
 Before evaluation. How much does missing recent form affect the
