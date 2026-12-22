@@ -4,6 +4,20 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 122 — When the 120 choices first became possible, 2026-12-22
+
+Diagnostic before looking at the split. Keep every 120 prediction,
+action, grade and release fixed. For each of five targets partition
+the selected fixtures by whether the exact winning selection in
+the decision ranking occurred on the first observation of its
+team or total scope. Check also whether the selected row occurred
+at the first decision of the fixture and whether the same specific
+offer already existed. Report choice counts, unknowns, wins and
+unit profit, exact later prices and equal-weight Brier difference
+against price on all earliest scope rows and separately the rest.
+Reconcile sums to 120. No refit, changed selection, new eligibility,
+threshold search, subgroup deployment or independent validation.
+
 ## 121 — Missing grades and older-season challenge to 120, 2026-12-22
 
 Before evaluation. The positive shot-on-goal returns in 120 failed

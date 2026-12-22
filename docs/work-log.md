@@ -19,6 +19,12 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-22 - Specify decision timing diagnostic
+
+Status: [122](ev-model-experiments.md) registered, timing UNPROVEN.
+Use pinned 120 actions to check whether multiple observations
+account for the profit. No new score or decision rule.
+
 ### 2026-12-22 - Missing grades and older fixture challenge
 
 Status: [121](ev-model-experiments.md) bounds VERIFIED, transfer
