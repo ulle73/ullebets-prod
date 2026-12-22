@@ -4,6 +4,19 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 102 — Audit raw Kambi shot markets, 2026-12-22
+
+Before any dependent training. Check whether 081's one-sided shot
+markets are an extraction artifact. Reconcile all 902 Kambi receipts
+with 083 by event, kickoff, match, receipt and source hash. Inventory
+over/under type 6 criteria and explicit full-time shot criteria. Check
+event state, offer, side, period, team label, line, executable price
+and change time against the 081/083 anchors. Check for an opposing
+quote at the same instant even on another offer. Record interval
+availability separately. Do not mix individual, interval, team or
+match markets. Do not infer a price from a missing side. Data audit
+only, no ROI or model evaluation.
+
 ## 101 — Corner margin stress, 2026-12-22
 
 After 100. Diagnostic only. The increase in second-half overround
