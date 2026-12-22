@@ -4,6 +4,32 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 103 — Opposing goalkeeper saves and scoring, 2026-12-22
+
+Before outcome evaluation. Does the difference between the quoted
+shots-on-goal volume and the sum of scoring and opposing goalkeeper
+save volumes provide information beyond scoring alone? One primary
+target, full-time shots on goal. No bets or grading on saves or goals.
+Use only 102 verified one-sided anchors. Simultaneous goals for the
+shooting team plus saves by the opposite team, or both match totals
+for an all-market quote. Strict event, role and label matching. Require
+open pre-match full-time half-lines. Reject conflicting prices and
+nonmonotone ladders. Require both sides on goals, only over on saves.
+
+Use the half-line closest to 50% implied over probability for each
+companion, lower line breaks ties. Remove proportional goal margin.
+Convert all three probabilities to count indices via inverse Poisson
+tails. These are proxies. One-sided margins and different provider
+definitions prevent an exact accounting identity. Baseline 083 daily
+ridge with price offset, price logit, intercept, match indicator and
+goals divided by direct shot-on-goal intensity. Add one feature,
+(goals + saves - direct) divided by sqrt(direct). 50 previously graded
+matches, unit fixture weights. Freeze at anchor creation. Only 091
+verified outcomes after selection. No conditioning on subsequent
+prices. Use unchanged 081 first-choice, paired and ROI rejection
+rules including its three-way interval adjustment. Record all-price
+and graded CLV separately. No forward deployment on this historical test.
+
 ## 102 — Audit raw Kambi shot markets, 2026-12-22
 
 Before any dependent training. Check whether 081's one-sided shot
