@@ -19,6 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Fit direct CLV on first prices and latest available odds
+
+Status: [broad study](clv-broad.md) historical replay VERIFIED, coverage
+PARTIAL, winner UNPROVEN. No production or app readiness changes.
+
+- Protocol 3478905. python scripts/offline_v2/clv_api_gaps.py resolved
+  45 identities, 39 with usable earlier receipts. Initial 488 matches
+  reached 527, including 320 with later odds on 12,228 sides. Complete
+  V1 and all-checkpoint V2 extracts unavailable. No claim that every
+  fallback is the final price in the underlying source.
+- python scripts/offline_v2/clv_broad.py --out data/v2/clv/replay-broad
+  repeated data/v2/clv/broad-gap, four CSV hashes identical. Test: trees
+  +1.623% on 129/248, ridge +1.546% on 127/248. Both +1.590% on 56
+  joint fixtures. No broad rule met the validation coverage requirement.
+  V6 comparison limited to 18 test fixtures. See report for splits.
+- python scripts/offline_v2/audit_broad_clv.py data/v2/clv/replay-broad
+  DuckDB 2.0.1 initially rejected relation.fetchone. Used fetchall.
+  Zero price join, crossing, volume or timing errors in both panels.
+  python scripts/offline_v2/clv_stability.py data/v2/clv/broad-gap
+  paired day interval vs ridge includes zero. python -m unittest discover
+  -s scripts/offline_v2 -p 'test_clv*.py' passed 12/12 without skips.
+  Next retrieve full raw history read-only, then lock on new fixtures.
+
 ### 2026-12-23 - Verify closing lines independently and extend controls
 
 Status: [historical comparison](clv-comparison.md) VERIFIED. Superiority
