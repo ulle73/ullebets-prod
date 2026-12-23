@@ -4,6 +4,29 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 137 — Opening shot probability versus break-even, 2026-12-23
+
+Before diagnosis. Keep all 136 and 134 full-match totalShots
+forecasts fixed. Unlike 116, 117 and 122, decompose probability
+improvement into average adjustment and within-sample variation.
+On the older 136 first balanced prices and the 134 first balanced
+eligible prices by fixture and scope (include pre-warmup anchors
+when finding first), report eligibility, missing outcomes, league
+coverage and hours to kickoff. Report the full 134 sample separately.
+Require matching reference keys, strict history release and unchanged
+prices. Do not select or refit. Use league metadata for coverage only.
+
+On graded rows average within fixture then across fixtures. Let
+d be forecast minus one-sided reciprocal price p and r = outcome
+minus p. Decompose Brier gain as 2 E[d] E[r] - E[d]^2 plus
+2 Cov(d,r) - Var(d). Check this identity for direct, intercept-only
+and blended estimates. Measure min, max and weighted mean gap, and
+whether any observed blended probability exceeds break-even including
+ungraded prices. Separate a revised weight on the archive signal
+from the implied intercept in logit space. No under price inferred.
+The average difference between outcome and reciprocal price does
+not identify bookmaker margin. No qualification from this diagnostic.
+
 ## 136 — Earlier season challenge for direct distributions, 2026-12-23
 
 Before outcome evaluation. Does the small contribution of 134

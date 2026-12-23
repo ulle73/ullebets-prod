@@ -19,6 +19,14 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify fixed opening-price diagnosis
+
+Status: [137](ev-model-experiments.md) NOT STARTED at registration.
+
+- Checked 116, 117 and 122. Get-FileHash pinned the 134 and 136
+  totalShots samples. Registered the Brier decomposition, price
+  and league coverage before diagnosis. No new calibration or bets.
+
 ### 2026-12-23 - Verify experiment coverage and five new first prices
 
 Status: VERIFIED index and first prices. Advantage UNPROVEN.
