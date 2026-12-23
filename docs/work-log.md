@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Verify closing lines independently and extend controls
+
+Status: [historical comparison](clv-comparison.md) VERIFIED. Superiority
+UNPROVEN. No app readiness change. Merged main through 4f44f6d on the CLV
+branch only, preserving both log entries. Experiment 125 remains separate.
+
+- scripts/offline_v2/clv_markets.py and clv_controls.py, Python 3.13.
+  Read-only V2 audit(db, stat, data[stat], PANEL) and capture(db, data,
+  target) repeated. 468/468 official sides and 5,664 JS records reproduced
+  exactly. No official close after Dec 21. Removed the unnecessary close
+  forecast requirement in the extended comparison. Six corner, two
+  on-target and six total-shot prices recovered. Original pilot preserved.
+- All 12 pooled rankings made 40 choices each on 20 historical matches.
+  Fixed order +0.7298%, highest odds +0.5432%, reversal +0.2159%.
+  Two JS controls had only zero scores and matched fixed order. Price
+  increases remain unproven against that baseline. Next obtain 300 new
+  pre-close fixture receipts under the linked test protocol.
+- python -m unittest discover -s scripts/offline_v2 -p 'test_clv*.py'
+  passed 6/6 without skips. No production writes or live selections.
+
 ### 2026-12-23 - Compare closing prices in isolated CLV research
 
 Status: [pilot](clv-pilot.md) VERIFIED replay and source checks, PARTIAL

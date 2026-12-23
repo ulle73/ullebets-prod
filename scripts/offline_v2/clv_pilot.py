@@ -42,7 +42,7 @@ def fetch(cache, dates):
             get("matches/" + quote(game["matchKey"], safe=""), cache / f"m{int(game['sourceMatchId'])}.json")
 
 
-def freeze(cache, dates):
+def freeze(cache, dates, stat="cornerKicks", panel=MODELS):
     # Source: /api/v1/dashboard?date=... and /api/v1/matches/sofascore%3A...
     data = {}
     for date in dates:
@@ -57,10 +57,10 @@ def freeze(cache, dates):
             rows = []
             for r in detail["forecastHistory"]:
                 cp = r["checkpoint"]
-                if r["statKey"] != "cornerKicks" or cp not in (EARLY, DECISION, CLOSE):
+                if r["statKey"] != stat or cp not in (EARLY, DECISION, CLOSE):
                     continue
                 model = "078" if r["modelId"] == "adaptive:corner_market_calibration_078_v1" else r["modelLabel"].split()[0]
-                if model not in MODELS or (cp != DECISION and model != "V6"):
+                if model not in panel or (cp != DECISION and model != "V6"):
                     continue
                 rows.append([cp, r["scope"], r["period"], r["line"], r["direction"],
                              model, r["capturedAt"], r["predictedAt"], r["odds"],
@@ -69,11 +69,11 @@ def freeze(cache, dates):
     return data
 
 
-def prepare(mid, kickoff, rows):
+def prepare(mid, kickoff, rows, stat="cornerKicks", panel=MODELS):
     by = defaultdict(dict)
     for cp, scope, period, line, side, model, observed, predicted, odds, p, close in rows:
         key = (scope, period, line, side)
-        snapshot = f"{mid}|{mid}|cornerKicks|{scope}|{period}|{line}|{cp}"
+        snapshot = f"{mid}|{mid}|{stat}|{scope}|{period}|{line}|{cp}"
         if snapshot in excluded_snapshot_keys():
             continue
         if not (dt(observed) <= dt(predicted) < dt(kickoff) and odds > 1 and 0 <= p <= 1):
@@ -83,7 +83,7 @@ def prepare(mid, kickoff, rows):
         by[cp, key][model] = (observed, predicted, odds, p, close)
     choices = {}
     for (cp, key), models in list(by.items()):
-        if cp != DECISION or set(models) != set(MODELS):
+        if cp != DECISION or set(models) != set(panel):
             continue
         obs, _, odds, _, _ = models["V6"]
         if len({(v[0], v[2]) for v in models.values()}) != 1:
@@ -94,7 +94,7 @@ def prepare(mid, kickoff, rows):
         prior = by.get((EARLY, key), {}).get("V6")
         move = prior[2]/odds-1 if prior and dt(prior[0]) < dt(obs) else 0
         scores = {m: v[3]*odds-1 for m, v in models.items()}
-        scores.update(consensus=median(scores[m] for m in ("V2", "V4", "V6", "078")),
+        scores.update(consensus=median(scores[m] for m in ("V2", "V4", "V6", "078") if m in panel),
                       momentum=move, reversal=-move, favorite=-odds, longshot=odds,
                       random=int(sha256(str((mid, key)).encode()).hexdigest(), 16))
         choices[key] = (scores, odds, decision)

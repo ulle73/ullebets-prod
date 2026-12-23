@@ -1,5 +1,7 @@
 ﻿# Closing line comparison, 2026-12-23
 
+> See [the extended comparison](clv-comparison.md) for updated closing coverage and rankings.
+
 **PARTIAL historical test. Forward advantage UNPROVEN.** Carry reversal
 forward as the single challenger. The pilot has only two match days, and
 the rule was chosen after comparing results. No live actions.
