@@ -2,6 +2,8 @@
 
 Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unibet.** Alla insatser är virtuella.
 
+**[Överlämning till nästa AI med mål, nuläge och nästa steg](AI-HANDOFF.md)**
+
 ## Kort checklista
 
 - [x] Hämta matcher och odds automatiskt och räkna om EV vid nya priser.
@@ -10,6 +12,8 @@ Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Testa självlärande viktning i två perioder. Ingen av fem marknader klarade kraven.
 - [x] Testa hur känsliga de 723 valen i modell 132 är för osäkerhet i modellens vikter. Inget behöll positivt EV i [test 133](ev-model-experiments.md).
 - [x] Träna fördelningar för hemma, borta och totalt på 5 112 matcher i [test 134](ev-model-experiments.md). Lägre osäkerhet räckte inte för att slå oddsen.
+- [x] Pröva arkivmodellen på en äldre period i test 136. Samtliga fem marknader underkändes.
+- [ ] Kontrollera de 254 nya priserna på fem matcher mot rådata och modellprognoser.
 - [ ] Verifiera nästa prisuppdatering, totala skott, stängningsodds och rättning på nya matcher.
 - [ ] Visa en oberoende statistisk fördel mot Unibet enligt [godkännandekraven](#kvar-i-prioriterad-ordning).
 

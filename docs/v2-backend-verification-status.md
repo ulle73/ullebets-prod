@@ -5,6 +5,26 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
+## 2026-12-23 — Five additional T_MINUS_3D receipts, PARTIAL
+
+Read-only query at about 08:17 UTC for market_snapshots.snapshot_time
+and raw_odds_kambi.fetched_at since 01:00 UTC, event_odds only.
+Five raw receipts. Counts below are stored prices, pending mapping
+and individual score audit. No totalShots. All times UTC.
+
+| Fixture | Capture | Dec 26 kickoff | Corners | Shots on goal |
+|---|---|---|---:|---:|
+| 16363736 | 03:39 | 15:00 | 35 | 13 |
+| 16363737 | 03:39 | 15:00 | 37 | 15 |
+| 16363740 | 03:39 | 15:00 | 36 | 15 |
+| 16363743 | 03:39 | 15:00 | 36 | 14 |
+| 16363738 | 06:19 | 17:30 | 39 | 14 |
+
+18 upcoming fixtures within seven days. Across all observations,
+097 versions had 120 corner and 18 shot rows. Latest model digests,
+reference equality and fit ordering verified. No claim on joint
+closing or outcome coverage. See [handoff](AI-HANDOFF.md).
+
 ## 2026-12-23 — First prospective 097 shot comparison
 
 Run 51212139231 completed. 16363733 Aston Villa v Leeds, event

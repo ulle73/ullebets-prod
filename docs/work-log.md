@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Handoff after earlier distribution test and five new receipts
+
+Status: [136](ev-model-experiments.md) REJECTED. Live coverage PARTIAL.
+Advantage UNPROVEN. **Resume from [AI-HANDOFF.md](AI-HANDOFF.md).**
+
+- Added scripts/offline_v2/run_earlier_tilt.py and the Swedish handoff.
+  `python -u scripts/offline_v2/run_earlier_tilt.py` fitted 15 distributions
+  on 3,491 eligible fixtures. 10,866 forecasts, five rejections, 488
+  choices. DuckDB independently rebuilt first choices and returns in
+  all five markets and checked both teams' shot histories on the three
+  full markets within 1e-10. `python -m pytest tests/v2 -q --tb=short`
+  passed 844 tests in 36.73s. Better shot Brier yielded no positive picks.
+- `gh run list --workflow v2-odds-scheduler.yml -L 7` showed success
+  through 51276582516. Read-only V2 snapshot and event receipt count
+  since 01 UTC found five new fixtures and 254 prices. Fingerprints
+  and references checked on latest two 097 model families. Next verify
+  raw mapping, scores and EV on those five, then new price checkpoints.
+  No new test registered. User requested immediate handoff for quota.
+
 ### 2026-12-23 - Specify earlier season challenge
 
 Status: [136](ev-model-experiments.md) NOT STARTED at registration.

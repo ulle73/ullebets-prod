@@ -24,6 +24,23 @@ comparisons, corrected paired intervals over five markets, minimum
 099 closing proxies separately. This can only falsify portability.
 It cannot validate the inspected earlier season as prospective.
 
+### 136 result — REJECTED
+
+Protocol b42c0e6. 4,185 fixtures before the split, 3,491 training
+fixtures, 1,643 later profile fixtures. All 11,675 opening prices
+supported, 10,866 after warm-up. No V2 prices or outcomes used.
+
+| Target | Matches | Brier direct / blend / control / price | Adjusted paired interval | Picks | ROI % [95%] | Historical pairs CLV % |
+|---|---:|---|---|---:|---|---|
+| Shots | 380 | .234972 / .235370 / .238168 / .249926 | -.005041 to -.000635 | 0 | – | – |
+| On goal | 788 | .249458 / .244050 / .244172 / .248451 | -.000812 to .000583 | 0 | – | – |
+| Corners | 882 | .253775 / .248550 / .248514 / .248547 | -.000552 to .000610 | 20 | -5.05 [-44.50, 35.70] | 1 +7.14 |
+| First half | 788 | .249458 / .245076 / .244989 / .245790 | -.000143 to .000328 | 468 | -1.21 [-10.87, 8.14] | 30 +0.30 |
+| Second half | 788 | .253718 / .247206 / .247159 / .247432 | -.000043 to .000139 | 0 | – | – |
+
+Shots improved on the control but did not clear the one-sided
+break-even price for any choice. No official CLV or forward claim.
+
 ## 135 — Cross-stat dependence at simultaneous thresholds, 2026-12-23
 
 Before outcome evaluation. The 134 direct models can be stale.
