@@ -4,6 +4,33 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 127 — Learn how much to trust each forecast over time, 2026-12-23
+
+Before evaluation. Does an adaptive combination of quote, 120-day
+history and long history outperform a fixed combination in both
+periods? The main risk is chasing noise in a handful of recent
+games. Use 121 historical predictions and corrected 125 inputs for
+the two changed V2 markets, original 120 for the three unaffected.
+Keep the original quote candidates, features, time restrictions and
+grade handling. Use all five markets separately, no parameter grid.
+
+Start each period independently with equal weights. At each UTC
+decision day use every earlier fully released match in that market.
+For each of three forecasts take mean binary log likelihood across
+its prices per fixture. Sum across fixtures with exponential decay
+from their release times, 45-day half life as in 079. Normalize the
+three exponentials to unit sum. Use the resulting weighted mean
+probability for all quotes that day. Compare with the fixed equal
+mixture on identical prices. Never use any pending label.
+
+Require the 119 screen on V2 and separately on 121 with the same
+thresholds except V6 absent on older prices. Also require lower
+fixture Brier than each constituent. Apply the five-test paired
+adjustment in each period. Keep first positive choice per fixture,
+and report official V2 closure separately. Earlier availability
+remains a proxy. No claim of independent evidence, promotion or
+modification of any production policy.
+
 ## 126 — Why the prospective shot forecasts differ, 2026-12-23
 
 Diagnostic after viewing the first paired prices, before any grades.
@@ -18,6 +45,35 @@ cutoff and within-match weights, with no row reweighting. Reconcile
 the endpoint coefficients and logit gaps. Count lost total-shot
 training rows by cause. No new choices, scoring of old fixtures,
 outcome checks, forecast writes or model changes.
+
+### 126 result — VERIFIED attribution, value UNPROVEN
+
+Protocol 77e40bf. Both paired digests, controls and endpoint
+coefficients reproduced from 130 raw receipts per source. 1,130
+rows from 149 fixtures became 921 from 123. Six inconsistent half
+sums removed 42 rows, 19 missing receipts removed 155, and one
+unconfirmed result removed 12. All 1,002 totalShots V6 rows in
+this cutoff are accounted for. 291 outside domain, 693 missing
+the role history and 18 verified. [096](#096--venue-role-and-attack-versus-allowance-2026-12-21)
+already tested rebuilding history with a different release rule.
+That failed the historical screen. Do not repair frozen scores.
+
+Effect on log odds from actual 079 to 097 for 16363733. Averaged
+over six orders using eight distinct subset fits. Positive means
+removing the group increased the probability. Drift compares the
+newer 079 to the original reference at the paired cutoff.
+
+| Scope | Time drift | Missing receipt | Half sums | Unconfirmed | Net |
+|---|---:|---:|---:|---:|---:|
+| Home | +.000028 | -.165033 | +.038653 | +.011380 | -.114971 |
+| Away | +.000043 | -.157206 | +.024233 | +.009419 | -.123511 |
+| Total | +.000044 | -.169712 | +.039691 | +.011768 | -.118209 |
+
+The shared intercept and type effects were -.086531 and -.026747.
+For total, the residual and role features added -.000141 and
+-.004833. The three recorded probability gaps are dominated by
+the receipt filter, especially the 19 missing matches. No evidence
+yet on which estimate is closer to the truth.
 
 ## 125 — Effect of correcting the training prices, 2026-12-22
 

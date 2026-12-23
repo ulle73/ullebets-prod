@@ -110,6 +110,12 @@ def capture(db, counts, *, cutoff, verbose=True):
 
 
 def verified_inputs(db, model, inputs):
+    status, report = classify_inputs(db, model, inputs)
+    return {key for key, reason in status.items() if reason == "verified"}, report
+
+
+def classify_inputs(db, model, inputs):
+    """Keep the per-fixture reasons separate from the persisted fit report."""
     cutoff, version = model["cutoff"], model["version"]
     scores, results, stats, digest, checks = inputs
     groups, evidence = adaptive.training_samples(scores, results, stats, version=version,
@@ -127,14 +133,13 @@ def verified_inputs(db, model, inputs):
             labels[row["match_key"]].append(row)
     receipts = capture(db, [{"match_key": key} for key in keys], cutoff=cutoff)
     report = defaultdict(lambda: dict(matches=0, rows=0))
-    accepted = set()
+    membership = {}
     for key, samples in groups.items():
         status = verify_training_match(key, labels[key], receipts.get(key), samples, evidence)
-        if status == "verified":
-            accepted.add(key)
+        membership[key] = status
         report[status]["matches"] += 1
         report[status]["rows"] += len(samples)
-    return accepted, dict(
+    return membership, dict(
         version=version, cutoff=cutoff.isoformat(), digest=model["training_digest"],
         scores=checks["scores"], matches=len(groups), rows=len(evidence), receipts=report,
     )

@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Account for the 079 and 097 forecast gap
+
+Status: [126](ev-model-experiments.md) VERIFIED, edge UNPROVEN.
+
+- Exposed the existing training receipt classification without
+  changing the selection rule. Added receipt_attribution, runner
+  and interaction test. python -u scripts/offline_v2/run_receipt_attribution.py
+  matched six observation fingerprints and both paired training
+  digests. Eight refits and six orders reconciled all three differences
+  within 1e-8. Missing receipts dominated. 693 missing role histories,
+  291 outside domain and 18 verified total-shot scores. The 096
+  history recovery was already rejected. No frozen changes.
+  python -m pytest tests/v2 -q --tb=short passed 818 in 33.93 s.
+  Next test the preregistered adaptive mixture 127 across both periods.
+
 ### 2026-12-23 - Recalibrate without scope errors and verify first shot pair
 
 Status: [125](ev-model-experiments.md) REJECTED. [First shot pair](v2-backend-verification-status.md)
