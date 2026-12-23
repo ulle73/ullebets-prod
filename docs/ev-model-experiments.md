@@ -4,6 +4,29 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 138 — Standardize league and timing on fixed shot forecasts, 2026-12-23
+
+Before diagnosis. Can differences in league and opening time mix
+account for the decline in total-shot Brier gain from 136 to 134?
+Unlike 117, never change the opening definition. Use the existing
+137 first samples only. Average over home, away and total per match.
+Require all three scopes and a single league and lead-time bin per
+match, report exclusions and ungraded matches. Use 117 windows in
+hours [0.25, 50/60), [1,6), [6,18), [18,36), [36,60), [60,84).
+Keep unassigned times in the unadjusted comparison only.
+
+Report unadjusted results and three standardizations by league,
+time and both together. Weight each shared cell in both samples
+by the smaller graded fixture count there. Within a cell weight
+each graded fixture equally. Report counts before and after grading,
+shared cells, summed minimum counts and effective sample sizes.
+Decompose the original difference in mean Brier gain versus price
+into loss of support, change of weights and within-cell contrast.
+Check the gain versus intercept on the same weights. Coverage is
+itself an outcome of interest. Small or empty overlap does not
+justify broadening windows after inspection. No model selection,
+refitting, causal attribution or promotion from these comparisons.
+
 ## 137 — Opening shot probability versus break-even, 2026-12-23
 
 Before diagnosis. Keep all 136 and 134 full-match totalShots

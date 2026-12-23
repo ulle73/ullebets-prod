@@ -19,6 +19,14 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify league and opening-time standardization
+
+Status: [138](ev-model-experiments.md) NOT STARTED at registration.
+
+- Checked 117 and 137. Fixed opening samples, time bins, weighting
+  and decomposition before comparing outcomes. Last completed odds
+  scheduler still 51276582516. No rerun of fitted candidates.
+
 ### 2026-12-23 - Attribute gains on existing shot predictions
 
 Status: [137](ev-model-experiments.md) VERIFIED diagnosis, advantage UNPROVEN.
