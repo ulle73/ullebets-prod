@@ -5,12 +5,19 @@ Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
 
-## 2026-12-23 — Five additional T_MINUS_3D receipts, PARTIAL
+## 2026-12-23 — Five additional T_MINUS_3D receipts, VERIFIED first prices
+
+Follow-up verified five raw hashes, fixture orientation, event IDs,
+starts and 254 exact mapped prices. 109 interval offers among 2,390
+source offers. Five frozen models each passed 105 score checks.
+7,727 observations including 6,992 JS, 525 frozen and 210 adaptive.
+All adaptive probabilities, controls, references where present and EV
+reproduced within 1e-10. Two positive 079 rows, none for 097.
+No closing or settlement claim.
 
 Read-only query at about 08:17 UTC for market_snapshots.snapshot_time
 and raw_odds_kambi.fetched_at since 01:00 UTC, event_odds only.
-Five raw receipts. Counts below are stored prices, pending mapping
-and individual score audit. No totalShots. All times UTC.
+Five raw receipts. Counts below are verified prices. No totalShots. All times UTC.
 
 | Fixture | Capture | Dec 26 kickoff | Corners | Shots on goal |
 |---|---|---|---:|---:|

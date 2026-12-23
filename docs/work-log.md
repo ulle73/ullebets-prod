@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Verify experiment coverage and five new first prices
+
+Status: VERIFIED index and first prices. Advantage UNPROVEN.
+
+- Added [experiment index](experiment-index.md), updated handoff,
+  both checklists and backend evidence. Parsed numbered headings of
+  ev-model-experiments.md, expanding pairs and ranges. 122 sections
+  cover 137 unique IDs from 000 through 136 without gaps.
+- Read-only V2 query on the five fixtures below. Rehashed Kambi events,
+  checked team order and start, compared map_unibet_odds by period,
+  scope, line and odds. 254/254 exact. audit_forward_score_docs passed
+  525/525. Initial adaptive check missed a nested reference in its
+  local lookup. Loading the referenced fit by ID verified all 210
+  adaptive predictions including controls and EV within 1e-10.
+- Next verify changed prices, first totalShots and later official
+  closes. No new experiment or live changes.
+
 ### 2026-12-23 - Handoff after earlier distribution test and five new receipts
 
 Status: [136](ev-model-experiments.md) REJECTED. Live coverage PARTIAL.

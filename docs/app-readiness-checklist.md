@@ -8,7 +8,7 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 - [x] [136](ev-model-experiments.md) earlier season challenge completed.
   All five rejected. [AI handoff](AI-HANDOFF.md) records remaining work.
-- [ ] Verify raw mapping and scores on five new T_MINUS_3D receipts.
+- [x] Verified raw mapping and scores on five new T_MINUS_3D receipts.
 - [x] [135](ev-model-experiments.md) compared joint thresholds on
   264 matches. No model passed at 164 graded fixtures per market.
 - [x] [134](ev-model-experiments.md) tested 15 count distributions
