@@ -4,6 +4,35 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 129 — Source update timing and simultaneous prices, 2026-12-23
+
+Before outcome analysis. The 102 and 083 projections yield 897
+verified receipts. Five extra anchors duplicate a team scope on
+another line. Exclude ambiguous triples entirely. Exclude all
+known bad snapshots and unverified receipts before forming triples.
+Use original 081 full-time shots, shots on goal and corner anchors,
+same kickoff, hash and event. Require the exact quoted side, line,
+scope and price on open prematch 102 outcomes. Use the latest
+changedDate for either quoted side as that line's update time.
+Do not treat this as proof of the time the price was executable.
+
+Preliminary coverage before limiting decision time. 541, 872 and
+887 triples. A spread above a minute in 105, 157 and 143 respectively.
+Test whether relative age changes how much trust to put in the
+081 implied count discrepancy. Price-only data available no later
+than the last score in each triple. Require more than 15 minutes
+before kickoff. Control uses 083 daily price-offset logistic ridge
+with intercept, home and total indicators, price logit, log lead
+hours and 081 gap. Add log(1 + minutes since the latest change
+on this line), log(1 + minutes behind the newest of the three)
+and the product of the latter with gap. No lag threshold or
+filter by movement. Per statistic require 50 earlier released
+091 verified games before the quote day. Match weight one.
+Use 081 choice rule, three-test adjustment and all screening
+criteria including comparison to V6, price and control. Report
+exact later closing comparisons independently. Do not select
+or promote using this previously inspected sample.
+
 ## 128 — Simultaneous corner price constraints, 2026-12-23
 
 Before optimization. Can any coherent distribution of home and

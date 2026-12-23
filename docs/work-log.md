@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Measure source update time coverage
+
+Status: [129](ev-model-experiments.md) input inventory VERIFIED,
+forecast value UNPROVEN.
+
+- Read pinned 081/083/102 receipts and required exact OPEN outcomes.
+  Initial unique-scope assertion failed on 16283047. Five additional
+  lines overall. With ambiguous triples removed, 541 shot, 872 on
+  target and 887 corner triples before the decision cutoff.
+  105/157/143 have more than 60 seconds between changes. Next run
+  the prespecified interaction with signed count disagreement.
+
 ### 2026-12-23 - Check constraints across simultaneous corner ladders
 
 Status: [128](ev-model-experiments.md) consistency VERIFIED, advantage
