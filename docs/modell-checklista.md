@@ -11,7 +11,7 @@ Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [ ] Verifiera nästa prisuppdatering, totala skott, stängningsodds och rättning på nya matcher.
 - [ ] Visa en oberoende statistisk fördel mot Unibet enligt [godkännandekraven](#kvar-i-prioriterad-ordning).
 
-## Senaste jämförelsen över två perioder
+## Självlärande viktning över två perioder
 
 Den självlärande modellen i [test 127](ev-model-experiments.md) vägde om oddsen och lagens korta och långa historik varje dag. Tabellen visar virtuell avkastning och antal rättade val. Varje modell kunde välja högst ett spel per match och marknad.
 
@@ -28,6 +28,8 @@ Oddsen gav bättre sannolikheter för alla fem marknader i den nyare perioden. D
 I [test 129](ev-model-experiments.md) fick modellen också veta hur nyligen Unibet hade ändrat varje pris. Prognoserna blev sämre på samtliga tre helmatchsmarknader. Skott på mål gav +6,56 % på 227 val med ett 95-procentigt intervall från −7,07 % till +20,44 %.
 
 I [test 130](ev-model-experiments.md) undersökte jag om vissa lag oftare får extremt höga eller låga utfall jämfört med vad oddsen antyder. Alla fem marknader gav förlust i båda perioderna. Av 609 rättade val i V2 hade bara tre ett jämförbart slutodds.
+
+I [test 131](ev-model-experiments.md) mätte jag hur ofta lagen skjuter igen inom tio sekunder. Skott på mål gav +1,80 % på 215 val, men osäkerhetsintervallet gick från −12,09 % till +15,57 %. Oddsen gav bättre prognoser på alla fem marknader. Av de 859 rättade valen hade inget ett verifierat slutodds.
 
 ## Detaljer om drift och datakvalitet
 

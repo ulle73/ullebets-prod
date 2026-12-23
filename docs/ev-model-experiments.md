@@ -35,6 +35,27 @@ better Brier than price, V6 and control, adjusted paired upper limit
 below zero for five comparisons and 100 graded first positive picks
 with positive lower 95% ROI limit. Historical screen only.
 
+### 131 result — REJECTED
+
+Protocol 5df3765. Pinned decompressed clock digest
+`20138a0905ba7c836ae8e76fbc4a2bc92e79cae1bcb348571e92c084d6a8223d`.
+9,678 older copies and 527 recent maps. 3,309 accepted, 2,804 missing,
+281 with incomplete totals and one invalid clock. Historical release
+has the same file time and savedAt limitations as 095.
+
+| Target | Predicted / graded / matches | Brier model / control / price / V6 | Adjusted paired interval | Picks graded | ROI % [95%] | All closes/picks CLV % |
+|---|---:|---|---|---:|---|---|
+| totalShots_ALL | 969 / 810 / 165 | 0.252161 / 0.251932 / 0.251418 / 0.270934 | -0.004717 to 0.005261 | 115 | -15.66 [-32.92, 2.33] | 16/137 3.02 |
+| shotsOnGoal_ALL | 1826 / 1608 / 220 | 0.253336 / 0.252182 / 0.248506 / 0.252964 | -0.003095 to 0.005362 | 215 | 1.80 [-12.09, 15.57] | 16/244 1.16 |
+| cornerKicks_ALL | 1852 / 1631 / 220 | 0.248786 / 0.248643 / 0.247203 / 0.251902 | -0.002264 to 0.002505 | 197 | -9.73 [-23.62, 3.76] | 15/225 -0.49 |
+| cornerKicks_1ST | 1848 / 1627 / 220 | 0.248938 / 0.250024 / 0.247832 / 0.250326 | -0.006990 to 0.004699 | 143 | -3.58 [-19.29, 12.04] | 10/163 -0.35 |
+| cornerKicks_2ND | 1641 / 1463 / 209 | 0.248247 / 0.247028 / 0.245200 / 0.248919 | -0.003187 to 0.005584 | 189 | 0.77 [-11.99, 13.69] | 19/217 0.07 |
+
+Zero of 859 graded choices had linked official closes. All 76
+exact pairs were among the ungraded choices. The two positive
+historical returns include losses in their intervals and neither
+beat price or control on probability accuracy. No retained model.
+
 ## 130 — Team variation conditional on the quoted volume, 2026-12-23
 
 Before outcome evaluation. Does excess variation around earlier

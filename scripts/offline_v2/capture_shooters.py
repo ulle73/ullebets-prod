@@ -48,7 +48,7 @@ def shots(raw):
     return sorted(result, key=json.dumps)
 
 
-def historical(db, old):
+def historical(db, old, *, extract=shots, fields_shot=("isHome", "id", "player.id", "player.name", "xg")):
     ids = set(old.match_key)
     for path in sorted((ROOT / "data/teamstats").glob("*match_stats.json")):
         if path.stat().st_mtime >= START.timestamp():
@@ -57,11 +57,11 @@ def historical(db, old):
         rows = blob.get("full", []) if isinstance(blob, dict) else blob
         for row in rows:
             if isinstance(row, dict) and row.get("shotmap") and f"sofascore:{row.get('matchId')}" in ids:
-                yield project(row)
+                yield project(row, extract)
     fields = ["matchId", "homeTeamId", "awayTeamId", "timestamp", "savedAt"]
     projection = {f"full.{k}": 1 for k in fields}
     for k in ("shotmap", "shotmap.shotmap"):
-        for field in ("isHome", "id", "player.id", "player.name", "xg"):
+        for field in fields_shot:
             projection[f"full.{k}.{field}"] = 1
     for doc in db.client["app"]["teamstats"].find(
             {"full.timestamp": {"$lt": int(START.timestamp())}}, projection, batch_size=25):
@@ -71,16 +71,16 @@ def historical(db, old):
                 continue
             saved = datetime.fromisoformat(row["savedAt"])
             if saved.tzinfo and row["timestamp"] + 10800 <= saved.timestamp() < START.timestamp():
-                yield project(row)
+                yield project(row, extract)
 
 
-def project(row):
+def project(row, extract=shots):
     return dict(match_key=f"sofascore:{row['matchId']}", home=str(row.get("homeTeamId")),
                 away=str(row.get("awayTeamId")), start=row.get("timestamp"),
-                available=START.timestamp(), shots=shots(row.get("shotmap")))
+                available=START.timestamp(), shots=extract(row.get("shotmap")))
 
 
-def recent(db, labels):
+def recent(db, labels, *, extract=shots):
     wanted = {r["match_key"]: r for r in labels if r["stat"] == "totalShots"}
     fields = {"match_key": 1, "source_match_id": 1, "payload": 1, "payload_hash": 1, "fetched_at": 1}
     from capture_outcome_evidence import FILE as EVIDENCE
@@ -93,7 +93,7 @@ def recent(db, labels):
                 or canonical_json_hash(row["payload"]) != row["payload_hash"]):
             raise ValueError("Mismatched shotmap")
         yield dict(**{k: wanted[key][k] for k in ("match_key", "home", "away", "start", "available")},
-                   shots=shots(row["payload"]))
+                   shots=extract(row["payload"]))
 
 
 def names(db, raw):

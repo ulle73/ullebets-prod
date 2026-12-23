@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Test rapid attempts against shot volume
+
+Status: [131](ev-model-experiments.md) REJECTED. Advantage UNPROVEN.
+
+- Parameterized the shot projection in capture_shooters.py, added
+  capture_shot_pairs.py, run_shot_pairs.py, ev_model/shot_pairs.py
+  and tests/v2/test_shot_pairs.py. No raw writes.
+- `python -u scripts/offline_v2/capture_shot_pairs.py` read 10,205
+  copies. `python -u scripts/offline_v2/run_shot_pairs.py --coverage-only`
+  verified 3,309 fixtures. `python -m pytest tests/v2/test_shot_pairs.py -q --tb=short`
+  passed 4 in 1.28s. `python -u scripts/offline_v2/run_shot_pairs.py`
+  rejected all five models. No exact close among 859 graded selections.
+- Independently enumerated clock pairs and rebuilt all 8,136 feature
+  rows within 1.43e-14. Releases exact. A separate selection check
+  initially failed on missing under prices with fmax. Explicit row
+  maxima over quoted sides reproduced all 986 picks and five returns.
+  Next examine whether the joint structure of earlier team counts
+  has independent predictive information beyond marginal volume.
+
 ### 2026-12-23 - Specify repeat-shot test
 
 Status: [131](ev-model-experiments.md) NOT STARTED at registration.
