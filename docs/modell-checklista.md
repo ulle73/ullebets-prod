@@ -20,6 +20,8 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Stoppa odds för 5 eller 15 minuter från att räknas som helmatch. Undanta 1 949 felmärkta prisrader från ny träning och jämförelser. Låsta resultat är oförändrade.
 - [x] Skilja lagodds från matchtotaler med Unibets marknads-ID. Ytterligare 161 felmärkta rader i matcher med Sydney FC och Inter har identifierats. Totalt undantas 2 110 odds.
 - [x] Kontrollera stängningsodds i [test 124](ev-model-experiments.md). Efter båda källrättningarna hade bara 8 av 704 rättade val ett verifierat stängningsodds.
+- [x] Verifiera den nya hämtningen av 19 hörnpriser och 84 modellprognoser för Western Sydney Wanderers mot Newcastle Jets. Ingen av de två omtränade hörnmodellerna hittade positivt EV.
+- [ ] Kontrollera nästa prisuppdatering, nya skottodds och stängningsodds på samma lina.
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 

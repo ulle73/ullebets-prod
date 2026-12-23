@@ -12,7 +12,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [x] [124](ev-model-experiments.md) separated minute intervals from
   match and half markets. Verified 1,949 historical source exclusions
   and rebuilt derived comparison data without changing locked grades.
-- [ ] Confirm corrected capture on fresh live odds and exact T-10
+- [x] Confirmed fresh live corner prices, correct scope and adaptive
+  EV for 16541571 on 4f24663. Public comparison_v3 verified.
+- [ ] Confirm a fresh shot price, later distinct capture and exact T-10
   matching on new settlements. Historical joint coverage remains low.
 - [x] [123](ev-model-experiments.md) isolated training receipt
   frequency. No improvement over price across the five targets.
