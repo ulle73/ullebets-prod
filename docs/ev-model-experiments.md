@@ -4,6 +4,41 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 135 — Cross-stat dependence at simultaneous thresholds, 2026-12-23
+
+Before outcome evaluation. The 134 direct models can be stale.
+Test if deviations from the other two simultaneously quoted
+statistics help correct them. For each of the three regulation
+targets use the two other markets as marginal constraints. Exclude
+the target price entirely from this projection. 088 used historical
+shot accuracy, 081 compared team and total prices within a statistic.
+One-sided over probabilities include unknown margin and unconditional
+dependence may not persist within teams.
+
+Use 129 verified receipts with 134 supported direct distributions
+and 091 labels. Require three distinct unambiguous statistics on
+the same fixture, teams, kickoff, scope and receipt, all decided
+more than 15 minutes before kickoff. Use latest creation for the
+decision. Require the total shot line above the on-target line.
+No reliance on results for linkage or selection.
+
+For each exact triple of half-lines, form an eight-cell table of
+over/under indicators on all 5,828 earlier fixtures in that scope,
+adding half an observation per cell. Use iterative proportional
+fitting to match all three 134 direct probabilities. Then constrain
+only the two companion marginals to their prices as defined in 081,
+starting at the fitted table. The remaining marginal is the revised
+direct prediction. Require marginal errors below 1e-10.
+
+Use identical 134 daily blend and first choice on both projections
+with the unmodified direct blend as control. Keep the 134 price-only
+intercept comparison separately. Require better Brier than both,
+price and V6, 150 graded fixtures, adjusted paired upper limit
+below zero vs the unmodified blend across three tests, 100 graded
+first choices with positive lower 95% return. Report later exact
+closes including unresolved decisions. Historical rejection only,
+no selection on probabilities from inspected outcomes.
+
 ## 134 — Conditional distribution learned from complete counts, 2026-12-23
 
 Before outcome evaluation. Can complete prior distributions contribute

@@ -19,6 +19,14 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify cross-stat dependence at the offered lines
+
+Status: [135](ev-model-experiments.md) NOT STARTED at registration.
+
+- Checked 055, 081, 088, 129 and 134. Pinned three full-market
+  134 supported files with Get-FileHash. Registered an eight-cell
+  projection using the other two same-receipt prices before evaluation.
+
 ### 2026-12-23 - Fit count distributions with learned price weights
 
 Status: [134](ev-model-experiments.md) REJECTED. Advantage UNPROVEN.
