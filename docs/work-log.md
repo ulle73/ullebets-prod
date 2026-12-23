@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Test daily weighting of price and team histories
+
+Status: [127](ev-model-experiments.md) REJECTED.
+
+- Protocol e3a7d16. Added online_mixture, replay and tests.
+  python -m pytest tests/v2/test_online_mixture.py -q --tb=short
+  exposed object dtype in a wholly pending batch. Forced numeric
+  release times, both tests passed. python -u scripts/offline_v2/run_online_mixture.py
+  completed five markets in two periods. Zero passes. Rebuilt decay,
+  fixture pooling, weights, first choices and returns in DuckDB.
+  Largest probability error below 6e-14. No live changes. Next
+  check whether the simultaneous lines themselves imply any price
+  inconsistencies under protocol 128, irrespective of past grades.
+
 ### 2026-12-23 - Account for the 079 and 097 forecast gap
 
 Status: [126](ev-model-experiments.md) VERIFIED, edge UNPROVEN.

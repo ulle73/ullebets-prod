@@ -24,6 +24,7 @@ Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Verifiera 15 odds på skott på mål och 37 hörnpriser i Aston Villa–Leeds. Alla 42 prognoser från de omtränade modellerna stämde vid kontroll.
 - [x] Träna om test 120 och 123 utan felmärkta odds. Skott på mål gav som mest +21,84 % på 162 historiska val. Ingen av de fyra modellerna slog oddsens träffsäkerhet i [test 125](ev-model-experiments.md).
 - [x] Förklara skillnaden mellan skottmodellerna för Aston Villa–Leeds. Den beror främst på att 19 tidigare matcher saknar verifierbart råsvar vid rättningstillfället.
+- [x] Testa en modell som lär sig vikta odds och laghistorik varje dag. Den underkändes i båda perioderna på samtliga fem marknader.
 - [ ] Kontrollera nästa prisuppdatering, nya odds på totala skott och stängningsodds på samma lina.
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.

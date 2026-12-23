@@ -4,6 +4,27 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 128 — Simultaneous corner price constraints, 2026-12-23
+
+Before optimization. Can any coherent distribution of home and
+away counts support all simultaneous full-match corner quotes
+without positive EV? Test 085 complete two-sided half lines with
+083 linkage and all three scopes. Remove source exclusions before
+grouping. Require same event, fixture, kickoff, receipt, hash and
+decision before kickoff. No outcomes, implied Poisson model,
+estimated margin removal, interpolation or later prices.
+
+For each receipt maximize the minimum gross return over all pairs
+of nonnegative integer counts with unit virtual allocation across
+quoted sides. Saturate each team's grid at the first integer above
+the largest team or total line. Verify the dual distribution over
+states is nonnegative, unit mass and attains the same bound to
+1e-7. Compare with the largest single-line guaranteed return
+1/(1/over+1/under). Require a bound above one by more than 1e-7
+before investigating any apparent inconsistency and verify it at
+source. This is a feasibility diagnostic. Simultaneous execution
+and fresh prices are unproven. No betting, scoring or promotion.
+
 ## 127 — Learn how much to trust each forecast over time, 2026-12-23
 
 Before evaluation. Does an adaptive combination of quote, 120-day
@@ -30,6 +51,30 @@ adjustment in each period. Keep first positive choice per fixture,
 and report official V2 closure separately. Earlier availability
 remains a proxy. No claim of independent evidence, promotion or
 modification of any production policy.
+
+### 127 result — REJECTED
+
+Protocol e3a7d16. Independent DuckDB reconstruction matched all
+10,866 older and 11,617 V2 probabilities to 6e-14 and reproduced
+every graded choice count and return. Lower Brier is better.
+
+| Target | Period | Fixtures | Brier adaptive / fixed / price | Adjusted difference | ROI [95%] | Graded choices | Official pairs |
+|---|---|---:|---|---|---|---:|---:|
+| Shots | Earlier | 380 | .241244 / .240590 / .249926 | [-.002973,.004087] | -14.31% [-50.72%,22.55%] | 29 | — |
+| Shots | V2 | 252 | .254241 / .253952 / .250547 | [-.003353,.003748] | -2.44% [-20.00%,16.04%] | 111 | 2 |
+| On goal | Earlier | 788 | .248775 / .247798 / .248451 | [-.001390,.003494] | -31.36% [-52.96%,-8.86%] | 74 | — |
+| On goal | V2 | 302 | .249024 / .249076 / .248620 | [-.000418,.000312] | +15.57% [0.74%,30.34%] | 196 | 2 |
+| Corners | Earlier | 882 | .249468 / .250404 / .248547 | [-.002725,.000882] | +2.36% [-17.63%,22.82%] | 87 | — |
+| Corners | V2 | 302 | .250709 / .250801 / .248288 | [-.001233,.001045] | -41.26% [-67.95%,-13.95%] | 43 | 2 |
+| First half | Earlier | 788 | .249432 / .250253 / .245790 | [-.003936,.002282] | -42.10% [-63.64%,-20.26%] | 61 | — |
+| First half | V2 | 302 | .247506 / .247592 / .247058 | [-.000362,.000191] | -8.27% [-37.47%,20.37%] | 41 | 2 |
+| Second half | Earlier | 788 | .248167 / .248490 / .247432 | [-.000801,.000145] | -16.64% [-38.80%,5.64%] | 74 | — |
+| Second half | V2 | 291 | .247281 / .247217 / .245718 | [-.000831,.000972] | -19.37% [-48.61%,11.21%] | 43 | 2 |
+
+All adjusted intervals contained zero. V2 price Brier was lower
+in all five. Ten official pairs among 434 graded V2 decisions.
+The historical return sign for on-target selections changed across
+periods. No model retained.
 
 ## 126 — Why the prospective shot forecasts differ, 2026-12-23
 
