@@ -4,6 +4,29 @@ Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unib
 
 ## Kort checklista
 
+- [x] Hämta matcher och odds automatiskt och räkna om EV vid nya priser.
+- [x] Rätta lagkoppling och tidsperiod. Undanta 2 110 felmärkta odds från ny träning och jämförelser.
+- [x] Verifiera 71 odds och 231 modellprognoser på två nya matcher efter rättningen.
+- [x] Testa självlärande viktning i två perioder. Ingen av fem marknader klarade kraven.
+- [ ] Verifiera nästa prisuppdatering, totala skott, stängningsodds och rättning på nya matcher.
+- [ ] Visa en oberoende statistisk fördel mot Unibet enligt [godkännandekraven](#kvar-i-prioriterad-ordning).
+
+## Senaste modelltestet
+
+Den självlärande modellen i [test 127](ev-model-experiments.md) vägde om oddsen och lagens korta och långa historik varje dag. Tabellen visar virtuell avkastning och antal rättade val. Varje modell kunde välja högst ett spel per match och marknad.
+
+| Marknad | Äldre period | Nyare period |
+|---|---:|---:|
+| Skott | −14,31 % på 29 | −2,44 % på 111 |
+| Skott på mål | −31,36 % på 74 | +15,57 % på 196 |
+| Hörnor, hela matchen | +2,36 % på 87 | −41,26 % på 43 |
+| Hörnor, första halvlek | −42,10 % på 61 | −8,27 % på 41 |
+| Hörnor, andra halvlek | −16,64 % på 74 | −19,37 % på 43 |
+
+Oddsen gav bättre sannolikheter för alla fem marknader i den nyare perioden. Där hade bara 10 av 434 rättade val ett verifierat stängningsodds. [Test 128](ev-model-experiments.md) hittade heller ingen motsägelse mellan samtidiga lagpriser och matchtotaler på 16 713 hörnlinor.
+
+## Detaljer om drift och datakvalitet
+
 - [x] Hämta matcher och odds, räkna om EV och spara prisutvecklingen automatiskt.
 - [x] Skilja på skott (`totalShots`, tidigare `totalShotsOnGoal`), skott på mål (`shotsOnGoal`) och hörnor (`cornerKicks`).
 - [x] Jämföra tidigare priser med samma spel nära avspark och rätta efter matchen.
@@ -29,9 +52,9 @@ Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
-## Samma modell på två perioder
+## Äldre jämförelse före källrättningarna
 
-Tabellen visar virtuell avkastning och antal rättade val i test 115 med matchtäthet och spelstil.
+Tabellen visar ursprungliga historiska resultat i test 115 med matchtäthet och spelstil. Resultat före test 125 kan påverkas av felmärkta priser. De sparas för spårbarhet.
 
 | Marknad | Dec 2025–maj 2026 | Aug–dec 2026 | Bedömning |
 |---|---:|---:|---|

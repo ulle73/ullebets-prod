@@ -25,6 +25,19 @@ before investigating any apparent inconsistency and verify it at
 source. This is a feasibility diagnostic. Simultaneous execution
 and fresh prices are unproven. No betting, scoring or promotion.
 
+### 128 result — VERIFIED consistency within tested sets
+
+Protocol 58e427f. Used 085 ladder digest 426fd085…9477bf5 and
+the 083 receipt linkage. Nine incomplete sets skipped. Checked
+16,713 lines across 888 receipts on 342 fixtures. All 888 dual
+distributions certified the bounds within 4.12e-14. No bound
+exceeded one, or improved on the best single-line floor by
+more than 8e-15. The median floor was .922306 and maximum .924375
+gross per virtual unit. The quoted home, away and combined lines
+were compatible with a common distribution at each receipt.
+This does not test predictive accuracy, trade execution, price
+changes between receipts, half-time markets or actual returns.
+
 ## 127 — Learn how much to trust each forecast over time, 2026-12-23
 
 Before evaluation. Does an adaptive combination of quote, 120-day

@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Check constraints across simultaneous corner ladders
+
+Status: [128](ev-model-experiments.md) consistency VERIFIED, advantage
+UNPROVEN.
+
+- Protocol 58e427f. Added corner_bounds, source runner and tests.
+  python -m pytest tests/v2/test_corner_bounds.py -q --tb=short
+  passed consistent and contradictory examples. python -u scripts/offline_v2/run_corner_bounds.py
+  certified 888 price sets on 342 fixtures, 16,713 lines and nine
+  incomplete sets skipped. No violation or gain over a single
+  line. python -m pytest tests/v2 -q --tb=short passed 822 in
+  30.45 s. Updated the short Swedish checklist. Next measure
+  coverage of actual source change times across simultaneous
+  markets before testing price delays. Also verify the next distinct
+  live captures and physical outcome receipts when they arrive.
+
 ### 2026-12-23 - Test daily weighting of price and team histories
 
 Status: [127](ev-model-experiments.md) REJECTED.
