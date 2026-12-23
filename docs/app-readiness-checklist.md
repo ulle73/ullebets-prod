@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [137](ev-model-experiments.md) attributed opening shot Brier
+  gains. Better average probability calibration alone did not yield EV.
 - [x] [136](ev-model-experiments.md) earlier season challenge completed.
   All five rejected. [AI handoff](AI-HANDOFF.md) records remaining work.
 - [x] Verified raw mapping and scores on five new T_MINUS_3D receipts.

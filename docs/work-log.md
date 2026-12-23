@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Attribute gains on existing shot predictions
+
+Status: [137](ev-model-experiments.md) VERIFIED diagnosis, advantage UNPROVEN.
+
+- Added opening_gap.py, run_opening_gap.py and test_opening_gap.py.
+  Read-only V2 fixture metadata joined 265/265 supported match IDs
+  and kickoff times. `python -u scripts/offline_v2/run_opening_gap.py`
+  evaluated fixed 136 and 134 files. Earlier 1,140 rows on 380 games,
+  V2 opening 483 graded on 161, full 810 on 165. Independent DuckDB
+  first-price, Brier and mean-shift reconstruction agreed within 1e-12.
+  `python -m pytest tests/v2/test_opening_gap.py -q --tb=short` passed
+  3 in 2.36s. No model or decision changes.
+- 88.2% of the earlier gain was the average downward adjustment.
+  Variable adjustments hurt later openings. Next separate changes
+  in lead times and league mix from effects within comparable blocks
+  on the fixed 134 and 136 rows. Preserve the lack of common coverage.
+
 ### 2026-12-23 - Specify fixed opening-price diagnosis
 
 Status: [137](ev-model-experiments.md) NOT STARTED at registration.

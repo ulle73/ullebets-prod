@@ -18,7 +18,7 @@ Repo `C:\dev\ullebets-prod`. Arbetet 134–136 ligger på `codex/archive-count-d
 
 Följ global och lokal AGENTS.md. Läs i ordning hela [arbetsloggen](work-log.md), [beredskapslistan](app-readiness-checklist.md), [modellprotokollen](ev-model-experiments.md) och [driftbevisen](v2-backend-verification-status.md). Kör sedan `git status --short --branch`, kontrollera .codegraph och använd CodeGraph. [Kort svensk checklista](modell-checklista.md). Uppdatera loggen och relevanta dokument vid varje ny verifiering. Registrera nya hypoteser och beslutskriterier före resultatanalys. Kör inte om gamla experiment utan ändrat underlag eller ny hypotes.
 
-**Undvik dubbelarbete.** Börja med [försöksregistret 000–136](experiment-index.md) före nästa hypotes. Där finns alla 137 nummer med direktlänkar till tidigare försök. Ange närmaste tidigare test och varför det nya skiljer sig. Äldre varianter är delvis gruppredovisade.
+**Undvik dubbelarbete.** Börja med [försöksregistret 000–137](experiment-index.md) före nästa hypotes. Där finns alla 138 nummer med direktlänkar till tidigare försök. Ange närmaste tidigare test och varför det nya skiljer sig. Äldre varianter är delvis gruppredovisade.
 
 ## Klart och begränsningar
 
@@ -27,7 +27,7 @@ Följ global och lokal AGENTS.md. Läs i ordning hela [arbetsloggen](work-log.md
 - [x] Historik 089 har 5 828 verifierade matcher. 091 har 567 verifierade senare matcher. 099 ger historiska priser. 081/082 är prisunderlaget för de senare historiska testerna. Använd endast giltiga V6-rader inom modellens domän. Behandla saknade resultat som okända.
 - [x] 130–133 prövade variation relativt pris, täta skott, gemensamma motståndare och osäkerhet. Inget av 723 val i 132 behöll positivt EV i känslighetstest 133.
 - [x] 134 tränade 15 fördelningar på 5 112 matcher. Lägre osäkerhet på 660/662 jämförbara val, men rena statistikmodellen förlorade mot pris på alla fem marknader. 135 prövade beroendet mellan tre samtidiga marknader. 164 rättade matcher per mål, ingen modell godkänd.
-- [x] 136 är senaste avslutade experimentet. Vid omträning före 1 november 2025 gav skott bättre Brier men noll positiva val. Hörnor första halvlek gav −1,21 % på 468 val. Alla fem underkändes. 844 V2-tester passerade. Se exakta kommandon och tabeller i arbetsloggen och modellprotokollen. Inget experiment 137 är registrerat.
+- [x] 136 är senaste modellprövningen. Vid omträning före 1 november 2025 gav skott bättre Brier men noll positiva val. Hörnor första halvlek gav −1,21 % på 468 val. Alla fem underkändes. 844 V2-tester passerade. Se exakta kommandon och tabeller i arbetsloggen och modellprotokollen. Diagnos 137 är klar. Nästa lediga nummer är 138.
 
 ## Gör detta först
 
@@ -35,7 +35,7 @@ Följ global och lokal AGENTS.md. Läs i ordning hela [arbetsloggen](work-log.md
 2. **Här slutade arbetet.** Fem nya T_MINUS_3D-kvitton är nu kontrollerade för 16363736, 16363737, 16363738, 16363740 och 16363743. Alla 254 priser, 525 frysta prognoser och 210 adaptiva prognoser matchade. 183 hörnor, 71 skott på mål och noll totala skott. Två tidigare matcher 16541571 och 16363733 är redan kontrollerade på första priset. Fortsätt från nästa prisuppdatering. Se driftbevisen.
 3. Följ kommande T_MINUS_2D och senare prisändringar på samma matcher. Tidigaste väntade tvådygnsfönstret för 16541571 öppnar cirka 23 december 20.40 UTC. Kontrollera faktisk schemaläggning. Första matchstart 26 december 08.40 UTC. Verifiera första nya totalShots-priserna och 079/097-prognoserna. Kontrollera senare exakt T_MINUS_10M på samma erbjudande, period, lag, lina och sida, sedan rättning med nya råkvitton. Blanda inte ihop CLV på orättade val med resultat på andra val.
 4. 097 är fryst prospektiv skuggjämförelse. Vid kontrollen fanns 120 hörnobservationer och 18 skott-på-mål-observationer för 097. Träningsstödet för totalShots var bara 18 rader från två matcher. Se experiment 097, 118, 126. Uppdatera evidens på nya matcher utan att ändra frysta modeller eller bakdatera priser.
-5. Nästa forskningsfråga är varför arkivets skottprognos i 136 slår priset i Brier utan att ge ett enda positivt val och varför detta inte håller i 134. Pröva först en förregistrerad diagnos av samma öppningsprisregel, spridning mellan implicerad och prognostiserad sannolikhet, ensidigt påslag och ligatäckning i båda perioderna. Använd sparade prognoser. Hitta inte på underodds. Undvik att anpassa urval efter observerad vinst. Den här diagnosen är ett förslag och ännu inte utförd.
+5. Test 137 är klart. 88,2 % av skottmodellens förbättring i 136 kom från en generell sänkning. Inget tidigare pris gav positivt EV. I 134 försämrade individuella justeringar öppningsprognoserna. Nästa möjliga diagnos är att separera effekten av tid till avspark och ligasammansättning från skillnader inom jämförbara grupper. Använd sparade prognoser. Se 116, 117, 122 och 137 före ny registrering. Inga underodds får antas.
 
 ## Oförändrade krav
 

@@ -27,6 +27,34 @@ from the implied intercept in logit space. No under price inferred.
 The average difference between outcome and reciprocal price does
 not identify bookmaker margin. No qualification from this diagnostic.
 
+### 137 result — VERIFIED attribution, advantage UNPROVEN
+
+Protocol 0f0e991. Forecast probabilities and choices unchanged.
+134 had 795 supported openings, including 234 without forecasts
+at that time. Keep those out rather than substitute later prices.
+League counts include pending fixtures. Both periods cover Serie A,
+La Liga, Premier League, Bundesliga and Ligue 1. Counts in that
+order were 105/93/68/72/42 earlier, 55/39/37/31/25 at V2 opening.
+Hours, reciprocal price, observed overs and gap use graded matches.
+
+| Sample | Rows / graded / graded fixtures | Mean hours | Reciprocal / observed % | Blend minus price pp (mean, min, max) | Positive rows / matches including pending |
+|---|---|---:|---|---|---|
+| 136 | 1140 / 1140 / 380 | 68.19 | 50.49 / 38.68 | -8.50, -21.54, -0.90 | 0 / 0 |
+| 134 first | 561 / 483 / 161 | 35.05 | 50.91 / 44.72 | -1.17, -2.93, +0.12 | 1 / 1 |
+| 134 all | 969 / 810 / 165 | 26.21 | 50.94 / 45.22 | -1.19, -2.93, +0.33 | 4 / 2 |
+
+| Sample | Direct Brier gain level / variation | Control level / variation | Blend level / variation | Logit intercept / archive contribution |
+|---|---|---|---|---|
+| 136 | .013924 / .001030 | .012005 / -.000247 | .012840 / .001716 | -.23292 / -.11224 |
+| 134 first | .002742 / -.017459 | .001225 / .000089 | .001310 / -.000093 | -.04032 / -.00662 |
+| 134 all | .001784 / -.015605 | .001141 / -.000018 | .001218 / -.000168 | -.04109 / -.00655 |
+
+The average shift accounts for 88.2% of the earlier blended gain.
+The adjustment went below break-even for every earlier forecast,
+including the best. Variable adjustments lost accuracy on later
+openings. The two samples also differ in lead times. The analysis
+does not identify a causal effect of timing or the actual margin.
+
 ## 136 — Earlier season challenge for direct distributions, 2026-12-23
 
 Before outcome evaluation. Does the small contribution of 134
