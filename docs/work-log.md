@@ -19,6 +19,13 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify actual profile age check
+
+Status: [139](ev-model-experiments.md) NOT STARTED at registration.
+
+- Checked 108, 115 and 138. Pinned 091 verified counts. Registered
+  reconstruction and fixed coverage measures before comparing ages.
+
 ### 2026-12-23 - Compare opening shots across common leagues and lead times
 
 Status: [138](ev-model-experiments.md) VERIFIED decomposition, transfer UNPROVEN.

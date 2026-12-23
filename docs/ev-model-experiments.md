@@ -4,6 +4,25 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 139 — Actual age of the histories behind 138, 2026-12-23
+
+Before diagnosis. 108 synthetically removed 40 days and 115 learned
+workload proxies. Here reconstruct the actual ten-game profiles in
+134 and 136 on 137 opening forecasts. Check all twelve historical
+features and the latest usable release against saved rows. Use
+089 full counts with the 136 three-hour release proxy only for the
+older sample. Use the July floor plus 091 exact releases for 134.
+Never use an outcome to determine a team's history eligibility.
+
+Summarize fixture means of the two teams' newest kickoff age,
+90-day half-life weighted kickoff age, number of games and number
+under 40 days, all relative to the UTC quote day. Also count matches
+with ten games per side and those with no game under 40 days for
+at least one side. Show all openings including missing grades, and
+the exact joint cells and weights of 138 for graded comparisons.
+Count recent observations, not scheduled matches or physical rest.
+No new predictions, filters, return estimate or causal inference.
+
 ## 138 — Standardize league and timing on fixed shot forecasts, 2026-12-23
 
 Before diagnosis. Can differences in league and opening time mix
