@@ -4,6 +4,21 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 126 — Why the prospective shot forecasts differ, 2026-12-23
+
+Diagnostic after viewing the first paired prices, before any grades.
+Use only 16363733 T_MINUS_3D. Verify original fingerprints, labels,
+timing and exact recorded probabilities for the 079 and 097 fits and
+paired reference. Isolate time drift from membership. Decompose
+the logit gap into the four existing terms. Reproduce the training
+digest for both nested fits. Attribute the paired change to each
+excluded receipt category using the exact average marginal logit
+change over every group removal order. Keep the original penalty,
+cutoff and within-match weights, with no row reweighting. Reconcile
+the endpoint coefficients and logit gaps. Count lost total-shot
+training rows by cause. No new choices, scoring of old fixtures,
+outcome checks, forecast writes or model changes.
+
 ## 125 — Effect of correcting the training prices, 2026-12-22
 
 Before refitting. On the two affected markets only, exclude all
@@ -17,6 +32,26 @@ parameters or promotion. Historical V6 inputs and older archive data
 remain as originally captured. Only the V2 scope and interval errors
 are addressed. Do not reinterpret a successful replay as an
 independent evaluation.
+
+### 125 result — REJECTED, 2026-12-23
+
+Protocol bc2a950, runner 4f44f6d. On target 2,555 prices and
+2,310 grades, corners 2,582 and 2,334. Each has 302 graded fixtures.
+Retained prices, labels, release dates, decision times and V6
+probabilities matched. The first-quote model uses 120 as control.
+Choices show shared / dropped / new versus direct exclusions.
+
+| Target and study | Brier model / price / control / V6 | Adjusted difference vs control | Choices | ROI [95%] | Exact closes / graded |
+|---|---|---|---|---|---|
+| On goal 120 | .249948 / .248620 / .249934 / .253125 | [-.002773,.002745] | 184/3/6 | +21.84% [+4.98%,+37.77%] | 0/162 |
+| On goal 123 | .249975 / .248620 / .249948 / .253125 | [-.000910,.000949] | 210/9/10 | +12.87% [-2.16%,+28.21%] | 0/189 |
+| Corners 120 | .251202 / .248288 / .254796 / .252249 | [-.006403,-.000872] | 186/2/2 | -16.74% [-31.11%,-2.28%] | 2/171 |
+| Corners 123 | .251006 / .248288 / .251202 / .252249 | [-.000810,.000417] | 156/2/7 | -12.11% [-27.50%,+3.27%] | 2/150 |
+
+No price benchmark beaten. Official pairs before grade filtering
+16/190, 19/220, 10/188 and 8/163 in table order. Graded corners
+averaged -1.21% CLV in both cases. The recent positive return for
+on-target 120 has no joint closing evidence and remains exploratory.
 
 ## 2026-12-22 — Source correction following 124
 

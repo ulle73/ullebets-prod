@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-23 - Recalibrate without scope errors and verify first shot pair
+
+Status: [125](ev-model-experiments.md) REJECTED. [First shot pair](v2-backend-verification-status.md)
+VERIFIED. Forward performance UNPROVEN.
+
+- Found preserved runner 4f44f6d on main, no process or output yet.
+  python -u scripts/offline_v2/run_scope_replay.py completed on two
+  affected markets with 5,137 decisions per study. All four failed.
+  Independent DuckDB check initially used a reserved alias. Renamed
+  it and reproduced all four probability losses, returns, timing,
+  exact exclusions, first actions and official coverage. No mismatch.
+- Guarded readback for 16363733 after scheduler 51212139231
+  reproduced 52/52 source prices, 105/105 scores and all 42
+  adaptive probabilities and EV. No totalShots offer or result.
+  No new activation. Next isolate paired training differences under
+  [126](ev-model-experiments.md) before further model changes.
 
 ### 2026-12-22 - Verify scope release and first corrected live capture
 

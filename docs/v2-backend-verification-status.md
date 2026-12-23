@@ -1,9 +1,26 @@
 # Ullebets V2 Backend Verification Status
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 Branch: `main`; durable-closing implementation first shipped at `eb69ac8` and
 production deployment evidence is tied to the explicit deployment below.
 Database: `ullebets_v2`
+
+## 2026-12-23 — First prospective 097 shot comparison
+
+Run 51212139231 completed. 16363733 Aston Villa v Leeds, event
+1028072752, Dec 26 12:30 UTC. Exact payload digest at 00:50:25.372
+UTC, 442 offers including 22 identified intervals. All 52 captured
+prices matched by side, period, team scope, line and odds. 37 corners
+across both halves and full match and 15 shots on goal. No total shots.
+Five frozen models, 21 valid scores each. 1,571 observations and zero
+conflicts, including 1,424 JS, 105 ML and 42 adaptive. All adaptive
+model IDs, timing, paired reference IDs, probabilities, shot price
+controls and EV checked to 1e-10. 36 corner observations, six shot
+observations and two separate pending virtual V6 selections.
+Only 079 assigned positive EV to a shot price (total on target at
+2.00, +0.124%). 097 estimated -5.780%. Neither close nor outcome
+is available. Hourly 079 uses a newer parent fit than the embedded
+097 reference. Both predate the observed odds.
 
 ## 2026-12-22 — First post-correction capture on 4f24663
 

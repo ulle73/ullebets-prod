@@ -1,6 +1,6 @@
 # Ullebets app readiness checklist
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
@@ -14,7 +14,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   and rebuilt derived comparison data without changing locked grades.
 - [x] Confirmed fresh live corner prices, correct scope and adaptive
   EV for 16541571 on 4f24663. Public comparison_v3 verified.
-- [ ] Confirm a fresh shot price, later distinct capture and exact T-10
+- [x] Verified the first prospective 097 shots-on-goal prices and
+  references in 16363733. [125](ev-model-experiments.md) failed all four historical screens.
+- [ ] Confirm fresh total shots, later distinct capture and exact T-10
   matching on new settlements. Historical joint coverage remains low.
 - [x] [123](ev-model-experiments.md) isolated training receipt
   frequency. No improvement over price across the five targets.

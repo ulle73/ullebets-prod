@@ -1,6 +1,6 @@
 # Ullebets – vägen till en vinnande modell
 
-Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unibet.** Alla insatser är virtuella.
+Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unibet.** Alla insatser är virtuella.
 
 ## Kort checklista
 
@@ -21,7 +21,9 @@ Lägesbild 22 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Skilja lagodds från matchtotaler med Unibets marknads-ID. Ytterligare 161 felmärkta rader i matcher med Sydney FC och Inter har identifierats. Totalt undantas 2 110 odds.
 - [x] Kontrollera stängningsodds i [test 124](ev-model-experiments.md). Efter båda källrättningarna hade bara 8 av 704 rättade val ett verifierat stängningsodds.
 - [x] Verifiera den nya hämtningen av 19 hörnpriser och 84 modellprognoser för Western Sydney Wanderers mot Newcastle Jets. Ingen av de två omtränade hörnmodellerna hittade positivt EV.
-- [ ] Kontrollera nästa prisuppdatering, nya skottodds och stängningsodds på samma lina.
+- [x] Verifiera 15 odds på skott på mål och 37 hörnpriser i Aston Villa–Leeds. Alla 42 prognoser från de omtränade modellerna stämde vid kontroll.
+- [x] Träna om test 120 och 123 utan felmärkta odds. Skott på mål gav som mest +21,84 % på 162 historiska val. Ingen av de fyra modellerna slog oddsens träffsäkerhet i [test 125](ev-model-experiments.md).
+- [ ] Kontrollera nästa prisuppdatering, nya odds på totala skott och stängningsodds på samma lina.
 - [ ] Kontrollera råsvar, tidsstämpel och utfall vid första rättningen av en ny match.
 - [ ] Visa att en låst modell slår oddsen på nya matcher med tillräcklig CLV och statistisk säkerhet.
 
