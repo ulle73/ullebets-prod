@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [135](ev-model-experiments.md) compared joint thresholds on
+  264 matches. No model passed at 164 graded fixtures per market.
 - [x] [134](ev-model-experiments.md) tested 15 count distributions
   against the market. Lower parameter uncertainty did not qualify a model.
 - [x] [133](ev-model-experiments.md) verified parameter sensitivity

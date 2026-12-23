@@ -35,6 +35,8 @@ I [test 131](ev-model-experiments.md) mätte jag hur ofta lagen skjuter igen ino
 
 I [test 132](ev-model-experiments.md) jämförde jag lagens prestationer mot samma motståndare i samma hemma- eller bortaroll. Hörnor i andra halvlek gav +2,06 % på 181 val i den nyare perioden och −12,21 % på 317 val i den äldre. Den enklare modellen utan den här jämförelsen gav något bättre sannolikheter för den marknaden i båda perioderna.
 
+I [test 135](ev-model-experiments.md) använde jag två samtidiga odds för att justera prognosen för den tredje marknaden. Skott gav +9,86 % på sju rättade val. Skott på mål gav +0,13 % på 164 val. Inget av dessa val hade ett verifierat slutodds. De 19 jämförbara slutoddsen för skott på mål gällde andra val som saknade godkänd rättning.
+
 ## Detaljer om drift och datakvalitet
 
 - [x] Hämta matcher och odds, räkna om EV och spara prisutvecklingen automatiskt.

@@ -39,6 +39,24 @@ first choices with positive lower 95% return. Report later exact
 closes including unresolved decisions. Historical rejection only,
 no selection on probabilities from inspected outcomes.
 
+### 135 result — REJECTED
+
+Protocol 0f9d55e. 6,585 aligned prices, 6,216 linked to 134.
+1,422 complete triples over 264 matches, 957 forecasts per target
+after warm-up, 807 graded on 164 matches. Each local projection
+was independently verified by a simultaneous Newton solution.
+
+| Target | Brier joint / direct blend / price with intercept / price / V6 | Paired interval | Graded picks | ROI % [95%] | Exact closes/all picks |
+|---|---|---|---:|---|---|
+| Shots | .250362 / .250436 / .250357 / .251471 / .271212 | -.000289 to .000137 | 7 | 9.86 [-71.86, 67.00] | 0/8 |
+| On goal | .249041 / .249027 / .249021 / .247936 / .250499 | -.000015 to .000042 | 164 | 0.13 [-16.65, 16.78] | 19/190 (+3.05%) |
+| Corners | .247609 / .247731 / .247705 / .247138 / .252673 | -.000360 to .000110 | 0 | – | – |
+
+No graded choices had exact closes. None beat all comparisons.
+The 099 archive has 258 triples of earliest balanced prices, at
+most 86 distinct matches before warm-up. It cannot provide 150
+historical test fixtures for this protocol.
+
 ## 134 — Conditional distribution learned from complete counts, 2026-12-23
 
 Before outcome evaluation. Can complete prior distributions contribute

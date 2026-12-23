@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Project companion prices onto historical dependence
+
+Status: [135](ev-model-experiments.md) REJECTED. Advantage UNPROVEN.
+
+- Added ev_model/market_dependence.py, offline_v2/run_market_dependence.py
+  and tests/v2/test_market_dependence.py. `python -m pytest tests/v2/test_market_dependence.py -q --tb=short`
+  initially 2 passed and 1 failed with a KeyError on empty receipts.
+  Added explicit rejection and normalized null under prices. 3 passed
+  in 2.38s. `python -u scripts/offline_v2/run_market_dependence.py`
+  and `python -W error::FutureWarning -u scripts/offline_v2/run_market_dependence.py`
+  produced identical reports without the initial concatenation warning.
+- Independently solved simultaneous marginal constraints using Newton
+  iterations on 089. Matched 4,266 projections within 7.62e-12.
+  164 graded fixtures per target, 171 graded choices and zero joint
+  closing pairs. All three failed. Latest Schedule Guard 51222184595
+  succeeded. No new odds capture yet.
+- V1 support by timestamp, scope and event returned 258 triples.
+  The first fixture-count probe used the pandas observed attribute
+  instead of the column. Explicit column selection confirmed 86
+  fixtures. Only 134 justifies a full earlier-period challenge.
+
 ### 2026-12-23 - Specify cross-stat dependence at the offered lines
 
 Status: [135](ev-model-experiments.md) NOT STARTED at registration.
