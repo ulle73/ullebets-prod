@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [134](ev-model-experiments.md) tested 15 count distributions
+  against the market. Lower parameter uncertainty did not qualify a model.
 - [x] [133](ev-model-experiments.md) verified parameter sensitivity
   for 723 unchanged choices. Zero remained positive under stress.
 - [x] [132](ev-model-experiments.md) tested schedule matching in two

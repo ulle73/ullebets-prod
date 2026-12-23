@@ -47,6 +47,32 @@ Report direct archive Brier as a diagnostic alongside the blended
 forecast and all references. No new prospective rule or selection
 on local scale. Never change historical choices or 097.
 
+### 134 result — REJECTED
+
+Protocol faa178b. 5,112 of 5,828 earlier matches had sufficient
+histories. All 15 distributions fitted. V2 profiles could update
+from 567 verified fixtures. Day-median archive weight and ROI
+are percent. The last column compares local parameter scales on
+matched 133 choices before the V2 blend warm-up requirement.
+
+| Target | Supported / forecast / graded / matches | Brier direct / blended / control / price / V6 | Adjusted paired interval | Archive weight | Graded picks | ROI [95%] | Smaller/paired, median direct / 133 |
+|---|---|---|---|---:|---:|---|---|
+| totalShots_ALL | 1451 / 969 / 810 / 165 | 0.265240 / 0.250368 / 0.250295 / 0.251418 / 0.270934 | -0.000320 to 0.000472 | 1.22 | 2 | -100.00 [-100.00, -100.00] | 62/62 0.108711 / 0.320545 |
+| shotsOnGoal_ALL | 2411 / 1832 / 1614 / 221 | 0.257574 / 0.250054 / 0.250136 / 0.248656 / 0.252884 | -0.000707 to 0.000542 | 4.68 | 221 | -0.68 [-14.76, 13.14] | 159/160 0.100290 / 0.220526 |
+| cornerKicks_ALL | 2438 / 1858 / 1637 / 221 | 0.251734 / 0.247186 / 0.247153 / 0.247245 / 0.251759 | -0.000097 to 0.000165 | 0.91 | 0 | – | 181/181 0.091906 / 0.153464 |
+| cornerKicks_1ST | 2433 / 1854 / 1633 / 221 | 0.256424 / 0.248199 / 0.248130 / 0.247745 / 0.250295 | -0.000042 to 0.000183 | 0.06 | 0 | – | 69/69 0.095047 / 0.232766 |
+| cornerKicks_2ND | 2227 / 1647 / 1469 / 210 | 0.247568 / 0.245091 / 0.245055 / 0.245372 / 0.249006 | -0.000062 to 0.000136 | 0.32 | 11 | -61.64 [-100.00, -4.18] | 189/190 0.089749 / 0.202190 |
+
+Zero of 234 graded picks had a later official comparison. Across
+all actions, shots had 0/2, on target 20/255 (+2.54% mean), second
+half 0/12. No full or first-half corner picks. The two total-shot
+losses give a degenerate empirical interval with no precision.
+The direct distribution had smaller local parameter scale in
+660/662 comparisons yet worse Brier than price in all five tests.
+The blend beat price for shots, full and second-half corners,
+but the control did better on each. Only shots on goal improved
+over control, by .000081 and without beating price. No retention.
+
 ## 133 — Parameter uncertainty on the original decisions, 2026-12-23
 
 Before diagnosis. How many nominally positive 132 V2 actions

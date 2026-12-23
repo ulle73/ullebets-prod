@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Fit count distributions with learned price weights
+
+Status: [134](ev-model-experiments.md) REJECTED. Advantage UNPROVEN.
+
+- Added ev_model/empirical_tilt.py, ev_model/distribution_blend.py,
+  offline_v2/run_empirical_tilt.py and tests/v2/test_empirical_tilt.py.
+  Kept experiment 112 files unchanged after detecting a name collision.
+- Synthetic 5,000-row designs at means 2, 6, 12 and 25 exposed a
+  trust-region stall at 25. Verified analytic curvature by finite
+  differences within 6.1e-8. Added a Newton decrement guard, one
+  polishing step and explicit stationarity check. All four passed.
+  `python -m pytest tests/v2/test_empirical_tilt.py -q --tb=short`
+  passed 4 in 3.58s. `python -u scripts/offline_v2/run_empirical_tilt.py`
+  fitted 15 distributions using 5,112 fixtures. 10,960 supported,
+  8,160 predictions, 7,163 graded prices, 234 graded first choices.
+- Independent nested scalar root solves verified daily blend probabilities
+  within 2.66e-7, timing, exclusions and all five pick counts and
+  returns. Local scales fell on 660/662 original paired choices but
+  direct probabilities lost to price on all five markets. Next test
+  whether conditioning on simultaneous prices of the other statistics
+  can correct stale marginal distributions.
+
 ### 2026-12-23 - Specify direct count distribution learning
 
 Status: [134](ev-model-experiments.md) NOT STARTED at registration.
