@@ -19,6 +19,17 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify direct count distribution learning
+
+Status: [134](ev-model-experiments.md) NOT STARTED at registration.
+
+- Read-only archive_inputs and universes support check found 5,828
+  historical fixtures per statistic and period, 567 verified later
+  references. Every maximum V2 line is below the corresponding
+  historical maximum count. Pinned 133 choice hashes with Get-FileHash.
+  Last scheduler run remains 51212139231. Registered a multinomial
+  distribution and a fixed daily blend before fitting.
+
 ### 2026-12-23 - Measure parameter sensitivity on original choices
 
 Status: [133](ev-model-experiments.md) VERIFIED. Advantage UNPROVEN.

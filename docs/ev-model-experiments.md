@@ -4,6 +4,49 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 134 — Conditional distribution learned from complete counts, 2026-12-23
+
+Before outcome evaluation. Can complete prior distributions contribute
+information beyond a conservative recalibration of the current price?
+Unlike 112, learn the entire probability mass directly, independently
+for team at home, team away and the sum. No Poisson assumption or
+aggregation of independent team predictions. 119 used the smaller
+archive of quoted lines as its training observations. Here use all
+eligible fixtures from 089 with the three target statistics in the
+relevant period, even without odds. The key risk is that prior counts
+add no useful information to today's market and magnify stale form.
+
+Preflight found 5,828 complete 089 fixtures per period. All V2 half
+lines are inside the observed range at the upper end. Use 092 history
+rules for both teams' production and allowance in the relevant period,
+ten games, minimum five, 90-day half-life, 12 features. Use prior
+kickoff plus three hours only inside the older archive. Freeze fitting
+before V2 at the July 1 release floor. For V2 update profiles from 091
+verified releases strictly before the UTC quote day. Keep supported
+quotes from the corrected 119 universe including ungraded decisions.
+
+Fit the count probabilities by penalized multinomial likelihood.
+Each integer k from zero to the training maximum plus one has a
+baseline log weight, with half a pseudo-observation per category
+at the mean profile. Tilt by two linear predictors on standardized
+profile features clipped at three standard deviations. Multiply
+the first by z = 2 sqrt(k+.375) minus its training mean, the second
+by min(z²,9). Fixed ridge precisions 100 and 400 respectively.
+Sum probabilities above each line. Measure local logit scale using
+the full penalized Hessian and tail gradient. Compare with 133
+on the same original choices where supported. This comparison
+excludes profile uncertainty and the fits have different targets.
+It cannot establish a calibrated confidence interval.
+
+After 50 released V2 matches per market fit a daily offset logistic
+regression, one unit per fixture across eligible rows. Control is
+the market logit plus an intercept with ridge precision 25. Add a
+weight in [0,1] with precision 16 on archive minus market logit.
+Use unchanged 131 decision, evidence and five-test historical gates.
+Report direct archive Brier as a diagnostic alongside the blended
+forecast and all references. No new prospective rule or selection
+on local scale. Never change historical choices or 097.
+
 ## 133 — Parameter uncertainty on the original decisions, 2026-12-23
 
 Before diagnosis. How many nominally positive 132 V2 actions
