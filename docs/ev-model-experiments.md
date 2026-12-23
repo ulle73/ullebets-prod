@@ -22,6 +22,24 @@ misspecification make the approximation unsuitable for promotion.
 If fewer than 100 graded first choices remain in any market, even
 the minimum historical size is unavailable there. 132 remains rejected.
 
+### 133 result — VERIFIED sensitivity, advantage UNPROVEN
+
+Protocol c7dce24. Original forecasts on all 11,617 prices matched
+within 1.12e-16, with identical first choices and training cutoffs.
+
+| Target | Choices | Graded | Exact closes | Both | Median logit scale | Still positive |
+|---|---:|---:|---:|---:|---:|---:|
+| Shots | 69 | 51 | 14 | 0 | .32353 | 0 |
+| Shots on goal | 170 | 144 | 18 | 0 | .22270 | 0 |
+| Corners | 197 | 180 | 5 | 0 | .15737 | 0 |
+| First half | 80 | 65 | 13 | 1 | .25942 | 0 |
+| Second half | 207 | 181 | 18 | 1 | .20559 | 0 |
+
+An independent break-even logit calculation found a maximum distance
+of 1.199952 local scales on 298 overs and 1.305440 on 425 unders.
+Neither reached the fixed 1.644854 perturbation. No choice is robust
+to this stress. This does not establish that each true EV was negative.
+
 ## 132 — Match earlier opposition and venue, 2026-12-23
 
 Before outcome evaluation. Absolute volume conflates team strength

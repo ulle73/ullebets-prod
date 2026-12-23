@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Measure parameter sensitivity on original choices
+
+Status: [133](ev-model-experiments.md) VERIFIED. Advantage UNPROVEN.
+
+- Added ev_model/price_uncertainty.py, offline_v2/run_price_uncertainty.py
+  and tests/v2/test_price_uncertainty.py. Ran
+  `python -u scripts/offline_v2/run_price_uncertainty.py`,
+  `python -m pytest tests/v2/test_price_uncertainty.py -q --tb=short`
+  (3 passed in 1.41s) and `python -m pytest tests/v2 -q --tb=short`
+  (837 passed in 30.06s).
+- All 11,617 original probabilities reproduced within 1.12e-16.
+  723 first choices, 621 graded, 68 exact closes, only two with both.
+  None stayed positive. DuckDB break-even logit cross-check on 298
+  overs and 425 unders agreed within 4.45e-16 on stressed EV.
+  This local scale is approximate. No estimate of true EV from it.
+- Last check of `gh run list --workflow v2-odds-scheduler.yml -L 1`
+  showed successful run 51212139231. No new odds window yet.
+  Next test whether probabilities learned from the larger archive of
+  verified counts have lower uncertainty at the actual quoted lines.
+  Check subsequent 097 receipts and exact pre-kickoff comparisons
+  when the next checkpoint opens. No promotion or live rule changes.
+
 ### 2026-12-23 - Specify uncertainty check on fixed decisions
 
 Status: [133](ev-model-experiments.md) NOT STARTED at registration.

@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [133](ev-model-experiments.md) verified parameter sensitivity
+  for 723 unchanged choices. Zero remained positive under stress.
 - [x] [132](ev-model-experiments.md) tested schedule matching in two
   periods. No model retained. V2 suite passed 834 tests.
 - [x] [131](ev-model-experiments.md) verified 3,309 shot clocks and

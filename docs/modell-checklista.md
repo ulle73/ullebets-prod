@@ -8,6 +8,7 @@ Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [x] Rätta lagkoppling och tidsperiod. Undanta 2 110 felmärkta odds från ny träning och jämförelser.
 - [x] Verifiera 71 odds och 231 modellprognoser på två nya matcher efter rättningen.
 - [x] Testa självlärande viktning i två perioder. Ingen av fem marknader klarade kraven.
+- [x] Testa hur känsliga de 723 valen i modell 132 är för osäkerhet i modellens vikter. Inget behöll positivt EV i [test 133](ev-model-experiments.md).
 - [ ] Verifiera nästa prisuppdatering, totala skott, stängningsodds och rättning på nya matcher.
 - [ ] Visa en oberoende statistisk fördel mot Unibet enligt [godkännandekraven](#kvar-i-prioriterad-ordning).
 
