@@ -19,6 +19,14 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify matched opponent histories
+
+Status: [132](ev-model-experiments.md) NOT STARTED at registration.
+
+- Checked 080, 096, 105 and 112. Registered one forecast shift
+  from equalizing prior opponents and venue roles before evaluation.
+  Reuse 130 control design with the volume gap and both time periods.
+
 ### 2026-12-23 - Test rapid attempts against shot volume
 
 Status: [131](ev-model-experiments.md) REJECTED. Advantage UNPROVEN.

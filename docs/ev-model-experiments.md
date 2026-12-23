@@ -4,6 +4,34 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 132 — Match earlier opposition and venue, 2026-12-23
+
+Before outcome evaluation. Absolute volume conflates team strength
+and fixture difficulty. Do the two teams' earlier counts against the
+same opponents in the same venue role help beyond ordinary form?
+080 estimated global ratings. 112 used covariances of counts. This
+test matches the two schedules directly. Common opponents need not
+be representative and may have changed strength between meetings.
+
+Use the 130 protocol and gates for both periods, all five markets,
+including corrected quote scope and later closes. Replace residual
+features by prior count profiles from 089 and 091 including verified
+half counts. For each participating team use the latest released
+match per opponent and venue role before the UTC quote day, omitting
+direct meetings. Use all opponents with 180-day kickoff half-life.
+For home prices average the home team's production and away team's
+allowance. Reverse for away, sum the two for totals. Control for this
+estimate minus line divided by sqrt(line) plus 130 price and venue
+covariates. Zero gap when either history is empty.
+
+Recompute both profiles on just the common (opponent, role) pairs
+with the smaller weight for each pair on both sides. Add one feature,
+the resulting change from unrestricted volume divided by sqrt(line),
+multiplied by common weight / (common weight + 5). Zero with no
+overlap. Report support and both historical periods, without selecting
+on overlap. Same 50 prior fixture minimum and decision rule as 130.
+No prospective claim or change to frozen rules.
+
 ## 131 — Rapid repeat attempts conditional on volume, 2026-12-23
 
 Before outcome evaluation. Does an attack that often produces a
