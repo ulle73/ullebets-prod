@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Compare excess dispersion conditional on price
+
+Status: [130](ev-model-experiments.md) REJECTED, advantage UNPROVEN.
+
+- Added ev_model/conditional_dispersion.py, offline_v2/run_conditional_dispersion.py
+  and tests/v2/test_conditional_dispersion.py. Ran
+  `python -m pytest tests/v2/test_conditional_dispersion.py -q --tb=short`
+  (3 passed in 1.46s) and `python -u scripts/offline_v2/run_conditional_dispersion.py`.
+- Independent DuckDB reconstruction from archived prices and released
+  counts matched availability and both team features on 22,483 rows
+  within 4.45e-16 after replacing a rejected GROUP BY ALL with explicit
+  grouping in the check. Negative ROI on all ten samples, 2,160 older
+  and 609 V2 graded decisions. Only 3 of 609 had exact official closes.
+- No change to production. Next check whether 086 shot timing supports
+  an independent test of repeated attempts conditional on volume.
+
 ### 2026-12-23 - Specify a price-conditioned dispersion test
 
 Status: [130](ev-model-experiments.md) NOT STARTED at registration.

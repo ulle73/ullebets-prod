@@ -27,6 +27,8 @@ Oddsen gav bättre sannolikheter för alla fem marknader i den nyare perioden. D
 
 I [test 129](ev-model-experiments.md) fick modellen också veta hur nyligen Unibet hade ändrat varje pris. Prognoserna blev sämre på samtliga tre helmatchsmarknader. Skott på mål gav +6,56 % på 227 val med ett 95-procentigt intervall från −7,07 % till +20,44 %.
 
+I [test 130](ev-model-experiments.md) undersökte jag om vissa lag oftare får extremt höga eller låga utfall jämfört med vad oddsen antyder. Alla fem marknader gav förlust i båda perioderna. Av 609 rättade val i V2 hade bara tre ett jämförbart slutodds.
+
 ## Detaljer om drift och datakvalitet
 
 - [x] Hämta matcher och odds, räkna om EV och spara prisutvecklingen automatiskt.

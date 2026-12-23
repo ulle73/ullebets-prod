@@ -44,6 +44,31 @@ and first positive action per market and match. Report exact later
 V2 closes. No tuning or new prospective model. Both periods have
 been inspected previously and cannot qualify a model independently.
 
+REJECTED. Run with `python -u scripts/offline_v2/run_conditional_dispersion.py`.
+10,866 older and 11,617 V2 prices. V2 identity, price, outcome,
+release, quote time and V6 checked against the corrected 119 replay.
+Paired intervals compare candidate minus control Brier. ROI and CLV
+are percent. The older pairs are historical proxies. Only V2 uses
+official later closes. The final column includes ungraded decisions.
+
+| Market period | Matches | Brier candidate / control / price / V6 | Adjusted paired interval | Graded picks | ROI [95%] | Pairs CLV | All closes/picks CLV |
+|---|---:|---|---|---:|---|---|---|
+| totalShots_ALL earlier | 380 | 0.244779 / 0.241937 / 0.249926 / – | -0.001809 to 0.007666 | 64 | -18.03 [-42.28, 6.33] | 20 2.74 | – |
+| totalShots_ALL v2 | 252 | 0.254361 / 0.253459 / 0.250547 / 0.275870 | -0.001716 to 0.003569 | 39 | -27.33 [-58.15, 3.97] | 0 – | 18/58 0.82 |
+| shotsOnGoal_ALL earlier | 788 | 0.250828 / 0.246194 / 0.248451 / – | 0.000798 to 0.008875 | 145 | -16.09 [-33.82, 1.65] | 43 -2.25 | – |
+| shotsOnGoal_ALL v2 | 302 | 0.253208 / 0.252536 / 0.248620 / 0.253125 | -0.000020 to 0.001377 | 88 | -6.89 [-28.98, 15.87] | 0 – | 20/112 0.46 |
+| cornerKicks_ALL earlier | 882 | 0.258556 / 0.256166 / 0.248547 / – | 0.000667 to 0.004212 | 683 | -12.35 [-19.42, -5.18] | 101 1.60 | – |
+| cornerKicks_ALL v2 | 302 | 0.249022 / 0.249133 / 0.248288 / 0.252249 | -0.001306 to 0.001026 | 201 | -11.41 [-24.94, 2.51] | 2 -0.48 | 5/218 -0.57 |
+| cornerKicks_1ST earlier | 788 | 0.256868 / 0.255408 / 0.245790 / – | -0.000331 to 0.003279 | 749 | -4.54 [-11.37, 2.27] | 102 0.78 | – |
+| cornerKicks_1ST v2 | 302 | 0.248511 / 0.248428 / 0.247058 / 0.249858 | -0.000458 to 0.000657 | 96 | -4.64 [-22.86, 13.44] | 1 -0.99 | 17/114 0.38 |
+| cornerKicks_2ND earlier | 788 | 0.249440 / 0.249184 / 0.247432 / – | -0.002021 to 0.002653 | 519 | -10.82 [-18.79, -2.71] | 98 1.23 | – |
+| cornerKicks_2ND v2 | 291 | 0.246269 / 0.245576 / 0.245718 / 0.248535 | -0.000745 to 0.002068 | 185 | -9.99 [-23.83, 4.03] | 0 – | 17/210 -0.38 |
+
+All ten ROI estimates were negative. The older on-target and full
+corner models were significantly worse than their controls. No V2
+candidate beat the price. Three graded V2 decisions have official
+closes. The other 74 of 77 pairs are outside the graded sample.
+
 ## 129 — Source update timing and simultaneous prices, 2026-12-23
 
 Before outcome analysis. The 102 and 083 projections yield 897
