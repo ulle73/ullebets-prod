@@ -27,6 +27,27 @@ itself an outcome of interest. Small or empty overlap does not
 justify broadening windows after inspection. No model selection,
 refitting, causal attribution or promotion from these comparisons.
 
+### 138 result — VERIFIED attribution, transfer UNPROVEN
+
+Protocol efff2da. All fixtures had three scopes and a league.
+60 of the 380 older games opened at least 84 hours ahead. They
+remain in the raw contrast. Earlier graded counts at 18–36, 36–60,
+60–84 hours were 28, 214, 78. V2 had 33, 118, 36 matches at
+1–6, 18–36, 36–60 hours with 15, 113, 33 graded respectively.
+
+| Balance | Shared cells before / after grades | Graded fixtures old / V2 | Sum of minima | Effective old / V2 | Gain vs price old / V2 | Gain vs intercept old / V2 |
+|---|---:|---:|---:|---:|---|---|
+| League | 5 / 5 | 320 / 161 | 161 | 313.06 / 161.00 | .015285 / .001217 | .003265 / -.000096 |
+| Hours | 2 / 2 | 242 / 146 | 61 | 112.46 / 93.17 | .012340 / .001566 | .002879 / -.000119 |
+| Both | 9 / 9 | 242 / 136 | 61 | 107.53 / 87.50 | .009861 / .001264 | .002661 / -.000165 |
+
+Old minus V2 Brier gain versus price was .013339 before adjustment.
+Joint restriction accounts arithmetically for .000696 and changing
+weights for .004046. The remaining .008597 (64.4%) is within cells.
+Against the intercept the decomposition is .002894 = .000223
+− .000155 + .002826. This contrast is descriptive. It cannot
+demonstrate an edge, isolate a cause or support time-based rules.
+
 ## 137 — Opening shot probability versus break-even, 2026-12-23
 
 Before diagnosis. Keep all 136 and 134 full-match totalShots

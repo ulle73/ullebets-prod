@@ -1,8 +1,8 @@
-# Försöksregister 000–137
+# Försöksregister 000–138
 
-138 försöksnummer i 123 avsnitt. Alla nummer har kontrollerats mot [experimentloggen](ev-model-experiments.md). Vissa tidiga varianter redovisas tillsammans. Registret omfattar även datakontroller och pågående framåttester.
+139 försöksnummer i 124 avsnitt. Alla nummer har kontrollerats mot [experimentloggen](ev-model-experiments.md). Vissa tidiga varianter redovisas tillsammans. Registret omfattar även datakontroller och pågående framåttester.
 
-Sök på metod, statistik och marknad innan du föreslår nästa test. Följ länken och läs upplägg, underlag, beslut och senare rättelser. Sök också i [arbetsloggen](work-log.md). Upprepa inte gamla dyra tester utan ändrad indata, implementation eller ny uttrycklig hypotes. Ange närmaste tidigare försök och vad som faktiskt skiljer den nya prövningen. Nästa lediga nummer vid överlämningen är 138.
+Sök på metod, statistik och marknad innan du föreslår nästa test. Följ länken och läs upplägg, underlag, beslut och senare rättelser. Sök också i [arbetsloggen](work-log.md). Upprepa inte gamla dyra tester utan ändrad indata, implementation eller ny uttrycklig hypotes. Ange närmaste tidigare försök och vad som faktiskt skiljer den nya prövningen. Nästa lediga nummer vid överlämningen är 139.
 
 - [000: Original Offline V1 Poisson](ev-model-experiments.md#experiment-000-original-offline-v1-poisson)
 - [001: Leakage-safe Offline V1 Poisson](ev-model-experiments.md#experiment-001-leakage-safe-offline-v1-poisson)
@@ -127,3 +127,4 @@ Sök på metod, statistik och marknad innan du föreslår nästa test. Följ lä
 - [135 — Cross-stat dependence at simultaneous thresholds](ev-model-experiments.md#135--cross-stat-dependence-at-simultaneous-thresholds-2026-12-23)
 - [136 — Earlier season challenge for direct distributions](ev-model-experiments.md#136--earlier-season-challenge-for-direct-distributions-2026-12-23)
 - [137 — Opening shot probability versus break-even](ev-model-experiments.md#137--opening-shot-probability-versus-break-even-2026-12-23)
+- [138 — Standardize league and timing on fixed shot forecasts](ev-model-experiments.md#138--standardize-league-and-timing-on-fixed-shot-forecasts-2026-12-23)

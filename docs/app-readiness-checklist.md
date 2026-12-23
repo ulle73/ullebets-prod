@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [138](ev-model-experiments.md) separated opening timing and
+  league mix. Only 136 V2 graded fixtures had joint support.
 - [x] [137](ev-model-experiments.md) attributed opening shot Brier
   gains. Better average probability calibration alone did not yield EV.
 - [x] [136](ev-model-experiments.md) earlier season challenge completed.

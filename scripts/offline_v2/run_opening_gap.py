@@ -50,7 +50,7 @@ def league_lookup(supported):
     return json.loads(payload)
 
 
-def main():
+def samples():
     FOLDER.mkdir(exist_ok=True)
     root = ROOT / "data/v2"
     earlier = pd.read_parquet(pinned(root / "research_136/totalShots_ALL_predictions.parquet",
@@ -68,6 +68,11 @@ def main():
         raise ValueError("Overlapping samples")
     recent = league_lookup(supported)
     first, count = openings(v2, supported)
+    return earlier, first, v2, old, recent, count
+
+
+def main():
+    earlier, first, v2, old, recent, count = samples()
     result = dict(earlier=report(earlier, old), first_supported=count,
                   first=report(first, recent), all_v2=report(v2, recent))
     output = json.dumps(result, indent=2, allow_nan=False)

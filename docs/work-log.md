@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Compare opening shots across common leagues and lead times
+
+Status: [138](ev-model-experiments.md) VERIFIED decomposition, transfer UNPROVEN.
+
+- Shared fixed samples from run_opening_gap.py. Added opening_mix.py,
+  run_opening_mix.py and test_opening_mix.py. Ran
+  `python -u scripts/offline_v2/run_opening_mix.py` and
+  `python -m pytest tests/v2/test_opening_gap.py tests/v2/test_opening_mix.py -q --tb=short`
+  (5 passed in 1.79s). Independent DuckDB grouping and weighting matched
+  both gains and effective sizes in all six comparisons within 1e-12.
+- Nine shared groups covered 242 older and 136 newer graded matches.
+  64.4% of the difference persisted inside those groups. V2 lost to
+  intercept-only calibration. No promotion or score changes. Next
+  check whether the age and completeness of prior team profiles
+  changed across these periods before attributing drift to the model.
+
 ### 2026-12-23 - Specify league and opening-time standardization
 
 Status: [138](ev-model-experiments.md) NOT STARTED at registration.
