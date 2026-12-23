@@ -4,6 +4,24 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 133 — Parameter uncertainty on the original decisions, 2026-12-23
+
+Before diagnosis. How many nominally positive 132 V2 actions
+withstand plausible coefficient error? Keep all five original
+candidate forecasts, the first choices and all outcomes unchanged.
+Rebuild the exact daily design on released fixtures. Check equality
+with original forecasts before measuring curvature. Invert the
+unit-ridge logistic Hessian with equal fixture weight. For each
+original choice, estimate logit spread sqrt(x' H^-1 x) and subtract
+1.644854 spreads from the chosen side's logit. Count original
+choices still positive at that probability, including pending
+actions. Compare to the original graded and exact closing counts.
+No second choice, outcome optimization, parameter search or new ROI.
+This is a fixed local sensitivity check. Repeated prices and model
+misspecification make the approximation unsuitable for promotion.
+If fewer than 100 graded first choices remain in any market, even
+the minimum historical size is unavailable there. 132 remains rejected.
+
 ## 132 — Match earlier opposition and venue, 2026-12-23
 
 Before outcome evaluation. Absolute volume conflates team strength

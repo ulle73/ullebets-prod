@@ -19,6 +19,14 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify uncertainty check on fixed decisions
+
+Status: [133](ev-model-experiments.md) NOT STARTED at registration.
+
+- Pinned five 132 V2 forecast hashes with Get-FileHash. Registered
+  local logistic sensitivity before counting surviving first choices.
+  No new selection, promotion, refitting changes or return estimates.
+
 ### 2026-12-23 - Compare schedules on common opposition
 
 Status: [132](ev-model-experiments.md) REJECTED. Advantage UNPROVEN.
