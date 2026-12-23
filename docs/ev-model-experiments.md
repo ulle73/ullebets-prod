@@ -23,6 +23,24 @@ the exact joint cells and weights of 138 for graded comparisons.
 Count recent observations, not scheduled matches or physical rest.
 No new predictions, filters, return estimate or causal inference.
 
+### 139 result — VERIFIED profiles, causal effect UNPROVEN
+
+Protocol c465a6a. All twelve saved features and latest release on
+1,140 earlier and 561 V2 prices matched within 7.11e-15. Ages in
+days. Means in the joint sample use the 138 weights. Counts of
+complete or stale fixtures in the last columns are unweighted.
+
+| Sample | Matches | Mean games per side | Newest | Weighted age | Games under 40 days | Both ten | At least one stale side |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Earlier | 380 | 10 | 5.32 | 35.24 | 5.27 | 380 | 0 |
+| V2 | 187 | 9.89 | 11.76 | 61.86 | 3.05 | 174 | 19 |
+| Earlier joint | 242 | 10 | 5.95 | 36.74 | 5.21 | 242 | 0 |
+| V2 joint | 136 | 9.84 | 6.57 | 58.46 | 3.41 | 127 | 0 |
+
+Similar last-game ages in comparable groups conceal much older
+remaining observations. Count alone misses this change. This does
+not identify missing matches, their outcomes or the cause of drift.
+
 ## 138 — Standardize league and timing on fixed shot forecasts, 2026-12-23
 
 Before diagnosis. Can differences in league and opening time mix

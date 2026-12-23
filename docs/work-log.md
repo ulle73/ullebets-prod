@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Reconstruct the historical inputs behind 138
+
+Status: [139](ev-model-experiments.md) VERIFIED inputs, effect UNPROVEN.
+
+- Added scripts/offline_v2/run_profile_age.py. Ran
+  `python -u scripts/offline_v2/run_profile_age.py`. DuckDB reproduced
+  twelve features and latest releases across 1,701 prices within
+  7.11e-15. Independent Profiles.recent plus NumPy calculation agreed
+  on all six age measures for 567 fixtures within 2.85e-14.
+- In the same cells weighted ages rose from 36.74 to 58.46 days,
+  even though newest ages were 5.95 and 6.57. Next test training
+  robustness to sparse recent profiles, without altering test inputs.
+
 ### 2026-12-23 - Specify actual profile age check
 
 Status: [139](ev-model-experiments.md) NOT STARTED at registration.
