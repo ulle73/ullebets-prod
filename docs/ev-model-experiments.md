@@ -4,6 +4,37 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 131 — Rapid repeat attempts conditional on volume, 2026-12-23
+
+Before outcome evaluation. Does an attack that often produces a
+second shot within ten seconds meet a defence prone to conceding
+such sequences? 086 measured score states, 098 shot quality. A
+rapid pair need not be a rebound or even the same possession.
+Conditional on n shots in a half, subtract the expected number
+of close unordered pairs under independent uniform integer clocks
+on 0..2699 seconds. Count ties with distinct IDs. Exclude added
+time from this calculation and volume, never pair across halves.
+Use regulation time for full markets and the corresponding half for
+each corner half. Require unique attempt IDs, valid clocks, team
+and full totals including added time, consistent copies and the
+same time and identity guarantees as 095 with 089 and 091 counts.
+
+Use the latest ten eligible prior fixtures per team (minimum five),
+90-day half-life, released strictly before the UTC quote day. Divide
+weighted excess pairs by weighted shots plus ten. Average attacking
+and opponent conceding rates and take their product as a second
+feature. Average those two features separately across both attacks
+for totals. Control for historical shot volume (average attack and
+allowance, sum sides for totals), home and total flags, log price
+odds, log line and log hours to kickoff. Fit daily 083 price-offset
+logistic models with unit ridge and equal fixture weight after 50
+released training matches. Evaluate five separate 119 markets using
+corrected 125 scope and closes, more than 15 minutes before kickoff.
+Keep ungraded picks for closing coverage. Require 150 graded matches,
+better Brier than price, V6 and control, adjusted paired upper limit
+below zero for five comparisons and 100 graded first positive picks
+with positive lower 95% ROI limit. Historical screen only.
+
 ## 130 — Team variation conditional on the quoted volume, 2026-12-23
 
 Before outcome evaluation. Does excess variation around earlier

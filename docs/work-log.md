@@ -19,6 +19,15 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify repeat-shot test
+
+Status: [131](ev-model-experiments.md) NOT STARTED at registration.
+
+- Offline 086 event projection joined by match key to 089 covered
+  1,768 historical matches. Registered a wider timing projection using
+  095 sources and a fixed ten-second test before any outcome replay.
+  51212139231 still latest completed odds run at this check.
+
 ### 2026-12-23 - Compare excess dispersion conditional on price
 
 Status: [130](ev-model-experiments.md) REJECTED, advantage UNPROVEN.
