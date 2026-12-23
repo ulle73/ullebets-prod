@@ -1,6 +1,6 @@
 # Försöksregister 000–139
 
-139 försöksnummer i 124 avsnitt. Alla nummer har kontrollerats mot [experimentloggen](ev-model-experiments.md). Vissa tidiga varianter redovisas tillsammans. Registret omfattar även datakontroller och pågående framåttester.
+140 försöksnummer i 125 avsnitt. Alla nummer har kontrollerats mot [experimentloggen](ev-model-experiments.md). Vissa tidiga varianter redovisas tillsammans. Registret omfattar även datakontroller och pågående framåttester.
 
 Sök på metod, statistik och marknad innan du föreslår nästa test. Följ länken och läs upplägg, underlag, beslut och senare rättelser. Sök också i [arbetsloggen](work-log.md). Upprepa inte gamla dyra tester utan ändrad indata, implementation eller ny uttrycklig hypotes. Ange närmaste tidigare försök och vad som faktiskt skiljer den nya prövningen. Nästa lediga nummer vid överlämningen är 140.
 

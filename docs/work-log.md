@@ -31,6 +31,8 @@ Status: [139](ev-model-experiments.md) VERIFIED inputs, effect UNPROVEN.
 - In the same cells weighted ages rose from 36.74 to 58.46 days,
   even though newest ages were 5.95 and 6.57. Next test training
   robustness to sparse recent profiles, without altering test inputs.
+- Fixed the stale register count. Cross-checked Markdown heading
+  anchors and expanded pairs and ranges, 125 sections cover 000–139.
 
 ### 2026-12-23 - Specify actual profile age check
 
