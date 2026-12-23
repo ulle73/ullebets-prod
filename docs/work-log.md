@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Compare schedules on common opposition
+
+Status: [132](ev-model-experiments.md) REJECTED. Advantage UNPROVEN.
+
+- Added ev_model/common_opponents.py, offline_v2/run_common_opponents.py
+  and tests/v2/test_common_opponents.py. Shared the 130 calibration
+  and report code with unchanged default features.
+- `python -m pytest tests/v2/test_common_opponents.py tests/v2/test_conditional_dispersion.py -q --tb=short`
+  passed 6 in 1.36s. `python -m pytest tests/v2 -q --tb=short` passed
+  834 in 34.50s. `python -u scripts/offline_v2/run_common_opponents.py`
+  found common opposition for 10,866/10,866 earlier and 11,437/11,617
+  V2 prices. All ten failed, 1,832 older and 621 V2 graded picks.
+- Independent DuckDB reconstruction matched all release times and
+  overlap counts, both features within 2.53e-15, all pick counts and
+  returns. Only two graded V2 picks had official later closes.
+  Next examine whether the model and market discrepancies survive
+  uncertainty in the observed probabilities. Keep 097 frozen.
+
 ### 2026-12-23 - Specify matched opponent histories
 
 Status: [132](ev-model-experiments.md) NOT STARTED at registration.

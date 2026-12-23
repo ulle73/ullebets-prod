@@ -32,6 +32,31 @@ overlap. Report support and both historical periods, without selecting
 on overlap. Same 50 prior fixture minimum and decision rule as 130.
 No prospective claim or change to frozen rules.
 
+### 132 result — REJECTED
+
+Protocol 3b98ede. Same releases and historical limitations as 130.
+Overlap counts prices with at least one matched opponent and role,
+including ungraded prices. ROI and CLV are percent. Pairs are older
+proxies or exact V2 closing comparisons on graded picks. The last
+column includes pending and unconfirmed picks.
+
+| Market period | Overlap | Graded matches | Brier model / control / price / V6 | Adjusted paired interval | Graded picks | ROI [95%] | Pairs CLV | All closes/picks CLV |
+|---|---:|---:|---|---|---:|---|---|---|
+| totalShots_ALL earlier | 1140/1140 | 380 | 0.243001 / 0.243155 / 0.249926 / – | -0.001436 to 0.001122 | 32 | -16.09 [-49.84, 18.91] | 12 0.66 | – |
+| totalShots_ALL v2 | 1508/1532 | 252 | 0.253277 / 0.253124 / 0.250547 / 0.275870 | -0.002054 to 0.002339 | 51 | -4.04 [-31.24, 22.94] | 0 – | 14/69 0.24 |
+| shotsOnGoal_ALL earlier | 2364/2364 | 788 | 0.245920 / 0.245567 / 0.248451 / – | -0.000449 to 0.001140 | 57 | -27.37 [-51.77, -1.58] | 19 -2.99 | – |
+| shotsOnGoal_ALL v2 | 2516/2555 | 302 | 0.251056 / 0.251752 / 0.248620 / 0.253125 | -0.002170 to 0.000751 | 144 | -2.19 [-19.60, 14.95] | 0 – | 18/170 -0.35 |
+| cornerKicks_ALL earlier | 2634/2634 | 882 | 0.254238 / 0.254008 / 0.248547 / – | -0.000351 to 0.000803 | 668 | -3.11 [-10.43, 4.02] | 100 2.50 | – |
+| cornerKicks_ALL v2 | 2543/2582 | 302 | 0.249328 / 0.249305 / 0.248288 / 0.252249 | -0.000349 to 0.000384 | 180 | -4.76 [-18.93, 8.86] | 0 – | 5/197 0.43 |
+| cornerKicks_1ST earlier | 2364/2364 | 788 | 0.251712 / 0.251263 / 0.245790 / – | -0.000855 to 0.001806 | 758 | -6.03 [-12.84, 0.82] | 101 0.59 | – |
+| cornerKicks_1ST v2 | 2538/2577 | 302 | 0.248668 / 0.248391 / 0.247058 / 0.249858 | -0.000122 to 0.000682 | 65 | -19.74 [-41.97, 2.88] | 1 1.52 | 13/80 0.43 |
+| cornerKicks_2ND earlier | 2364/2364 | 788 | 0.249080 / 0.248929 / 0.247432 / – | -0.000357 to 0.000661 | 317 | -12.21 [-22.58, -1.93] | 84 1.55 | – |
+| cornerKicks_2ND v2 | 2332/2371 | 291 | 0.245313 / 0.245189 / 0.245718 / 0.248535 | -0.000379 to 0.000660 | 181 | 2.06 [-12.57, 16.69] | 1 0.46 | 18/207 0.59 |
+
+The only positive return, second-half corners in V2, was negative
+in the earlier period. In V2 the control also beat price on this
+market and improved slightly on the matched model. None qualified.
+
 ## 131 — Rapid repeat attempts conditional on volume, 2026-12-23
 
 Before outcome evaluation. Does an attack that often produces a

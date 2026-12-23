@@ -25,13 +25,14 @@ def earlier_results(predictions, seed):
     return result
 
 
-def main():
-    FOLDER.mkdir(exist_ok=True)
-    prices, _ = archive_inputs()
+def run(folder, forecast, *, support=None):
+    folder.mkdir(exist_ok=True)
+    prices, counts = archive_inputs()
     report = {}
     for stat, period, data, history, quotes, labels in universes(prices):
         group = f"{stat}_{period}"
-        older, current, seed = replay(history, with_labels(eligible(quotes), labels))
+        old = counts[(counts.stat == stat) & (counts.period == period)]
+        older, current, seed = forecast(history, with_labels(eligible(quotes), labels), old, labels)
         expected = eligible(pinned_predictions(group))
         cols = ["price", "y", "available", "decision", "v6"]
         pd.testing.assert_frame_equal(current.set_index("key")[cols].sort_index(),
@@ -40,11 +41,18 @@ def main():
                                    if f"{c['match_key']}|{c['offer']}|T_MINUS_10M" not in excluded_snapshot_keys()])
         priced, settled, summary = evaluate_choices(current, clean, [stat], comparisons=len(TARGETS))
         report[group] = dict(earlier=earlier_results(older, seed), v2=summary[stat])
+        if support:
+            for era, frame in (("earlier", older), ("v2", current)):
+                report[group][era]["support"] = support(frame)
         for name, rows in (("earlier", older), ("v2", current), ("priced", priced), ("settled", settled)):
-            rows.to_parquet(FOLDER / f"{group}_{name}.parquet", index=False)
+            rows.to_parquet(folder / f"{group}_{name}.parquet", index=False)
         print(group, len(older), len(current), report[group]["earlier"]["screen_passed"],
               summary[stat]["screen_passed"], flush=True)
-    (FOLDER / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+    (folder / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+
+
+def main():
+    run(FOLDER, lambda history, quotes, old, labels: replay(history, quotes))
 
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [132](ev-model-experiments.md) tested schedule matching in two
+  periods. No model retained. V2 suite passed 834 tests.
 - [x] [131](ev-model-experiments.md) verified 3,309 shot clocks and
   tested fast repeat attempts. No market passed the historical screen.
 - [x] [130](ev-model-experiments.md) tested price-conditioned excess

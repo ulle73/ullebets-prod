@@ -86,7 +86,7 @@ def features(frame, *, prior=None):
                         bias=bias, excess=excess, interaction=excess * logit(frame.price), latest_input=latest)
 
 
-def calibrate(rows, *, prior=None):
+def calibrate(rows, *, prior=None, base=BASE, extra=EXTRA):
     train_pool = rows if prior is None else pd.concat([prior, rows], ignore_index=True)
     if not (train_pool.latest_input < train_pool.day).all():
         raise ValueError("Late team feature")
@@ -102,8 +102,8 @@ def calibrate(rows, *, prior=None):
                 raise ValueError("Late or overlapping calibration inputs")
             out.loc[test.index, "train_end"] = train.available.max()
             out.loc[test.index, "train_matches"] = n
-            out.loc[test.index, "control"] = predict(train, test, BASE, INDICATORS)
-            out.loc[test.index, "candidate"] = predict(train, test, BASE + EXTRA, INDICATORS)
+            out.loc[test.index, "control"] = predict(train, test, base, INDICATORS)
+            out.loc[test.index, "candidate"] = predict(train, test, base + extra, INDICATORS)
     if "candidate" not in out:
         raise ValueError("Insufficient calibration history")
     return out[out.train_end.notna()].copy()

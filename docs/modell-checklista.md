@@ -31,6 +31,8 @@ I [test 130](ev-model-experiments.md) undersökte jag om vissa lag oftare får e
 
 I [test 131](ev-model-experiments.md) mätte jag hur ofta lagen skjuter igen inom tio sekunder. Skott på mål gav +1,80 % på 215 val, men osäkerhetsintervallet gick från −12,09 % till +15,57 %. Oddsen gav bättre prognoser på alla fem marknader. Av de 859 rättade valen hade inget ett verifierat slutodds.
 
+I [test 132](ev-model-experiments.md) jämförde jag lagens prestationer mot samma motståndare i samma hemma- eller bortaroll. Hörnor i andra halvlek gav +2,06 % på 181 val i den nyare perioden och −12,21 % på 317 val i den äldre. Den enklare modellen utan den här jämförelsen gav något bättre sannolikheter för den marknaden i båda perioderna.
+
 ## Detaljer om drift och datakvalitet
 
 - [x] Hämta matcher och odds, räkna om EV och spara prisutvecklingen automatiskt.
