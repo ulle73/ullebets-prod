@@ -4,6 +4,46 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 130 — Team variation conditional on the quoted volume, 2026-12-23
+
+Before outcome evaluation. Does excess variation around earlier
+bookmaker-implied counts add information to an estimate of team
+bias? 112 used unconditional team moments around their own means.
+104 used repeated team errors in binary outcomes. Here estimate the
+second Poisson residual at the actual earlier price and use its
+interaction with the position of today's line. A persistent miss
+in the implied mean could mimic excess variance. The one-sided
+break-even proxy makes this particularly plausible for shots.
+
+Use the 119 decision universe with both source corrections. Fit
+independently for each of five markets. Use first balanced 099
+prices per match and scope with 089 counts for the historical
+period. Inside that period only, proxy release by kickoff plus three
+hours. Seed V2 with that history at the July 1 release floor. For
+V2 use exact verified 091 released counts, including half checks.
+Do not use the target fixture's result before any of its prices.
+
+Map the half-line and probability to the Poisson rate m as in 081.
+At each UTC quote day, for past fixtures with available grades,
+use only their first balanced price in each scope. For observed
+count x accumulate (x-m)/sqrt(m) and ((x-m)^2-x)/m. For team lines
+maintain separate attacking and conceding histories, then average
+the two relevant profiles. For totals maintain direct total errors
+for both teams and average their profiles. Use a 180-day kickoff
+half-life and ten unit-weight zero residuals as prior per profile.
+
+Compare daily price-offset logistic models with 083 design and
+unit ridge. Control uses intercept, home and total indicators,
+logit price, log line, log lead hours and first residual. Add the
+second residual and its product with logit price. Weight each
+fixture once across calibration rows. Require 50 earlier released
+training matches. Retain all V2 quotes more than 15 minutes before
+kickoff including ungraded decisions. Apply 119 historical screen
+in each period, except no V6 on older prices, with five comparisons
+and first positive action per market and match. Report exact later
+V2 closes. No tuning or new prospective model. Both periods have
+been inspected previously and cannot qualify a model independently.
+
 ## 129 — Source update timing and simultaneous prices, 2026-12-23
 
 Before outcome analysis. The 102 and 083 projections yield 897

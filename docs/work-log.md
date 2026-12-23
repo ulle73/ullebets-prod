@@ -19,6 +19,16 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify a price-conditioned dispersion test
+
+Status: [130](ev-model-experiments.md) NOT STARTED at registration.
+
+- gh run list --workflow v2-odds-scheduler.yml -L 2 showed
+  51212139231 still latest. Checked 104, 112 and 119. None
+  learned persistent excess variation conditional on the prior
+  quoted volume by attacking and conceding team. Registered the
+  model and paired comparison in two periods before replay.
+
 ### 2026-12-23 - Test relative price update times
 
 Status: [129](ev-model-experiments.md) REJECTED, advantage UNPROVEN.
