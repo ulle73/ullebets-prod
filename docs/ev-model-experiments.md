@@ -33,6 +33,23 @@ criteria including comparison to V6, price and control. Report
 exact later closing comparisons independently. Do not select
 or promote using this previously inspected sample.
 
+### 129 result — REJECTED
+
+Protocol e674d28. After timing checks, 506 shot, 838 on-target
+and 851 corner triples, covering 281, 335 and 335 fixtures. The
+decision clock used the last score in each triple. After warm-up
+and before checking grades there were 1,077, 1,905 and 1,938 rows.
+
+| Target | Graded / fixtures | Brier timing / control / quote / V6 | Adjusted timing minus control | ROI [95%] / graded picks | Official before grading / all picks |
+|---|---:|---|---|---|---|
+| Shots | 915 / 191 | .255336 / .252218 / .251235 / .276138 | [-.001617,.007906] | -11.85% [-29.08%,+5.02%] / 128 | 17/151, +1.85% |
+| On goal | 1,701 / 234 | .252069 / .251249 / .248925 / .253453 | [-.002303,.003965] | +6.56% [-7.07%,+20.44%] / 227 | 16/255, -0.25% |
+| Corners | 1,725 / 234 | .251292 / .249051 / .247309 / .253065 | [-.001955,.006780] | -14.56% [-27.50%,-1.63%] / 219 | 20/248, +0.86% |
+
+No candidate beat the matched control or price. None of the
+574 graded choices had a later official comparison. No promotion.
+Exposure to unchanged quotes does not establish stale pricing.
+
 ## 128 — Simultaneous corner price constraints, 2026-12-23
 
 Before optimization. Can any coherent distribution of home and

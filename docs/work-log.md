@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Test relative price update times
+
+Status: [129](ev-model-experiments.md) REJECTED, advantage UNPROVEN.
+
+- Protocol e674d28. Added quote_timing, source runner and tests.
+  python -u scripts/offline_v2/run_quote_timing.py retained 6,585
+  rows before warm-up and 4,920 after. All three models lost the
+  Brier comparison with the control and quoted probability. Zero
+  official pairs among 574 graded choices. Independent DuckDB
+  reconstruction verified time order, three prices per group,
+  timestamp features, Brier, first-choice counts and ROI.
+  python -m pytest tests/v2/test_quote_timing.py -q --tb=short
+  passed two. python -m pytest tests/v2 -q --tb=short passed 824
+  in 32.27 s. No new policy or deployment of the candidate.
+  Next check source coverage for previously unavailable total-shot
+  prices as new checkpoints arrive. Investigate whether the current
+  data permit testing conditional shot dispersion across teams
+  separately from mean-volume features.
+
 ### 2026-12-23 - Measure source update time coverage
 
 Status: [129](ev-model-experiments.md) input inventory VERIFIED,

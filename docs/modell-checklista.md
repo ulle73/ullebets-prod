@@ -11,7 +11,7 @@ Lägesbild 23 december 2026. **Ingen modell har visat en säker fördel mot Unib
 - [ ] Verifiera nästa prisuppdatering, totala skott, stängningsodds och rättning på nya matcher.
 - [ ] Visa en oberoende statistisk fördel mot Unibet enligt [godkännandekraven](#kvar-i-prioriterad-ordning).
 
-## Senaste modelltestet
+## Senaste jämförelsen över två perioder
 
 Den självlärande modellen i [test 127](ev-model-experiments.md) vägde om oddsen och lagens korta och långa historik varje dag. Tabellen visar virtuell avkastning och antal rättade val. Varje modell kunde välja högst ett spel per match och marknad.
 
@@ -24,6 +24,8 @@ Den självlärande modellen i [test 127](ev-model-experiments.md) vägde om odds
 | Hörnor, andra halvlek | −16,64 % på 74 | −19,37 % på 43 |
 
 Oddsen gav bättre sannolikheter för alla fem marknader i den nyare perioden. Där hade bara 10 av 434 rättade val ett verifierat stängningsodds. [Test 128](ev-model-experiments.md) hittade heller ingen motsägelse mellan samtidiga lagpriser och matchtotaler på 16 713 hörnlinor.
+
+I [test 129](ev-model-experiments.md) fick modellen också veta hur nyligen Unibet hade ändrat varje pris. Prognoserna blev sämre på samtliga tre helmatchsmarknader. Skott på mål gav +6,56 % på 227 val med ett 95-procentigt intervall från −7,07 % till +20,44 %.
 
 ## Detaljer om drift och datakvalitet
 

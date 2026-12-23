@@ -6,6 +6,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
 2026-12-21 verification of Dec 20 supersedes earlier same-day counts.
 
+- [x] [129](ev-model-experiments.md) tested relative quote change
+  times on all three regulation markets. No model retained.
 - [x] Completed [126–128](ev-model-experiments.md). Verified the
   paired shot difference and simultaneous corner prices. No adaptive
   mixture passed in either period. No change to production selection.
