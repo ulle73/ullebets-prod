@@ -19,6 +19,14 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-23 - Specify earlier season challenge
+
+Status: [136](ev-model-experiments.md) NOT STARTED at registration.
+
+- Support check found 4,185 fixtures before the 113 split and
+  434, 842 and 936 opening full-market fixtures. Registered 134
+  with all parameters reset and no V2 fixture in the test.
+
 ### 2026-12-23 - Project companion prices onto historical dependence
 
 Status: [135](ev-model-experiments.md) REJECTED. Advantage UNPROVEN.

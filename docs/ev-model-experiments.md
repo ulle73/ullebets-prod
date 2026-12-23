@@ -4,6 +4,26 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 136 — Earlier season challenge for direct distributions, 2026-12-23
+
+Before outcome evaluation. Does the small contribution of 134
+persist in a separate period with fewer repeated quotes? Use 113
+time separation, all five 119 markets, verified 089 counts and
+first balanced 099 prices per fixture and scope. No V2 fixture in
+the archive. Reset all fitted parameters. Train each distribution
+only on earlier matches with kickoff plus three hours strictly
+before November 1, 2025 UTC. Treat release as kickoff plus three
+hours throughout this historical challenge only. Later prior games
+may update profiles and calibration strictly before the UTC quote
+day. Keep historical closing prices out of prediction and selection.
+
+Use the 134 design, shrinkage, warm-up, direct and matched Brier
+comparisons, corrected paired intervals over five markets, minimum
+150 matches, minimum 100 first positive choices and positive lower
+95% ROI limit. No V6 or official closes in V1. Report exact later
+099 closing proxies separately. This can only falsify portability.
+It cannot validate the inspected earlier season as prospective.
+
 ## 135 — Cross-stat dependence at simultaneous thresholds, 2026-12-23
 
 Before outcome evaluation. The 134 direct models can be stale.
