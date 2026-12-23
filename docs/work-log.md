@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,32 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-23 - Compare closing prices in isolated CLV research
+
+Status: [pilot](clv-pilot.md) VERIFIED replay and source checks, PARTIAL
+archive recovery, forward ranking UNPROVEN. No readiness change.
+
+- Branch research/clv-volume-20261223 from 4f24663. CodeGraph via
+  npx --yes @colbymchenry/codegraph@1.6.7 init -i indexed 776 files.
+  Python 3.13.16, scripts/offline_v2/clv_pilot.py --fetch --freeze
+  data/v2/clv/replay2.json reproduced the pinned 2,832-row API projection.
+  Default replay: 12 rules, 20/21 fixtures, 40 picks each, 17 fixtures
+  jointly complete. Reversal +0.2608% on 40, 28 unchanged. V5 paired
+  difference interval crosses zero. --lock data/v2/clv/decisions.json
+  produced 480 historical decisions. python scripts/offline_v2/test_clv_pilot.py
+  passed 2/2 including removal of closes and rejection of self-comparisons.
+- audit_clv_pilot.audit(db) on read-only V2 checked 60 Kambi payloads,
+  336 earlier, 354 decision and 348 exact closing sides. 2,608 official
+  lines on 33 matches. No eligible August T-30 corner benchmarks.
+- run_price_coherence.inputs(None, folder=..., corner_halves=False/True)
+  rebuilt corrected local data/v2/clv/rebuilt_81 and rebuilt_82 with
+  6,997/1,030 and 7,860/302 prices/closes. Original reader from e9940f2^
+  returned 7,009/1,125 and 7,865/302. Both failed original digest equality.
+  No original pins overwritten. Missing 120 parquet and dependent legacy
+  archive remain unrecovered. Not needed for this comparison.
+- Next: 300 new fixtures with pre-close receipts per linked protocol.
+  No production writes, changes to models or bets.
 
 ### 2026-12-22 - Verify hosted training and correct Kambi team scope
 
