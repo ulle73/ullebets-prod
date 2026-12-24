@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Data protection and alarm published
+
+Status: publication and alarm chain `VERIFIED`, stop of GitHub itself
+`BLOCKED` on an external monitor, 14-day gate `UNPROVEN`.
+
+- Pushed `54d20ff` to main. Vercel Production deployed the same SHA.
+  `GET /api/v1/data-alarm` returned 200 and `ok`, `health` 200.
+- Provoked alarm: `gh workflow run v2-data-alarm.yml -f apply=true` before the
+  endpoint was deployed (404) opened issue 3 as unreachable (run 51689505302).
+  The same command after deployment closed it. This proves the chain for an
+  unreachable endpoint, not a real stopped job or disabled GitHub schedules.
+- `v2-keepalive.yml` with apply: success, 0 quiet days, no commit (run
+  51689508598). The commit branch has only run in tests.
+- First native cron run of both workflows not yet observed. Email delivery
+  of the issue not checked.
+- Next: choose an external monitor, then measure 14 days.
+
 ### 2026-12-25 - Data protection, alarm and combined training archive
 
 Status: code `VERIFIED` locally, hosted operation `NOT STARTED` (nothing

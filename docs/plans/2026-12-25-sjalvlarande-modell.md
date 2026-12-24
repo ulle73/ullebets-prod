@@ -90,8 +90,8 @@ och redovisas var för sig.
 - Bygg en återskapbar träningsfil av `app` och V2 tillsammans. `app` läses bara.
   Ta bort dubbletter och felmärkta marknader och spara källa och hämtningstid per rad.
 
-**Läge 2026-12-25:** skyddet, kontrollen och träningsfilen är byggda och testade
-lokalt men inte publicerade. Larmet utanför GitHub kräver att en extern
+**Läge 2026-12-25:** skyddet, kontrollen och träningsfilen är byggda och
+publicerade. Ett testlarm öppnades och stängdes som det skulle. Larmet utanför GitHub kräver att en extern
 övervakningstjänst väljs. Mätningen av sista hämtningen har inte börjat.
 
 **Klart när:** 14 dagar i rad med minst 95 % av matcherna med odds som också har

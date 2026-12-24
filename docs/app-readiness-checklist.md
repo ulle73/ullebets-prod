@@ -207,8 +207,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   outcomes. The model still matches market probabilities with zero
   positive-EV selections. No promotion evidence.
 - [ ] Sustained timely scheduling of every core job without the local fallback.
-- [ ] Publish the inactivity protection and data alarm, and confirm that a
-  provoked stop raises an alarm also when GitHub schedules are disabled.
+- [x] `VERIFIED` Inactivity check and data alarm published; an unreachable
+  endpoint opened an alarm issue and recovery closed it (2026-12-25).
+- [ ] An alarm outside GitHub fires when GitHub schedules are disabled.
 - [ ] 14 consecutive days where at least 95 % of priced matches have a price
   5-30 minutes before kickoff.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
