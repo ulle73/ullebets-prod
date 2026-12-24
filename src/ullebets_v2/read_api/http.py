@@ -26,6 +26,7 @@ from ullebets_v2.read_api.service import (
     read_team,
 )
 from ullebets_v2.read_api.formula_performance import read_formula_performance
+from ullebets_v2.verification.data_alarm import read_data_alarm
 
 
 def _json_bytes(payload: Any) -> bytes:
@@ -154,6 +155,10 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
     if normalized_path == "/api/v1/health":
         database.command("ping")
         return HTTPStatus.OK, {"status": "ok"}
+    if normalized_path == "/api/v1/data-alarm":
+        # 503 lets any external uptime monitor act on it without parsing the body.
+        alarm = read_data_alarm(database)
+        return (HTTPStatus.OK if alarm["status"] == "ok" else HTTPStatus.SERVICE_UNAVAILABLE), alarm
     if normalized_path == "/api/v1/dashboard":
         return HTTPStatus.OK, read_dashboard(database, source_date=_first(query, "date"))
     if normalized_path == "/api/v1/matchups/evaluation":

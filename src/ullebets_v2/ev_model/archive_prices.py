@@ -52,7 +52,7 @@ def recover(db):
         select count(*) as instants, sum(copies-1) as repeats,
                count(*) filter(where valid is not true) as rejected
         from receipts
-    """).fetchone()
+    """).fetchall()[0]
     pairs = db.sql("""
         with first_price as (
             select * from receipts where valid and snapshot_type='forward'

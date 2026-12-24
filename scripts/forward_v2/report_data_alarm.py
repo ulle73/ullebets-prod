@@ -1,0 +1,80 @@
+"""Mirror the public data alarm to one GitHub issue, which emails the repository owner."""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+REPO = "ulle73/ullebets-prod"
+URL = "https://ullebets-prod-preview.vercel.app/api/v1/data-alarm"
+TITLE = "Larm: datainsamlingen behöver ses över"
+OWNER = "github-actions[bot]"
+JOBS = {"ingest_fixtures_window": "Hämta matcher", "capture_odds_checkpoints": "Hämta odds",
+        "ingest_match_enrichment": "Hämta resultat och statistik", "build_teamprofiles": "Uppdatera lagprofiler"}
+MISSING = {"odds": "odds saknas helt", "last_price": "odds 5–30 minuter före avspark saknas",
+           "result": "slutresultat saknas", "statistics": "hörnor, skott eller skott på mål saknas"}
+
+
+def fetch(url=URL):
+    try:
+        with urlopen(url, timeout=60) as response:
+            payload = json.load(response)
+    except HTTPError as error:
+        # The endpoint answers 503 with the full report when there is an alarm.
+        try:
+            payload = json.load(error)
+        except ValueError:
+            payload = {}
+    except (OSError, ValueError):
+        payload = {}
+    return payload if payload.get("status") in ("ok", "alarm") else {"status": "unreachable"}
+
+
+def body(alarm):
+    if alarm["status"] == "unreachable":
+        return "Kontrollen kunde inte nås. Webbplatsen eller databasen kan ligga nere."
+    lines = [f"- **{JOBS[name]}** har inte lyckats på {alarm['jobs'][name]['age_hours']} timmar "
+             f"(gräns {alarm['jobs'][name]['max_hours']})." for name in alarm["stopped_jobs"]]
+    lines += [f"- **{row['match']}** ({row['start'][:16].replace('T', ' ')} UTC): "
+              + ", ".join(MISSING[item] for item in row["missing"]) + "." for row in alarm["problems"]]
+    return "\n".join(lines) + "\n\nÄrendet stängs automatiskt när allt är i ordning."
+
+
+def sync(gh, alarm):
+    rows = json.loads(gh("api", f"repos/{REPO}/issues?state=open&per_page=100"))
+    # The repository is public. Only touch the issue this job opened itself.
+    current = next((r for r in rows if r["title"] == TITLE and r["user"]["login"] == OWNER
+                    and "pull_request" not in r), None)
+    if alarm["status"] == "ok":
+        if not current:
+            return "ok"
+        gh("issue", "close", str(current["number"]), "--repo", REPO, "--comment", "Allt är i ordning igen.")
+        return "closed"
+    text = body(alarm)
+    if not current:
+        gh("issue", "create", "--repo", REPO, "--title", TITLE, "--body", text)
+        return "opened"
+    if (current["body"] or "").replace("\r\n", "\n").strip() == text.strip():
+        return "unchanged"
+    # Edits send no notification, so routine updates do not flood the inbox.
+    gh("issue", "edit", str(current["number"]), "--repo", REPO, "--body", text)
+    return "updated"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true")
+    args = parser.parse_args()
+    alarm = fetch()
+
+    def gh(*command):
+        return subprocess.run(["gh", *command], capture_output=True, check=True,
+                              timeout=30, encoding="utf-8").stdout
+
+    print(json.dumps({"status": alarm["status"], "issue": sync(gh, alarm) if args.apply else "dry_run"}))
+
+
+if __name__ == "__main__":
+    main()

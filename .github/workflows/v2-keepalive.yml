@@ -1,0 +1,40 @@
+name: V2 Keep Schedules Alive
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Create the commit if main has been quiet too long"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ullebets-v2-keepalive
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  keepalive:
+    if: github.repository == 'ulle73/ullebets-prod' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: scripts/forward_v2/keep_schedules_alive.py
+          sparse-checkout-cone-mode: false
+      - name: Record activity before GitHub disables the schedules
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+        run: |
+          ARGS=()
+          if [ "$APPLY" = true ]; then ARGS+=(--apply); fi
+          python3 -I scripts/forward_v2/keep_schedules_alive.py "${ARGS[@]}"

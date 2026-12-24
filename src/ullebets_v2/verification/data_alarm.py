@@ -1,0 +1,93 @@
+"""Read-only alarm for stopped jobs and matches with incomplete price or result data."""
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from ullebets_v2.settlement.common import result_is_finished
+
+STATS = ("cornerKicks", "shotsOnGoal", "totalShots")
+# Hours without a successful run. Normal maxima 20-24 Dec 2026: 8.2, 1.5, 2.1, 19.0.
+MAX_AGE_HOURS = {
+    "ingest_fixtures_window": 14,
+    "capture_odds_checkpoints": 4,
+    "ingest_match_enrichment": 6,
+    "build_teamprofiles": 40,
+}
+# Minutes before kickoff that count as the last price, with half a minute rounding.
+LAST_PRICE = (4.5, 30.5)
+# A finished match gets this long for statistics to arrive.
+RESULT_GRACE = timedelta(hours=8)
+WINDOW = timedelta(hours=36)
+NOT_PLAYED = {"postponed", "cancelled", "canceled", "abandoned"}
+
+
+def _utc(value):
+    if not isinstance(value, datetime):
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _jobs(database, now):
+    rows = {}
+    for name, limit in MAX_AGE_HOURS.items():
+        run = database["job_runs"].find_one({"job_name": name, "status": "succeeded"},
+                                            {"_id": 0, "started_at": 1}, sort=[("started_at", -1)])
+        at = _utc((run or {}).get("started_at"))
+        age = None if at is None else (now - at).total_seconds() / 3600
+        rows[name] = {"last_success": at.isoformat() if at else None,
+                      "age_hours": None if age is None else round(age, 1),
+                      "max_hours": limit, "ok": age is not None and age <= limit}
+    return rows
+
+
+def _matches(database, now):
+    fixtures = [row for row in database["fixtures_canonical"].find(
+        {"start_time": {"$gte": now - WINDOW, "$lte": now}},
+        {"_id": 0, "match_key": 1, "start_time": 1, "status_type": 1, "home_team_name": 1, "away_team_name": 1},
+    ) if row.get("status_type") not in NOT_PLAYED]
+    keys = [row["match_key"] for row in fixtures]
+    prices, results, stats = defaultdict(list), {}, defaultdict(set)
+    if keys:
+        query = {"match_key": {"$in": keys}}
+        for row in database["market_snapshots"].find(
+            query, {"_id": 0, "match_key": 1, "stat_key": 1, "snapshot_time": 1, "invalid_for_model": 1},
+        ):
+            if row.get("stat_key") in STATS and not row.get("invalid_for_model"):
+                prices[row["match_key"]].append(_utc(row["snapshot_time"]))
+        for row in database["match_results_canonical"].find(query, {"_id": 0}):
+            results[row["match_key"]] = row
+        for row in database["match_stats_canonical"].find(
+            {**query, "stat_key": {"$in": list(STATS)}},
+            {"_id": 0, "match_key": 1, "stat_key": 1, "period": 1, "actual_value": 1},
+        ):
+            if row.get("period") == "ALL" and row.get("actual_value") is not None:
+                stats[row["match_key"]].add(row["stat_key"])
+    problems = []
+    for row in sorted(fixtures, key=lambda item: item["start_time"]):
+        key, start = row["match_key"], _utc(row["start_time"])
+        before = [(start - at).total_seconds() / 60 for at in prices[key] if at and at < start]
+        missing = []
+        if not before:
+            missing.append("odds")
+        elif not any(LAST_PRICE[0] <= minutes <= LAST_PRICE[1] for minutes in before):
+            missing.append("last_price")
+        if now - start >= RESULT_GRACE:
+            if not result_is_finished(results.get(key) or {}):
+                missing.append("result")
+            if stats[key] != set(STATS):
+                missing.append("statistics")
+        if missing:
+            problems.append({"match_key": key, "start": start.isoformat(), "missing": missing,
+                             "match": f"{row.get('home_team_name')} - {row.get('away_team_name')}"})
+    return len(fixtures), problems
+
+
+def read_data_alarm(database: Any, *, now: datetime | None = None) -> dict[str, Any]:
+    now = now or datetime.now(UTC)
+    jobs = _jobs(database, now)
+    checked, problems = _matches(database, now)
+    stopped = [name for name, row in jobs.items() if not row["ok"]]
+    return {"status": "alarm" if stopped or problems else "ok", "generatedAt": now.isoformat(),
+            "stopped_jobs": stopped, "jobs": jobs, "matches_checked": checked, "problems": problems}

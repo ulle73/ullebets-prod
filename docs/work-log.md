@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-23
+Last updated: 2026-12-25
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,105 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-25 - Data protection, alarm and combined training archive
+
+Status: code `VERIFIED` locally, hosted operation `NOT STARTED` (nothing
+committed or deployed), alarm outside GitHub `BLOCKED` on a chosen monitor.
+
+- `keep_schedules_alive.py` + `v2-keepalive.yml`: weekly check. After 40 quiet
+  days it adds one commit with an unchanged tree to main, never forced. Dry run:
+  1 quiet day, action none. That a `GITHUB_TOKEN` commit resets GitHub's 60-day
+  timer is `UNPROVEN`; the GitHub documentation only says repository activity.
+- `data_alarm.py` + `GET /api/v1/data-alarm`: read-only. Reports core jobs
+  without a recent success and, for matches started in the last 36 hours,
+  missing odds, price 5-30 minutes before kickoff, result or statistics.
+  Answers 503 on alarm. `report_data_alarm.py` + `v2-data-alarm.yml` mirror it
+  to one GitHub issue five times a day. This stops if GitHub itself stops;
+  an external uptime monitor on the endpoint is still needed.
+- Against production data: now `ok`; 2026-12-21 06:00 UTC gave 20 matches,
+  3 without odds; 2026-12-22 12:00 UTC gave 3 matches, `ok`. Job staleness
+  replayed only in tests, because the query reads the latest run.
+- `python scripts/offline_v2/build_training_archive.py` (1m47s) reads `app` and
+  `ullebets_v2` and writes `data/v2/training/` (ignored by git): `counts`
+  59,886 rows, `prices` 512,417, `reference_corners` 2,688, plus `report.json`.
+- 6,654 matches with verified corners, shots and shots on goal for full time
+  and halves (5,528 only app, 469 only V2, 657 both). 1,530 have clean prices,
+  296 a price 5-30 minutes before kickoff, 264 the same corner line both early
+  and late. Seven matches with different counts in the two sources removed.
+- Removed: 10,848 quotes at or after kickoff, 54,272 without a verified match,
+  641 conflicting odds, 2,525 known mislabelled V2 rows. 2,847 rows with an
+  impossible line order are kept but flagged `ladder_ok = false`; all are `app`
+  full-time markets.
+- Independent raw reads: 38,211/38,211 app prices (60 matches), 8,838/8,838 V2
+  prices and 4,976/4,976 V2 results (40 matches), 10,224/10,224 app counts
+  (800 matches). No duplicate keys, no late prices.
+- League is missing for 35.3 % of count rows. `saved` is when the source was
+  stored, not proof of when a result became known. Blind over on last prices
+  returns -10 % to -18 %; no advantage claimed.
+- First full run: 845 passed, 5 failed. duckdb 2.0.1 removed `fetchone()` on
+  relations; one line in `archive_prices.py` changed to `fetchall()[0]`.
+  `python -m pytest tests/v2 -q` then: 850 passed.
+- CodeGraph is not installed on this computer, so it was not used.
+- Next: publish, provoke one alarm, then measure 14 days against the 95 % gate.
+
+### 2026-12-25 - Data inventory and self-learning model plan
+
+Status: plan `NOT STARTED`, inventory `VERIFIED`, advantage `UNPROVEN`.
+
+- Added [the plan](plans/2026-12-25-sjalvlarande-modell.md). No code, model,
+  policy or database change.
+- Read-only V2 counts: 1,186 matches with team statistics, 550 with corner
+  and shots-on-goal prices plus statistics (525 total shots). Only 66 (65)
+  also have a price 4-31 minutes before kickoff. September to November: zero.
+- Read-only legacy `app` counts: `teamstats` has 6,358 distinct match IDs,
+  6,305 with all three target statistics and 3,330 with shotmaps.
+  `unibet-backtest` has pre-match prices for 1,121 matches with statistics,
+  248 with a capture 4-31 minutes before kickoff. Union with V2: 1,590 and
+  314 matches. Match-level corner proxy, not exact line pairs. The Offline V1
+  history is therefore rebuildable from the database.
+- Lineups for one finished fixture returned HTTP 200 from three of four
+  RapidAPI sources. Pre-match availability `UNPROVEN`.
+- `gh workflow list --all` shows eight workflows `disabled_inactivity`. The
+  repository is public and GitHub disables schedules after 60 days without
+  activity. Likely, not proven, cause of the November price gap. It can
+  recur around 2027-02-21.
+- Next: step 1 of the plan, schedule protection and external alerting.
+
+### 2026-12-25 - Verify local environment after workstation setup
+
+Status: `PARTIAL`
+
+Objective:
+Confirm that a new local checkout and its `.env.local` reach V2 and the sources.
+
+Changes:
+- Fast-forwarded local `main` to `c359817`. Only this log entry was edited.
+
+Tests:
+```text
+healthcheck_v2.py --ping-db --check-fixture-db --check-connectivity --max-keys 2
+run_source_connectivity_audit(match_ids=[15235566], max_keys=2, dry_run=True)
+```
+
+Results:
+- Temporary Python 3.13 environment. Healthcheck exit `0`, overall `warn`.
+- Database ping ok, target `ullebets_v2`, `45/45` canonical collections, no
+  database role conflicts, `27` target fixtures in the next seven days.
+- The warning is source connectivity. With two keys, one scheduled source
+  returned `345` rows and four statistics sources returned data. Other calls
+  returned `429`, `403`, `404`, or empty; public SofaScore returned `403`.
+
+Insight:
+- `OPTA_RANKINGS_URL` and `DEFAULT_LEAGUE_RANKING_URL` are not read from the
+  environment by Python code, which uses defaults in `support/`.
+
+Remaining:
+- Thirteen of `15` RapidAPI keys and all write paths were not tested locally.
+- The test suite was not run.
+
+Next:
+- None for connectivity unless keys or source behavior change.
 
 ### 2026-12-23 - Measure parameter sensitivity on original choices
 

@@ -1,0 +1,42 @@
+name: V2 Data Alarm
+
+on:
+  schedule:
+    - cron: "11 5,9,13,17,21 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Open, update or close the alarm issue"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ullebets-v2-data-alarm
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  alarm:
+    if: github.repository == 'ulle73/ullebets-prod' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # Reads the public endpoint. No database credentials are needed here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: scripts/forward_v2/report_data_alarm.py
+          sparse-checkout-cone-mode: false
+      - name: Report stopped jobs and incomplete matches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+        run: |
+          ARGS=()
+          if [ "$APPLY" = true ]; then ARGS+=(--apply); fi
+          python3 -I scripts/forward_v2/report_data_alarm.py "${ARGS[@]}"

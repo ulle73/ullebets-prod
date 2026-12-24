@@ -207,6 +207,10 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   outcomes. The model still matches market probabilities with zero
   positive-EV selections. No promotion evidence.
 - [ ] Sustained timely scheduling of every core job without the local fallback.
+- [ ] Publish the inactivity protection and data alarm, and confirm that a
+  provoked stop raises an alarm also when GitHub schedules are disabled.
+- [ ] 14 consecutive days where at least 95 % of priced matches have a price
+  5-30 minutes before kickoff.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
 - [ ] Prospective comparison passes the [078 gate](ev-model-experiments.md).
 - [x] First [079](ev-model-experiments.md) shot fit stored and verified
