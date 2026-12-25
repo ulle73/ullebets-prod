@@ -21,8 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-25 - Backtest laid out as a bet builder, API moved next to the database
 
-Status: layout `VERIFIED` locally and published. Loading time on the live site is
-`UNPROVEN` until the region change is deployed.
+Status: `VERIFIED` and published as `edfb1f9`.
 
 - Backtest now has one block per stat key with a team picker and a period picker,
   instead of three tables side by side for every period. "Bästa spelen" is one ranked
@@ -37,7 +36,10 @@ Status: layout `VERIFIED` locally and published. Loading time on the live site i
   match when the user points at it.
 - Tests: Python 921 passed, frontend 99 passed, typecheck, lint and build clean. Viewed at 1360 and
   390 px without horizontal overflow.
-- Next justified test: time uncached match reads on the live site after deployment.
+- Live uncached reads before and after, three each, response header now `dub1`: match
+  2.7-4.6 s to 0.7-1.3 s, old bets 2.6-3.4 s to 1.4-1.7 s, schedule 0.5 s to 0.2-0.3 s,
+  formula performance 1.0-1.5 s to 0.4-0.5 s.
+- Next justified test: the first stored bets, as listed in the entry below.
 
 ### 2026-12-25 - Older pages back in the menu, Backtest tab with value on every line
 
