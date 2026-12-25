@@ -4,6 +4,148 @@ This log records every material offline model experiment, including failed
 experiments. A model is not eligible for forward use merely because its
 historical ROI is positive.
 
+## 136 — Prospective count model bets on new matches, 2026-12-25
+
+Written before any live forecast exists. 134 and 135 were REJECTED on history,
+so this is a paper test (stake 1 unit, nothing placed), not a promotion. The
+owner asked for corners too, although 135 found no added information there.
+
+Method: 135 unchanged, 134 settings in `models/ev/count_model_v1/settings.json`.
+Refit once per UTC day on results released before that day. The price
+correction is learned separately on first and on last historical prices.
+Markets: full match corners, shots on goal and shots, for home, away and total,
+the half line nearest even per scope from one capture. Both teams need five matches.
+
+- First: the first capture holding that statistic, if at most three hours old.
+- Last: a capture 30.5 to 5 minutes before kickoff. If there are several,
+  only the latest counts.
+- Bet: the highest positive expected value among scopes and sides, at most one
+  per match, statistic and stage. No bet is also stored, with all forecasts.
+- Decisions are insert only, before kickoff, by a model at most three days old.
+
+Six cells (statistic by stage), judged separately at 300 and again at 1,000
+settled bets. Pass needs both: the lower bound of the match bootstrap interval for
+return above zero at two-sided level .05 / 12, and lower log loss than the
+control with weight zero on all stored forecasts in the cell. Everything shown
+earlier is descriptive. No real stakes before a pass.
+
+## 134 — Count model chosen without prices, 2026-12-25
+
+Before outcome evaluation. Step 3 of the self-learning plan. 080, 120
+and 132 used guessed memory and shrinkage and at most a few hundred priced V2
+matches. Does a count model whose settings are chosen only on
+matches before the first stored price add information to the price?
+Full time corners, shots and shots on goal. Research only.
+
+Source: `data/v2/training` (report.json hashes). Release proxy is
+kickoff plus three hours. Prices begin 2025-11-28. All choices below
+use kickoffs before that day and never read a price.
+
+Count model per statistic: Poisson log rate = venue mean + league by
+venue deviation + attack + opponent defence. League is the stored
+label, `cup` when only a team is known in a league, else `other`. Weight
+halves every H days, team ratings shrink as R average games, league
+deviations as 8. Grid H 90, 180, 365, 730 and R 4, 8, 16, 32. Weekly
+refits forecast 2024-12-02 to 2025-11-27 on the seven named leagues with
+five earlier games per team. Lowest mean negative binomial log loss
+of the two team counts wins. Second stage: let the team's deviations
+in all three statistics explain each count. Fit on the first half of
+these forecasts and keep it only if it lowers loss on the second
+half. Variance is a constant times the mean, fitted separately for
+team counts and match totals. Then freeze everything.
+
+Forecast test: daily refits for priced matches from 2025-11-28.
+Compare count log loss with the league by venue mean under the same
+procedure. Report calibration in ten groups.
+
+Price test: per match, statistic and scope use the latest capture at
+least five minutes before kickoff, `ladder_ok`, half lines, and the
+line whose probability is closest to one half. Corners use both
+sides without margin, shots 1/odds. Walk forward by UTC day after
+100 earlier matches: logistic outcome with price logit as offset,
+intercept and a nonnegative weight on model logit minus price logit,
+unit ridge, one weight per match. Control is the intercept alone.
+Pass per statistic requires lower log loss than price and control and
+an upper paired match bootstrap bound below zero against control
+at 98.33% (three statistics, 10,000 draws, seed 134).
+
+Diagnostics, never gates: price-implied versus model mean count error and
+the regression of the price error on their difference, V6 on the
+identical stored scores, return on positive expected value choices, and
+price change on the same line for choices at the first capture. The
+priced outcomes have been inspected in earlier experiments. A pass only
+permits a new prospective test. No subgroup or threshold search.
+
+### 134 result — REJECTED
+
+Protocol text SHA256 b4bf6543…b7d954 (not committed before the run), settings
+file dbd2001d…3423df. Settings on 1,675 matches before prices: corners
+365 days / 16 games, shots on goal 180 / 8, shots 180 / 4. Signals from the
+other statistics helped corners and shots on goal, not shots.
+
+| Target | Count loss model / league [95% diff] | Matches | Log loss blend / control / price | Adjusted interval vs control | Weight |
+|---|---|---:|---|---|---:|
+| Corners | 2.3148 / 2.3559 [-.052, -.031] | 1,400 | .68915 / .68917 / .68856 | [-.00112, .00107] | .16 |
+| On goal | 2.1814 / 2.2661 [-.101, -.069] | 1,305 | .68742 / .68753 / .68876 | [-.00161, .00134] | .16 |
+| Shots | 2.9523 / 3.0672 [-.137, -.092] | 954 | .68299 / .68597 / .69234 | [-.00772, .00175] | .36 |
+
+The count forecast beats the league mean in all three but not the
+price. The price-implied count had lower error than the model everywhere.
+On identical stored V6 scores (315, 315, 295 matches) model / V6 / price log
+loss: corners .6947 / .6961 / .6915, on goal .7103 / .6910 / .6881, shots
+.7081 / .7636 / .6921. Worse than V6 on goal, better on shots.
+Shots per match rose from about 25 to 28 from July 2026 while the model
+stayed near 26, so its probabilities were too low.
+
+## 135 — Follow the current level and learn from counts, 2026-12-25
+
+Written after seeing 134 and before running 135. Post hoc by design:
+134 showed that shots per match rose from about 25 to 28 from July 2026
+while the model stayed near 26, and that the model minus price
+difference explained part of the price error in both sources. The
+same outcomes are used again, so 135 can only select a candidate for
+a prospective test. One configuration, nothing tuned.
+
+Keep the 134 settings, data, price rows, days and gate. Two changes.
+(1) Level: multiply all forecasts of a statistic by (actual + K) /
+(forecast + K) over weekly forecasts for the seven leagues since
+2025-09-01 released before the day, 30-day half-life, K equal to the
+forecast sum of 20 matches. The league mean gets its own correction.
+(2) Weight: learn from the count, not only over or under. Log mean =
+log price-implied mean + one intercept per scope + nonnegative weight
+times (log model mean - log price-implied mean). Poisson likelihood
+divided by the 134 spread, one weight per match, unit ridge, daily,
+100 earlier matches. The control has the same intercepts and weight
+zero. Convert to the probability at the quoted line with the 134 spread.
+
+Gate per statistic as in 134 against this control and the price. Report
+the old and new count loss, count loss of blend against control,
+return, both sources separately, and price change on the same line.
+
+### 135 result — REJECTED
+
+Protocol text SHA256 4f389c57…7e77ea (not committed before the run). Choices are
+the best positive expected value per match at the last price.
+
+| Target | Count loss new / 134 / league | Log loss blend / control / price | Adjusted interval vs control | Weight | Choices | Expected / actual return [95%] |
+|---|---|---|---|---:|---:|---|
+| Corners | 2.3151 / 2.3148 / 2.3562 | .68888 / .68889 / .68856 | [-.00098, .00095] | .15 | 463 | +1.8% / -3.8% [-12.4, +4.7] |
+| On goal | 2.1756 / 2.1814 / 2.2586 | .68850 / .68919 / .68876 | [-.00285, .00132] | .30 | 84 | +3.7% / -8.1% [-29.5, +13.4] |
+| Shots | 2.9386 / 2.9523 / 3.0472 | .68097 / .68562 / .69234 | [-.00998, .00065] | .47 | 212 | +8.0% / +2.4% [-11.2, +15.9] |
+
+No statistic passed. Shots came closest: lower loss than control in both
+sources (-.0034 and -.0060), and lower count loss than control
+[-.0157, -.0015], a diagnostic and not the gate. Expected return was far
+above the realised one. Blind overs on the same rows lost 4.6% to 19.3%
+on shots. At the observed shots effect about 1,700 matches would be needed
+for 80% power, corners show no effect. First-capture choices had only 104, 5
+and 11 later prices on the same line, too few for price-movement evidence.
+
+Checks: outcomes, probabilities and losses recomputed without the model code
+matched exactly. Nine independent refits of team ratings differed by at most
+0.00004. Replacing every result from 2026-09-10 with 60 left all 462
+earlier forecasts unchanged. Candidate for a prospective test at most: shots.
+
 ## 133 — Parameter uncertainty on the original decisions, 2026-12-23
 
 Before diagnosis. How many nominally positive 132 V2 actions

@@ -1,0 +1,76 @@
+"""136. Grade stored decisions once a match has a result and full statistics."""
+from __future__ import annotations
+
+import argparse
+from datetime import UTC, datetime, timedelta
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+from ullebets_v2.config import V2Config
+from ullebets_v2.ev_model.count_bet_rules import LAST, VERSION, closing_odds, final_decisions, grade
+from ullebets_v2.odds.market_evidence import excluded_market
+from ullebets_v2.safety import ensure_v2_database
+from ullebets_v2.settlement.common import (
+    build_result_lookup, build_stat_scope_lookup, build_stats_lookup, resolve_actual_context,
+)
+from ullebets_v2.storage.collections import COUNT_RESULTS, COUNT_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL
+from ullebets_v2.storage.mongo import get_database
+
+
+def results(tips, match_results, stats, now, snapshots=()):
+    """One result per final decision, with the actual count for every stored scope."""
+    lookup = dict(result_lookup=build_result_lookup(match_results), stats_lookup=build_stats_lookup(stats),
+                  stat_scope_lookup=build_stat_scope_lookup(stats))
+    graded = []
+    for tip in final_decisions(tips):
+        context = resolve_actual_context(row=dict(match_key=tip["match_key"], stat_key=tip["stat_key"], period="ALL", scope="all"), **lookup)
+        home, away, total = (context[k] for k in ("home_value", "away_value", "actual_value"))
+        if context["actual_resolution_status"] != "resolved" or home is None or away is None or home + away != total:
+            continue
+        counts = dict(home=home, away=away, all=total)
+        bet = tip.get("bet")
+        graded.append(dict(_id=tip["_id"], version=VERSION, match_key=tip["match_key"], stat_key=tip["stat_key"], stage=tip["stage"],
+                           counts=counts, settled_at=now, closing_odds=closing_odds(tip, snapshots, excluded_market), **(grade(bet, counts[bet["scope"]]) if bet else dict(actual=None, won=None, profit=None))))
+    return graded
+
+
+def settle(db, now, *, dry_run):
+    window = {"match_start_time": {"$gte": now - timedelta(days=45), "$lte": now - timedelta(hours=3)}}
+    tips = list(db[COUNT_TIPS].find(window, {"quotes": 0}))
+    done = set()
+    for i in range(0, len(tips), 200):
+        done |= {r["_id"] for r in db[COUNT_RESULTS].find({"_id": {"$in": [t["_id"] for t in tips[i:i + 200]]}}, {"_id": 1})}
+    waiting = [t for t in final_decisions(tips) if t["_id"] not in done]
+    keys = sorted({t["match_key"] for t in waiting})
+    matches, stats, snapshots = [], [], []
+    first = {t["match_key"]: t["match_start_time"] for t in waiting if t["stage"] == "first" and t.get("bet")}
+    for key, start in first.items():
+        snapshots += db[MARKET_SNAPSHOTS].find({"match_key": key, "period": "ALL", "snapshot_time": {
+            "$gte": start - timedelta(minutes=LAST[1]), "$lte": start - timedelta(minutes=LAST[0])}}, {"_id": 0})
+    for i in range(0, len(keys), 50):
+        where = {"match_key": {"$in": keys[i:i + 50]}}
+        matches += db[MATCH_RESULTS_CANONICAL].find(where, {"_id": 0})
+        stats += db[MATCH_STATS_CANONICAL].find({**where, "period": "ALL", "stat_key": {"$in": sorted({t["stat_key"] for t in waiting})}}, {"_id": 0})
+    graded = results(waiting, matches, stats, now, snapshots)
+    if graded and not dry_run:
+        for row in graded:
+            db[COUNT_RESULTS].update_one({"_id": row["_id"]}, {"$setOnInsert": {k: v for k, v in row.items() if k != "_id"}}, upsert=True)
+    return dict(waiting=len(waiting), graded=len(graded), bets=sum(r["won"] is not None for r in graded), dry_run=dry_run)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    config = V2Config.from_env(ROOT)
+    ensure_v2_database(config)
+    db = get_database(config)
+    print(json.dumps(settle(db, datetime.now(UTC), dry_run=args.dry_run)))
+
+
+if __name__ == "__main__":
+    main()

@@ -5,9 +5,12 @@ import { matchDetailPath, publicMatchId } from '../domain/match-route';
 import { OverviewPage } from '../pages/OverviewPage';
 
 const AutoPage = lazy(() => import('../pages/AutoPage').then((module) => ({ default: module.AutoPage })));
+const BetsPage = lazy(() => import('../pages/BetsPage').then((module) => ({ default: module.BetsPage })));
 const HistoryPage = lazy(() => import('../pages/HistoryPage').then((module) => ({ default: module.HistoryPage })));
 const LeaguePage = lazy(() => import('../pages/LeaguePage').then((module) => ({ default: module.LeaguePage })));
 const MatchDetailPage = lazy(() => import('../pages/MatchDetailPage').then((module) => ({ default: module.MatchDetailPage })));
+const MatchesPage = lazy(() => import('../pages/MatchesPage').then((module) => ({ default: module.MatchesPage })));
+const ModelOverviewPage = lazy(() => import('../pages/ModelOverviewPage').then((module) => ({ default: module.ModelOverviewPage })));
 const ModelPage = lazy(() => import('../pages/ModelPage').then((module) => ({ default: module.ModelPage })));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
 const SystemStatusPage = lazy(() => import('../pages/SystemStatusPage').then((module) => ({ default: module.SystemStatusPage })));
@@ -16,7 +19,7 @@ const WatchlistPage = lazy(() => import('../pages/WatchlistPage').then((module) 
 
 function MatchRoute() {
   const { matchId } = useParams();
-  if (!matchId) return <Navigate to="/oversikt" replace />;
+  if (!matchId) return <Navigate to="/matcher" replace />;
   const neutralMatchId = publicMatchId(matchId);
   if (neutralMatchId !== matchId) return <Navigate to={matchDetailPath(matchId)} replace />;
   return <MatchDetailPage />;
@@ -34,16 +37,19 @@ export function App() {
     <AppShell>
       <Suspense fallback={<div className="route-loading" role="status">Laddar vy</div>}>
         <Routes>
-          <Route path="/" element={<Navigate to="/oversikt" replace />} />
+          <Route path="/" element={<Navigate to="/spel" replace />} />
+          <Route path="/spel" element={<BetsPage />} />
           <Route path="/oversikt" element={<OverviewPage />} />
           <Route path="/auto" element={<AutoPage />} />
           <Route path="/watchlist" element={<WatchlistPage />} />
           <Route path="/resultatloop" element={<LegacyResultsRedirect />} />
           <Route path="/historik" element={<HistoryPage />} />
+          <Route path="/matcher" element={<MatchesPage />} />
           <Route path="/matcher/:matchId" element={<MatchRoute />} />
           <Route path="/lag/:teamId" element={<TeamPage />} />
           <Route path="/liga/:leagueId" element={<LeaguePage />} />
-          <Route path="/modell" element={<ModelPage />} />
+          <Route path="/modell" element={<ModelOverviewPage />} />
+          <Route path="/modell/gamla" element={<ModelPage />} />
           <Route path="/systemstatus" element={<SystemStatusPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

@@ -79,7 +79,7 @@ describe('Spel & resultat med accepterad CLV', () => {
     const main = within(screen.getByRole('main'));
     expect(await main.findByRole('heading', { name: 'Spel & resultat' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Huvudnavigation' });
-    expect(within(nav).getByRole('link', { name: 'Spel & resultat' })).toHaveAttribute('href', '/auto');
+    expect(within(nav).getByRole('link', { name: 'Spel' })).toHaveAttribute('href', '/spel');
     expect(within(nav).queryByRole('link', { name: 'Auto' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Resultatloop' })).not.toBeInTheDocument();
     expect(main.getByRole('columnheader', { name: 'CLV' })).toBeInTheDocument();

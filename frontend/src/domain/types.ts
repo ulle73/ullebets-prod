@@ -136,6 +136,10 @@ export interface DashboardResponse {
   matchupSource: MatchupSource;
 }
 
+export interface ScheduledMatch extends MatchSummary { bets: number; }
+
+export interface ScheduleResponse { matches: ScheduledMatch[]; }
+
 export interface MatchesResponse {
   matches: MatchSummary[];
 }

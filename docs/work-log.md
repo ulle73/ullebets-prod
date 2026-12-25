@@ -19,10 +19,115 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Paper bets from the count model, new pages, closing-price tests
+
+Status: built and tested locally. Hosted operation `NOT STARTED`. Nothing is
+committed, pushed or written to the production database. Forward edge `UNPROVEN`.
+
+- Paper bets (136 in `docs/ev-model-experiments.md`): nightly training, 1 unit per
+  match and statistic on corners, shots and shots on goal, at the first price and
+  at the last price 30.5 to 5 minutes before kickoff, stored before kickoff.
+  New `ev_model/count_bets.py`, `count_bet_rules.py`, scripts
+  `train_count_model.py`, `place_count_bets.py`, `settle_count_bets.py`, workflow
+  `train-count-model.yml`, collections `count_models`, `count_tips`,
+  `count_results`, hooks in the odds scheduler, closing watcher and settlement,
+  and both new jobs in the data alarm.
+- Each graded first-price bet also stores the last price of the same bet.
+- Pages: `/spel` (bets before and after grading), `/matcher` (new schedule from
+  `/api/v1/schedule`), `/modell`, and our bets on each match page. The match
+  page shows Unibet's odds grouped by statistic and team in Swedish. The old pages
+  remain under "Äldre modeller och teknik".
+- `VERIFIED`: live code gives the same forecast as the offline model on one
+  historic day, 153 of 153 rows, largest difference below 1e-9.
+- `VERIFIED`: read-only replay of the last week. 70 fixtures, 155 decisions, 31 bets,
+  0 decisions after kickoff, 118 of 118 past decisions graded, 17 graded bets.
+  A replay is not forward evidence.
+- Tests: Python `907 passed` (all of `tests/v2`, three parts). Frontend
+  `91 passed` (all, two parts). Typecheck and lint clean. All three pages viewed at 1366 and 390 pixels.
+- Closing-price model, four locked tests in `docs/research/STANGNING.md`:
+  - S1 `PARTIAL`: our statistics predict part of the move to the closing price for
+    corners (152 matches) and barely for shots on goal (150), not for shots. Not
+    present on the 20 newest matches.
+  - S2 `REJECTED`: 39 corner bets beat the close 74% of the time, +9.8% on average, but
+    do not cover the margin (-6.7% by the power method).
+  - S3 `PARTIAL`: the signal exists 12 to 72 hours before kickoff, not later.
+  - S4 `REJECTED`: the closing model agrees with 1,115 of 1,126 expected-value
+    bets, so it is not run as a second track.
+- Insight: historic corner bets beat the close 70% of the time (79 bets) and still
+  returned -9.2% [-16.3, -2.2] over 678 bets. Beating the close is not profit. Our stated
+  expected value for corners is too high.
+- `UNPROVEN`: the new jobs in production, and any profit.
+- Next justified test: publish, run `train-count-model` once at once (the alarm
+  otherwise reports it as never run), then check the first stored and graded bets.
+
+### 2026-12-25 - Step 3: count model for shots and corners
+
+Status: historical test `REJECTED` in 134 and 135. Forward edge `UNPROVEN`.
+Nothing connected to live jobs. Code not committed.
+
+- New `ev_model/count_model.py`, `scripts/offline_v2/run_count_model.py`
+  (`--choose`, `--test`, `--follow`, 14 to 23 seconds each) and
+  `tests/v2/test_count_model.py`. Output in git-ignored `data/v2/count_model/`.
+- First use of the joined 6,654-match archive with settings chosen only on
+  matches before the first stored price. Details in
+  `docs/ev-model-experiments.md` 134 and 135.
+- `VERIFIED`: the count forecast beats the league mean for corners, shots on
+  goal and shots. It does not beat the bookmaker's price by the locked gate.
+- Shots are closest (954 matches, adjusted interval -0.00998 to +0.00065).
+  Corners show no added information.
+- Insight: shots per match rose about 10% from July 2026. A model with long
+  memory lags such shifts. The level correction reduced count loss for shots
+  and shots on goal. The cause of the shift is not established.
+- V6 on the same rows was clearly worse than the price for shots
+  (log loss .7636 against .6921, 295 matches).
+- Tests: 19 passed (count model, team strength, training archive). Full suite
+  not rerun, no existing module changed.
+- Missing: under prices for shots, any confirmed lineup or referee captured
+  before kickoff, enough later prices on the same line.
+- `VERIFIED`: Unibet itself offers no under on match or team shots or shots on
+  goal, it is not a capture gap. 407 stored raw payloads (221 matches, November
+  2025 to December 2026) and five upcoming matches read live on 2026-12-25 held
+  only `OT_OVER`. Corners have both sides. The related two-way comparison is the
+  three-way market for most shots on goal, which we do not use.
+- `VERIFIED` 2026-12-25: Coolbet (Swedish licence) shows both sides on match, home,
+  away and per-half shots on goal for Aston Villa - Leeds. No total shots
+  market there, and no shots tab on Western Sydney - Newcastle Jets. Other
+  leagues `UNPROVEN` (next La Liga match 2 January). Svenska Spel and ATG use the
+  Unibet feed and have only overs. Bet365 did not load, Betsson not accessible.
+- One match, nine identical shots on goal lines (Aston Villa - Leeds): Coolbet
+  overs were higher on all nine. Coolbet margin 7.4 to 7.8%. Unibet overs were
+  9.6 to 18.5% below the proportional no-margin Coolbet price. One match only.
+- `BLOCKED`: collecting from the Coolbet site. Its terms 13.6 prohibit automatic or
+  manual devices for monitoring the pages. Needs a licensed feed or their consent.
+- `UNPROVEN`: that a paid or free odds API returns these Coolbet shot markets.
+  OddsPapi carries Coolbet (free: 250 requests a month). The odds-api.io Coolbet
+  page lists no shots market. Nothing connected.
+- `VERIFIED` 2026-12-25, RapidAPI match odds (`/event/{id}/odds/1/all` on sportapi7, also
+  `/matches/get-all-odds` on sofascore): no shots or shots on goal market in any of
+  16 sampled matches. Total corners and total cards with over and under, one
+  line each, plus 1X2, goals and Asian handicap, with first and last price. All
+  present after the match in the six samples from 2025Q1 to 2026Q1, only 1X2 in
+  the two from 2024Q3. When each price was taken is not verified. The archive
+  has 4682 matches from 2025. 090 tested 1X2 and goals on only 196 to 260 graded
+  matches, so using them to train the count model on the archive is new input.
+- `VERIFIED` 2026-12-25: `ullebets-vecel.vercel.app` is the old app in its own repo. Its
+  import, odds, enrichment and training workflows are `disabled_inactivity`, last
+  scheduled runs 2026-09-29, and its match API returned no matches for four tried dates.
+  The current app is `ullebets-prod-preview.vercel.app`: 29 fixtures in the next
+  eight days, 14 with odds and model scores, the last 40 workflow runs succeeded.
+- The live adaptive shot model (079) trained on 1,130 predictions from 149
+  matches and has 27 graded forward predictions on 3 matches. The adaptive corner model gives
+  V6 weight zero. The 134/135 count model is not connected to the app.
+- Next justified test: freeze 135 for shots and run it prospectively without
+  bets beside V6. Do not tune further on these outcomes.
+
 ### 2026-12-25 - Card bets graded by the bookmaker count
 
-Status: code `VERIFIED` locally, hosted operation `NOT STARTED` (not committed
-or deployed). Old results not regraded.
+Status: code `VERIFIED`, deployed in `9f81354`. Hosted settlement run
+51694881185 succeeded and changed none of 205 settled bets, 33 forward
+results, 1,682 matchup results or 10,524 match statistics. The new rule itself is
+`UNPROVEN` in operation until the first match from 2026-12-26 is graded.
+Old results not regraded.
 
 - New `settlement/cards.py` counts cards from incidents by Unibet's rule and
   stores `booked_cards` beside the unchanged `yellowCards` statistic, for full

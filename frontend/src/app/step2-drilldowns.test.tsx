@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../test/render-app';
 
@@ -58,10 +58,10 @@ describe('step 2 drilldown pages',()=>{
    forwardResults:[{resultLoopKey:'r1',predictionKey:'p1',selectionKey:'s1',trackingKey:null,matchKey:'m1',leagueKey:'league-a',leagueName:'League A',homeTeamKey:'home',awayTeamKey:'away',homeTeamName:'Home FC',awayTeamName:'Away FC',statKey:'fouls',period:'ALL',scope:'away',direction:'over',lineValue:12.5,savedOdds:1.9,savedAt:null,oddsSnapshotTime:null,predictionCreatedAt:null,matchStartTime:null,settlementStatus:'settled',settlementResult:'win',actualValue:14,homeValue:null,awayValue:null,win:true,roiUnits:.9,pnlUnits:.9,stakeUnits:1,actualSource:null,actualSourceStatus:null,settledAt:null,validForPerformance:true,invalidForModel:false,resultLoopStatus:'settled',statusReason:null,openingOdds:null,latestObservedOdds:null,closingOdds:1.8,closingQuality:'t10',closingSnapshotLabel:'T-10',closingSnapshotTime:null,officialClv:true,clvBasis:null,clvStatus:'available',clvPct:5.5,beatClosingLine:true,prematchObservationCount:3,refreshedAt:null}]
   }});
   expect(await main().findByText('1–2')).toBeInTheDocument();
-  expect(main().getByRole('heading',{name:'Marknadsodds'})).toBeInTheDocument();
+  fireEvent.click(main().getByRole('tab',{name:'Odds'}));
+  expect(main().getByRole('region',{name:'Frisparkar'})).toBeInTheDocument();
   expect(main().getByText('1,90')).toBeInTheDocument();
-  expect(main().getByText('Modell saknas')).toBeInTheDocument();
-  expect(main().getByRole('heading',{name:'Utfall & forward-evidens'})).toBeInTheDocument();
+  expect(main().getByRole('heading',{name:'Äldre modellers spel'})).toBeInTheDocument();
   expect(main().getByText('CLV +5,5 %')).toBeInTheDocument();
  });
 });

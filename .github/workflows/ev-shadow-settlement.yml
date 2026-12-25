@@ -49,6 +49,8 @@ jobs:
         python scripts/forward_v2/train_adaptive_ev.py \
           --shots \
           --dry-run
+        python scripts/forward_v2/settle_count_bets.py \
+          --dry-run
         python scripts/forward_v2/refresh_formula_results.py \
           --dry-run
         python scripts/forward_v2/audit_ev_forward_model.py \

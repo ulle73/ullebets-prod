@@ -167,12 +167,15 @@ describe('match analytics page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Första halvlek' }));
     expect(within(comparison).getByText('7,1')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const requested = fetchMock.mock.calls.map(([input]) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url));
+    expect(requested.filter((url) => url.startsWith('/api/v1/matches/'))).toHaveLength(1);
+    // The only other request is our own bets on this match.
+    expect(requested.filter((url) => !url.startsWith('/api/v1/matches/')).every((url) => url.startsWith('/api/v1/bets?'))).toBe(true);
 
-    await user.click(screen.getByRole('tab', { name: 'Lag & odds' }));
-    expect(screen.getByText('Inga checkpoints för matchen')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Odds' }));
+    expect(screen.getByText('Inga odds hämtade än')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Backtest' }));
+    await user.click(screen.getByRole('tab', { name: 'Historik' }));
     expect(screen.getByText('Ingen matchup-ranking')).toBeInTheDocument();
   }, 15_000);
 });

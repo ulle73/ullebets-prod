@@ -1,5 +1,6 @@
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
-import type { AutoResponse, DashboardResponse, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, SystemResponse } from '../domain/types';
+import type { CountBetsResponse, CountStage, CountStat } from '../domain/count-bets';
+import type { AutoResponse, DashboardResponse, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
 
 type QueryValue = string | number | boolean | null | undefined;
 export type ApiQuery = Record<string, QueryValue>;
@@ -17,6 +18,9 @@ export function fetchLeague(leagueKey:string,signal?:AbortSignal):Promise<RichLe
 export function fetchAuto(query:AutoQuery={},signal?:AbortSignal):Promise<AutoResponse>{return getJson(buildApiUrl('/auto',query),signal);}
 export function fetchResults(query:ResultsQuery={},signal?:AbortSignal):Promise<ResultsResponse>{return getJson(buildApiUrl('/results',query),signal);}
 export function fetchTeam(teamKey:string,signal?:AbortSignal):Promise<RichTeamResponse>{return getJson(buildApiUrl(`/teams/${encodeURIComponent(teamKey)}`),signal);}
+export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage;status?:'pending'|'settled';match?:string;limit:number; }
+export function fetchCountBets(query:CountBetsQuery,signal?:AbortSignal):Promise<CountBetsResponse>{return getJson(buildApiUrl('/bets',query),signal);}
+export function fetchSchedule(signal?:AbortSignal):Promise<ScheduleResponse>{return getJson(buildApiUrl('/schedule'),signal);}
 export function fetchModel(signal?:AbortSignal):Promise<ModelResponse>{return getJson(buildApiUrl('/model'),signal);}
 export function fetchFormulaPerformance(query:FormulaPerformanceQuery={},signal?:AbortSignal):Promise<FormulaPerformanceResponse>{return getJson(buildApiUrl('/formula-performance',query),signal);}
 export function fetchSystem(signal?:AbortSignal):Promise<SystemResponse>{return getJson(buildApiUrl('/system'),signal);}

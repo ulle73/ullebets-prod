@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { BetRow } from '../components/BetRow';
 import { CheckpointTimeline } from '../components/CheckpointTimeline';
 import { SignalCard } from '../components/SignalCard';
 import { StateNotice } from '../components/StateNotice';
-import { useMatchDetail } from '../data/queries';
+import { useCountBets, useMatchDetail } from '../data/queries';
 import { formatClv, formatExpectedRoi, formatOdds, formatProbability } from '../domain/formatters';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
 import { ForecastHistory } from './match-detail/ForecastHistory';
+import { MarketOdds } from './match-detail/MarketOdds';
 import { MatchHeader } from './match-detail/MatchHeader';
 import { ShotTempo } from './match-detail/ShotTempo';
 import { StatComparison } from './match-detail/StatComparison';
@@ -23,19 +25,12 @@ type MatchTab = 'statistics' | 'odds' | 'backtest';
 
 const TABS: Array<{ value: MatchTab; label: string }> = [
   { value: 'statistics', label: 'Statistik' },
-  { value: 'odds', label: 'Lag & odds' },
-  { value: 'backtest', label: 'Backtest' },
+  { value: 'odds', label: 'Odds' },
+  { value: 'backtest', label: 'Historik' },
 ];
 
 function abbreviation(name: string | null, fallback: string): string {
   return name?.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toLocaleUpperCase('sv-SE') || fallback;
-}
-
-function marketSupportLabel(status: string | undefined): string | null {
-  if (status === 'supported') return 'V6: över + under';
-  if (status === 'partially_supported') return 'V6: endast över';
-  if (status === 'model_missing') return 'Modell saknas';
-  return null;
 }
 
 function checkpointLabel(value: string | null | undefined): string {
@@ -45,11 +40,13 @@ function checkpointLabel(value: string | null | undefined): string {
 export function MatchDetailPage() {
   const { matchId } = useParams();
   const detail = useMatchDetail(matchId);
+  const matchKey = detail.data?.match.matchKey;
+  const bets = useCountBets({ stat: null, match: matchKey ?? '', limit: 20 }, Boolean(matchKey)).data?.bets ?? [];
   const [period, setPeriod] = useState<MatchPeriod>('ALL');
   const [tab, setTab] = useState<MatchTab>('statistics');
 
-  if (detail.isLoading) return <StateNotice state="loading" title="Läser match" detail="Hämtar kanonisk match och teamprofiles från V2." />;
-  if (detail.isError || !detail.data) return <StateNotice state="failed" title="Matchen kunde inte läsas" detail="Ingen preview- eller fallbackmatch visas." />;
+  if (detail.isLoading) return <StateNotice state="loading" title="Läser match" detail="Det tar bara ett ögonblick." />;
+  if (detail.isError || !detail.data) return <StateNotice state="failed" title="Matchen kunde inte läsas" detail="Försök igen om en stund." />;
 
   const data = detail.data;
   const match = data.match;
@@ -88,31 +85,29 @@ export function MatchDetailPage() {
 
       {tab === 'statistics' ? (
         <div className="analytics-sections" role="tabpanel" aria-label="Statistik">
-          {statRows.length ? <StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Frontend fyller inte i saknade profilvärden." />}
+          {bets.length > 0 && (
+            <section className="analytics-panel match-bets" aria-label="Våra spel">
+              <header className="analytics-section-title analytics-panel--padded"><h2>Våra spel</h2><span>{bets.length} spel på papper</span></header>
+              {bets.map((bet) => <BetRow bet={bet} showStage key={bet.id} />)}
+            </section>
+          )}
+          {statRows.length ? <StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Välj en annan period." />}
           <ShotTempo states={buildShotTempoView(analyticsData)} homeLabel={homeShort} awayLabel={awayShort} />
           <TenMinuteChart view={buildTenMinuteView(analyticsData)} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           <FirstGoalPanel view={buildFirstGoalView(analyticsData)} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
+        </div>
+      ) : null}
+
+      {tab === 'odds' ? (
+        <div className="analytics-sections" role="tabpanel" aria-label="Odds">
+          <MarketOdds offers={data.marketOffers} period={period} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
+          <ForecastHistory key={match.matchKey} points={data.forecastHistory ?? []} period={period} />
           <section className="analytics-panel analytics-panel--padded">
-            <header className="analytics-section-title"><h2>Marknadsodds</h2><span>{data.marketOffers.length} linor</span></header>
-            {data.marketOffers.length ? (
-              <div className="analytics-market-table">
-                <div className="analytics-market-row analytics-market-row--head"><span>MARKNAD</span><span>LINA</span><span>OVER</span><span>UNDER</span></div>
-                {data.marketOffers.map((offer, index) => (
-                  <div className="analytics-market-row" key={offer.offerKey ?? `${offer.statKey}:${offer.scope}:${offer.period}:${offer.line}:${index}`}>
-                    <div>
-                      <strong>{[offer.statKey, offer.scope, offer.period].filter(Boolean).join(' · ') || 'Marknad saknas'}</strong>
-                      {marketSupportLabel(offer.modelSupport) ? <small className={`model-support model-support--${offer.modelSupport}`}>{marketSupportLabel(offer.modelSupport)}</small> : null}
-                    </div>
-                    <span>{offer.line?.toLocaleString('sv-SE') ?? '—'}</span>
-                    <span>{formatOdds(offer.overOdds)}</span>
-                    <span>{formatOdds(offer.underOdds)}</span>
-                  </div>
-                ))}
-              </div>
-            ) : <StateNotice state="empty" title="Inga marknadsodds" detail="V2 returnerade inga normaliserade erbjudanden för matchen." />}
+            <header className="analytics-section-title"><h2>Oddshämtningar</h2><span>Svensk tid</span></header>
+            {data.checkpoints.length ? <CheckpointTimeline checkpoints={data.checkpoints} /> : <StateNotice state="empty" title="Inga odds hämtade än" detail="De hämtas flera gånger fram till avspark." />}
           </section>
           <section className="analytics-panel analytics-panel--padded">
-            <header className="analytics-section-title"><h2>Utfall & forward-evidens</h2><span>{forwardSelections.length + forwardResults.length} rader</span></header>
+            <header className="analytics-section-title"><h2>Äldre modellers spel</h2><span>{forwardSelections.length + forwardResults.length} rader</span></header>
             {forwardSelections.length || forwardResults.length ? (
               <div className="analytics-evidence-list">
                 {forwardSelections.map((selection, index) => (
@@ -130,26 +125,16 @@ export function MatchDetailPage() {
                   </article>
                 ))}
               </div>
-            ) : <StateNotice state="empty" title="Ingen registrerad forward-evidens" detail="Matchup-ranking är analysdata och visas inte som ett registrerat spel." />}
-          </section>
-        </div>
-      ) : null}
-
-      {tab === 'odds' ? (
-        <div className="analytics-sections" role="tabpanel" aria-label="Odds och EV">
-          <ForecastHistory key={match.matchKey} points={data.forecastHistory ?? []} period={period} />
-          <section className="analytics-panel analytics-panel--padded">
-            <header className="analytics-section-title"><h2>Oddshämtningar</h2><span>Svensk tid</span></header>
-            {data.checkpoints.length ? <CheckpointTimeline checkpoints={data.checkpoints} /> : <StateNotice state="empty" title="Inga checkpoints för matchen" detail="Frontend fyller inte i saknade snapshots." />}
+            ) : <StateNotice state="empty" title="Inga spel från äldre modeller" detail="De äldre modellerna hittade inget på den här matchen." />}
           </section>
         </div>
       ) : null}
 
       {tab === 'backtest' ? (
-        <div className="analytics-sections" role="tabpanel" aria-label="Backtest">
+        <div className="analytics-sections" role="tabpanel" aria-label="Historik">
           <section className="analytics-panel analytics-panel--padded">
             <header className="analytics-section-title"><h2>Historiska matchups</h2></header>
-            {data.matchups.length ? <div className="detail-signal-grid">{data.matchups.map((row) => <SignalCard key={row.entryKey} signal={row} />)}</div> : <StateNotice state="empty" title="Ingen matchup-ranking" detail="V2 returnerade inga historiska matchup-rader för matchen." />}
+            {data.matchups.length ? <div className="detail-signal-grid">{data.matchups.map((row) => <SignalCard key={row.entryKey} signal={row} />)}</div> : <StateNotice state="empty" title="Ingen matchup-ranking" detail="Det finns inget sparat för den här matchen." />}
           </section>
         </div>
       ) : null}

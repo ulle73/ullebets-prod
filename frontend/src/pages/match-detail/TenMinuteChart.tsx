@@ -39,11 +39,13 @@ function TeamChart({ name, series, intervals, scaleMax, tone }: { name: string; 
         <div className="ten-chart__labels">{intervals.map((interval) => <span key={interval}>{interval}</span>)}</div>
       </div>
       <ul className="sr-only">
-        {intervals.map((interval, index) => <li key={interval}>{interval}: för {series.forValues[index] ?? 'saknas'}, emot {series.againstValues[index] ?? 'saknas'}</li>)}
+        {intervals.map((interval, index) => <li key={interval}>{interval}: för {spoken(series.forValues[index])}, emot {spoken(series.againstValues[index])}</li>)}
       </ul>
     </figure>
   );
 }
+
+const spoken = (value: number | null | undefined) => value?.toLocaleString('sv-SE', { maximumFractionDigits: 1 }) ?? 'saknas';
 
 export function TenMinuteChart({ view, homeName, awayName }: { view: TenMinuteView; homeName: string; awayName: string }) {
   return (

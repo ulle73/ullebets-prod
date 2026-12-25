@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   fetchAuto,
+  fetchCountBets,
   fetchDashboard,
   fetchLeague,
   fetchFormulaPerformance,
@@ -8,10 +9,11 @@ import {
   fetchMatchupEvaluation,
   fetchMatches,
   fetchModel,
-  fetchResults,
+  fetchResults, fetchSchedule,
   fetchSystem,
   fetchTeam,
   type AutoQuery,
+  type CountBetsQuery,
   type FormulaPerformanceQuery,
   type MatchupEvaluationQuery,
   type ResultsQuery,
@@ -94,6 +96,26 @@ export function useTeam(teamKey?: string) {
     queryFn: ({ signal }) => fetchTeam(teamKey!, signal),
     enabled: Boolean(teamKey),
     staleTime: 60_000,
+  });
+}
+
+export function useSchedule() {
+  return useQuery({
+    queryKey: ['schedule'],
+    queryFn: ({ signal }) => fetchSchedule(signal),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useCountBets(query: CountBetsQuery, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ['count-bets', query],
+    queryFn: ({ signal }) => fetchCountBets(query, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 }
 

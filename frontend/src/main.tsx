@@ -12,6 +12,7 @@ import './styles/drilldowns.css';
 import './styles/workflow-pages.css';
 import './styles/formula-performance.css';
 import './styles/shell-hardening.css';
+import './styles/bets.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');

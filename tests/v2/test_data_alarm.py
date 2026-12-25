@@ -61,7 +61,7 @@ def test_unplayed_and_recent_matches_do_not_trigger_result_alarm():
 
 
 def test_stopped_or_never_run_jobs_trigger():
-    assert read_data_alarm(database(age=5), now=NOW)["stopped_jobs"] == ["capture_odds_checkpoints"]
+    assert read_data_alarm(database(age=5), now=NOW)["stopped_jobs"] == ["capture_odds_checkpoints", "place_count_bets"]
     empty = {**database(), "job_runs": Collection()}
     assert set(read_data_alarm(empty, now=NOW)["stopped_jobs"]) == set(MAX_AGE_HOURS)
 

@@ -62,7 +62,7 @@ export function MatchHeader({
 }) {
   return (
     <header className="analytics-match-header">
-      <Link to="/oversikt" className="analytics-back" aria-label="Till översikt"><ArrowLeft size={18} /></Link>
+      <Link to="/matcher" className="analytics-back" aria-label="Till matcherna"><ArrowLeft size={18} /></Link>
       <h1 className="sr-only">{match.homeTeamName} mot {match.awayTeamName}</h1>
       <div className="analytics-match-header__teams">
         <TeamIdentity name={match.homeTeamName} teamKey={match.homeTeamKey} imageUrl={match.homeTeamImageUrl} profile={homeProfile} side="home" />

@@ -14,6 +14,9 @@ from ullebets_v2.storage.collections import (
     CLV_TRACKING,
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,
+    COUNT_MODELS,
+    COUNT_RESULTS,
+    COUNT_TIPS,
     FORMULA_OBSERVATIONS,
     FORMULA_RESULTS,
     FORMULA_PERFORMANCE,
@@ -380,6 +383,15 @@ def build_core_index_plan() -> list[dict[str, Any]]:
             "collection": ADAPTIVE_EV_MODELS,
             "indexes": [
                 {"keys": [("version", 1), ("fitted_at", -1)], "name": "adaptive_version_time"},
+            ],
+        },
+        {"collection": COUNT_MODELS, "indexes": [{"keys": [("version", 1)], "name": "count_model_version"}]},
+        {"collection": COUNT_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "count_result_match"}]},
+        {
+            "collection": COUNT_TIPS,
+            "indexes": [
+                {"keys": [("match_key", 1)], "name": "count_tip_match"},
+                {"keys": [("match_start_time", 1)], "name": "count_tip_start"},
             ],
         },
         {

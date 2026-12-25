@@ -20,10 +20,10 @@ const dashboard = {
 };
 
 describe('Ullebets application shell', () => {
-  it('shows exactly the four primary destinations', () => {
+  it('shows exactly the three primary destinations', () => {
     renderApp('/oversikt', { '/api/v1/dashboard': dashboard });
     const nav = screen.getByRole('navigation', { name: 'Huvudnavigation' });
-    expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual(['Översikt', 'Spel & resultat', 'Watchlist', 'Historik']);
+    expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual(['Spel', 'Matcher', 'Modell']);
   });
 
   it('renders matches and matchup score returned by the read API', async () => {
@@ -35,7 +35,7 @@ describe('Ullebets application shell', () => {
   });
 
   it('loads a lazy route within the application shell', async () => {
-    renderApp('/modell', {
+    renderApp('/modell/gamla', {
       '/api/v1/dashboard': dashboard,
       '/api/v1/model': { modelIds: [], policyIds: [], scoreCount: 0, forwardSelectionCount: 0, settledForwardCount: 0, officialClvCount: 0 },
     });

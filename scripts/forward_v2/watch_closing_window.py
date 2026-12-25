@@ -184,6 +184,20 @@ def score_captured_matches(
     }
 
 
+def place_count_bets(*, repo_root: Path, capture_summary: dict[str, Any]) -> dict[str, Any]:
+    keys = _captured_match_keys(capture_summary)
+    if not capture_summary.get("market_snapshots") or not keys:
+        return {"status": "skipped"}
+    completed = subprocess.run(
+        [sys.executable, str(repo_root / "scripts/forward_v2/place_count_bets.py"),
+         *(argument for key in keys for argument in ("--match-key", key))],
+        cwd=repo_root, check=False, capture_output=True, text=True, timeout=240,
+    )
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or completed.stdout or "count bets failed").strip()[-2000:])
+    return json.loads(completed.stdout)
+
+
 def _finalize_counts(
     summary: dict[str, Any],
     plan: dict[str, Any],
@@ -456,12 +470,22 @@ def main() -> int:
     def post_capture(capture_summary: dict[str, Any], captured_at: datetime) -> dict[str, Any]:
         # Neither the scoring process nor derived writes may stall the lease
         # heartbeat and prevent a later T-10 capture.
+        # Paper bets go first since they must be stored before kickoff. Their
+        # failure is raised only after the other work, and then retried.
+        failure = None
+        try:
+            bets = place_count_bets(repo_root=config.repo_root, capture_summary=capture_summary)
+        except (RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+            failure = exc
         try:
             score = score_captured_matches(repo_root=config.repo_root, capture_summary=capture_summary)
         finally:
             derived = refresh_closing_dependents(
                 database=database, closing_summary=capture_summary, dry_run=False,
             )
+        if failure is not None:
+            raise RuntimeError(f"Count bets failed: {failure}") from failure
+        score["count_bets"] = bets
         score["derived_refresh"] = derived
         return score
 

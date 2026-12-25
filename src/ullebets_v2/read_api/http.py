@@ -20,11 +20,13 @@ from ullebets_v2.read_api.service import (
     read_match_detail,
     read_matchup_evaluation,
     read_matches,
+    read_schedule,
     read_model,
     read_results,
     read_system_status,
     read_team,
 )
+from ullebets_v2.read_api.count_bets import read_count_bets
 from ullebets_v2.read_api.formula_performance import read_formula_performance
 from ullebets_v2.verification.data_alarm import read_data_alarm
 
@@ -143,7 +145,7 @@ def _cache_policy(path_with_query: str) -> _CachePolicy | None:
         return _CachePolicy(max_age=10, stale_while_revalidate=30)
     if path.startswith("/api/v1/teams/"):
         return _CachePolicy(max_age=300, stale_while_revalidate=900)
-    if path in {"/api/v1/auto", "/api/v1/results", "/api/v1/model", "/api/v1/formula-performance", "/api/v1/matchups/evaluation"}:
+    if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/auto", "/api/v1/results", "/api/v1/model", "/api/v1/formula-performance", "/api/v1/matchups/evaluation"}:
         return _CachePolicy(max_age=30, stale_while_revalidate=120)
     if path.startswith("/api/v1/matches/"):
         return _CachePolicy(max_age=30, stale_while_revalidate=120)
@@ -179,6 +181,17 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
         )
     if normalized_path == "/api/v1/matches":
         return HTTPStatus.OK, read_matches(database, match_keys=_match_keys(query))
+    if normalized_path == "/api/v1/schedule":
+        return HTTPStatus.OK, read_schedule(database)
+    if normalized_path == "/api/v1/bets":
+        return HTTPStatus.OK, read_count_bets(
+            database,
+            stat=_first(query, "stat"),
+            stage=_first(query, "stage"),
+            match_key=_first(query, "match"),
+            status=_first(query, "status"),
+            limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
+        )
     if normalized_path == "/api/v1/auto":
         return HTTPStatus.OK, read_auto(
             database,

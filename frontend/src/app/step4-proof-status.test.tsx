@@ -7,7 +7,7 @@ function main(){return within(screen.getByRole('main'));}
 
 describe('step 4 proof and operations status',()=>{
  it('shows persisted model/policy states without presenting row counts as proof',async()=>{
-  renderApp('/modell',{
+  renderApp('/modell/gamla',{
    '/api/v1/dashboard':dashboard,
    '/api/v1/model':{modelIds:['v6'],policyIds:['policy-a'],modelStatuses:['forward_test_only'],policyStatuses:['shadow'],scoreCount:120,forwardSelectionCount:18,settledForwardCount:7,officialClvCount:5},
   });

@@ -1,0 +1,32 @@
+name: V2 Train Count Model
+
+on:
+  schedule:
+    - cron: "20 2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run without writes (smoke test)."
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ullebets-v2-count-model
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    uses: ./.github/workflows/v2-python-job.yml
+    secrets: inherit
+    with:
+      timeout_minutes: 45
+      checkout_legacy_repo: false
+      dry_run: ${{ inputs.dry_run || false }}
+      run_command: |
+        python scripts/offline_v2/build_training_archive.py
+        python scripts/forward_v2/train_count_model.py \
+          --dry-run

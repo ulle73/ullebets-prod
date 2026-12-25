@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../test/render-app';
 
@@ -20,20 +20,12 @@ describe('step 5 shell hardening',()=>{
       '/api/v1/auto':{count:0,rawCount:0,excludedComboLegCount:0,excludedShadowPredictionCount:0,collapsedDuplicateCount:0,summary:{total:0,valid:0,excluded:0},page:{limit:50,offset:0,hasMore:false},selections:[]},
     }));
     const nav=screen.getByRole('navigation',{name:'Huvudnavigation'});
-    expect(within(nav).getByRole('link',{name:'Spel & resultat'})).toHaveAttribute('href','/auto?date=2026-08-13');
+    expect(within(nav).getByRole('link',{name:'Matcher'})).toHaveAttribute('href','/matcher?date=2026-08-13');
     expect(within(nav).queryByRole('link',{name:'Resultatloop'})).not.toBeInTheDocument();
   });
 
-  it('keeps contextual model and system tools reachable inside the mobile drawer',()=>{
-    renderApp('/oversikt', shellFixtures());
-    fireEvent.click(screen.getByRole('button',{name:'Öppna matcher'}));
-    const dialog=screen.getByRole('dialog');
-    const mobileTools=within(dialog).getByRole('navigation',{name:'Verktyg i mobil'});
-    expect(within(mobileTools).getByRole('link',{name:'Modell & proof'})).toHaveAttribute('href','/modell');
-    expect(within(mobileTools).getByRole('link',{name:'Systemstatus'})).toHaveAttribute('href','/systemstatus');
-  });
-
   it.each([
+    '/spel',
     '/oversikt',
     '/auto',
     '/watchlist',
@@ -42,6 +34,7 @@ describe('step 5 shell hardening',()=>{
     '/lag/team',
     '/liga/league',
     '/modell',
+    '/modell/gamla',
     '/systemstatus',
     '/saknas',
   ])('keeps route %s inside the styled application shell', (path) => {

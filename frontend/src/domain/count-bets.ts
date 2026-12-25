@@ -1,0 +1,63 @@
+export type CountStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
+export type CountStage = 'first' | 'last';
+
+export interface CountBet {
+  id: string; matchKey: string; homeTeamKey: string | null; awayTeamKey: string | null; homeTeamName: string | null; awayTeamName: string | null; leagueName: string | null; startTime: string;
+  stat: CountStat; stage: CountStage; scope: 'home' | 'away' | 'all'; side: 'over' | 'under'; line: number; odds: number; probability: number;
+  ev: number; expected: number; marketExpected: number; placedAt: string; minutesBefore: number;
+  status: 'open' | 'waiting' | 'won' | 'lost'; preliminary: boolean; actual: number | null; profit: number | null; closingOdds: number | null;
+}
+
+export interface CountSummary {
+  closed: number; beatClose: number; closeGain: number | null;
+  bets: number; settled: number; won: number; expectedEv: number | null; roi: number | null; profit: number | null; low: number | null; high: number | null;
+}
+
+export interface CountCell extends CountSummary { stat: CountStat; stage: CountStage; weight: number | null; trainedMatches: number | null; }
+
+export interface CountBetsResponse {
+  generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number };
+  curve: { at: string; profit: number; expected: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
+}
+
+export const statNames: Record<CountStat, string> = { totalShots: 'Skott', shotsOnGoal: 'Skott på mål', cornerKicks: 'Hörnor' };
+export const stageNames: Record<CountStage, string> = { first: 'Första oddset', last: 'Sista oddset' };
+
+const number = (value: number, digits: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const signed = (value: number, text: string) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${text}`;
+
+export const count = (value: number) => number(value, 1);
+export const odds = (value: number) => number(value, 2);
+export const percent = (value: number | null) => (value === null ? '—' : signed(value, `${number(Math.abs(value) * 100, 1)} %`));
+export const units = (value: number | null) => (value === null ? '—' : signed(value, `${number(Math.abs(value), 2)} u`));
+
+export function when(iso: string): string {
+  return new Date(iso).toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+export function dayName(iso: string, now = new Date()): string {
+  const day = (date: Date) => date.toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
+  const value = new Date(iso);
+  if (day(value) === day(now)) return 'I dag';
+  if (day(value) === day(new Date(now.getTime() + 86_400_000))) return 'I morgon';
+  if (day(value) === day(new Date(now.getTime() - 86_400_000))) return 'I går';
+  const text = value.toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm', weekday: 'long', day: 'numeric', month: 'long' });
+  return `${text[0]?.toLocaleUpperCase('sv-SE') ?? ''}${text.slice(1)}`;
+}
+
+/** Keeps the order the bets arrive in. */
+export function groupBy<T>(rows: T[], key: (row: T) => string): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) ?? []), row]);
+  return [...groups];
+}
+
+export const pick = (bet: CountBet) => `${bet.side === 'over' ? 'Över' : 'Under'} ${bet.line.toLocaleString('sv-SE')} ${statNames[bet.stat].toLowerCase()}`;
+
+export function betTitle(bet: CountBet): string {
+  const target = bet.scope === 'all' ? 'hela matchen' : (bet.scope === 'home' ? bet.homeTeamName : bet.awayTeamName) ?? 'laget';
+  return `${pick(bet)} · ${target}`;
+}
+
+export const matchName = (bet: CountBet) => `${bet.homeTeamName ?? 'Hemmalag'} – ${bet.awayTeamName ?? 'Bortalag'}`;
+export const outcome = (bet: CountBet) => `${bet.actual} ${bet.stat === 'cornerKicks' ? (bet.actual === 1 ? 'hörna' : 'hörnor') : statNames[bet.stat].toLowerCase()}`;

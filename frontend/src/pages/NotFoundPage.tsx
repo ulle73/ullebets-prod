@@ -7,7 +7,7 @@ export function NotFoundPage() {
       <p className="eyebrow">404</p>
       <h2>Sidan kunde inte hittas</h2>
       <p>Adressen pekar inte på en giltig Ullebets-sida.</p>
-      <Link className="primary-button" to="/oversikt"><ArrowLeft size={15} aria-hidden="true" />Till översikten</Link>
+      <Link className="primary-button" to="/matcher"><ArrowLeft size={15} aria-hidden="true" />Till matcherna</Link>
     </section>
   );
 }

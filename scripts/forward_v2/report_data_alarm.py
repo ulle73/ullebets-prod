@@ -12,7 +12,8 @@ URL = "https://ullebets-prod-preview.vercel.app/api/v1/data-alarm"
 TITLE = "Larm: datainsamlingen behöver ses över"
 OWNER = "github-actions[bot]"
 JOBS = {"ingest_fixtures_window": "Hämta matcher", "capture_odds_checkpoints": "Hämta odds",
-        "ingest_match_enrichment": "Hämta resultat och statistik", "build_teamprofiles": "Uppdatera lagprofiler"}
+        "ingest_match_enrichment": "Hämta resultat och statistik", "build_teamprofiles": "Uppdatera lagprofiler",
+        "train_count_model": "Träna om modellen", "place_count_bets": "Spara nya spel"}
 MISSING = {"odds": "odds saknas helt", "last_price": "odds 5–30 minuter före avspark saknas",
            "result": "slutresultat saknas", "statistics": "hörnor, skott eller skott på mål saknas"}
 

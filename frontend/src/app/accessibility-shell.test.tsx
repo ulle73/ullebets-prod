@@ -2,18 +2,17 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderApp } from '../test/render-app';
 
+const summary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
+const emptyBets = { generatedAt: '2026-12-26T12:00:00Z', model: null, summary, counts: { pending: 0, settled: 0 }, curve: [], cells: [], bets: [], hasMore: false };
+
 describe('shell information architecture', () => {
-  it('keeps four primary destinations inside the compact workspace header while exposing model and status as contextual tools', () => {
-    const { container } = renderApp('/oversikt');
+  it('has three destinations and keeps older tools on the model page', async () => {
+    renderApp('/modell', { '/api/v1/bets': emptyBets });
     const primary = screen.getByRole('navigation', { name: 'Huvudnavigation' });
-    expect(within(primary).getAllByRole('link')).toHaveLength(4);
-    expect(within(primary).queryByText(/Modell|Systemstatus/i)).not.toBeInTheDocument();
-    const header = container.querySelector('.workspace-header');
-    expect(header).not.toBeNull();
-    expect(header).toContainElement(primary);
-    const tools = screen.getByRole('navigation', { name: 'Verktyg' });
-    expect(within(tools).getByRole('link', { name: 'Modell & proof' })).toHaveAttribute('href', '/modell');
-    expect(within(tools).getByRole('link', { name: 'Systemstatus' })).toHaveAttribute('href', '/systemstatus');
+    expect(within(primary).getAllByRole('link').map((link) => link.textContent)).toEqual(['Spel', 'Matcher', 'Modell']);
+    const older = await screen.findByRole('navigation', { name: 'Äldre modeller och teknik', hidden: true });
+    expect(within(older).getByRole('link', { name: 'Systemstatus', hidden: true })).toHaveAttribute('href', '/systemstatus');
+    expect(within(older).getByRole('link', { name: 'Jämför äldre modeller', hidden: true })).toHaveAttribute('href', '/modell/gamla');
   });
 
   it('opens the mobile match drawer on demand', async () => {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from collections import Counter
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -11,6 +12,7 @@ from ullebets_v2.forward_exposures import (
     group_forward_observation_docs,
     is_accepted_clv,
 )
+from ullebets_v2.ev_model.count_bet_rules import VERSION, final_decisions
 from ullebets_v2.ev_model.support import classify_v6_market_support
 from ullebets_v2.matchups.service import build_matchups_score_docs, select_latest_profiles
 from ullebets_v2.matchup_evaluation.metrics import build_matchup_evaluation_summary
@@ -18,6 +20,7 @@ from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.storage.collections import (
     AUDIT_REPORTS,
+    COUNT_TIPS,
     EV_MODEL_SCORES,
     FORMULA_OBSERVATIONS,
     FORMULA_RESULTS,
@@ -206,6 +209,20 @@ def read_matches(database: Any, *, match_keys: list[str]) -> dict[str, Any]:
         if key in fixtures
     ]
     return {"matches": matches}
+
+
+def read_schedule(database: Any, *, now: datetime | None = None) -> dict[str, Any]:
+    """Matches from three days back to a week ahead, with the number of paper bets on each."""
+    now = now or utc_now()
+    fixtures = _find_rows(database, FIXTURES_CANONICAL,
+                          {"start_time": {"$gte": now - timedelta(days=3), "$lte": now + timedelta(days=8)}}, sort=[("start_time", 1)])
+    keys = [str(row["match_key"]) for row in fixtures if row.get("match_key")]
+    results = _latest_results(database, keys)
+    fields = {"_id": 0, "match_key": 1, "stat_key": 1, "stage": 1, "observed_at": 1, "bet": 1}
+    tips = _find_rows(database, COUNT_TIPS, {"version": VERSION, "match_key": {"$in": keys}}, projection=fields) if keys else []
+    bets = Counter(tip["match_key"] for tip in final_decisions(tips) if tip.get("bet"))
+    return {"matches": [{**_match_summary(row, results.get(str(row.get("match_key")))), "bets": bets.get(row.get("match_key"), 0)}
+                        for row in fixtures]}
 
 
 def _market_bias_profile_summary(value: dict[str, Any]) -> dict[str, Any]:

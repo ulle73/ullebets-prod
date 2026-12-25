@@ -62,7 +62,7 @@ describe('complete Style-1 route surface', () => {
   });
 
   it('renders model counters returned by V2', async () => {
-    renderApp('/modell', {
+    renderApp('/modell/gamla', {
       '/api/v1/dashboard': dashboard,
       '/api/v1/model': { modelIds: ['model-live'], policyIds: ['policy-live'], scoreCount: 12, forwardSelectionCount: 3, settledForwardCount: 2, officialClvCount: 1 },
     });

@@ -1,0 +1,200 @@
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
+import json
+from types import SimpleNamespace
+
+import pytest
+
+pytest.importorskip("pandas")
+
+from scripts.forward_v2 import settle_count_bets, watch_closing_window
+from ullebets_v2.ev_model import count_bets as cb
+from ullebets_v2.ev_model.count_bet_rules import VERSION, closing_odds, final_decisions, grade
+from ullebets_v2.read_api.count_bets import read_count_bets
+from ullebets_v2.read_api.http import dispatch_get
+from ullebets_v2.read_api.service import read_schedule
+from ullebets_v2.storage.collections import COUNT_TIPS, FIXTURES_CANONICAL
+from tests.v2.test_read_api import FakeCollection, FakeDatabase
+
+NOW = datetime(2026, 12, 26, 12, tzinfo=UTC)
+STATS = ("cornerKicks", "shotsOnGoal", "totalShots")
+
+
+def model(**changes):
+    stats = {s: dict(base=[1.5, 0.1], leagues={"other": [0, 0]}, teams={"1": [0.2, 0.0, 20], "2": [0.0, 0.0, 20]}, beta=[0, 1, 0, 0], level=1.0,
+                     team_spread=20, total_spread=20, matches=500,
+                     stages={k: dict(control=[0, 0, 0, 0], blend=[0, 0, 0, 0.5], matches=300) for k in ("first", "last")}) for s in STATS}
+    return dict(_id=f"{VERSION}:2026-12-26", version=VERSION, cutoff=NOW.timestamp() - 12 * 3600, support={}, known=[], stats=stats) | changes
+
+
+def fixture(key="m", start=NOW + timedelta(minutes=28)):
+    return dict(match_key=key, start_time=start, home_team_key="l:1", away_team_key="l:2", home_team_name="A", away_team_name="B", league_name="L")
+
+
+def snapshot(minutes_ago=1, scope="home", line=3.5, over=2.0, under=1.8, stat="cornerKicks", key="m"):
+    return dict(match_key=key, event_id="1", snapshot_key=f"{stat}{scope}{line}{minutes_ago}", stat_key=stat, period="ALL", scope=scope, line=line,
+                over_odds=over, under_odds=under, snapshot_time=NOW - timedelta(minutes=minutes_ago), invalid_for_model=False)
+
+
+def run(snapshots, fixtures=None, existing=frozenset(), **changes):
+    fixtures = fixtures or [fixture()]
+    prices = cb.quotes(snapshots, {f["match_key"]: f["start_time"] for f in fixtures})
+    return cb.decisions(prices, fixtures, model(**changes), set(existing), NOW)
+
+
+def test_first_and_last_are_separate_and_never_repeated():
+    rows = run([snapshot()])
+    assert [r["stage"] for r in rows] == ["first", "last"]
+    assert run([snapshot()], existing={r["_id"] for r in rows}) == []
+    # The first price was taken long ago, so only the last price can be played.
+    assert [r["stage"] for r in run([snapshot(300), snapshot(1)])] == ["last"]
+
+
+def test_a_later_last_price_is_a_new_decision_and_the_latest_counts():
+    early = run([snapshot(1)])
+    late = [{**r, "_id": r["_id"] + "x", "observed_at": r["observed_at"] + timedelta(minutes=20)} for r in early if r["stage"] == "last"]
+    chosen = final_decisions(early + late)
+    assert len(chosen) == 2 and late[0] in chosen
+
+
+def test_no_decision_after_kickoff_or_too_close():
+    assert run([snapshot()], [fixture(start=NOW - timedelta(seconds=1))]) == []
+    assert run([snapshot(0)], [fixture(start=NOW + timedelta(minutes=4))]) == []
+
+
+@pytest.mark.parametrize("age", [-3600, 4 * 86400])
+def test_an_old_or_future_model_is_refused(age):
+    with pytest.raises(RuntimeError):
+        run([snapshot()], cutoff=NOW.timestamp() - age)
+
+
+def test_bet_is_the_best_positive_value_and_no_bet_is_stored():
+    rows = run([snapshot(over=9.0, under=1.01), snapshot(scope="away", over=1.5, under=2.4)])
+    bet, quotes = rows[0]["bet"], rows[0]["quotes"]
+    values = {(q["scope"], side): chance * odds - 1 for q in quotes
+              for side, chance, odds in (("over", q["blend"], q["over"]), ("under", 1 - q["blend"], q["under"]))}
+    assert len(values) == 4 and bet["ev"] > 0
+    assert values[bet["scope"], bet["side"]] == max(values.values()) == pytest.approx(bet["ev"])
+    nothing = run([snapshot(over=1.05, under=1.05)])
+    assert nothing and all(r["bet"] is None for r in nothing)
+
+
+def test_teams_with_too_few_matches_get_no_bet():
+    young = model()["stats"]
+    young["cornerKicks"]["teams"]["2"][2] = 3
+    rows = run([snapshot(over=9.0)], stats=young)
+    assert rows and all(r["bet"] is None and r["reason"] for r in rows)
+
+
+def test_shots_have_no_under_side():
+    rows = run([snapshot(stat="totalShots", under=None, over=1.05)])
+    assert rows and all(r["bet"] is None for r in rows)
+
+
+def test_league_follows_the_training_archive():
+    support = {"1": ["pl"], "2": ["pl"], "3": ["sa"]}
+    assert cb.league_name("1", "2", support, {"1"}) == "pl"
+    assert cb.league_name("1", "3", support, {"1"}) == "cup"
+    assert cb.league_name("8", "9", support, {"1"}) == "other"
+
+
+def test_grading():
+    bet = dict(line=9.5, side="over", odds=1.9)
+    assert grade(bet, 10) == dict(actual=10, won=True, profit=0.9)
+    assert grade({**bet, "side": "under"}, 10)["profit"] == -1
+    with pytest.raises(ValueError):
+        grade({**bet, "line": 10}, 10)
+
+
+def test_closing_price_is_the_last_one_of_the_same_bet():
+    tip = next(t for t in run([snapshot(over=9.0)]) if t["stage"] == "first")
+    same = {**snapshot(scope=tip["bet"]["scope"]), "line": tip["bet"]["line"]}
+    start = tip["match_start_time"]
+    rows = [{**same, f"{tip['bet']['side']}_odds": odds, "snapshot_time": start - timedelta(minutes=m)} for m, odds in ((25, 7.0), (10, 6.0), (2, 5.0), (90, 8.0))]
+    never = lambda row: False
+    assert closing_odds(tip, rows, never) == 6.0
+    assert closing_odds(tip, [{**r, "line": 9.5} for r in rows], never) is None
+    assert closing_odds(tip, rows, lambda row: True) is None
+    assert closing_odds({**tip, "stage": "last"}, rows, never) is None
+
+
+def played(home=6, away=4, total=10, status="finished"):
+    result = [dict(match_key="m", status_type=status, home_score=1, away_score=0)]
+    stats = [dict(match_key="m", stat_key="cornerKicks", period="ALL", scope=s, actual_value=v, home_value=home, away_value=away)
+             for s, v in (("home", home), ("away", away), ("all", total))]
+    return result, stats
+
+
+def test_settlement_waits_for_a_complete_result():
+    tips = run([snapshot(over=9.0)])
+    result, stats = played()
+    graded = settle_count_bets.results(tips, result, stats, NOW)
+    assert {g["actual"] for g in graded} == {6} and all(g["won"] and g["profit"] == 8 for g in graded)
+    assert settle_count_bets.results(tips, [], stats, NOW) == []
+    assert settle_count_bets.results(tips, result, stats[:1], NOW) == []
+    result, stats = played(total=11)
+    assert settle_count_bets.results(tips, result, stats, NOW) == []
+
+
+class Collection(list):
+    def find(self, query, projection=None):
+        return deepcopy([r for r in self if r["version"] == query["version"]])
+
+    def find_one(self, query, projection=None, sort=None):
+        return max(self, key=lambda r: r["_id"], default=None)
+
+
+def database(graded=True):
+    tips = run([snapshot(over=9.0)])
+    result, stats = played()
+    return dict(count_tips=Collection(tips), count_models=Collection([{**model(), "fitted_at": NOW}]),
+                count_results=Collection(settle_count_bets.results(tips, result, stats, NOW) if graded else []))
+
+
+def test_read_api_shows_the_bet_before_and_after_grading():
+    before = read_count_bets(database(False), now=NOW)
+    assert before["counts"] == {"pending": 2, "settled": 0}
+    assert {b["stage"]: b["preliminary"] for b in before["bets"]} == {"first": False, "last": True}
+    after = read_count_bets(database(), stage="last", status="settled", now=NOW + timedelta(hours=5))
+    assert [(b["status"], b["actual"], b["profit"]) for b in after["bets"]] == [("won", 6, 8)]
+    # First and last are never added together in the model table.
+    assert [(c["stage"], c["settled"]) for c in after["cells"] if c["stat"] == "cornerKicks"] == [("first", 1), ("last", 1)]
+    assert after["curve"][-1]["profit"] == 8 and after["summary"]["closed"] == 0 and after["bets"][0]["homeTeamKey"] == "l:1"
+    assert after["cells"][0]["weight"] == 0.5 and after["summary"]["low"] is None
+    status, body = dispatch_get(database(), "/api/v1/bets", {"status": ["settled"]})
+    assert status == HTTPStatus.OK and len(body["bets"]) == 2
+
+
+def test_bets_of_one_match_are_all_returned_together():
+    db = database()
+    assert {b["stage"] for b in read_count_bets(db, match_key="m", now=NOW)["bets"]} == {"first", "last"}
+    assert read_count_bets(db, match_key="other", now=NOW)["bets"] == []
+
+
+def test_schedule_counts_each_bet_once():
+    first, last = (next(t for t in run([snapshot(over=9.0)]) if t["stage"] == s) for s in ("first", "last"))
+    earlier = {**last, "_id": "earlier", "observed_at": last["observed_at"] - timedelta(minutes=10)}
+    rows = {FIXTURES_CANONICAL: [fixture(), fixture("empty")], COUNT_TIPS: [first, last, earlier, {**first, "version": "old", "stat_key": "x"}]}
+    body = read_schedule(FakeDatabase({k: FakeCollection(v) for k, v in rows.items()}), now=NOW)
+    assert [(m["matchKey"], m["bets"]) for m in body["matches"]] == [("m", 2), ("empty", 0)]
+
+
+def test_empty_database_is_a_valid_page():
+    empty = dict(count_tips=Collection(), count_models=Collection(), count_results=Collection())
+    body = read_count_bets(empty, now=NOW)
+    assert body["bets"] == [] and body["model"] is None and len(body["cells"]) == 6
+
+
+def test_closing_watch_places_bets_only_after_a_capture(monkeypatch, tmp_path):
+    calls = []
+
+    def fake(command, **_):
+        calls.append(command)
+        return SimpleNamespace(returncode=0, stdout=json.dumps({"bets": 1}), stderr="")
+
+    monkeypatch.setattr(watch_closing_window.subprocess, "run", fake)
+    monkeypatch.setattr(watch_closing_window, "_captured_match_keys", lambda summary: ["m"])
+    assert watch_closing_window.place_count_bets(repo_root=tmp_path, capture_summary={"market_snapshots": 0}) == {"status": "skipped"}
+    assert watch_closing_window.place_count_bets(repo_root=tmp_path, capture_summary={"market_snapshots": 3}) == {"bets": 1}
+    assert len(calls) == 1 and calls[0][-2:] == ["--match-key", "m"]

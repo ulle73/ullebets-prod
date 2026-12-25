@@ -23,17 +23,17 @@ const STAT_ORDER = [
 ] as const;
 
 export const STAT_LABELS: Record<string, string> = {
-  expectedGoals: 'Expected goals (xG)',
-  totalShotsOnGoal: 'Total shots',
-  shotsOnGoal: 'Shots on target',
-  totalShotsInsideBox: 'Shots inside box',
-  touchesInOppBox: 'Touches in opp box',
-  passes: 'Passes',
-  accuratePasses: 'Accurate passes',
-  ballPossession: 'Possession %',
-  bigChanceCreated: 'Big chances',
-  goalkeeperSaves: 'Saves',
-  cornerKicks: 'Corners',
+  expectedGoals: 'Förväntade mål (xG)',
+  totalShotsOnGoal: 'Skott',
+  shotsOnGoal: 'Skott på mål',
+  totalShotsInsideBox: 'Skott i straffområdet',
+  touchesInOppBox: 'Bollkontakter i straffområdet',
+  passes: 'Passningar',
+  accuratePasses: 'Lyckade passningar',
+  ballPossession: 'Bollinnehav %',
+  bigChanceCreated: 'Stora chanser',
+  goalkeeperSaves: 'Räddningar',
+  cornerKicks: 'Hörnor',
 };
 
 export const TEN_MINUTE_INTERVALS = [

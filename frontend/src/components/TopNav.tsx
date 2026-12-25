@@ -2,10 +2,9 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { sharedDateSearch } from '../domain/navigation';
 
 const primaryRoutes = [
-  { to: '/oversikt', label: 'Översikt' },
-  { to: '/auto', label: 'Spel & resultat' },
-  { to: '/watchlist', label: 'Watchlist' },
-  { to: '/historik', label: 'Historik' },
+  { to: '/spel', label: 'Spel' },
+  { to: '/matcher', label: 'Matcher' },
+  { to: '/modell', label: 'Modell' },
 ] as const;
 
 export function TopNav() {

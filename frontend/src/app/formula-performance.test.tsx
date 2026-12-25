@@ -53,7 +53,7 @@ const formulaPerformance = {
 
 describe('formula performance', () => {
   it('separates prospective results from training and distinguishes zero selections from zero ROI', async () => {
-    renderApp('/modell', {
+    renderApp('/modell/gamla', {
       '/api/v1/dashboard': dashboard,
       '/api/v1/model': { modelIds: [], policyIds: [], scoreCount: 0 },
       '/api/v1/formula-performance': {
@@ -109,7 +109,7 @@ describe('formula performance', () => {
   });
 
   it('shows the simple comparison and sends URL-backed stat filters', async () => {
-    const { fetchMock } = renderApp('/modell', {
+    const { fetchMock } = renderApp('/modell/gamla', {
       '/api/v1/dashboard': dashboard,
       '/api/v1/model': {
         modelIds: ['v6'], policyIds: ['policy-v6'], modelStatuses: ['shadow_only'],
@@ -144,7 +144,7 @@ describe('formula performance', () => {
     emptyMetric.summary.averageClvPct = null as unknown as number;
     emptyMetric.groups[0]!.roiPct = null as unknown as number;
     emptyMetric.groups[0]!.averageClvPct = null as unknown as number;
-    renderApp('/modell', {
+    renderApp('/modell/gamla', {
       '/api/v1/dashboard': dashboard,
       '/api/v1/model': { modelIds: [], policyIds: [], modelStatuses: [], policyStatuses: [], scoreCount: 0, forwardSelectionCount: 0, settledForwardCount: 0, officialClvCount: 0 },
       '/api/v1/formula-performance': emptyMetric,
