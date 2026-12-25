@@ -19,6 +19,39 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Older pages back in the menu, Backtest tab with value on every line
+
+Status: menu `VERIFIED` locally and published. Backtest tab `VERIFIED` locally
+against current odds, read-only, not published yet. Any profit is `UNPROVEN`.
+
+- The previous release hid Översikt, Spel & resultat, Watchlist, Historik, the old
+  model page and Systemstatus at the bottom of Modell. All are back in the main menu,
+  which wraps instead of scrolling so that every page is visible on a phone.
+- The match tab is called Backtest again and lists every stat key, period and line
+  with odds and EV. Historiska matchups remain below it.
+- New `read_api/bet_builder.py` (standard library only) prices each line at read time
+  from the stored count model: one corrected mean and one spread per match, statistic
+  and scope. Tests show the same mean and EV as `count_bets.forecasts`. Corner halves use the
+  full-match mean times 0.467 / 0.533 with the half spreads from track 174. No new job,
+  collection or write. The model must be at most three days older than the odds or the kickoff.
+- Cards and offsides, and matches without a usable count model, fall back to the old
+  formula with the best graded log loss that has an opinion (`evPctOptaPlusBase`, for
+  offsides `evPct`). Both are worse than the offered price and are labelled so and kept
+  out of the +EV list. `evPctLeagueAvg` has lower log loss only because it repeats the
+  offered price: its EV is always zero. Yellow-card formulas also ignore red cards, which Unibet counts.
+- Replay over all archived lines (walk-forward, last capture): the chance of each line
+  matches the hit rate from 10 % to 90 % for corners in all periods, within about 1.5 points
+  in the large bins. Shots on goal over is 1 to 4 points too low. Lines with positive
+  EV returned: corners full time -6.4 % (3,976 lines, 789 matches), first half
+  +1.8 % (2,696, 518), second half -1.1 % (1,745, 552), shots on goal +8.7 %
+  (945, 195), shots +8.5 % (1,476, 268). Several lines per match are correlated and
+  this history was already inspected, so it is no evidence of forward value.
+- Tests: Python 921 passed. Frontend 96 tests; the single menu test that
+  expected three links was updated and passes. Typecheck, lint and build clean.
+  Viewed at 1360 and 390 px.
+- Next justified test: the first stored first-price bets after 2026-12-25 21:45 and
+  last-price bets from 2026-12-26 09:10 Swedish time.
+
 ### 2026-12-25 - Paper bets from the count model, new pages, closing-price tests
 
 Status: published on main as `b885d57` after the owner's yes. Hosted operation

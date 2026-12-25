@@ -112,6 +112,16 @@
 .odds-group tbody tr { border-top:1px solid var(--color-border); }
 .odds-group td { font-weight:600; }
 .workspace-header .top-nav__link { font-size:14px; letter-spacing:0; text-transform:none; }
+.workspace-header .top-nav { gap:20px; }
+/* All pages must be visible, so the menu wraps instead of scrolling. */
+@media (max-width:1580px) {
+  .app-shell:not(.app-shell--wide) .top-nav { height:auto; flex-wrap:wrap; gap:0 18px; padding:4px 0; overflow:visible; }
+  .app-shell:not(.app-shell--wide) .top-nav__link { min-height:44px; }
+}
+@media (max-width:1180px) {
+  .workspace-header .top-nav { height:auto; flex-wrap:wrap; gap:0 18px; overflow:visible; }
+  .workspace-header .top-nav__link { min-height:44px; }
+}
 @media (max-width:620px) {
   .match-line { grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr); gap:8px; padding:10px 12px; }
   .match-line__team { flex-direction:column-reverse; gap:4px; text-align:center; }

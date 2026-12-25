@@ -47,6 +47,7 @@ export function AppShell({ children }: PropsWithChildren) {
             <header className="workspace-header">
               <div className="brand-row">
                 <Link className="brand" to="/spel" aria-label="Ullebets, till spelen"><span className="brand__mark">U</span><span>ULLEBETS</span></Link>
+                <span className="preview-badge">Live</span>
               </div>
               <TopNav />
               {showRail && <div className="workspace-header__actions">

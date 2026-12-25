@@ -6,10 +6,13 @@ const summary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0,
 const emptyBets = { generatedAt: '2026-12-26T12:00:00Z', model: null, summary, counts: { pending: 0, settled: 0 }, curve: [], cells: [], bets: [], hasMore: false };
 
 describe('shell information architecture', () => {
-  it('has three destinations and keeps older tools on the model page', async () => {
+  it('shows every page in the menu, new and old', async () => {
     renderApp('/modell', { '/api/v1/bets': emptyBets });
     const primary = screen.getByRole('navigation', { name: 'Huvudnavigation' });
-    expect(within(primary).getAllByRole('link').map((link) => link.textContent)).toEqual(['Spel', 'Matcher', 'Modell']);
+    expect(within(primary).getAllByRole('link').map((link) => link.textContent)).toEqual(
+      ['Spel', 'Matcher', 'Modell', 'Översikt', 'Spel & resultat', 'Watchlist', 'Historik', 'Modell & proof', 'Systemstatus']);
+    expect(within(primary).getByRole('link', { name: 'Modell & proof' })).toHaveAttribute('href', '/modell/gamla');
+    expect(within(primary).getByRole('link', { current: 'page' })).toHaveTextContent('Modell');
     const older = await screen.findByRole('navigation', { name: 'Äldre modeller och teknik', hidden: true });
     expect(within(older).getByRole('link', { name: 'Systemstatus', hidden: true })).toHaveAttribute('href', '/systemstatus');
     expect(within(older).getByRole('link', { name: 'Jämför äldre modeller', hidden: true })).toHaveAttribute('href', '/modell/gamla');
