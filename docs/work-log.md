@@ -21,8 +21,8 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-25 - Paper bets from the count model, new pages, closing-price tests
 
-Status: built and tested locally. Hosted operation `NOT STARTED`. Nothing is
-committed, pushed or written to the production database. Forward edge `UNPROVEN`.
+Status: published on main as `b885d57` after the owner's yes. Hosted operation
+`PARTIAL`: no bet stored or graded yet. Forward edge `UNPROVEN`.
 
 - Paper bets (136 in `docs/ev-model-experiments.md`): nightly training, 1 unit per
   match and statistic on corners, shots and shots on goal, at the first price and
@@ -56,9 +56,19 @@ committed, pushed or written to the production database. Forward edge `UNPROVEN`
 - Insight: historic corner bets beat the close 70% of the time (79 bets) and still
   returned -9.2% [-16.3, -2.2] over 678 bets. Beating the close is not profit. Our stated
   expected value for corners is too high.
-- `UNPROVEN`: the new jobs in production, and any profit.
-- Next justified test: publish, run `train-count-model` once at once (the alarm
-  otherwise reports it as never run), then check the first stored and graded bets.
+- Published tree tested as a clean copy of main plus only these files:
+  Python `907 passed`, frontend build clean.
+- `VERIFIED` in production: `V2 Train Count Model` run 51748309216 succeeded and
+  stored `count_model_v1:2026-12-25`. `/api/v1/schedule` and `/api/v1/bets` answer
+  200. Odds scheduler run 51748684613 ran the bet job on 31 matches with 0 decisions.
+- 0 is correct: a first price must be at most 3 hours old, and every stored first
+  price was older. The matches that already had odds get no first-price bet.
+- Dry run of the stored model on those prices with the age rule lifted, nothing
+  written: 37 decisions, 14 bets (9 shots on goal, 5 shots, 0 corners).
+- `UNPROVEN`: first stored bet, last-price bets, grading in production, any profit.
+- Next justified check: first prices for the 29 December matches (captured about 84
+  hours before kickoff, so from the evening of 25 December), last-price bets on 26
+  December from 08:10 UTC, then grading of the same matches.
 
 ### 2026-12-25 - Step 3: count model for shots and corners
 
