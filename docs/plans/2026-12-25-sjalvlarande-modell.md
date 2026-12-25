@@ -91,8 +91,8 @@ och redovisas var för sig.
   Ta bort dubbletter och felmärkta marknader och spara källa och hämtningstid per rad.
 
 **Läge 2026-12-25:** skyddet, kontrollen och träningsfilen är byggda och
-publicerade. Ett testlarm öppnades och stängdes som det skulle. Larmet utanför GitHub kräver att en extern
-övervakningstjänst väljs. Mätningen av sista hämtningen har inte börjat.
+publicerade. Ett testlarm öppnades och stängdes som det skulle. Larmet utanför GitHub körs i n8n
+var 30:e minut och skriver i Discord. Mätningen av sista hämtningen har inte börjat.
 
 **Klart när:** 14 dagar i rad med minst 95 % av matcherna med odds som också har
 pris 5–30 minuter före avspark, och ett provocerat stopp har gett larm.

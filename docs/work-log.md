@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Alarm outside GitHub through n8n and Discord
+
+Status: delivery `VERIFIED`, scheduled run and a real GitHub stop `UNPROVEN`.
+
+- Published n8n workflow `o0hFXAuRvoYwOgMb` "ULLEBETS - Datalarm -> Discord"
+  (n8n on Railway). Every 30 minutes it reads `/api/v1/data-alarm` and posts to
+  the Discord channel ullebets on a new fault, once a day while faults remain,
+  and on recovery. An unreachable endpoint alarms after two misses in a row.
+  State is saved only after Discord accepts the message.
+- Local logic test passed: new fault, no repeat, failed delivery retried,
+  24-hour reminder, recovery, single miss ignored, 60 faults under 2,000 signs.
+- Provoked manually with a wrong address: Discord accepted the alarm message
+  (execution 947991). With the correct address: "allt i ordning" (947992).
+- Settings read back: success data none, error data all, manual false,
+  progress false. Failed runs go to `00 CORE - Error Handler`.
+- The alarm depends on n8n and Vercel being up. If n8n stops, nobody is told
+  unless GitHub's own issue alarm still runs.
+
 ### 2026-12-25 - Data protection and alarm published
 
 Status: publication and alarm chain `VERIFIED`, stop of GitHub itself

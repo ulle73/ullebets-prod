@@ -209,7 +209,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [ ] Sustained timely scheduling of every core job without the local fallback.
 - [x] `VERIFIED` Inactivity check and data alarm published; an unreachable
   endpoint opened an alarm issue and recovery closed it (2026-12-25).
-- [ ] An alarm outside GitHub fires when GitHub schedules are disabled.
+- [x] `VERIFIED` An alarm outside GitHub (n8n) delivers to Discord; provoked
+  with an unreachable address (2026-12-25).
+- [ ] `UNPROVEN` The n8n alarm fires on a real stop of the GitHub schedules.
 - [ ] 14 consecutive days where at least 95 % of priced matches have a price
   5-30 minutes before kickoff.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
