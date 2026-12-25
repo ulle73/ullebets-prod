@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-25 - Model 218 is the model the site opens on
 
-Status: `VERIFIED` locally against the live API. Not published, waiting for the owner's yes. No bets, models or stored data changed.
+Status: `VERIFIED` live. Published on main 2026-12-25 (`087b48c`) after the owner's yes. No bets, models or stored data changed.
 
 - Objective: show 218 first everywhere, keep today's model one click away. Reason: result 283, where bets only today's
   model wanted returned -11.4 % [-36.9, +15.7] on 91 bets and its value beyond 218 was -0.07 +/- 0.23 true. Historical, not forward proof.
