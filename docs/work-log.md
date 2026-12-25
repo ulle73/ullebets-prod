@@ -49,6 +49,9 @@ against current odds and published. Any profit is `UNPROVEN`.
 - Tests: Python 921 passed. Frontend 96 tests; the single menu test that
   expected three links was updated and passes. Typecheck, lint and build clean.
   Viewed at 1360 and 390 px.
+- Published as `c00818f` (menu) and `856ee07` (Backtest). On the live site the example
+  match returns a value on all 84 lines (66 count model, 18 old formula). The match API
+  takes 4 to 9 seconds there; the new calculation took 0.12 seconds of 1.2 locally.
 - Next justified test: the first stored first-price bets after 2026-12-25 21:45 and
   last-price bets from 2026-12-26 09:10 Swedish time.
 
