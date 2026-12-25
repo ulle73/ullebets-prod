@@ -36,8 +36,12 @@ export const closingTest: ClosingRecord[] = [
 /** Both models on the prices both have judged. */
 export interface CountComparison { matches: number; prices: number; models: (CountSummary & { model: CountModel })[]; }
 
+/** One pretend crown on 218 knowing more than the price. It is a proof when the highest amount reaches the limit. */
+export interface ProofPart { matches: number; amount: number; highest: number; }
+export interface CountProof { measuredAt: string; begin: string; limit: number; results: ProofPart; move: ProofPart & { alarm: boolean }; }
+
 export interface CountBetsResponse {
-  comparison: CountComparison;
+  comparison: CountComparison; proof?: CountProof | null;
   closing: { stats: ClosingStat[]; tips: ClosingTip[] };
   generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number };
   curve: { at: string; profit: number; expected: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;

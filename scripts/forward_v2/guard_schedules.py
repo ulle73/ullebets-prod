@@ -36,6 +36,13 @@ DAILY = {
 }
 
 
+def cadence(name, minutes, now):
+    """Unibet opens the shot lines Monday and Thursday 07 to 11 UTC. Half of them move within hours, so the odds are read more often then."""
+    if name == "v2-odds-scheduler.yml" and now.weekday() in (0, 3) and 7 <= now.hour < 11:
+        return 35
+    return minutes
+
+
 def overdue(runs, *, now, minutes):
     for run in runs:
         if run["head_branch"] != "main" or run["event"] not in ("schedule", "workflow_dispatch"):
@@ -72,7 +79,7 @@ def check(gh, *, now, apply, hosted=False):
             if minutes is None and not (daily and daily[0] <= now.hour * 60 + now.minute < 21 * 60):
                 continue
             runs = gh("api", f"repos/{REPO}/actions/workflows/{name}/runs?branch=main&per_page=10")
-            if overdue(runs["workflow_runs"], now=now, minutes=minutes):
+            if overdue(runs["workflow_runs"], now=now, minutes=cadence(name, minutes, now)):
                 actions.append("dispatch")
                 if apply:
                     gh("workflow", "run", name, "--repo", REPO, "--ref", "main", "-f",

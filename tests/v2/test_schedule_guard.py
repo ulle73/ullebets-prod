@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from scripts.forward_v2.guard_schedules import check, overdue
+from scripts.forward_v2.guard_schedules import cadence, check, overdue
 
 
 def test_skip_active_recent_and_explicitly_disabled():
@@ -95,3 +95,11 @@ def test_hosted_handoff_never_enables_workflows_or_starts_a_second_watcher():
     latest["created_at"] = now.isoformat()
     check(gh, now=now, apply=True, hosted=True)
     assert len(calls) == 1
+
+
+def test_odds_are_read_more_often_while_the_shot_lines_open():
+    thursday, name = datetime(2026, 11, 12, tzinfo=UTC), "v2-odds-scheduler.yml"
+    assert cadence(name, 70, thursday.replace(hour=7)) == 35
+    assert cadence(name, 70, thursday.replace(hour=11)) == 70
+    assert cadence(name, 70, thursday.replace(day=13, hour=8)) == 70
+    assert cadence("run-unibet-closing.yml", 20, thursday.replace(hour=8)) == 20

@@ -8,7 +8,7 @@ from statistics import mean
 from typing import Any
 
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, STAGES, VERSION, final_decisions, weights, window
-from ullebets_v2.storage.collections import COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS
+from ullebets_v2.storage.collections import COUNT_MODELS, COUNT_PROOFS, COUNT_RESULTS, COUNT_TIPS
 
 STATS = ("totalShots", "shotsOnGoal", "cornerKicks")
 MAX_LIMIT = 200
@@ -126,6 +126,17 @@ def _comparison(tips, results, now):
             "models": [{"model": v, **_summary([b for b in rows[v] if _at(b, None)])} for v in MODELS]}
 
 
+def _proof(database):
+    """The latest count of whether 218 knows something the price does not, from scripts/forward_v2/measure_proof.py."""
+    row = database[COUNT_PROOFS].find_one({"_id": {"$gte": f"{AVERAGE}:", "$lt": f"{AVERAGE};"}}, sort=[("_id", -1)])
+    if row is None:
+        return None
+    part = lambda p: {k: p[k] for k in ("matches", "amount", "highest")}
+    move = row["move"]
+    return {"measuredAt": _iso(row["measured_at"]), "begin": _iso(row["begin"]), "limit": row["limit"], "results": part(row["results"]),
+            "move": {**part(move), "alarm": move["alarm"] > move["alarm_limit"]}}
+
+
 def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None = None, match_key: str | None = None, status: str | None = None,
                     model: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
     now, version = now or datetime.now(UTC), model if model in MODELS else VERSION
@@ -152,5 +163,5 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
     limit = max(1, min(limit, MAX_LIMIT))
     return {"generatedAt": _iso(now), "model": {"trainedAt": _iso(trained["fitted_at"])} if trained else None,
             "summary": summary, "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "cells": cells,
-            "comparison": _comparison(everything, results, now),
+            "comparison": _comparison(everything, results, now), "proof": _proof(database),
             "closing": _closing([t for t in everything if t["version"] == VERSION], results, stat, now), "bets": rows[:limit], "hasMore": len(rows) > limit}

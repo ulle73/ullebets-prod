@@ -6,10 +6,12 @@ import time
 
 from ullebets_v2.checkpoints.persistence import persist_checkpoint_records
 from ullebets_v2.checkpoints.policy import (
+    SHOT_STAT,
     V2_ODDS_CHECKPOINTS,
     build_snapshot_timing_fields,
     classify_checkpoint_by_minutes,
     pick_due_checkpoint,
+    shot_lines_wait,
 )
 from ullebets_v2.checkpoints.reports import (
     build_checkpoint_audit_rows,
@@ -326,6 +328,10 @@ def select_due_checkpoint_targets(
             continue
         if checkpoint.key in excluded_keys:
             continue
+        # A checkpoint asked for by name is captured at once.
+        wait = None if checkpoint_filter else shot_lines_wait(match_start=target.get("start_time"), now=current_time, checkpoint=checkpoint)
+        if wait == "closed":
+            continue
         timing = build_snapshot_timing_fields(
             match_start=target.get("start_time"),
             snapshot_time=current_time,
@@ -339,9 +345,22 @@ def select_due_checkpoint_targets(
                 "checkpoint_snapshot_type": checkpoint.snapshot_type,
                 "checkpoint_target_days": checkpoint.target_days,
                 "minutes_to_kickoff": timing["minutes_to_kickoff"],
+                **({"_needs_shot_lines": True} if wait == "opening" else {}),
             }
         )
     return sorted(due_targets, key=lambda row: row.get("start_time") or current_time)
+
+
+def hold_until_shot_lines_open(
+    due_targets: list[dict[str, Any]],
+    match_rows: list[dict[str, Any]],
+    documents: dict[str, list[dict[str, Any]]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, list[dict[str, Any]]], int]:
+    """Leave out matches read while the shot lines open, unless the lines are there. The next run reads them again."""
+    ready = {row["match_key"] for row in documents.get("market_offer_docs", []) if row.get("stat_key") == SHOT_STAT}
+    held = {row["match_key"] for row in due_targets if row.get("_needs_shot_lines")} - ready
+    keep = lambda rows: [row for row in rows if row.get("match_key") not in held]
+    return keep(due_targets), keep(match_rows), {name: keep(rows) for name, rows in documents.items()}, len(held)
 
 
 def build_market_snapshot_docs(
@@ -431,6 +450,7 @@ def run_checkpoint_capture(
 ) -> dict[str, Any]:
     captured_at = now or utc_now()
     started = time.monotonic()
+    held = 0
     snapshots = existing_snapshot_docs
     if snapshots is None and database is not None:
         snapshots = load_existing_snapshot_docs(database, [str(target["match_key"]) for target in targets])
@@ -474,6 +494,7 @@ def run_checkpoint_capture(
         match_rows = odds_summary["match_rows"]
         errors = odds_summary["errors"]
         matched_events = odds_summary["matched_events"]
+        due_targets, match_rows, documents, held = hold_until_shot_lines_open(due_targets, match_rows, documents)
     market_snapshot_docs = build_market_snapshot_docs(
         due_targets=due_targets,
         market_offer_docs=documents.get("market_offer_docs", []),
@@ -513,6 +534,7 @@ def run_checkpoint_capture(
         "captured_at": captured_at.isoformat(),
         "target_matches": len(targets),
         "due_matches": len(due_targets),
+        "waiting_for_shot_lines": held,
         "checkpoint_counts": {
             key: sum(1 for row in due_targets if row.get("checkpoint_key") == key)
             for key in sorted({row.get("checkpoint_key") for row in due_targets})

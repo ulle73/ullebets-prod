@@ -42,6 +42,7 @@ MODEL_SNAPSHOTS = "model_snapshots"
 EV_MODEL_SCORES = "ev_model_scores"
 ADAPTIVE_EV_MODELS = "adaptive_ev_models"
 COUNT_MODELS = "count_models"
+COUNT_PROOFS = "count_proofs"
 COUNT_TIPS = "count_tips"
 COUNT_RESULTS = "count_results"
 FORMULA_OBSERVATIONS = "formula_observations"
@@ -97,6 +98,7 @@ CANONICAL_COLLECTION_NAMES = (
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,
     COUNT_MODELS,
+    COUNT_PROOFS,
     COUNT_TIPS,
     COUNT_RESULTS,
     FORMULA_OBSERVATIONS,

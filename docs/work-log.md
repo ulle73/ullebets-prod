@@ -19,6 +19,31 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Shot odds read when they open, bets to Discord and a daily proof
+
+Status: `PARTIAL`. Tested locally and against live data read-only. Not published when this was written.
+
+- Objective: three improvements the owner chose. No model, bet rule or stored data changed.
+- Shot odds: a capture due the night before Unibet opens its shot lines now waits for them (`shot_lines_wait` in
+  `checkpoints/policy.py`, `hold_until_shot_lines_open` in `checkpoints/service.py`). Weekend and Monday matches: Thursday 07-11
+  UTC. Tuesday to Thursday matches: Monday 07-11. Friday matches: Tuesday 11-16. A match without shot lines is stored when the
+  window ends. The same three captures as before, so no more data. The schedule guard asks for odds every 35 instead of 70 minutes
+  Monday and Thursday 07-11 UTC.
+- Count on stored captures since 1 October: 126 of 267 matches would have had their first shot price earlier, median 23.8 h.
+  Assumes the lines open at the table's hours (research 285). Simulated on 35 coming matches: 20 read at a new time, 0 captures lost.
+- Cost: corners, goals and results odds for those matches are also read some hours later at that checkpoint.
+- Discord: n8n flow `ePgUWLHdmNb7M1nD`, a draft. Every 10 minutes it announces new open bets of 218, one message a match, each
+  line once, none older than 3 h. Test run with pinned data succeeded, nothing was sent. Storage policy settings read back: PASS.
+- Proof: `scripts/forward_v2/measure_proof.py` runs the research script `forward_proof.py` unchanged after the nightly training
+  and stores one derived document a day in `count_proofs`. The model page shows both amounts. Limit 20, matches from 26 December.
+- Check on the nightly tables with an earlier start (20 October, matches the model was chosen on, so NOT a proof): results 2.77
+  after 203 matches, price move far beyond 20 after 158. Research tables gave 3.17 after 205; they hold the repair of lost
+  matches (325), which the nightly training does not have. Left out here because it changes how 218 is trained.
+- Tests in a clean copy of `00fa05d`: 978 Python tests and 120 frontend tests passed; types, lint and build clean. Looked at the
+  model page at 810 and 375 px.
+- Unproven: that 218 knows something the price does not on new matches, and any profit. Next justified test: after publishing,
+  that Monday 28 December 07-11 UTC stores shot prices for the matches on 29-31 December, and that `count_proofs` has a row each night.
+
 ### 2026-12-25 - Model 218 is the model the site opens on
 
 Status: `VERIFIED` live. Published on main 2026-12-25 (`087b48c`) after the owner's yes. No bets, models or stored data changed.

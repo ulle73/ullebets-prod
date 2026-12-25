@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ClosingCards } from '../components/ClosingRecord';
 import { ModelChoice } from '../components/ModelChoice';
 import { useModelChoice } from '../components/useModelChoice';
+import { ProofPanel } from '../components/ProofPanel';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets } from '../data/queries';
 import { groupBy, modelNames, modelOrder, percent, stageNames, statNames, units, when, type CountCell, type CountComparison } from '../domain/count-bets';
@@ -50,6 +51,7 @@ export function ModelOverviewPage() {
           : (
             <>
               {data.comparison && <Comparison data={data.comparison} />}
+              <ProofPanel proof={data.proof} />
               <ModelChoice value={model} onChange={setModel} />
               <p className="bets-trained">{data.model ? `Senast tränad ${when(data.model.trainedAt)}` : 'Modellen är inte tränad än'}</p>
               <div className="model-grid">

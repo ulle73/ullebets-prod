@@ -181,7 +181,7 @@ def test_closing_tips_are_compared_with_the_last_price(closing, status):
     last = [{**snapshot(line=2.5), "over_odds": closing, "snapshot_time": start - timedelta(minutes=10)}] if closing else []
     result, stats = played()
     graded = settle_count_bets.results(tips, result, stats, start + timedelta(hours=4), last)
-    read = lambda rows, **k: read_count_bets(dict(count_tips=Collection(tips), count_models=Collection(), count_results=Collection(rows)), **k)["closing"]
+    read = lambda rows, **k: read_count_bets(dict(count_tips=Collection(tips), count_models=Collection(), count_results=Collection(rows), count_proofs=Collection()), **k)["closing"]
     assert [t["status"] for t in read([], now=NOW)["tips"]] == ["open"]
     assert [t["status"] for t in read([], now=start + timedelta(hours=1))["tips"]] == ["waiting"]
     body = read(graded, now=start + timedelta(hours=5))
@@ -221,7 +221,7 @@ def database(graded=True):
     tips = run([snapshot(over=9.0)])
     result, stats = played()
     return dict(count_tips=Collection(tips), count_models=Collection([{**model(), "fitted_at": NOW}]),
-                count_results=Collection(settle_count_bets.results(tips, result, stats, NOW) if graded else []))
+                count_results=Collection(settle_count_bets.results(tips, result, stats, NOW) if graded else []), count_proofs=Collection())
 
 
 def test_read_api_shows_the_bet_before_and_after_grading():
@@ -250,6 +250,16 @@ def test_models_are_compared_only_on_prices_both_have_judged():
     assert (body["comparison"]["matches"], body["comparison"]["prices"]) == (1, 1)
     assert [(m["model"], m["bets"], m["settled"]) for m in body["comparison"]["models"]] == [(VERSION, 1, 1), (AVERAGE, 1, 1)]
     assert {b["model"] for b in body["bets"]} == {VERSION} and {b["model"] for b in read_count_bets(db, model="all", now=NOW)["bets"]} == {VERSION, AVERAGE}
+
+
+def test_the_latest_proof_is_served():
+    part = dict(matches=3, amount=1.5, highest=2.)
+    row = lambda day, amount: dict(_id=f"{AVERAGE}:2026-12-{day}", measured_at=NOW, begin=NOW, limit=20., results=dict(part, amount=amount), move=dict(part, towards=.6, alarm=7., alarm_limit=6.))
+    read = lambda *rows: read_count_bets(dict(database(), count_proofs=Collection(rows)), now=NOW)["proof"]
+    assert read() is None
+    latest = read(row(27, 1.1), row(28, 1.5))
+    assert latest["results"] == part and latest["limit"] == 20
+    assert latest["move"] == {**part, "alarm": True}
 
 
 def test_bets_of_one_match_are_all_returned_together():
@@ -288,7 +298,7 @@ def test_schedule_counts_each_bet_once():
 
 
 def test_empty_database_is_a_valid_page():
-    empty = dict(count_tips=Collection(), count_models=Collection(), count_results=Collection())
+    empty = dict(count_tips=Collection(), count_models=Collection(), count_results=Collection(), count_proofs=Collection())
     body = read_count_bets(empty, now=NOW)
     assert body["bets"] == [] and body["model"] is None and len(body["cells"]) == 24
 

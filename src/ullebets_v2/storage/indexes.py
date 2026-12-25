@@ -15,6 +15,7 @@ from ullebets_v2.storage.collections import (
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,
     COUNT_MODELS,
+    COUNT_PROOFS,
     COUNT_RESULTS,
     COUNT_TIPS,
     FORMULA_OBSERVATIONS,
@@ -386,6 +387,7 @@ def build_core_index_plan() -> list[dict[str, Any]]:
             ],
         },
         {"collection": COUNT_MODELS, "indexes": [{"keys": [("version", 1)], "name": "count_model_version"}]},
+        {"collection": COUNT_PROOFS, "indexes": [{"keys": [("version", 1)], "name": "count_proof_version"}]},
         {"collection": COUNT_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "count_result_match"}]},
         {
             "collection": COUNT_TIPS,

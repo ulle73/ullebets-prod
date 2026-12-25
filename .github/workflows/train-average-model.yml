@@ -29,3 +29,5 @@ jobs:
       run_command: |
         python scripts/forward_v2/train_average_model.py \
           --dry-run
+        python scripts/forward_v2/measure_proof.py \
+          --dry-run

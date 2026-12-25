@@ -28,6 +28,10 @@
 .closing-record__bar span { flex-basis:0; border-radius:3px; background:#5d7186; }
 .closing-record__bar .is-beat { background:var(--chart-ours); }
 .closing-record__bar .is-worse { background:var(--chart-market); }
+.proof-bar { height:10px; border-radius:5px; background:var(--color-border); overflow:hidden; }
+.proof-bar span { display:block; height:100%; min-width:4px; border-radius:5px; background:var(--chart-ours); }
+.proof-scale { display:flex; justify-content:space-between; margin-top:-2px; color:var(--color-text-secondary); font-size:11px; }
+.proof-alarm { margin:0; padding:12px 14px; border:1px solid #ff8a93; border-radius:var(--radius-lg); font-size:14px; }
 .bets-trained a { color:var(--color-text); text-decoration:underline; }
 .model-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr)); gap:14px; }
 .model-grid thead th:first-child { color:var(--color-text); font-size:16px; font-weight:700; }

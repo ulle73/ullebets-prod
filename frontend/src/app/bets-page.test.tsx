@@ -121,4 +121,22 @@ describe('bets page', () => {
     expect(screen.getAllByRole('rowheader').slice(0, 2).map((row) => row.textContent)).toEqual(['Modell 218', 'Dagens modell']);
     expect(screen.getByText(/40 st i 6 matcher/)).toBeInTheDocument();
   });
+
+  it('shows how far the proof has come, and says so when it is reached or broken', async () => {
+    const proof = { measuredAt: '2027-01-20T03:10:00Z', begin: '2026-12-26T00:00:00Z', limit: 20, results: { matches: 61, amount: 1.4, highest: 1.6 }, move: { matches: 44, amount: 12, highest: 23.5, alarm: false } };
+    const { unmount } = renderApp('/modell', { '/api/v1/bets': body({ proof }) });
+    const move = await screen.findByRole('region', { name: 'Oddsen rör sig åt vårt håll' });
+    expect(move).toHaveTextContent(/12,00 kr.*Bevisat.*44 matcher hittills/);
+    expect(screen.getByRole('region', { name: 'Resultaten ger oss rätt' })).toHaveTextContent(/1,40 kr.*Inte bevisat än.*61 matcher/);
+    expect(screen.getByText(/Det är inte samma sak som vinst.*från 26 december/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    unmount();
+    renderApp('/modell', { '/api/v1/bets': body({ proof: { ...proof, move: { matches: 60, amount: 0.8, highest: 1.2, alarm: false } } }) });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vänta med att spela');
+  });
+
+  it('explains the proof before the first count', async () => {
+    renderApp('/modell', { '/api/v1/bets': body({ proof: null }) });
+    expect(await screen.findByRole('region', { name: 'Resultaten ger oss rätt' })).toHaveTextContent(/1,00 kr.*Har inte börjat än.*0 matcher/);
+  });
 });

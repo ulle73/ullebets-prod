@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 
@@ -76,6 +76,33 @@ V2_ODDS_CHECKPOINTS = [
         max_minutes_to_kickoff=15,
     ),
 ]
+
+
+# Unibet opens the shot lines of a whole round at once (experiment 285, UTC): the weekend and Monday on Thursday morning,
+# Tuesday to Thursday on Monday morning, Friday on Tuesday afternoon. A capture just before that misses them for a day.
+# Weekday of kickoff -> (weekday it opens, hour the reading starts, hour we stop waiting).
+SHOT_LINES_OPEN = {
+    **dict.fromkeys((5, 6, 0), (3, 7, 11)),
+    **dict.fromkeys((1, 2, 3), (0, 7, 11)),
+    4: (1, 11, 16),
+}
+SHOT_STAT = "totalShots"
+_ROOM = timedelta(hours=2)  # left of the checkpoint after the wait, so a round without shot lines is still captured
+
+
+def shot_lines_wait(*, match_start: Any, now: Any, checkpoint: V2OddsCheckpoint) -> str | None:
+    """"closed" before the lines open: capture later. "opening": capture only if the shot lines are there. None: capture as usual."""
+    start, clock = _to_datetime(match_start), _to_datetime(now)
+    if start is None or clock is None or checkpoint.target_days < 1:
+        return None
+    start, clock = start.astimezone(UTC), clock.astimezone(UTC)
+    weekday, begin, end = SHOT_LINES_OPEN[start.weekday()]
+    day = (start - timedelta(days=(start.weekday() - weekday) % 7)).replace(hour=0, minute=0, second=0, microsecond=0)
+    if clock >= day + timedelta(hours=end) or clock.date() < day.date() - timedelta(days=1):
+        return None
+    if start - timedelta(minutes=checkpoint.min_minutes_to_kickoff) < day + timedelta(hours=end) + _ROOM:
+        return None
+    return "opening" if clock >= day + timedelta(hours=begin) else "closed"
 
 
 def _to_datetime(value: Any) -> datetime | None:
