@@ -4,10 +4,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Choice } from '../components/Choice';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
-import { useSchedule } from '../data/queries';
+import { usePrefetchMatch, useSchedule } from '../data/queries';
 import { dayName, groupBy } from '../domain/count-bets';
 import { formatKickoff } from '../domain/formatters';
-import { matchDetailPath } from '../domain/match-route';
+import { matchDetailPath, publicMatchId } from '../domain/match-route';
 import type { ScheduledMatch } from '../domain/types';
 
 const HOUR = 3_600_000;
@@ -20,9 +20,11 @@ function middle(match: ScheduledMatch): string {
 }
 
 function MatchLine({ match }: { match: ScheduledMatch }) {
+  const prefetch = usePrefetchMatch();
+  const load = () => prefetch(publicMatchId(match.matchKey));
   return (
     <li>
-      <Link className="match-line" to={matchDetailPath(match.matchKey)}>
+      <Link className="match-line" to={matchDetailPath(match.matchKey)} onPointerEnter={load} onFocus={load}>
         <span className="match-line__team"><strong>{match.homeTeamName}</strong><TeamCrest name={match.homeTeamName} teamKey={match.homeTeamKey} /></span>
         <span className="match-line__middle">{middle(match)}</span>
         <span className="match-line__team match-line__team--away"><TeamCrest name={match.awayTeamName} teamKey={match.awayTeamKey} /><strong>{match.awayTeamName}</strong></span>

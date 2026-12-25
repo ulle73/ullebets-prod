@@ -19,19 +19,36 @@ function show(offers: MarketOffer[], changes: Partial<MatchDetailResponse> = {})
 }
 
 describe('bet builder', () => {
-  it('writes out every line in every period with odds and value', () => {
+  it('shows every line for the chosen team and period', async () => {
     show([offer({}), offer({ line: 10.5 }), offer({ scope: 'home', line: 4.5 }), offer({ scope: 'away', line: 3.5 }), offer({ period: '1ST', line: 4.5 })]);
-    const full = screen.getAllByRole('table').filter((table) => table.getAttribute('aria-label')?.includes('Hela matchen'));
-    expect(full.map((table) => table.querySelector('caption')?.textContent)).toEqual(['Fulham', 'Totalt', 'Brighton']);
-    expect(within(full[1]!).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['9,5', '10,5']);
-    expect(within(full[1]!).getByRole('button', { name: 'Över 9,5 hörnor, Totalt, odds 2,00, EV +10,0 %' })).toHaveClass('is-plus');
-    expect(within(full[1]!).getByRole('button', { name: 'Under 9,5 hörnor, Totalt, odds 1,80, EV −19,0 %' })).toHaveClass('is-minus');
-    expect(screen.getByRole('table', { name: 'Hörnor, Första halvlek, Totalt' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Hörnor, Hela matchen, Fulham' })).toBeInTheDocument();
+    const team = screen.getByRole('combobox', { name: 'Lag för hörnor' });
+    expect(within(team).getAllByRole('option').map((option) => option.textContent)).toEqual(['Fulham', 'Båda lagen', 'Brighton']);
+    await userEvent.selectOptions(team, 'Båda lagen');
+    const table = screen.getByRole('table', { name: 'Hörnor, Hela matchen, Båda lagen' });
+    expect(within(table).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['9,5', '10,5']);
+    expect(within(table).getByRole('button', { name: 'Över 9,5 hörnor, Båda lagen, odds 2,00, EV +10,0 %' })).toHaveClass('is-plus');
+    expect(within(table).getByRole('button', { name: 'Under 9,5 hörnor, Båda lagen, odds 1,80, EV −19,0 %' })).toHaveClass('is-minus');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Period för hörnor' }), 'Första halvlek');
+    expect(within(screen.getByRole('table', { name: 'Hörnor, Första halvlek, Båda lagen' })).getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['4,5']);
+  });
+
+  it('falls back to a team that has lines in the chosen period', async () => {
+    show([offer({ scope: 'home', line: 4.5 }), offer({ period: '1ST', line: 4.5 })]);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Period för hörnor' }), 'Första halvlek');
+    expect(screen.getByRole('table', { name: 'Hörnor, Första halvlek, Båda lagen' })).toBeInTheDocument();
+  });
+
+  it('opens the line behind one of the best bets', async () => {
+    show([offer({ scope: 'home', line: 4.5, overEv: -0.1 }), offer({ scope: 'away', period: '2ND', line: 2.5, overEv: 0.2 })]);
+    await userEvent.click(within(screen.getByRole('region', { name: 'Bästa spelen' })).getByRole('button', { name: /Över 2,5 hörnor/ }));
+    expect(screen.getByRole('table', { name: 'Hörnor, Andra halvlek, Brighton' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Över 2,5 hörnor · Brighton');
   });
 
   it('shows chance, fair odds and earlier matches for a chosen line', async () => {
     show([offer({})]);
-    await userEvent.click(screen.getByRole('button', { name: /Över 9,5 hörnor/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Över 9,5 hörnor, Båda lagen/ }));
     const detail = screen.getByRole('status');
     expect(detail).toHaveTextContent('55 %');
     expect(detail).toHaveTextContent('1,82');
@@ -40,7 +57,7 @@ describe('bet builder', () => {
 
   it('keeps old formulas out of the list of value and says why', () => {
     show([offer({ statKey: 'yellowCards', line: 3.5, valueModel: 'formula', overEv: 0.3 })]);
-    expect(within(screen.getByRole('region', { name: 'Alla +EV' })).getByText('Ingen lina har +EV med oddsen just nu.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Bästa spelen' })).getByText('Ingen lina har +EV med oddsen just nu.')).toBeInTheDocument();
     expect(screen.getByText(/gammal formel som träffat sämre/)).toBeInTheDocument();
   });
 
@@ -55,7 +72,7 @@ describe('bet builder', () => {
 
   it('sorts value first and shows the result of a played match', () => {
     show([offer({ overEv: 0.02 }), offer({ line: 10.5, overEv: 0.2 })], { actualStats: [{ statKey: 'cornerKicks', period: 'ALL', scope: 'all', actualValue: 11, mappingConfidence: null }] });
-    expect(within(screen.getByRole('region', { name: 'Alla +EV' })).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+    expect(within(screen.getByRole('region', { name: 'Bästa spelen' })).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
       expect.stringContaining('Över 10,5'), expect.stringContaining('Över 9,5')]);
     expect(screen.getByText('Blev 11')).toBeInTheDocument();
   });

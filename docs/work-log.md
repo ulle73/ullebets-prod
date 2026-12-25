@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Backtest laid out as a bet builder, API moved next to the database
+
+Status: layout `VERIFIED` locally and published. Loading time on the live site is
+`UNPROVEN` until the region change is deployed.
+
+- Backtest now has one block per stat key with a team picker and a period picker,
+  instead of three tables side by side for every period. "Bästa spelen" is one ranked
+  list, highest EV first, and a click opens the matching line. Prices, chances and EV
+  come from the same calculation as before; no model or grading rule changed.
+- Cause of the slow match page: the read API runs in Vercel `iad1` (USA) while the
+  database is in Azure Dublin. One match read makes 21 queries and 5 follow-up batches in
+  sequence. Measured from Sweden (30 ms round trip): 1.22 s in total, 1.08 s of it in
+  the database. Live uncached reads took 2.9 to 9.2 s, cached ones 0.2 to 0.3 s.
+- `vercel.json` sets `regions: ["dub1"]` for every API function. Vercel allows one region
+  on the Hobby plan (documentation read 2026-12-25). The match list also starts loading a
+  match when the user points at it.
+- Tests: Python 921 passed, frontend 99 passed, typecheck, lint and build clean. Viewed at 1360 and
+  390 px without horizontal overflow.
+- Next justified test: time uncached match reads on the live site after deployment.
+
 ### 2026-12-25 - Older pages back in the menu, Backtest tab with value on every line
 
 Status: menu `VERIFIED` locally and published. Backtest tab `VERIFIED` locally

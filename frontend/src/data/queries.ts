@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAuto,
   fetchCountBets,
@@ -55,12 +55,19 @@ export function useMatches(matchKeys: string[]) {
 }
 
 export function useMatchDetail(matchKey?: string) {
-  return useQuery({
-    queryKey: ['match', matchKey],
-    queryFn: ({ signal }) => fetchMatchDetail(matchKey!, signal),
-    enabled: Boolean(matchKey),
-    staleTime: 15_000,
-  });
+  return useQuery({ ...matchDetailOptions(matchKey ?? ''), enabled: Boolean(matchKey) });
+}
+
+const matchDetailOptions = (matchId: string) => queryOptions({
+  queryKey: ['match', matchId],
+  queryFn: ({ signal }) => fetchMatchDetail(matchId, signal),
+  staleTime: 15_000,
+});
+
+/** Starts loading a match when the user points at it, so it is usually ready on click. */
+export function usePrefetchMatch() {
+  const client = useQueryClient();
+  return (matchId: string) => { void client.prefetchQuery(matchDetailOptions(matchId)); };
 }
 
 export function useLeague(leagueKey?: string) {

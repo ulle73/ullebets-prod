@@ -1,8 +1,8 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { StateNotice } from '../../components/StateNotice';
 import { count, groupBy, percent, when } from '../../domain/count-bets';
 import { formatOdds } from '../../domain/formatters';
-import type { ActualStatRow, MarketOffer, MatchDetailResponse, TeamProfileSummary } from '../../domain/types';
+import type { MarketOffer, MatchDetailResponse, TeamProfileSummary } from '../../domain/types';
 
 type Side = 'over' | 'under';
 type Choice = { offer: MarketOffer; side: Side };
@@ -13,7 +13,7 @@ const NAMES: Record<string, string> = {
 const PERIODS: Record<string, string> = { ALL: 'Hela matchen', '1ST': 'Första halvlek', '2ND': 'Andra halvlek' };
 // Same order as the odds sites: home team, the whole match, away team.
 const SCOPES = ['home', 'total', 'all', 'away'];
-const SHOWN = 8;
+const SHOWN = 10;
 
 const place = (list: string[], value: string | null) => (value !== null && list.includes(value) ? list.indexOf(value) : list.length);
 const oddsOf = ({ offer, side }: Choice) => (side === 'over' ? offer.overOdds : offer.underOdds);
@@ -23,6 +23,18 @@ const keyOf = ({ offer, side }: Choice) => `${offer.offerKey}:${side}`;
 const lineOf = (offer: MarketOffer) => offer.line?.toLocaleString('sv-SE') ?? '—';
 const nameOf = (stat: string | null) => NAMES[stat ?? ''] ?? stat ?? 'Okänt';
 const tone = (ev: number | null) => (ev === null ? '' : ev > 0 ? ' is-plus' : ' is-minus');
+
+const scopeOf = (offer: MarketOffer) => (offer.scope === 'all' ? 'total' : offer.scope ?? '');
+
+/** Reads as plain text with an arrow. Stays plain text when there is nothing to choose between. */
+function Picker({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
+  if (options.length < 2) return <span className="builder-pick">{options[0]?.[1]}</span>;
+  return (
+    <select className="builder-pick" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+      {options.map(([key, text]) => <option value={key} key={key}>{text}</option>)}
+    </select>
+  );
+}
 
 /** How often the line was beaten in the team's earlier matches at the same venue. */
 function hits(profile: TeamProfileSummary | null, { offer, side }: Choice): string | null {
@@ -37,16 +49,29 @@ function hits(profile: TeamProfileSummary | null, { offer, side }: Choice): stri
 export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResponse; homeName: string; awayName: string }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [picks, setPicks] = useState<Record<string, { scope: string; period: string }>>({});
+  const sections = useRef<Record<string, HTMLDetailsElement | null>>({});
   const offers = [...data.marketOffers].sort((a, b) => place(Object.keys(NAMES), a.statKey) - place(Object.keys(NAMES), b.statKey)
     || place(Object.keys(PERIODS), a.period) - place(Object.keys(PERIODS), b.period) || place(SCOPES, a.scope) - place(SCOPES, b.scope) || (a.line ?? 0) - (b.line ?? 0));
   if (!offers.length) return <section className="analytics-panel analytics-panel--padded"><StateNotice state="empty" title="Inga odds än" detail="Unibet har inte släppt odds på den här matchen, eller så har vi inte hämtat dem än." /></section>;
 
-  const target = (scope: string | null) => (scope === 'home' ? homeName : scope === 'away' ? awayName : 'Totalt');
+  const target = (scope: string | null) => (scope === 'home' ? homeName : scope === 'away' ? awayName : 'Båda lagen');
   const title = ({ offer, side }: Choice) => `${side === 'over' ? 'Över' : 'Under'} ${lineOf(offer)} ${nameOf(offer.statKey).toLowerCase()}`;
   const plus = offers.filter((offer) => offer.valueModel === 'count')
     .flatMap((offer): Choice[] => [{ offer, side: 'over' }, { offer, side: 'under' }])
     .filter((row) => (evOf(row) ?? 0) > 0).sort((a, b) => (evOf(b) ?? 0) - (evOf(a) ?? 0));
   const updated = offers.map((offer) => offer.updatedAt ?? '').sort().at(-1);
+
+  const show = (row: Choice) => {
+    const stat = row.offer.statKey ?? '';
+    setPicks({ ...picks, [stat]: { scope: scopeOf(row.offer), period: row.offer.period ?? '' } });
+    setChosen(keyOf(row));
+    const section = sections.current[stat];
+    if (section) {
+      section.open = true;
+      section.scrollIntoView?.({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  };
 
   const cell = (offer: MarketOffer, side: Side) => {
     const row = { offer, side };
@@ -85,49 +110,55 @@ export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResp
 
   return (
     <div className="builder">
-      <section className="analytics-panel analytics-panel--padded builder-top" aria-label="Alla +EV">
-        <header><h2>Alla +EV</h2><p>Oddsen är hämtade {updated ? when(updated) : 'vid okänd tid'}. EV är modellens uträkning, inte en bevisad vinst.</p></header>
+      <section className="analytics-panel builder-top" aria-label="Bästa spelen">
+        <header><h2>Bästa spelen</h2><p>Högst EV först. Oddsen är hämtade {updated ? when(updated) : 'vid okänd tid'}. EV är modellens uträkning, inte en bevisad vinst.</p></header>
         {plus.length ? (
-          <ul>
-            {(showAll ? plus : plus.slice(0, SHOWN)).map((row) => (
+          <ol>
+            {(showAll ? plus : plus.slice(0, SHOWN)).map((row, index) => (
               <li key={keyOf(row)}>
-                <span><strong>{title(row)}</strong><small>{target(row.offer.scope)} · {(PERIODS[row.offer.period ?? ''] ?? '').toLowerCase()}</small></span>
-                <b>{formatOdds(oddsOf(row))}</b><em>{percent(evOf(row))}</em>
+                <button type="button" onClick={() => show(row)}>
+                  <i>{index + 1}</i>
+                  <span><strong>{title(row)}</strong><small>{target(row.offer.scope)} · {(PERIODS[row.offer.period ?? ''] ?? '').toLowerCase()}</small></span>
+                  <b>{formatOdds(oddsOf(row))}</b><em>{percent(evOf(row))}</em>
+                </button>
               </li>
             ))}
-          </ul>
+          </ol>
         ) : <p className="builder-empty">Ingen lina har +EV med oddsen just nu.</p>}
         {plus.length > SHOWN && <button type="button" className="builder-more" onClick={() => setShowAll(!showAll)}>{showAll ? 'Visa färre' : `Visa alla ${plus.length}`}</button>}
       </section>
 
-      {groupBy(offers, (offer) => `${offer.statKey}|${offer.period}`).map(([group, rows]) => {
-        const { statKey, period } = rows[0]!;
+      {groupBy(offers, (offer) => offer.statKey ?? '').map(([statKey, all]) => {
+        const periods = groupBy(all, (offer) => offer.period ?? '').map(([key]) => key);
+        const period = periods.find((key) => key === picks[statKey]?.period) ?? periods[0]!;
+        const inPeriod = all.filter((offer) => (offer.period ?? '') === period);
+        const scopes = groupBy(inPeriod, scopeOf).map(([key]) => key);
+        const scope = scopes.find((key) => key === picks[statKey]?.scope) ?? scopes[0]!;
+        const rows = inPeriod.filter((offer) => scopeOf(offer) === scope);
         const picked = rows.flatMap((offer): Choice[] => [{ offer, side: 'over' }, { offer, side: 'under' }]).find((row) => keyOf(row) === chosen);
-        const old = rows.some((offer) => offer.valueModel === 'formula');
-        const priced = rows.some((offer) => offer.valueModel);
         // Unibet offers no under on some statistics, so that column only shows where it exists.
         const under = rows.some((offer) => offer.underOdds !== null);
-        const actual = (scope: string) => data.actualStats?.find((row: ActualStatRow) => row.statKey === statKey && row.period === period
-          && (row.scope === scope || (scope === 'total' && row.scope === 'all')))?.actualValue ?? null;
+        const actual = data.actualStats?.find((row) => row.statKey === statKey && row.period === period && (row.scope === 'all' ? 'total' : row.scope) === scope)?.actualValue ?? null;
+        const pick = (change: Partial<{ scope: string; period: string }>) => setPicks({ ...picks, [statKey]: { scope, period, ...change } });
         return (
-          <details className="analytics-panel builder-group" open key={group}>
-            <summary><h2>{nameOf(statKey)}</h2><span>{PERIODS[period ?? ''] ?? period}</span></summary>
-            {old && <p className="builder-note">Räknat med en gammal formel som träffat sämre än Unibets odds. Vi har ingen tränad modell här, så lita inte på EV.</p>}
-            {!priced && <p className="builder-note">Ingen modell har räknat på den här matchen.</p>}
-            <div className="builder-scopes">
-              {groupBy(rows, (offer) => offer.scope ?? '').map(([scope, lines]) => (
-                <table key={scope} aria-label={`${nameOf(statKey)}, ${PERIODS[period ?? ''] ?? period}, ${target(scope)}`}>
-                  <caption>{target(scope)}{actual(scope) !== null && <span>Blev {actual(scope)}{statKey === 'yellowCards' && ' gula'}</span>}</caption>
-                  <thead><tr><th scope="col">Lina</th><th scope="col">Över</th>{under && <th scope="col">Under</th>}</tr></thead>
-                  <tbody>{lines.map((offer) => (
-                    <Fragment key={offer.offerKey}>
-                      <tr><th scope="row">{lineOf(offer)}</th>{cell(offer, 'over')}{under && cell(offer, 'under')}</tr>
-                      {picked?.offer === offer && <tr><td colSpan={under ? 3 : 2} className="builder-open">{detail(picked)}</td></tr>}
-                    </Fragment>
-                  ))}</tbody>
-                </table>
-              ))}
+          <details className="analytics-panel builder-group" open key={statKey} ref={(node) => { sections.current[statKey] = node; }}>
+            <summary><h2>{nameOf(statKey)}</h2></summary>
+            {rows.some((offer) => offer.valueModel === 'formula') && <p className="builder-note">Räknat med en gammal formel som träffat sämre än Unibets odds. Vi har ingen tränad modell här, så lita inte på EV.</p>}
+            {!rows.some((offer) => offer.valueModel) && <p className="builder-note">Ingen modell har räknat på den här matchen.</p>}
+            <div className="builder-picks">
+              <Picker label={`Lag för ${nameOf(statKey).toLowerCase()}`} value={scope} options={scopes.map((key) => [key, target(key)])} onChange={(value) => pick({ scope: value })} />
+              {actual !== null && <span className="builder-actual">Blev {actual}{statKey === 'yellowCards' && ' gula'}</span>}
+              <Picker label={`Period för ${nameOf(statKey).toLowerCase()}`} value={period} options={periods.map((key) => [key, PERIODS[key] ?? key])} onChange={(value) => pick({ period: value })} />
             </div>
+            <table className="builder-lines" aria-label={`${nameOf(statKey)}, ${PERIODS[period] ?? period}, ${target(scope)}`}>
+              <thead><tr><th scope="col"><span className="sr-only">Lina</span></th><th scope="col">Över</th>{under && <th scope="col">Under</th>}</tr></thead>
+              <tbody>{rows.map((offer) => (
+                <Fragment key={offer.offerKey}>
+                  <tr><th scope="row">{lineOf(offer)}</th>{cell(offer, 'over')}{under && cell(offer, 'under')}</tr>
+                  {picked?.offer === offer && <tr><td colSpan={under ? 3 : 2} className="builder-open">{detail(picked)}</td></tr>}
+                </Fragment>
+              ))}</tbody>
+            </table>
           </details>
         );
       })}

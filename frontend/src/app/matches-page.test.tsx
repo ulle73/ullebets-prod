@@ -25,6 +25,12 @@ describe('matches page', () => {
     expect(screen.queryByText('Betis')).not.toBeInTheDocument();
   });
 
+  it('starts loading a match when the user points at it', async () => {
+    const { fetchMock } = renderApp('/matcher', { '/api/v1/schedule': { matches: [next] } });
+    fireEvent.pointerEnter(await screen.findByRole('link', { name: /Arsenal/ }));
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/matches/match-1'), expect.anything());
+  });
+
   it('shows the score of played matches and filters by name', async () => {
     renderApp('/matcher?visa=spelade', { '/api/v1/schedule': { matches: [done, next] } });
     expect(await screen.findByRole('link', { name: /Everton/ })).toHaveTextContent('2–1');
