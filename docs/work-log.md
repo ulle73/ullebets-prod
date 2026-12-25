@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Every line 218 finds worth playing, in a list of its own
+
+Status: `PARTIAL`. Tested locally with live data read-only. Not published when this was written.
+
+- Objective: see and grade all plus lines of 218 by odds, without mixing them with the bets that count.
+- No new writes, no change in what is bet and none in training. Every decision already stores all lines with odds and chance (`quotes`),
+  and every grading stores the count of each team (`counts`). `read_api/plus_lines.py` puts them together at `/api/v1/plus`.
+- `average_model.plus_lines` holds the limits of rule 230 (over, shots and shots on goal, odds 1.5-4, value above zero). `choose` takes the best of them as before.
+- Page: Spel, choice "Alla plus-spel", with filters for odds (1.50-2, 2-3, 3-4), graded or not, time and type. The table compares our chance
+  with how often it happened, counts matches as well as lines, and shows the bets that count on a row of their own.
+- Live data: Adelaide has 5 plus lines, 1 of them the bet. Graded look checked with a pretended result in a local preview, nothing stored.
+- Insight: lines in one match win and lose together, so intervals go by match. Three spans times filters will always show a lucky one.
+- Tests: 541 + 463 = 1004 Python and 140 frontend tests passed; types, lint and build clean. Looked at 810 and 375 px.
+- Unproven: everything about results, 0 graded. Next justified test: our chance against the outcome at about 300 graded lines from many matches.
+
 ### 2026-12-26 - Pages published, the seven-week hole filled and team profiles rebuilt
 
 Status: `VERIFIED` live. The owner chose to publish, fill the hole and rebuild the profiles.

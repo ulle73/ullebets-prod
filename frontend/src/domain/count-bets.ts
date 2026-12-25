@@ -52,6 +52,19 @@ export interface CountBetsResponse {
   curve: { at: string; profit: number; expected: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
 }
 
+/** Odds from the first number up to, but not including, the second. The last one includes 4. */
+export type OddsSpan = 'low' | 'middle' | 'high';
+export const spanNames: Record<OddsSpan, string> = { low: '1,50–2', middle: '2–3', high: '3–4' };
+export const spans = Object.keys(spanNames) as OddsSpan[];
+
+/** A line 218 found worth playing. main is the best one, the bet that counts. */
+export interface PlusLine extends CountBet { main: boolean; span: OddsSpan; }
+/** matches and chance count graded lines only. */
+export interface PlusGroup extends CountSummary { matches: number; chance: number | null; }
+export interface PlusResponse {
+  generatedAt: string; all: PlusGroup; main: PlusGroup; spans: Record<OddsSpan, PlusGroup>; counts: { pending: number; settled: number }; lines: PlusLine[]; hasMore: boolean;
+}
+
 export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218' };
 /** 218 is the standard model, so it always comes first. */
 export const modelOrder: CountModel[] = ['average_218', 'count_model_v1'];

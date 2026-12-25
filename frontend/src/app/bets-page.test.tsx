@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { ClosingTip, CountBet, CountBetsResponse } from '../domain/count-bets';
+import type { ClosingTip, CountBet, CountBetsResponse, PlusGroup, PlusLine, PlusResponse } from '../domain/count-bets';
 import { renderApp } from '../test/render-app';
 
 const summary = { closed: 0, beatClose: 0, closeGain: null, bets: 1, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -155,5 +155,28 @@ describe('bets page', () => {
     expect(await screen.findByRole('row', { name: /Säkrare 5 3 \+9,0 % \+20,0 % \+0,60 u/ })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Svagt 4 2 \+3,0 % −10,0 % −0,20 u/ })).toBeInTheDocument();
     expect(screen.getByText(/Säkrare betyder inte säker vinst/)).toBeInTheDocument();
+  });
+
+  it('lists every plus line with its result and lets the odds be chosen', async () => {
+    const group: PlusGroup = { ...summary, bets: 0, matches: 0, chance: null };
+    const line: PlusLine = { ...won, id: 'p1', model: 'average_218', stage: '1d', window: '1d', main: true, span: 'low' };
+    const plus: PlusResponse = {
+      generatedAt: '2026-12-27T10:00:00Z', main: { ...group, bets: 1, settled: 1, won: 1, matches: 1, chance: 0.68, expectedEv: 0.273, roi: 0.86 }, all: { ...group, bets: 2, settled: 2, won: 1, matches: 1, chance: 0.55, expectedEv: 0.2, roi: -0.07 },
+      spans: { low: { ...group, bets: 1 }, middle: group, high: { ...group, bets: 1 } }, counts: { pending: 0, settled: 2 }, hasMore: false,
+      lines: [line, { ...line, id: 'p2', line: 14.5, odds: 3.2, main: false, span: 'high', status: 'lost', profit: -1 }],
+    };
+    const { fetchMock } = renderApp('/spel', { '/api/v1/bets': body({}), '/api/v1/plus': plus });
+    fireEvent.click(await screen.findByRole('button', { name: 'Alla plus-spel' }));
+    const table = within(await screen.findByRole('table', { name: 'Resultat per odds' }));
+    expect(table.getByRole('row', { name: /Alla plus-spel 2 2 1 55 % 50 % \+20,0 % −7,0 %/ })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: /Bara huvudspelen 1 1 1 68 % 100 % \+27,3 % \+86,0 %/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Över 10,5 skott ?Huvudspel.*14 · vinst/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Över 14,5 skott ?Arsenal.*14 · förlust/ })).toBeInTheDocument();
+    // 218 has no corners and there is no other model here.
+    expect(screen.queryByRole('button', { name: 'Hörnor' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dagens modell' })).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('group', { name: 'Odds' })).getByRole('button', { name: '3–4' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Kommande eller rättade plus-spel' })).getByRole('button', { name: 'Rättade' }));
+    await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/plus?odds=high&status=settled&limit=200'));
   });
 });

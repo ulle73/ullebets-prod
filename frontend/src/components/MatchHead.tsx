@@ -1,0 +1,16 @@
+import { Link } from 'react-router-dom';
+import { matchName, when, type CountBet } from '../domain/count-bets';
+import { formatKickoff } from '../domain/formatters';
+import { matchDetailPath } from '../domain/match-route';
+import { TeamCrest } from './TeamCrest';
+
+/** Crests, teams and kickoff above the bets of one match. */
+export function MatchHead({ match, showDay = false }: { match: CountBet; showDay?: boolean }) {
+  return (
+    <Link className="bet-match__head" to={matchDetailPath(match.matchKey)}>
+      <span className="bet-match__crests"><TeamCrest name={match.homeTeamName} teamKey={match.homeTeamKey} /><TeamCrest name={match.awayTeamName} teamKey={match.awayTeamKey} /></span>
+      <span className="bet-match__name"><strong>{matchName(match)}</strong><span>{match.leagueName}</span></span>
+      <time dateTime={match.startTime}>{showDay ? when(match.startTime) : formatKickoff(match.startTime)}</time>
+    </Link>
+  );
+}

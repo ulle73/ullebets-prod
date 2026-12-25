@@ -144,11 +144,16 @@ def read_capture(stat: str, rows: list[dict], saved: dict, learned: dict, goals,
     return out
 
 
-def choose(stat: str, quotes: list[dict]) -> dict | None:
-    """Rule 230: only over on shots and shots on goal, odds 1.5 to 4, the line with the highest expected value."""
+def plus_lines(stat: str, quotes: list[dict]) -> list[dict]:
+    """Every line rule 230 would accept: only over on shots and shots on goal, odds 1.5 to 4, worth more than it costs."""
     options = [dict(scope=q["scope"], side="over", line=q["line"], odds=q["over"], probability=q["blend"], ev=q["blend"] * q["over"] - 1,
                     expected=q["blend_mean"], market_expected=q["market_mean"]) for q in quotes if ODDS[0] <= q["over"] <= ODDS[1]]
-    options = [o for o in options if o["ev"] > 0] if stat in BET_STATS else []
+    return [o for o in options if o["ev"] > 0] if stat in BET_STATS else []
+
+
+def choose(stat: str, quotes: list[dict]) -> dict | None:
+    """Rule 230: the line with the highest expected value."""
+    options = plus_lines(stat, quotes)
     return min(options, key=lambda o: (-o["ev"], o["scope"], o["line"])) if options else None
 
 

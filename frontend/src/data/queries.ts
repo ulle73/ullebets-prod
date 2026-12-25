@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanst
 import {
   fetchAuto,
   fetchCountBets,
+  fetchPlusLines,
   fetchDashboard,
   fetchLeague,
   fetchFormulaPerformance,
@@ -16,6 +17,7 @@ import {
   fetchTeam,
   type AutoQuery,
   type CountBetsQuery,
+  type PlusQuery,
   type FormulaPerformanceQuery,
   type MatchupEvaluationQuery,
   type ResultsQuery,
@@ -141,6 +143,10 @@ export function useCountBets(query: CountBetsQuery, enabled = true) {
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
+}
+
+export function usePlusLines(query: PlusQuery) {
+  return useQuery({ queryKey: ['plus-lines', query], queryFn: ({ signal }) => fetchPlusLines(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function useModel() {
