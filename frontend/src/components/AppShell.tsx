@@ -12,9 +12,8 @@ export function AppShell({ children }: PropsWithChildren) {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileMatchesOpen, setMobileMatchesOpen] = useState(false);
-  const focusMode = location.pathname.startsWith('/matcher/');
-  // Bets, the schedule and the model are not tied to a day, so the match list is hidden there.
-  const showRail = !focusMode && !['/spel', '/matcher', '/modell'].some((path) => location.pathname.startsWith(path));
+  // These pages are not tied to a day, so the match list is hidden there.
+  const showRail = !['/spel', '/matcher', '/modell', '/statistik', '/lag/', '/liga/'].some((path) => location.pathname.startsWith(path));
   const requestedDate = searchParams.get('date') || undefined;
   const dashboard = useDashboard(requestedDate, showRail);
   const matches = dashboard.data?.matches ?? [];
@@ -40,10 +39,9 @@ export function AppShell({ children }: PropsWithChildren) {
   return (
     <>
       <a className="skip-link" href="#main-content">Hoppa till huvudinnehåll</a>
-      <div className={`app-shell${focusMode ? ' app-shell--focus' : showRail ? '' : ' app-shell--wide'}`}>
+      <div className={`app-shell${showRail ? '' : ' app-shell--wide'}`}>
         {showRail && <aside className="desktop-rail">{rail}</aside>}
         <section className="workspace-shell">
-          {focusMode ? null : (
             <header className="workspace-header">
               <div className="brand-row">
                 <Link className="brand" to="/spel" aria-label="Ullebets, till spelen"><span className="brand__mark">U</span><span>ULLEBETS</span></Link>
@@ -70,7 +68,6 @@ export function AppShell({ children }: PropsWithChildren) {
                 </div>
               </div>}
             </header>
-          )}
           <main className="workspace" id="main-content" tabIndex={-1}>{children}</main>
         </section>
       </div>

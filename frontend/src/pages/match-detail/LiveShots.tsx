@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import { count } from '../../domain/count-bets';
+import { fairOdds, share } from '../../domain/habits';
+import { chanceOver, LAST_MINUTE, shotsLeft } from '../../domain/live-shots';
+
+export interface LiveTeam { name: string; tone: 'home' | 'away'; before: number; }
+
+const whole = (value: string, most: number) => Math.max(0, Math.min(most, Math.round(Number(value) || 0)));
+
+/** Type in the clock, the score and the shots: get the final count, the chance and the break-even odds. */
+export function LiveShots({ teams }: { teams: [LiveTeam, LiveTeam] }) {
+  const [minute, setMinute] = useState(60);
+  const [goals, setGoals] = useState<[number, number]>([0, 0]);
+  const [typed, setTyped] = useState<[number | null, number | null]>([null, null]);
+  const [lines, setLines] = useState<[number | null, number | null]>([null, null]);
+  const change = <T,>(pair: [T, T], index: number, value: T): [T, T] => (index === 0 ? [value, pair[1]] : [pair[0], value]);
+
+  return (
+    <section className="analytics-panel live-shots" aria-label="Räkna live">
+      <header className="analytics-section-title"><h2>Räkna live</h2><span>Lagens skott</span></header>
+      <div className="live-shots__clock">
+        <label htmlFor="live-minute">Minut <strong>{minute}</strong></label>
+        <input id="live-minute" type="range" min={0} max={LAST_MINUTE} step={5} value={minute} onChange={(event) => setMinute(Number(event.target.value))} />
+      </div>
+      <div className="live-shots__teams">
+        {teams.map((team, index) => {
+          // Until the user types a count, assume the team has shot as forecast.
+          const soFar = typed[index] ?? Math.round(team.before - shotsLeft({ before: team.before, minute, lead: 0, soFar: team.before }) / 1.02);
+          const shots = Math.max(0, soFar);
+          const left = shotsLeft({ before: team.before, minute, lead: goals[index]! - goals[1 - index]!, soFar: shots });
+          const line = lines[index] ?? Math.floor(shots + left) + 0.5;
+          const over = chanceOver(left, shots, line);
+          return (
+            <div key={team.tone}>
+              <h3><span className={`team-dot team-dot--${team.tone}`}>{team.name}</span></h3>
+              <div className="live-shots__inputs">
+                <label>Mål<input type="number" inputMode="numeric" min={0} max={9} value={goals[index]} onChange={(event) => setGoals(change(goals, index, whole(event.target.value, 9)))} /></label>
+                <label>Skott hittills<input type="number" inputMode="numeric" min={0} max={40} value={shots} onChange={(event) => setTyped(change(typed, index, whole(event.target.value, 40)))} /></label>
+                <label>Lina<input type="number" inputMode="decimal" min={0.5} max={49.5} step={1} value={line} onChange={(event) => setLines(change(lines, index, whole(String(Number(event.target.value) - 0.5), 49) + 0.5))} /></label>
+              </div>
+              <dl>
+                <div><dt>Väntat slutantal</dt><dd>{count(shots + left)}</dd></div>
+                <div><dt>Över {line.toLocaleString('sv-SE')}</dt><dd>{share(over)}<small>rättvist odds {fairOdds(over)}</small></dd></div>
+                <div><dt>Under {line.toLocaleString('sv-SE')}</dt><dd>{share(1 - over)}<small>rättvist odds {fairOdds(1 - over)}</small></dd></div>
+              </dl>
+            </div>
+          );
+        })}
+      </div>
+      <p className="habit-note">Lag som ligger under med ett mål skjuter i snitt 23 % mer resten av matchen, lag som leder 13 % mindre. Testat på 305 matcher som inte användes för att ställa in räkningen: den träffade bättre än prognosen före match. Vi har inte testat den mot liveodds. Gäller inte efter rött kort.</p>
+    </section>
+  );
+}

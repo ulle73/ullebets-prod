@@ -43,6 +43,12 @@ class EmptyCollection:
     def find_one(self, query: dict[str, str], projection: dict[str, int] | None = None):
         return None
 
+    def find(self, *_args, **_kwargs):
+        return []
+
+    def aggregate(self, *_args, **_kwargs):
+        return []
+
 
 def test_vercel_read_functions_allow_cold_formula_aggregation_to_finish() -> None:
     config = json.loads(VERCEL_CONFIG_PATH.read_text(encoding="utf-8"))

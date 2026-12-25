@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
+import { Skeleton } from '../components/Skeleton';
 import { matchDetailPath, publicMatchId } from '../domain/match-route';
 import { OverviewPage } from '../pages/OverviewPage';
 
@@ -13,6 +14,7 @@ const MatchesPage = lazy(() => import('../pages/MatchesPage').then((module) => (
 const ModelOverviewPage = lazy(() => import('../pages/ModelOverviewPage').then((module) => ({ default: module.ModelOverviewPage })));
 const ModelPage = lazy(() => import('../pages/ModelPage').then((module) => ({ default: module.ModelPage })));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
+const StatisticsPage = lazy(() => import('../pages/StatisticsPage').then((module) => ({ default: module.StatisticsPage })));
 const SystemStatusPage = lazy(() => import('../pages/SystemStatusPage').then((module) => ({ default: module.SystemStatusPage })));
 const TeamPage = lazy(() => import('../pages/TeamPage').then((module) => ({ default: module.TeamPage })));
 const WatchlistPage = lazy(() => import('../pages/WatchlistPage').then((module) => ({ default: module.WatchlistPage })));
@@ -35,7 +37,7 @@ function LegacyResultsRedirect() {
 export function App() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="route-loading" role="status">Laddar vy</div>}>
+      <Suspense fallback={<Skeleton title="Laddar vy" />}>
         <Routes>
           <Route path="/" element={<Navigate to="/spel" replace />} />
           <Route path="/spel" element={<BetsPage />} />
@@ -46,6 +48,7 @@ export function App() {
           <Route path="/historik" element={<HistoryPage />} />
           <Route path="/matcher" element={<MatchesPage />} />
           <Route path="/matcher/:matchId" element={<MatchRoute />} />
+          <Route path="/statistik" element={<StatisticsPage />} />
           <Route path="/lag/:teamId" element={<TeamPage />} />
           <Route path="/liga/:leagueId" element={<LeaguePage />} />
           <Route path="/modell" element={<ModelOverviewPage />} />

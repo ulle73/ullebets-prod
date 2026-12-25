@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from tests.v2.test_read_api_contracts import MemoryCollection, MemoryDatabase, fixture, team_profile
 from ullebets_v2.read_api.drilldowns import read_league, read_match_detail, read_team
+from ullebets_v2.read_api.http import dispatch_get
 
 
 def test_team_history_resolves_match_and_opponent_entities_from_canonical_fixtures() -> None:
@@ -59,3 +60,19 @@ def test_match_detail_joins_forward_selections_and_results_without_recomputing_t
     assert payload['forwardResults'][0]['resultLoopKey'] == 'r1'
     assert payload['forwardResults'][0]['actualValue'] == 14
     assert payload['forwardResults'][0]['officialClv'] is True
+
+
+def test_the_api_serves_the_league_ranking_and_scores_for_games_that_already_have_a_key() -> None:
+    profile = team_profile('team-home', 'home', 13.0)
+    profile['games'] = [{'matchId': '77', 'match_key': 'past-77', 'opp': 'Opponent FC', 'opponent_team_key': 'opponent'}]
+    database = MemoryDatabase(
+        support_leagues=MemoryCollection([{'league_key': 'league-a', 'league_name': 'League A'}]),
+        support_teams=MemoryCollection([{'team_key': 'team-home', 'league_key': 'league-a', 'team_name': 'Home FC'}]),
+        teamprofiles=MemoryCollection([profile, team_profile('relegated', 'home', 5.0)]),
+        fixtures_canonical=MemoryCollection(),
+        match_results_canonical=MemoryCollection([{'match_key': 'past-77', 'home_score': 2, 'away_score': 1}]),
+    )
+    _, league = dispatch_get(database, '/api/v1/leagues/league-a', {})
+    assert {row['teamKey'] for row in league['statRows']} == {'team-home'}
+    _, team = dispatch_get(database, '/api/v1/teams/team-home', {})
+    assert (team['contexts']['home']['games'][0]['homeScore'], team['contexts']['home']['games'][0]['awayScore']) == (2, 1)

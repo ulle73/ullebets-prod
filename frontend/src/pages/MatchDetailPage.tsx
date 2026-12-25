@@ -3,17 +3,22 @@ import { useParams } from 'react-router-dom';
 import { BetGroup } from '../components/BetRow';
 import { CheckpointTimeline } from '../components/CheckpointTimeline';
 import { SignalCard } from '../components/SignalCard';
+import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets, useMatchDetail } from '../data/queries';
 import { formatClv, formatExpectedRoi, formatOdds, formatProbability } from '../domain/formatters';
 import { BetBuilder } from './match-detail/BetBuilder';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
 import { ForecastHistory } from './match-detail/ForecastHistory';
+import { LiveShots, type LiveTeam } from './match-detail/LiveShots';
 import { MarketOdds } from './match-detail/MarketOdds';
+import { MatchHabits } from './match-detail/MatchHabits';
 import { MatchHeader } from './match-detail/MatchHeader';
+import { shotForecast } from './match-detail/shot-forecast';
 import { ShotTempo } from './match-detail/ShotTempo';
 import { StatComparison } from './match-detail/StatComparison';
 import { TenMinuteChart } from './match-detail/TenMinuteChart';
+import type { HabitSide } from '../components/habits/HabitTable';
 import {
   buildFirstGoalView,
   buildShotTempoView,
@@ -46,7 +51,7 @@ export function MatchDetailPage() {
   const [period, setPeriod] = useState<MatchPeriod>('ALL');
   const [tab, setTab] = useState<MatchTab>('statistics');
 
-  if (detail.isLoading) return <StateNotice state="loading" title="Läser match" detail="Det tar bara ett ögonblick." />;
+  if (detail.isLoading) return <Skeleton title="Läser match" />;
   if (detail.isError || !detail.data) return <StateNotice state="failed" title="Matchen kunde inte läsas" detail="Försök igen om en stund." />;
 
   const data = detail.data;
@@ -58,6 +63,14 @@ export function MatchDetailPage() {
   const statRows = buildStatComparison(analyticsData, period);
   const homeShort = abbreviation(match.homeTeamName, 'HEM');
   const awayShort = abbreviation(match.awayTeamName, 'BOR');
+  const sides: HabitSide[] = (['home', 'away'] as const).flatMap((tone) => {
+    const habits = teamProfiles[tone]?.specials.habits;
+    return habits && Object.keys(habits.traits).length ? [{ tone, habits, name: (tone === 'home' ? match.homeTeamName : match.awayTeamName) ?? (tone === 'home' ? homeShort : awayShort) }] : [];
+  });
+  const live = match.state === 'finished' ? null : (['home', 'away'] as const).map((tone): LiveTeam | null => {
+    const before = shotForecast(data.marketOffers, sides, tone);
+    return before === null ? null : { tone, before, name: (tone === 'home' ? match.homeTeamName : match.awayTeamName) ?? (tone === 'home' ? homeShort : awayShort) };
+  });
 
   return (
     <article className="match-analytics-page">
@@ -93,6 +106,8 @@ export function MatchDetailPage() {
               <BetGroup bets={bets} />
             </section>
           )}
+          {sides.length > 0 && <MatchHabits sides={sides} />}
+          {live?.[0] && live[1] && <LiveShots key={match.matchKey} teams={[live[0], live[1]]} />}
           {statRows.length ? <StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Välj en annan period." />}
           <ShotTempo states={buildShotTempoView(analyticsData)} homeLabel={homeShort} awayLabel={awayShort} />
           <TenMinuteChart view={buildTenMinuteView(analyticsData)} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />

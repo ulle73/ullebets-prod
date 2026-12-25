@@ -1,18 +1,25 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { EntityLink } from '../components/EntityLink';
+import { FormTable } from '../components/habits/FormTable';
+import { HabitTable, type HabitSide } from '../components/habits/HabitTable';
+import { ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../components/habits/ShooterTable';
+import { TeamKeys } from '../components/habits/TeamKeys';
+import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
 import { TeamLeagueComparisonChart } from '../components/TeamLeagueComparisonChart';
 import { useTeam } from '../data/queries';
+import { findings } from '../domain/habits';
 import { buildTeamStatChartRows, type ProfileContextKey } from '../domain/team-stats';
 
 export function TeamPage(){
- const{teamId}=useParams();const query=useTeam(teamId);const[contextKey,setContextKey]=useState<ProfileContextKey>('home');
- if(query.isLoading)return <StateNotice state="loading" title="Hämtar lagprofil" detail="Läser lagets statistik och ligaranking."/>;
+ const{teamId}=useParams();const query=useTeam(teamId);const[contextKey,setContextKey]=useState<ProfileContextKey>('home');const choice=useShooterChoice();
+ if(query.isLoading)return <Skeleton title="Hämtar lagprofil"/>;
  if(query.isError||!query.data)return <StateNotice state="empty" title="Lagprofil saknas" detail="Ingen lagprofil kunde hittas."/>;
  const data=query.data;const{team,league,contexts}=data;const availableContext=contexts[contextKey]??contexts.home??contexts.away;const activeKey:ProfileContextKey=contexts[contextKey]?contextKey:contexts.home?'home':'away';
  const forRows=buildTeamStatChartRows(availableContext,activeKey,'for');const againstRows=buildTeamStatChartRows(availableContext,activeKey,'against');
+ const habits=(contexts.home??contexts.away)?.specials?.habits;const teamName=team.teamName??team.teamKey;const sides:HabitSide[]=habits&&Object.keys(habits.traits).length?[{tone:'home',name:teamName,habits}]:[];const keys=findings(teamName,habits);
  return <div className="page-stack team-profile-page">
   <header className="team-profile-header">
    <div className="team-profile-header__identity">
@@ -34,10 +41,16 @@ export function TeamPage(){
     {league?<EntityLink kind="league" id={league.leagueKey} className="team-profile-header__league-link">Öppna ligan</EntityLink>:null}
    </div>
   </header>
-  {!availableContext?<StateNotice state="empty" title="Teamprofile-data saknas" detail="Ingen aktuell hemma- eller bortaprofil finns."/>:<>
-   <TeamLeagueComparisonChart title={`${team.teamName} · FÖR`} subtitle={`Lagets egna nyckeltal · ${activeKey==='home'?'hemma':'borta'} · totalt, 1:a och 2:a halvlek`} accessibleName="Lagets statistik jämfört med ligan" rows={forRows}/>
-   <TeamLeagueComparisonChart title={`${team.teamName} · MOT`} subtitle={`Motståndarnas nyckeltal mot laget · ${activeKey==='home'?'hemma':'borta'} · totalt, 1:a och 2:a halvlek`} accessibleName="Motståndarnas statistik mot laget jämfört med ligan" rows={againstRows}/>
-   {availableContext.games.length?<section className="product-section"><div className="section-heading"><div><p className="eyebrow">Historik</p><h2>Matcher i profilen</h2></div></div><div className="entity-list">{availableContext.games.map((game,index)=><article className="entity-row" key={`${game.matchKey??game.matchId??index}`}><time>{game.date??'—'}</time><div className="entity-row__main"><span className="entity-row__team"><TeamCrest name={game.opponentName} teamKey={game.opponentTeamKey} size="xs"/><EntityLink kind="team" id={game.opponentTeamKey}>{game.opponentName??'Okänd motståndare'}</EntityLink></span></div>{game.homeScore!==null&&game.awayScore!==null?<EntityLink kind="match" id={game.matchKey}>{game.homeScore}–{game.awayScore}</EntityLink>:<EntityLink kind="match" id={game.matchKey}>Match</EntityLink>}</article>)}</div></section>:null}
+  {habits&&sides.length?<>
+   <section className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
+   <section className="team-section"><header><h2>Skyttar</h2><ShooterChoice {...choice}/></header><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></section>
+   <section className="team-section"><h2>Vanor mot ligan</h2><HabitTable sides={sides}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
+   <section className="team-section"><h2>Form mot motståndet, senaste 5</h2><FormTable sides={sides}/><p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare.</p></section>
+  </>:null}
+  {!availableContext?<StateNotice state="empty" title="Statistik saknas" detail="Ingen aktuell hemma- eller bortaprofil finns."/>:<>
+   <TeamLeagueComparisonChart title={`${team.teamName}, egna`} subtitle={`Lagets egna nyckeltal · ${activeKey==='home'?'hemma':'borta'} · totalt, 1:a och 2:a halvlek`} accessibleName="Lagets statistik jämfört med ligan" rows={forRows}/>
+   <TeamLeagueComparisonChart title={`${team.teamName}, motståndarna`} subtitle={`Motståndarnas nyckeltal mot laget · ${activeKey==='home'?'hemma':'borta'} · totalt, 1:a och 2:a halvlek`} accessibleName="Motståndarnas statistik mot laget jämfört med ligan" rows={againstRows}/>
+   {availableContext.games.length?<section className="product-section"><div className="section-heading"><h2>{activeKey==='home'?'Hemmamatcher':'Bortamatcher'}</h2></div><div className="entity-list">{availableContext.games.map((game,index)=><article className="entity-row" key={`${game.matchKey??game.matchId??index}`}><time>{game.date??'—'}</time><div className="entity-row__main"><span className="entity-row__team"><TeamCrest name={game.opponentName} teamKey={game.opponentTeamKey} size="xs"/><EntityLink kind="team" id={game.opponentTeamKey}>{game.opponentName??'Okänd motståndare'}</EntityLink></span></div>{game.homeScore!==null&&game.awayScore!==null?<EntityLink kind="match" id={game.matchKey}>{game.homeScore}–{game.awayScore}</EntityLink>:<EntityLink kind="match" id={game.matchKey}>Match</EntityLink>}</article>)}</div></section>:null}
   </>}
  </div>;
 }

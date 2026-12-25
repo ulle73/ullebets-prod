@@ -16,12 +16,13 @@
   --analytics-panel: rgba(3, 8, 13, 0.72);
   --analytics-line: rgba(255, 255, 255, 0.13);
   --analytics-track: rgba(255, 255, 255, 0.055);
-  --analytics-home: #4ed79d;
-  --analytics-away: #ef5964;
+  --analytics-home: var(--team-home);
+  --analytics-away: var(--team-away);
+  --analytics-for: #b9c7d6;
+  --analytics-against: #6d8299;
   max-width: 1580px;
   margin: 0 auto;
   color: #edf3f7;
-  font-family: Bahnschrift, "Aptos Narrow", sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -119,7 +120,7 @@
 
 .match-team__copy small {
   color: #667687;
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -138,7 +139,7 @@
 
 .analytics-league {
   color: #3bc9d6;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -149,7 +150,7 @@
   align-items: center;
   gap: 6px;
   color: #788798;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .analytics-periods {
@@ -170,7 +171,7 @@
   border: 0;
   border-right: 1px solid var(--analytics-line);
   cursor: pointer;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -206,7 +207,7 @@
   background: none;
   border: 0;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.11em;
@@ -261,18 +262,13 @@
 
 .analytics-section-title h2 {
   margin: 0;
-  color: #9bb9d3;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .analytics-section-title > span {
-  color: #617183;
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+  font-size: 12px;
 }
 
 .forecast-controls {
@@ -320,7 +316,7 @@
 .forecast-history th:first-child { text-align: left; }
 .forecast-history thead { background: var(--analytics-track); color: #9bb9d3; font-size: 12px; }
 .forecast-history tbody tr { border-bottom: 1px solid var(--analytics-line); }
-.forecast-history .is-positive { color: var(--analytics-home); }
+.forecast-history .is-positive { color: var(--color-over); }
 .forecast-history small { display: block; margin-top: 3px; color: #9baabd; font-size: 11px; }
 .forecast-history p { color: #9baabd; font-size: 12px; margin: 16px; line-height: 1.5; }
 
@@ -368,7 +364,7 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.025);
   color: #c4d0db;
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -397,7 +393,7 @@
 
 .stat-comparison__legend > strong {
   color: #8fa8bd;
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -413,7 +409,7 @@
   align-items: center;
   gap: 24px;
   color: #8e9dad;
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -436,11 +432,11 @@
 }
 
 .legend-swatch--for {
-  background: var(--analytics-home);
+  background: var(--analytics-for);
 }
 
 .legend-swatch--against {
-  background: var(--analytics-away);
+  background: var(--analytics-against);
 }
 
 .legend-tick {
@@ -535,7 +531,7 @@
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 4px;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .opposing-bar {
@@ -553,13 +549,11 @@
 .opposing-bar__fill {
   width: var(--bar-value);
   height: 100%;
-  background: var(--analytics-home);
-  box-shadow: 0 0 14px rgba(78, 215, 157, 0.08);
+  background: var(--analytics-for);
 }
 
 .opposing-bar--against .opposing-bar__fill {
-  background: var(--analytics-away);
-  box-shadow: 0 0 14px rgba(239, 89, 100, 0.07);
+  background: var(--analytics-against);
 }
 
 .opposing-bar__league {
@@ -591,7 +585,7 @@
 
 .stat-comparison__metric > strong {
   color: #a9c0d3;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.035em;
@@ -609,7 +603,7 @@
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 5px;
   color: #718093;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .stat-delta--home {
@@ -648,7 +642,7 @@
   margin-bottom: 18px;
   color: #b4c3cf;
   text-transform: uppercase;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
 }
 
@@ -659,7 +653,7 @@
   gap: 8px;
   min-height: 30px;
   color: #8090a1;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .tempo-row strong {
@@ -673,7 +667,7 @@
 
 .tempo-row em {
   text-align: right;
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 700;
 }
@@ -737,9 +731,9 @@
   display: grid;
   place-items: center;
   padding: 14px;
-  color: #52b8f4;
+  color: var(--analytics-home);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-align: center;
   text-transform: uppercase;
@@ -747,7 +741,7 @@
 }
 
 .ten-chart--away figcaption {
-  color: #d3dc4a;
+  color: var(--analytics-away);
 }
 
 .ten-chart__plot {
@@ -781,11 +775,11 @@
 }
 
 .ten-chart__line--for {
-  stroke: var(--analytics-home);
+  stroke: var(--analytics-for);
 }
 
 .ten-chart__line--against {
-  stroke: var(--analytics-away);
+  stroke: var(--analytics-against);
 }
 
 .ten-chart__line--league {
@@ -801,12 +795,12 @@
 
 .ten-chart__point--for {
   fill: #07110e;
-  stroke: var(--analytics-home);
+  stroke: var(--analytics-for);
 }
 
 .ten-chart__point--against {
   fill: #14090b;
-  stroke: var(--analytics-away);
+  stroke: var(--analytics-against);
 }
 
 .ten-chart__labels {
@@ -814,7 +808,7 @@
   grid-template-columns: repeat(9, minmax(0, 1fr));
   padding: 0 0 5px;
   color: #6f7d8c;
-  font-size: 9px;
+  font-size: 11px;
   text-align: center;
 }
 
@@ -843,14 +837,14 @@
 }
 
 .first-goal-team > strong {
-  color: #52b8f4;
-  font-size: 10px;
+  color: var(--analytics-home);
+  font-size: 11px;
   text-align: center;
   text-transform: uppercase;
 }
 
 .first-goal-team--away > strong {
-  color: #d3dc4a;
+  color: var(--analytics-away);
 }
 
 .first-goal-team > div {
@@ -864,7 +858,7 @@
   justify-items: center;
   gap: 8px;
   color: #8d9baa;
-  font-size: 8px;
+  font-size: 11px;
   text-align: center;
   text-transform: uppercase;
 }
@@ -875,11 +869,11 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(var(--analytics-home) var(--ring-value), rgba(255, 255, 255, 0.055) 0);
+  background: conic-gradient(var(--analytics-for) var(--ring-value), rgba(255, 255, 255, 0.055) 0);
 }
 
 .first-goal-ring--against .first-goal-ring__visual {
-  background: conic-gradient(var(--analytics-away) var(--ring-value), rgba(255, 255, 255, 0.055) 0);
+  background: conic-gradient(var(--analytics-against) var(--ring-value), rgba(255, 255, 255, 0.055) 0);
 }
 
 .first-goal-ring small {
@@ -931,7 +925,7 @@
   justify-items: center;
   gap: 6px;
   color: #748292;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .first-goal-timeline__axis > span i {
@@ -953,7 +947,7 @@
   position: absolute;
   bottom: 14px;
   color: #e8edf1;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .first-goal-cluster__dots {
@@ -980,7 +974,7 @@
 }
 
 .first-goal-marker--away-scored {
-  color: #d3dc4a;
+  color: var(--analytics-away);
 }
 
 .first-goal-key {
@@ -988,7 +982,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 18px;
-  font-size: 8px;
+  font-size: 11px;
   text-transform: uppercase;
 }
 
@@ -1012,7 +1006,7 @@
 }
 
 .first-goal-key__away-scored {
-  color: #d3dc4a;
+  color: var(--analytics-away);
 }
 
 @media (max-width: 1100px) {
@@ -1083,7 +1077,7 @@
   }
 
   .analytics-kickoff {
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .analytics-periods button {
@@ -1099,14 +1093,30 @@
     display: inline;
   }
 
-  .stat-comparison,
-  .ten-minute-panel {
-    overflow-x: auto;
+  .stat-comparison__legend {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 10px;
   }
 
-  .stat-comparison__legend,
-  .stat-comparison__body {
-    min-width: 780px;
+  .stat-legend-items {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .stat-comparison__row {
+    grid-template-columns: 100px minmax(0, 1fr) 100px;
+  }
+
+  .stat-wing--home,
+  .stat-wing--away {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 8px;
+  }
+
+  .stat-wing__bars {
+    display: none;
   }
 
   .tempo-grid {
@@ -1123,7 +1133,18 @@
   }
 
   .ten-chart {
-    min-width: 850px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ten-chart figcaption {
+    place-items: start;
+    padding: 12px 14px 0;
+    border-right: 0;
+  }
+
+  .ten-chart__plot {
+    min-width: 0;
+    padding-inline: 4px;
   }
 
   .first-goal-share {

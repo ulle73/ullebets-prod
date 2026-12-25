@@ -1,3 +1,4 @@
+import type { HabitsResponse } from '../domain/habits';
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
 import type { CountBetsResponse, CountModel, CountStage, CountStat } from '../domain/count-bets';
 import type { MatchPrices } from '../domain/prices';
@@ -23,6 +24,7 @@ export function fetchTeam(teamKey:string,signal?:AbortSignal):Promise<RichTeamRe
 export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage|null;status?:'pending'|'settled';match?:string;model?:CountModel|'all';limit:number; }
 export function fetchCountBets(query:CountBetsQuery,signal?:AbortSignal):Promise<CountBetsResponse>{return getJson(buildApiUrl('/bets',query),signal);}
 export function fetchSchedule(signal?:AbortSignal):Promise<ScheduleResponse>{return getJson(buildApiUrl('/schedule'),signal);}
+export function fetchHabits(signal?:AbortSignal):Promise<HabitsResponse>{return getJson(buildApiUrl('/habits'),signal);}
 export function fetchModel(signal?:AbortSignal):Promise<ModelResponse>{return getJson(buildApiUrl('/model'),signal);}
 export function fetchFormulaPerformance(query:FormulaPerformanceQuery={},signal?:AbortSignal):Promise<FormulaPerformanceResponse>{return getJson(buildApiUrl('/formula-performance',query),signal);}
 export function fetchSystem(signal?:AbortSignal):Promise<SystemResponse>{return getJson(buildApiUrl('/system'),signal);}

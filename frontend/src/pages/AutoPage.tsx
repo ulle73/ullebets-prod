@@ -150,6 +150,8 @@ function resultDetail(row: AutoSelection): string | null {
   return `Utfall ${formatNumber(row.actualValue, actualDigits)} · ${formatPnl(row.pnlUnits)}`;
 }
 
+const signClass = (value: number | null) => (value !== null && value < 0 ? 'is-loss' : undefined);
+
 export function AutoPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [familyFilter, setFamilyFilter] = useState<FamilyFilter>('v6');
@@ -237,11 +239,11 @@ export function AutoPage() {
         </article>
         <article className="auto-summary__card auto-summary__card--roi">
           <span className="auto-summary__icon"><TrendingUp size={19} aria-hidden="true" /></span>
-          <div><small>URVALS-ROI</small><strong>{roi === null ? '—' : formatExpectedRoi(roi)}</strong><p>{roi === null ? 'inga rättade val' : `${formatPnl(totalPnl)} · deskriptivt`}</p></div>
+          <div><small>URVALS-ROI</small><strong className={signClass(roi)}>{roi === null ? '—' : formatExpectedRoi(roi)}</strong><p>{roi === null ? 'inga rättade val' : `${formatPnl(totalPnl)} · deskriptivt`}</p></div>
         </article>
         <article className="auto-summary__card auto-summary__card--clv">
           <span className="auto-summary__icon"><Target size={19} aria-hidden="true" /></span>
-          <div><small>CLV MOT CLOSE</small><strong>{formatClv(averageAcceptedClvPct)}</strong><p>{acceptedClvCount === 0 ? 'väntar på T-30/T-10-closing' : `${beatClosingLineCount}/${acceptedClvCount} slog close · ${t30ClvCount} T-30 · ${t10ClvCount} T-10`}</p></div>
+          <div><small>CLV MOT CLOSE</small><strong className={signClass(averageAcceptedClvPct)}>{formatClv(averageAcceptedClvPct)}</strong><p>{acceptedClvCount === 0 ? 'väntar på T-30/T-10-closing' : `${beatClosingLineCount}/${acceptedClvCount} slog close · ${t30ClvCount} T-30 · ${t10ClvCount} T-10`}</p></div>
         </article>
       </section>
 

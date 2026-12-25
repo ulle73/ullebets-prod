@@ -5,6 +5,7 @@ import {
   fetchDashboard,
   fetchLeague,
   fetchFormulaPerformance,
+  fetchHabits,
   fetchMatchDetail,
   fetchMatchPrices,
   fetchMatchupEvaluation,
@@ -114,6 +115,11 @@ export function useSchedule() {
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
+}
+
+/** Every team's habits and shooters. Rebuilt once a night. */
+export function useHabits() {
+  return useQuery({ queryKey: ['habits'], queryFn: ({ signal }) => fetchHabits(signal), staleTime: 30 * 60_000 });
 }
 
 /** Odds history, Unibet links and earlier matches. Only fetched when something on the page needs it. */

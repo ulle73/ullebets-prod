@@ -41,12 +41,12 @@ describe('step 2 drilldown pages',()=>{
  it('league page provides stat explorer rankings backed by teamprofile rows',async()=>{
   renderApp('/liga/league-a',{'/api/v1/dashboard':emptyDashboard,'/api/v1/leagues/league-a':{
    league:{leagueKey:'league-a',leagueName:'League A',leagueId:1,country:'SE',seasonId:2026,categoryId:null,groupId:null,capturedAt:null},
-   teams:[{teamKey:'home',leagueKey:'league-a',teamId:1,teamName:'Home FC',teamImageUrl:null,optaId:null,optaRank:22,optaRating:81.2,capturedAt:null}],ranking:null,matches:[match],
+   teams:[{teamKey:'home',leagueKey:'league-a',teamId:1,teamName:'Home FC',teamImageUrl:null,optaId:null,optaRank:22,optaRating:81.2,capturedAt:null}],matches:[match],
    statRows:[{teamKey:'home',teamName:'Home FC',context:'home',orientation:'for',statKey:'fouls',period:'ALL',value:13,rank:2,leagueAverage:10}]
   }});
   expect(await main().findByRole('heading',{name:'League A'})).toBeInTheDocument();
-  expect(main().getByRole('heading',{name:'Statistikranking'})).toBeInTheDocument();
-  expect(main().getByText('#2')).toBeInTheDocument();
+  expect(main().getByRole('heading',{name:'Statistik per match'})).toBeInTheDocument();
+  expect(main().getByText('13,0')).toBeInTheDocument();
   expect(main().getByText('+30,0 %')).toBeInTheDocument();
  });
 

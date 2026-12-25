@@ -42,9 +42,9 @@ function TeamIdentity({
 }
 
 const PERIODS: Array<{ value: MatchPeriod; label: string; short: string }> = [
-  { value: 'ALL', label: 'Hela matchen', short: 'FT' },
-  { value: '1ST', label: 'Första halvlek', short: '1H' },
-  { value: '2ND', label: 'Andra halvlek', short: '2H' },
+  { value: 'ALL', label: 'Hela matchen', short: 'Hela' },
+  { value: '1ST', label: 'Första halvlek', short: '1:a' },
+  { value: '2ND', label: 'Andra halvlek', short: '2:a' },
 ];
 
 export function MatchHeader({

@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.support.schemas import build_support_documents
+from ullebets_v2.teamprofiles.habits import build_team_habits
 from ullebets_v2.teamprofiles.persistence import persist_teamprofile_records
 from ullebets_v2.teamprofiles.reports import (
     build_teamprofile_audit_rows,
@@ -15,6 +16,8 @@ from ullebets_v2.teamprofiles.reports import (
     build_teamprofile_parity_rows,
 )
 from ullebets_v2.teamprofiles.specials import (
+    _arrify_incidents,
+    _arrify_shotmap,
     assign_special_ranks,
     build_raw_payload_lookups,
     compute_profile_specials,
@@ -279,6 +282,21 @@ def build_teamprofile_docs(
         specials_league_average = compute_specials_league_average(league_profiles)
         for profile in league_profiles:
             profile["specials"]["leagueAverage"] = specials_league_average
+
+    shots_by_match = {key: _arrify_shotmap(payload) for key, payload in shotmaps_by_match.items()}
+    goals_by_match = {key: _arrify_incidents(payload) for key, payload in incidents_by_match.items()}
+    results_by_league: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in sorted(filtered_results, key=lambda row: _safe_timestamp(row) or 0):
+        results_by_league[str(row.get("league_key") or "unknown-league")].append(row)
+    habits = {
+        league_key: build_team_habits(
+            results=rows, stats=stats_lookup, shots_by_match=shots_by_match, incidents_by_match=goals_by_match,
+        )
+        for league_key, rows in results_by_league.items()
+    }
+    for profile in profile_docs:
+        # Habits cover home and away matches together, so both profiles of a team carry the same block.
+        profile["specials"]["habits"] = habits.get(str(profile["league_key"]), {}).get(str(profile["team_key"]))
 
     return sorted(profile_docs, key=lambda row: (row["league_key"], row["team_key"], row["match_type"]))
 

@@ -19,6 +19,45 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Team habits, shooters, live shot calculator and a cleaner site
+
+Status: `VERIFIED` locally against live data read-only. Published on main 2026-12-25 after the owner's yes.
+
+- Objective: find new statistics in data we already store, for the seven leagues we have, and make the site better.
+- Habits (`src/ullebets_v2/teamprofiles/habits.py`, `specials.habits` in the nightly profiles). 48 candidates tested on
+  1,150 matches with `scripts/offline_v2/test_team_habits.py`, gate z >= 3 and same sign in both halves. Passed: shots
+  (z 10.4), header share 6.7, set-piece share 6.6, shots against 6.4, first goal 4.5, early shots 4.1, counters 3.8, early
+  shots against 3.2, opponents' share from the box 3.2.
+- `REJECTED`: a team's own shot pace when leading, level or trailing (z about 0), xG per shot, yellows per foul, late
+  shots, goals minus xG. The score effect is real for the league as a whole: trailing by one 1.13 of normal, leading by
+  one 0.85. The match page now says so beside the team figures.
+- Shooters: chance of a shot and of a shot on target next match, from shots, streak and position. Against a rule with the
+  streak only: z 4.25 and 3.19 on later matches.
+- Live shots (`scripts/offline_v2/test_live_shots.py`): clock, score and shots so far give the final count. 305 unseen
+  matches, log loss 2.5152 against 2.5614 before kickoff (z 4.05), at most 2.4 points off. `REJECTED` for shots on target
+  (3.1 points off in one band), so not shown.
+- Shooter chances against stored Unibet prices (`scripts/offline_v2/test_shooter_prices.py`, over 0.5, last capture before
+  kickoff, matches from 2026-09-15, rule fitted before that): `FAILED` the gate of 300 picks, return above 0 and z >= 2.
+  Picks where our chance x odds > 1.05, absent players as losses / left out: shots 34 picks -23.4 % / 24 picks +8.5 %;
+  on target 365 picks -22.9 % (z -2.46) / 259 picks +8.6 % (z 0.69). Unibet refunds absent players, so the truth lies
+  between. Beside the price our chance adds z 2.0 and 2.45 (strict), under the 3 used elsewhere. The page no longer says
+  that higher odds than ours means value. The live calculator cannot be tested: no stored price is later than kickoff.
+- Compared with StatsHub, FootyStats and Sofascore through their public pages (partly readable; Adam Choi showed only a
+  title). StatsHub was the only one found with player hit rates against a chosen line, so the shooter tables now have over
+  0.5, 1.5 and 2.5. The higher lines show hits only, since no chance was tested there. "Best site" is `UNPROVEN`.
+- Pages: new `/statistik` (teams and shooters); match page shows what stands out, habits, form against the opponents met,
+  shooters and the calculator; team and league pages rebuilt; smallest text 11 px; one colour per team, grey for/against.
+- Errors found and fixed: the live league page's statistics table was always empty (the API used the wrong reader);
+  "Lika" in shot tempo was always empty (wrong key, `drawing` for `tied`); league pages listed last season's teams in six
+  of seven leagues; negative ROI and CLV were green on `/auto`.
+- Speed from this machine, old and new code: matches 2.9-3.3 to 0.6-1.1 s, team 0.99 to 0.52 s, league 6.0 to 2.1 s cold.
+- Tests: Python in four parallel parts `984 passed` (193, 244, 246, 301); `npx vitest run` `115 passed` in 29 files;
+  `tsc -b`, ESLint and `npm run build` clean. All pages viewed at 1366 and 390 px without sideways overflow or errors.
+- `UNPROVEN`: that any of this beats the odds. Line-ups are not stored, so an absent player counts as no shot.
+- The new numbers appear only after publishing and one run of `update-teamstats-and-teamprofiles.yml`; until then the
+  sections are hidden and `/statistik` says the numbers are not ready.
+- Next justified test: the shooter picks again once line-ups are stored, so that refunded bets can be told from lost ones.
+
 ### 2026-12-25 - Model 218 beside today's model, odds moves, Unibet links and hit history
 
 Status: `VERIFIED` live (`b2e984a`, `e17d3e7`). Bets of 218 are `PARTIAL`: the job runs without error, but none is stored yet.

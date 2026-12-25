@@ -146,7 +146,7 @@ function deltaPercent(value: number | null, leagueAverage: number | null): numbe
 export function buildShotTempoView(data: MatchDetailResponse) {
   const states = [
     { key: 'leading', label: 'Leder' },
-    { key: 'drawing', label: 'Lika' },
+    { key: 'tied', label: 'Lika' },
     { key: 'trailing', label: 'Underläge' },
   ] as const;
   return states.map((state) => {

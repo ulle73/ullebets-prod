@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
 from ullebets_v2.forward_exposures import (
@@ -39,7 +40,6 @@ from ullebets_v2.storage.collections import (
     MATCHUP_OBSERVATIONS,
     MATCHUP_RESULTS,
     SUPPORT_LEAGUES,
-    SUPPORT_RANKINGS,
     SUPPORT_TEAMS,
     TEAMPROFILES,
 )
@@ -48,6 +48,7 @@ PRODUCT_TIMEZONE = "Europe/Stockholm"
 PRODUCT_TZ = ZoneInfo(PRODUCT_TIMEZONE)
 DEFAULT_PAGE_LIMIT = 50
 MAX_PAGE_LIMIT = 100
+PROFILE_LOOKBACK_DAYS = 14
 
 SENSITIVE_KEY_PARTS = (
     "authorization",
@@ -355,6 +356,20 @@ def read_matchup_evaluation(
     return {"filters": {"dateFrom": date_from, "dateTo": date_to, "league": league_key, "stat": stat_key, "period": period, "scope": scope, "method": ranking_method, "evidence": evidence_class}, **summary}
 
 
+def _since(query: dict[str, Any], cutoff: str) -> dict[str, Any]:
+    recent = {"profile_date": {"$gte": (date.fromisoformat(cutoff) - timedelta(days=PROFILE_LOOKBACK_DAYS)).isoformat()}}
+    if "$or" in query:
+        return {**query, "$or": [{**option, **recent} for option in query["$or"]]}
+    return {**query, **recent}
+
+
+def _together(**jobs: Callable[[], Any]) -> dict[str, Any]:
+    """Run independent reads side by side: a page waits for its slowest query, not for the sum of them."""
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        waiting = {name: pool.submit(job) for name, job in jobs.items()}
+        return {name: job.result() for name, job in waiting.items()}
+
+
 def _latest_profiles(
     database: Any,
     query: dict[str, Any],
@@ -363,13 +378,19 @@ def _latest_profiles(
     include_current: bool = True,
 ) -> list[dict[str, Any]]:
     """Rank lightweight identities first. Load large statistics only for the chosen rows."""
-    metadata = _find_rows(database, TEAMPROFILES, query, projection={
-        "_id": 0, "team_key": 1, "match_type": 1, "profile_date": 1,
-        "generated_at": 1, "meta.savedAt": 1,
-    })
-    if not include_current:
-        metadata = [row for row in metadata if row.get("profile_date") != "current"]
-    selected = select_latest_profiles(metadata, cutoff)
+    def choose(wanted: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
+        metadata = _find_rows(database, TEAMPROFILES, wanted, projection={
+            "_id": 0, "team_key": 1, "match_type": 1, "profile_date": 1,
+            "generated_at": 1, "meta.savedAt": 1,
+        })
+        if not include_current:
+            metadata = [row for row in metadata if row.get("profile_date") != "current"]
+        return select_latest_profiles(metadata, cutoff)
+
+    # Profiles are rebuilt daily, so the last weeks nearly always hold the answer ("current" sorts after dates).
+    selected = choose(_since(query, cutoff)) if len(cutoff) == 10 else {}
+    if len(selected) < len(query.get("$or", [None])):
+        selected = choose(query)
     identities = [
         {"team_key": team, "match_type": side, "profile_date": row["profile_date"]}
         for (team, side), row in sorted(selected.items())
@@ -647,11 +668,8 @@ def _market_offer_summary(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _fixture_for_match_reference(database: Any, match_reference: str) -> dict[str, Any] | None:
-    fixture = database[FIXTURES_CANONICAL].find_one({"match_key": match_reference}, projection={"_id": 0})
-    if fixture is not None:
-        return fixture
     if not match_reference.startswith("match-"):
-        return None
+        return database[FIXTURES_CANONICAL].find_one({"match_key": match_reference}, projection={"_id": 0})
 
     source_match_id = match_reference.removeprefix("match-")
     if not source_match_id:
@@ -675,20 +693,18 @@ def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -
         "match_start_time": kickoff,
     }
     identity = {"_id": 0, "observation_key": 1, "observation_fingerprint_sha256": 1}
-    observations = _find_rows(database, FORMULA_OBSERVATIONS, query, projection={
+    read = _together(observations=lambda: _find_rows(database, FORMULA_OBSERVATIONS, query, projection={
         **identity, "snapshot_key": 1, "formula_id": 1, "formula_label": 1, "stat_key": 1, "scope": 1,
         "period": 1, "direction": 1, "line_value": 1, "snapshot_label": 1,
         "odds_snapshot_time": 1, "prediction_created_at": 1, "offered_odds": 1,
         "predicted_win_probability": 1, "expected_roi_units": 1,
-    })
-    if not observations:
-        return []
-    grades = _find_rows(database, FORMULA_RESULTS, query, projection={
+    }), grades=lambda: _find_rows(database, FORMULA_RESULTS, query, projection={
         **identity, "settlement_status": 1, "settlement_result": 1, "actual_value": 1,
         "official_clv": 1, "closing_snapshot_time": 1, "closing_snapshot_label": 1,
         "closing_quality": 1, "clv_pct": 1, "closing_odds": 1,
-    })
-    by_key = {grade["observation_key"]: grade for grade in grades}
+    }))
+    observations = read["observations"]
+    by_key = {grade["observation_key"]: grade for grade in read["grades"]}
     history = []
     for row in observations:
         captured = _as_utc(row.get("odds_snapshot_time"))
@@ -737,21 +753,48 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         {"team_key": fixture[f"{side}_team_key"], "match_type": side}
         for side in ("home", "away") if fixture.get(f"{side}_team_key")
     ]
-    profiles = _latest_profiles(
-        database, {"$or": contexts},
-        cutoff=_product_date(now) if upcoming else fixture_date,
-        include_current=upcoming,
-    ) if contexts and (upcoming or fixture_date) else []
-    date_matchups, matchup_source = _load_matchups(
-        database, [fixture], fixture_date, now=now, profiles=profiles,
-    ) if fixture_date else ([], "missing")
-    matchup_rows = [row for row in date_matchups if str(row.get("match_key") or "") == match_key]
-    league_avg_rows = (
-        _find_rows(database, MATCHUPS_LEAGUE_AVG, {"match_key": match_key, "snapshot_date": fixture_date})
-        if fixture_date
-        else []
+    home_key = str(fixture.get("home_team_key") or "")
+    away_key = str(fixture.get("away_team_key") or "")
+
+    def profiles_and_matchups() -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+        found = _latest_profiles(
+            database, {"$or": contexts},
+            cutoff=_product_date(now) if upcoming else fixture_date,
+            include_current=upcoming,
+        ) if contexts and (upcoming or fixture_date) else []
+        rows, source = _load_matchups(
+            database, [fixture], fixture_date, now=now, profiles=found,
+        ) if fixture_date else ([], "missing")
+        return found, rows, source
+
+    def offers() -> list[dict[str, Any]]:
+        return _find_rows(
+            database,
+            MARKET_OFFERS,
+            {"match_key": match_key},
+            sort=[("updated_at", -1), ("stat_key", 1), ("period", 1), ("scope", 1), ("line", 1)],
+        )
+
+    read = _together(
+        profiles=profiles_and_matchups,
+        league_average=lambda: _find_rows(
+            database, MATCHUPS_LEAGUE_AVG, {"match_key": match_key, "snapshot_date": fixture_date}) if fixture_date else [],
+        snapshots=lambda: _find_rows(database, MARKET_SNAPSHOTS, {"match_key": match_key}, sort=[("snapshot_time", 1)]),
+        result=lambda: _find_rows(database, MATCH_RESULTS_CANONICAL, {"match_key": match_key}, sort=[("fetched_at", -1)], limit=1),
+        actual=lambda: _find_rows(
+            database, MATCH_STATS_CANONICAL, {"match_key": match_key}, sort=[("stat_key", 1), ("period", 1), ("scope", 1)]),
+        offers=offers,
+        teams=lambda: _find_rows(
+            database, SUPPORT_TEAMS, {"team_key": {"$in": [key for key in (home_key, away_key) if key]}},
+            projection={"_id": 0, "team_key": 1, "team_image_url": 1}),
+        bets=lambda: _find_rows(database, FORWARD_BETS, {"match_key": match_key}),
+        bet_results=lambda: _find_rows(database, FORWARD_RESULTS, {"match_key": match_key}),
+        forecasts=lambda: _forecast_history(database, match_key, _as_utc(fixture.get("start_time"))),
     )
-    snapshot_rows = _find_rows(database, MARKET_SNAPSHOTS, {"match_key": match_key}, sort=[("snapshot_time", 1)])
+    profiles, date_matchups, matchup_source = read["profiles"]
+    matchup_rows = [row for row in date_matchups if str(row.get("match_key") or "") == match_key]
+    league_avg_rows = read["league_average"]
+    snapshot_rows = read["snapshots"]
     excluded_offers = {(s["offer_key"], s["raw_payload_hash"]) for s in snapshot_rows
                        if excluded_market(s) and s.get("raw_payload_hash")}
     checkpoints: dict[str, dict[str, Any]] = {}
@@ -769,49 +812,27 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
             "invalidForModel": bool(row.get("invalid_for_model")),
         }
 
-    result_rows = _find_rows(database, MATCH_RESULTS_CANONICAL, {"match_key": match_key}, sort=[("fetched_at", -1)], limit=1)
-    result = result_rows[0] if result_rows else None
-    actual_rows = _find_rows(
-        database,
-        MATCH_STATS_CANONICAL,
-        {"match_key": match_key},
-        sort=[("stat_key", 1), ("period", 1), ("scope", 1)],
-    )
-    market_rows = _find_rows(
-        database,
-        MARKET_OFFERS,
-        {"match_key": match_key},
-        sort=[("updated_at", -1), ("stat_key", 1), ("period", 1), ("scope", 1), ("line", 1)],
-    )
-
-    market_rows = [row for row in market_rows
+    result = read["result"][0] if read["result"] else None
+    actual_rows = read["actual"]
+    market_rows = [row for row in read["offers"]
                    if (row.get("offer_key"), row.get("raw_payload_hash")) not in excluded_offers]
     market_rows = _current_offers(market_rows)
     values = line_values(database, fixture, market_rows, now, _as_utc(fixture.get("start_time")))
 
-    home_key = str(fixture.get("home_team_key") or "")
-    away_key = str(fixture.get("away_team_key") or "")
     by_side = {row["match_type"]: row for row in profiles}
     home_profile = by_side.get("home")
     away_profile = by_side.get("away")
 
-    team_rows = _find_rows(
-        database,
-        SUPPORT_TEAMS,
-        {"team_key": {"$in": [key for key in (home_key, away_key) if key]}},
-        projection={"_id": 0, "team_key": 1, "team_image_url": 1},
-    )
     team_images = {
         str(row.get("team_key")): row.get("team_image_url")
-        for row in team_rows
+        for row in read["teams"]
         if row.get("team_key")
     }
     match = _match_summary(fixture, result)
     match["homeTeamImageUrl"] = team_images.get(home_key)
     match["awayTeamImageUrl"] = team_images.get(away_key)
 
-    forward_bet_rows = _find_rows(database, FORWARD_BETS, {"match_key": match_key})
-    canonical_forward_bets, _ = canonicalize_forward_bet_docs(forward_bet_rows)
+    canonical_forward_bets, _ = canonicalize_forward_bet_docs(read["bets"])
     forward_result_by_selection = _forward_result_lookup(database, canonical_forward_bets)
     grouped_forward_bets = group_forward_observation_docs(
         _with_forward_results(
@@ -827,8 +848,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         )
         for row in grouped_forward_bets
     ]
-    forward_result_rows = _find_rows(database, FORWARD_RESULTS, {"match_key": match_key})
-    canonical_forward_results, _ = canonicalize_forward_bet_docs(forward_result_rows)
+    canonical_forward_results, _ = canonicalize_forward_bet_docs(read["bet_results"])
     grouped_forward_results = group_forward_observation_docs(
         canonical_forward_results
     )
@@ -842,7 +862,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "matchupSource": matchup_source,
         "leagueAverageMatchups": [_iso(row) for row in league_avg_rows],
         "checkpoints": list(checkpoints.values()),
-        "forecastHistory": _forecast_history(database, match_key, _as_utc(fixture.get("start_time"))),
+        "forecastHistory": read["forecasts"],
         "teamStats": _stat_rows(home_profile, away_profile),
         "result": _result_summary(result),
         "actualStats": [_actual_stat_summary(row) for row in actual_rows],
@@ -886,30 +906,28 @@ def _team_summary(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _ranking_summary(row: dict[str, Any] | None) -> dict[str, Any] | None:
-    if row is None:
-        return None
-    return {
-        "rankingType": row.get("ranking_type"),
-        "leagueAverageOptaRating": row.get("league_avg_opta_rating"),
-        "data": _iso(row.get("ranking")),
-        "capturedAt": _iso(row.get("captured_at")),
-    }
+def _league_teams(teams: list[dict[str, Any]], fixtures: list[dict[str, Any]], league_key: str) -> list[dict[str, Any]]:
+    """The teams that play in the league now. The stored team list is from last season and lacks the promoted ones."""
+    known = {str(row.get("team_key")): row for row in teams}
+    playing = {str(row[f"{side}_team_key"]): row.get(f"{side}_team_name") for row in fixtures for side in ("home", "away") if row.get(f"{side}_team_key")}
+    rows = [known.get(key) or {"team_key": key, "league_key": league_key, "team_name": name} for key, name in playing.items()]
+    return sorted(rows, key=lambda row: str(row.get("team_name"))) or teams
 
 
 def read_league(database: Any, league_key: str, *, match_limit: int = 100) -> dict[str, Any] | None:
     league = database[SUPPORT_LEAGUES].find_one({"league_key": league_key}, projection={"_id": 0})
     if league is None:
         return None
-    teams = _find_rows(database, SUPPORT_TEAMS, {"league_key": league_key}, sort=[("team_name", 1)])
-    ranking_rows = _find_rows(database, SUPPORT_RANKINGS, {"league_key": league_key}, sort=[("captured_at", -1)], limit=1)
-    fixtures = _find_rows(database, FIXTURES_CANONICAL, {"league_key": league_key}, sort=[("start_time", -1)], limit=match_limit)
+    read = _together(
+        teams=lambda: _find_rows(database, SUPPORT_TEAMS, {"league_key": league_key}, sort=[("team_name", 1)]),
+        fixtures=lambda: _find_rows(database, FIXTURES_CANONICAL, {"league_key": league_key}, sort=[("start_time", -1)], limit=match_limit),
+    )
+    teams, fixtures = read["teams"], read["fixtures"]
     match_keys = [str(row.get("match_key")) for row in fixtures if row.get("match_key")]
     results = _latest_results(database, match_keys)
     return {
         "league": _league_summary(league),
-        "teams": [_team_summary(row) for row in teams],
-        "ranking": _ranking_summary(ranking_rows[0] if ranking_rows else None),
+        "teams": [_team_summary(row) for row in _league_teams(teams, fixtures, league_key)],
         "matches": [_match_summary(row, results.get(str(row.get("match_key")))) for row in fixtures],
     }
 

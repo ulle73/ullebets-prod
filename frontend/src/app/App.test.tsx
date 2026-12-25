@@ -23,7 +23,7 @@ describe('Ullebets application shell', () => {
   it('shows the new and the older pages in the menu', () => {
     renderApp('/oversikt', { '/api/v1/dashboard': dashboard });
     const nav = screen.getByRole('navigation', { name: 'Huvudnavigation' });
-    expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual(['Spel', 'Matcher', 'Modell', 'Översikt', 'Spel & resultat', 'Watchlist', 'Historik', 'Modell & proof', 'Systemstatus']);
+    expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual(['Spel', 'Matcher', 'Statistik', 'Modell', 'Översikt', 'Spel & resultat', 'Watchlist', 'Historik', 'Modell & proof', 'Systemstatus']);
   });
 
   it('renders matches and matchup score returned by the read API', async () => {

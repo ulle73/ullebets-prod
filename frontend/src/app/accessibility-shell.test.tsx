@@ -10,7 +10,7 @@ describe('shell information architecture', () => {
     renderApp('/modell', { '/api/v1/bets': emptyBets });
     const primary = screen.getByRole('navigation', { name: 'Huvudnavigation' });
     expect(within(primary).getAllByRole('link').map((link) => link.textContent)).toEqual(
-      ['Spel', 'Matcher', 'Modell', 'Översikt', 'Spel & resultat', 'Watchlist', 'Historik', 'Modell & proof', 'Systemstatus']);
+      ['Spel', 'Matcher', 'Statistik', 'Modell', 'Översikt', 'Spel & resultat', 'Watchlist', 'Historik', 'Modell & proof', 'Systemstatus']);
     expect(within(primary).getByRole('link', { name: 'Modell & proof' })).toHaveAttribute('href', '/modell/gamla');
     expect(within(primary).getByRole('link', { current: 'page' })).toHaveTextContent('Modell');
     const older = await screen.findByRole('navigation', { name: 'Äldre modeller och teknik', hidden: true });

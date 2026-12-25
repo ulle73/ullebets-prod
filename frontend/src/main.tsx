@@ -13,6 +13,7 @@ import './styles/workflow-pages.css';
 import './styles/formula-performance.css';
 import './styles/shell-hardening.css';
 import './styles/bets.css';
+import './styles/habits.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');

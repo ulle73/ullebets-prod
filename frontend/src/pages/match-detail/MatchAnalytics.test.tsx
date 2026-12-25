@@ -64,8 +64,8 @@ const detail: MatchDetailResponse = {
       sampleSize: 10,
       specials: {
         shotsPerMinute: {
-          for: { leading: 0.11, drawing: 0.19, trailing: 0.22 },
-          against: { leading: 0.08, drawing: 0.17, trailing: 0.15 },
+          for: { leading: 0.11, tied: 0.19, trailing: 0.22 },
+          against: { leading: 0.08, tied: 0.17, trailing: 0.15 },
         },
         shotsPerTenMinutes: {
           for: {
@@ -87,8 +87,8 @@ const detail: MatchDetailResponse = {
         },
         leagueAverage: {
           shotsPerMinute: {
-            for: { leading: 0.15, drawing: 0.14, trailing: 0.14 },
-            against: { leading: 0.15, drawing: 0.14, trailing: 0.14 },
+            for: { leading: 0.15, tied: 0.14, trailing: 0.14 },
+            against: { leading: 0.15, tied: 0.14, trailing: 0.14 },
           },
           shotsPerTenMinutes: {
             for: { '0-10': 1.1, '11-20': 1, '21-30': 1.2 },
@@ -104,8 +104,8 @@ const detail: MatchDetailResponse = {
       sampleSize: 10,
       specials: {
         shotsPerMinute: {
-          for: { leading: 0.08, drawing: 0.17, trailing: 0.15 },
-          against: { leading: 0.11, drawing: 0.19, trailing: 0.22 },
+          for: { leading: 0.08, tied: 0.17, trailing: 0.15 },
+          against: { leading: 0.11, tied: 0.19, trailing: 0.22 },
         },
         shotsPerTenMinutes: {
           for: {
@@ -127,8 +127,8 @@ const detail: MatchDetailResponse = {
         },
         leagueAverage: {
           shotsPerMinute: {
-            for: { leading: 0.15, drawing: 0.14, trailing: 0.14 },
-            against: { leading: 0.15, drawing: 0.14, trailing: 0.14 },
+            for: { leading: 0.15, tied: 0.14, trailing: 0.14 },
+            against: { leading: 0.15, tied: 0.14, trailing: 0.14 },
           },
           shotsPerTenMinutes: {
             for: { '0-10': 1.1, '11-20': 1, '21-30': 1.2 },
@@ -159,6 +159,8 @@ describe('match analytics page', () => {
     expect(within(comparison).getByText('CRU +4,3')).toBeInTheDocument();
     expect(within(comparison).getByText('MIR +0,9')).toBeInTheDocument();
 
+    expect(screen.queryByRole('region', { name: 'Lagens vanor' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Räkna live' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('figure', { name: /Skottempo/i })).toHaveLength(3);
     expect(screen.getByRole('figure', { name: 'Cruzeiro skott per 10 minuter' })).toBeInTheDocument();
     expect(screen.getByRole('figure', { name: 'Mirassol skott per 10 minuter' })).toBeInTheDocument();
@@ -177,5 +179,36 @@ describe('match analytics page', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Backtest' }));
     expect(screen.getByText('Ingen matchup-ranking')).toBeInTheDocument();
+  }, 15_000);
+
+  it('shows habits, shooters and the live count only when the habits are calculated', async () => {
+    const trait = (value: number, clear: boolean) => ({ value, leagueAverage: 13, expected: value, matches: 15, clear, rank: 1, teams: 20 });
+    const habits = (shots: number, name: string) => ({
+      version: 'habits_v1', matches: 15, traits: { shots: trait(shots, shots > 15), shotsAgainst: trait(13, false) }, form: {},
+      shooters: Array.from({ length: 6 }, (_, index) => ({ playerId: index, name: `${name} ${index + 1}`, position: 'F', matches: 10, shots: 20, onTarget: 9, matchesWithShot: 9, matchesOnTarget: 5, last: [1], lastOnTarget: [1], nextShot: 0.8 - index / 10, nextOnTarget: 0.4 })),
+    });
+    const { home, away } = detail.teamProfiles;
+    const user = userEvent.setup();
+    renderApp('/matcher/sofascore%3A123', { '/api/v1/matches/match-123': { ...detail, teamProfiles: {
+      home: { ...home, specials: { ...home?.specials, habits: habits(17, 'Hemma') } },
+      away: { ...away, specials: { ...away?.specials, habits: habits(12, 'Borta') } },
+    } } });
+
+    const keys = await screen.findByRole('region', { name: 'Det här sticker ut' }, { timeout: 15_000 });
+    expect(keys).toHaveTextContent('Cruzeiro skjuter mycket');
+    expect(keys).not.toHaveTextContent('Mirassol');
+
+    const shooters = screen.getByRole('region', { name: 'Skyttar' });
+    expect(within(shooters).queryByText('Hemma 6')).not.toBeInTheDocument();
+    await user.click(within(shooters).getByRole('button', { name: 'Visa alla skyttar' }));
+    expect(within(shooters).getByText('Hemma 6')).toBeInTheDocument();
+
+    const live = screen.getByRole('region', { name: 'Räkna live' });
+    const final = () => Number(within(live).getAllByText('Väntat slutantal')[0]!.nextElementSibling!.textContent.replace(',', '.'));
+    const level = final();
+    const [, awayGoals] = within(live).getAllByLabelText('Mål');
+    await user.clear(awayGoals!);
+    await user.type(awayGoals!, '1');
+    expect(final()).toBeGreaterThan(level);
   }, 15_000);
 });

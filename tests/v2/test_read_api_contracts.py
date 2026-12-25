@@ -272,7 +272,7 @@ def test_final_score_supersedes_stale_live_status_but_not_an_explicit_cancellati
     assert read_service._normalize_match_state('postponed', final) == 'postponed'
 
 
-def test_league_contract_returns_metadata_teams_ranking_and_real_matches() -> None:
+def test_league_contract_returns_metadata_teams_and_real_matches() -> None:
     database = MemoryDatabase(
         support_leagues=MemoryCollection(
             [
@@ -298,18 +298,6 @@ def test_league_contract_returns_metadata_teams_ranking_and_real_matches() -> No
                 }
             ]
         ),
-        support_rankings=MemoryCollection(
-            [
-                {
-                    'league_key': 'league-a',
-                    'league_name': 'League A',
-                    'ranking_type': 'league_support',
-                    'league_avg_opta_rating': 78.4,
-                    'ranking': {'source': 'stored-ranking'},
-                    'captured_at': datetime(2026, 8, 12, 18, tzinfo=UTC),
-                }
-            ]
-        ),
         fixtures_canonical=MemoryCollection([fixture('m1')]),
         match_results_canonical=MemoryCollection(),
     )
@@ -319,9 +307,8 @@ def test_league_contract_returns_metadata_teams_ranking_and_real_matches() -> No
     assert payload is not None
     assert payload['league']['leagueKey'] == 'league-a'
     assert payload['league']['country'] == 'SE'
-    assert payload['teams'][0]['teamKey'] == 'team-home'
-    assert payload['ranking']['leagueAverageOptaRating'] == 78.4
-    assert payload['ranking']['data'] == {'source': 'stored-ranking'}
+    # Both teams that play in the league, also the one missing from the stored team list.
+    assert [row['teamName'] for row in payload['teams']] == ['Away FC', 'Home FC']
     assert payload['matches'][0]['matchKey'] == 'm1'
 
 

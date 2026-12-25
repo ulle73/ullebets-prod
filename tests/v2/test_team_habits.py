@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import unittest
+from datetime import UTC, datetime, timedelta
+
+from ullebets_v2.read_api import service
+from ullebets_v2.read_api.habits import read_habits
+from ullebets_v2.teamprofiles.habits import build_team_habits
+from ullebets_v2.teamprofiles.service import build_teamprofile_docs
+
+TEAMS = ["a", "b", "c", "d"]
+START = datetime(2026, 9, 1, 18, tzinfo=UTC)
+
+
+def shot(home: bool, player: int, *, head: bool = False, corner: bool = False, minute: int = 30, kind: str = "miss") -> dict:
+    return {"isHome": home, "player": {"id": player, "shortName": f"P{player}", "position": "F"}, "time": minute, "shotType": kind,
+            "situation": "corner" if corner else "assisted", "bodyPart": "head" if head else "right-foot", "playerCoordinates": {"x": 10, "y": 50}}
+
+
+def league(rounds: int = 6) -> tuple[list[dict], dict, dict, dict]:
+    """Team a heads half its shots; nobody else does. Team a always scores first."""
+    results, stats, shots, goals, number = [], {}, {}, {}, 0
+    for r in range(rounds):
+        for home in TEAMS:
+            for away in TEAMS:
+                if home == away or (r + TEAMS.index(home) + TEAMS.index(away)) % 2:
+                    continue
+                number += 1
+                key, day = f"m{number}", START + timedelta(days=number)
+                results.append({"match_key": key, "source_date": day.date().isoformat(), "start_time": day, "league_key": "l",
+                                "home_team_key": home, "away_team_key": away, "home_team_name": home, "away_team_name": away,
+                                "home_score": 1, "away_score": 0, "source_match_id": number, "status": "finished"})
+                shots[key] = [shot(side, 10 * TEAMS.index(team) + i % 3, head=team == "a" and i % 2 == 0, corner=i == 0, kind="save" if i == 0 else "miss")
+                              for side, team in ((True, home), (False, away)) for i in range(8 + (number + side) % 2)]
+                goals[key] = [{"incidentType": "goal", "time": 20, "isHome": away != "a"}, {"incidentType": "goal", "time": 70, "isHome": away == "a"}]
+                for side, value in (("home", 6.0), ("away", 4.0)):
+                    stats[key, "cornerKicks", "ALL", side] = value + (3 if (home if side == "away" else away) == "d" else 0)
+    return results, stats, shots, goals
+
+
+class HabitTest(unittest.TestCase):
+    def build(self, **change):
+        results, stats, shots, goals = league()
+        return build_team_habits(results=change.get("results", results), stats=stats, shots_by_match=change.get("shots", shots), incidents_by_match=goals)
+
+    def test_a_real_habit_stands_out_and_is_pulled_toward_the_league(self) -> None:
+        teams = self.build()
+        header = teams["a"]["traits"]["headerShare"]
+        self.assertTrue(header["clear"])
+        self.assertEqual((header["rank"], header["teams"]), (1, 4))
+        self.assertLess(header["leagueAverage"], header["expected"])
+        self.assertLess(header["expected"], header["value"])
+        self.assertFalse(teams["b"]["traits"]["setPieceShare"]["clear"])
+        self.assertGreater(teams["a"]["traits"]["firstGoal"]["value"], teams["b"]["traits"]["firstGoal"]["value"])
+
+    def test_form_is_measured_against_what_the_same_opponents_give_away(self) -> None:
+        form = self.build()["a"]["form"]["cornerKicks"]
+        self.assertEqual(form["matches"], 5)
+        self.assertAlmostEqual(form["average"], form["opponentNormal"], delta=1.2)
+
+    def test_shooters_count_matches_without_a_shot_and_drop_the_absent(self) -> None:
+        results, _, shots, _ = league()
+        mine = [r for r in results if "a" in (r["home_team_key"], r["away_team_key"])]
+        for r in mine[-3:]:
+            shots[r["match_key"]] = [s for s in shots[r["match_key"]] if s["player"]["id"] != 1]
+        gone = mine[-1]["match_key"]
+        shots[gone] = [s for s in shots[gone] if s["player"]["id"] != 2]
+        shooters = {s["playerId"]: s for s in self.build(shots=shots)["a"]["shooters"]}
+        self.assertNotIn(1, shooters)
+        self.assertEqual(shooters[2]["last"][-1], 0)
+        self.assertEqual(shooters[2]["matchesWithShot"], shooters[2]["matches"] - 1)
+        self.assertLess(shooters[2]["nextShot"], shooters[2]["matchesWithShot"] / shooters[2]["matches"])
+
+    def test_a_relegated_team_is_measured_but_not_ranked(self) -> None:
+        results, _, shots, _ = league()
+        old = [{**r, "source_date": "2026-01-10"} if "d" in (r["home_team_key"], r["away_team_key"]) else r for r in results]
+        teams = self.build(results=old)
+        self.assertNotIn("rank", teams["d"]["traits"]["shots"])
+        self.assertEqual(teams["a"]["traits"]["shots"]["teams"], 3)
+
+    def test_too_few_matches_give_no_habit(self) -> None:
+        results, stats, shots, goals = league()
+        teams = build_team_habits(results=results[:4], stats=stats, shots_by_match=shots, incidents_by_match=goals)
+        self.assertTrue(all(not team["traits"] and not team["shooters"] and not team["form"] for team in teams.values()))
+        self.assertEqual(build_team_habits(results=results, stats={}, shots_by_match={}, incidents_by_match={}), {})
+
+    def test_profiles_carry_habits_and_never_read_the_day_itself(self) -> None:
+        results, stats, shots, goals = league()
+        cut = results[-1]["source_date"]
+        docs = build_teamprofile_docs(
+            match_stats_canonical=[{"match_key": k[0], "stat_key": k[1], "period": k[2], "scope": k[3], "actual_value": v} for k, v in stats.items()],
+            match_results_canonical=results, support_docs={"teams": [], "leagues": []}, profile_date=cut,
+            raw_incidents=[{"match_key": k, "payload": v} for k, v in goals.items()], raw_shotmaps=[{"match_key": k, "payload": v} for k, v in shots.items()])
+        before = build_team_habits(results=results[:-1], stats=stats, shots_by_match=shots, incidents_by_match=goals)
+        for doc in docs:
+            self.assertEqual(doc["specials"]["habits"], before[doc["team_key"]])
+
+
+class Rows(list):
+    def __init__(self, rows, log):
+        super().__init__(rows)
+        self.log = log
+
+    def _match(self, row, query):
+        for key, wanted in query.items():
+            if key == "$or":
+                if not any(self._match(row, option) for option in wanted):
+                    return False
+            elif isinstance(wanted, dict):
+                value = row.get(key)
+                if ("$gte" in wanted and not value >= wanted["$gte"]) or ("$lte" in wanted and not value <= wanted["$lte"]):
+                    return False
+            elif row.get(key) != wanted:
+                return False
+        return True
+
+    def find(self, query=None, projection=None):
+        self.log.append(query)
+        return Cursor([dict(r) for r in self if self._match(r, query or {})])
+
+
+class Cursor(list):
+    def sort(self, keys, direction=None):
+        for key, way in reversed(keys if isinstance(keys, list) else [(keys, direction)]):
+            super().sort(key=lambda row: row.get(key), reverse=way < 0)
+        return self
+
+    def limit(self, n):
+        return Cursor(self[:n]) if n else self
+
+
+class ReadTest(unittest.TestCase):
+    def database(self, days):
+        self.log = []
+        block = self.habits = HabitTest().build()["a"]
+        rows = [{"team_key": t, "league_key": "l", "match_type": side, "profile_date": day, "generated_at": START, "meta": {"lagnamn": t}, "specials": {"habits": block}}
+                for t, day in days for side in ("home", "away")]
+        return {"teamprofiles": Rows(rows, self.log), "support_leagues": Rows([{"league_key": "l", "league_name": "Ligan"}], []),
+                "support_teams": Rows([{"team_key": "a", "team_name": "Lag A"}], [])}
+
+    def test_statistics_page_reads_the_newest_day_once_per_team(self) -> None:
+        payload = read_habits(self.database([("a", "2026-10-01"), ("a", "2026-10-02"), ("b", "2026-10-02"), ("a", "current")]))
+        self.assertEqual([(t["teamKey"], t["teamName"], t["profileDate"]) for t in payload["teams"]], [("a", "Lag A", "2026-10-02"), ("b", "b", "2026-10-02")])
+        self.assertEqual(payload["leagues"], [{"leagueKey": "l", "leagueName": "Ligan"}])
+
+    def test_latest_profile_is_found_in_the_last_weeks_and_otherwise_in_all(self) -> None:
+        database = self.database([("a", "2026-06-01"), ("b", "2026-10-02")])
+        query = lambda *teams: {"$or": [{"team_key": t, "match_type": "home"} for t in teams]}
+        self.assertEqual([r["profile_date"] for r in service._latest_profiles(database, query("b"), cutoff="2026-10-03")], ["2026-10-02"])
+        self.assertEqual(len(self.log), 2)
+        found = service._latest_profiles(database, query("a", "b"), cutoff="2026-10-03")
+        self.assertEqual({r["team_key"]: r["profile_date"] for r in found}, {"a": "2026-06-01", "b": "2026-10-02"})
+
+
+if __name__ == "__main__":
+    unittest.main()

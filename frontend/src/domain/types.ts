@@ -1,3 +1,4 @@
+import type { TeamHabits } from './habits';
 import type { PeriodKey, ScopeKey, StatKey } from './formatters';
 
 export type ReadState = 'ready' | 'loading' | 'empty' | 'failed' | 'excluded';
@@ -191,6 +192,8 @@ export interface TeamProfileSpecials {
     shotsPerTenMinutes: TeamProfileSpecialPair;
     firstGoal: NullableNumberMap;
   };
+  /** Missing until the nightly job has run with the new code. */
+  habits?: TeamHabits | null;
 }
 
 export interface TeamProfileSummary {
@@ -309,17 +312,9 @@ export interface TeamSummary {
   capturedAt: string | null;
 }
 
-export interface LeagueRanking {
-  rankingType: string | null;
-  leagueAverageOptaRating: number | null;
-  data: unknown;
-  capturedAt: string | null;
-}
-
 export interface LeagueResponse {
   league: LeagueSummary;
   teams: TeamSummary[];
-  ranking: LeagueRanking | null;
   matches: MatchSummary[];
 }
 
@@ -368,7 +363,7 @@ export interface TeamProfileContext {
   savedAt: string | null;
   games: TeamProfileGame[];
   statistics: TeamProfileStatistics;
-  specials: unknown;
+  specials: Partial<TeamProfileSpecials> | null;
   behaviour: unknown;
 }
 

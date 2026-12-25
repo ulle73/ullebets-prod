@@ -66,8 +66,8 @@ function detailResponse(): MatchDetailResponse {
         sampleSize: 10,
         specials: {
           shotsPerMinute: {
-            for: { leading: 0.11, drawing: 0.19, trailing: 0.22 },
-            against: { leading: 0.08, drawing: 0.17, trailing: 0.15 },
+            for: { leading: 0.11, tied: 0.19, trailing: 0.22 },
+            against: { leading: 0.08, tied: 0.17, trailing: 0.15 },
           },
           shotsPerTenMinutes: {
             for: { '0-10': 1.88, '11-20': 0.64, '21-30': 1.92 },
@@ -83,8 +83,8 @@ function detailResponse(): MatchDetailResponse {
           },
           leagueAverage: {
             shotsPerMinute: {
-              for: { leading: 0.15, drawing: 0.14, trailing: 0.14 },
-              against: { leading: 0.15, drawing: 0.14, trailing: 0.14 },
+              for: { leading: 0.15, tied: 0.14, trailing: 0.14 },
+              against: { leading: 0.15, tied: 0.14, trailing: 0.14 },
             },
             shotsPerTenMinutes: {
               for: { '0-10': 1.1, '11-20': 1.0, '21-30': 1.2 },
@@ -100,8 +100,8 @@ function detailResponse(): MatchDetailResponse {
         sampleSize: 10,
         specials: {
           shotsPerMinute: {
-            for: { leading: 0.08, drawing: 0.17, trailing: 0.15 },
-            against: { leading: 0.11, drawing: 0.19, trailing: 0.22 },
+            for: { leading: 0.08, tied: 0.17, trailing: 0.15 },
+            against: { leading: 0.11, tied: 0.19, trailing: 0.22 },
           },
           shotsPerTenMinutes: {
             for: { '0-10': 1.04, '11-20': 1.16, '21-30': 1.56 },
@@ -117,8 +117,8 @@ function detailResponse(): MatchDetailResponse {
           },
           leagueAverage: {
             shotsPerMinute: {
-              for: { leading: 0.15, drawing: 0.14, trailing: 0.14 },
-              against: { leading: 0.15, drawing: 0.14, trailing: 0.14 },
+              for: { leading: 0.15, tied: 0.14, trailing: 0.14 },
+              against: { leading: 0.15, tied: 0.14, trailing: 0.14 },
             },
             shotsPerTenMinutes: {
               for: { '0-10': 1.1, '11-20': 1.0, '21-30': 1.2 },
@@ -168,7 +168,7 @@ describe('match detail view models', () => {
   it('builds the three score-state shot-tempo comparisons', () => {
     const view = buildShotTempoView(detailResponse());
 
-    expect(view.map((state) => state.key)).toEqual(['leading', 'drawing', 'trailing']);
+    expect(view.map((state) => state.key)).toEqual(['leading', 'tied', 'trailing']);
     expect(view[1]!.home.value).toBe(0.19);
     expect(view[1]!.home.deltaPercent).toBeCloseTo(35.714, 2);
     expect(view[2]!.away.value).toBe(0.15);

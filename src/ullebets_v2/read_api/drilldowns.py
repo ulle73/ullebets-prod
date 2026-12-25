@@ -11,14 +11,22 @@ from ullebets_v2.storage.collections import (
 )
 
 
+# What the league page can rank by. The profiles hold four times as many, which made the answer 3 MB.
+LEAGUE_STATS = frozenset({
+    "totalShots", "shotsOnGoal", "cornerKicks", "yellowCards", "freeKicks", "fouls", "totalTackle", "offsides", "goalKicks", "throwIns",
+})
+
+
 def _latest_current_profiles(database: Any, league_key: str) -> list[dict[str, Any]]:
     return service._latest_profiles(database, {"league_key": league_key}, cutoff=service._product_date())
 
 
-def _league_stat_rows(database: Any, league_key: str, team_names: dict[str, str]) -> list[dict[str, Any]]:
+def _league_stat_rows(profiles: list[dict[str, Any]], team_names: dict[str, str]) -> list[dict[str, Any]]:
     output: list[dict[str, Any]] = []
-    for profile in _latest_current_profiles(database, league_key):
+    for profile in profiles:
         team_key = str(profile.get("team_key") or "")
+        if team_key not in team_names:
+            continue  # relegated
         context = str(profile.get("match_type") or "")
         statistics = profile.get("statistics") if isinstance(profile.get("statistics"), dict) else {}
         league_average = statistics.get("leagueAverage") if isinstance(statistics.get("leagueAverage"), dict) else {}
@@ -26,7 +34,7 @@ def _league_stat_rows(database: Any, league_key: str, team_names: dict[str, str]
             stat_map = statistics.get(orientation) if isinstance(statistics.get(orientation), dict) else {}
             average_map = league_average.get(orientation) if isinstance(league_average.get(orientation), dict) else {}
             for stat_key, periods in stat_map.items():
-                if not isinstance(periods, dict):
+                if stat_key not in LEAGUE_STATS or not isinstance(periods, dict):
                     continue
                 for period, node in periods.items():
                     if not isinstance(node, dict) or node.get("value") is None:
@@ -47,11 +55,15 @@ def _league_stat_rows(database: Any, league_key: str, team_names: dict[str, str]
 
 
 def read_league(database: Any, league_key: str) -> dict[str, Any] | None:
-    payload = service.read_league(database, league_key)
+    read = service._together(
+        payload=lambda: service.read_league(database, league_key),
+        profiles=lambda: _latest_current_profiles(database, league_key),
+    )
+    payload = read["payload"]
     if payload is None:
         return None
     team_names = {str(row.get("teamKey")): str(row.get("teamName") or row.get("teamKey")) for row in payload["teams"]}
-    return {**payload, "statRows": _league_stat_rows(database, league_key, team_names)}
+    return {**payload, "statRows": _league_stat_rows(read["profiles"], team_names)}
 
 
 def _fixture_by_source_match_id(database: Any, match_ids: list[Any]) -> dict[str, dict[str, Any]]:
@@ -70,13 +82,15 @@ def _enrich_profile_games(database: Any, team_key: str, context: dict[str, Any] 
     if context is None:
         return None
     games = list(context.get("games") or [])
-    fixtures = _fixture_by_source_match_id(database, [game.get("matchId") for game in games])
-    result_map = _results_by_match_key(database, [str(row.get("match_key")) for row in fixtures.values() if row.get("match_key")])
+    fixtures = _fixture_by_source_match_id(database, [game.get("matchId") for game in games if not game.get("matchKey")])
+    known = [str(game["matchKey"]) for game in games if game.get("matchKey")]
+    result_map = _results_by_match_key(database, known + [str(row.get("match_key")) for row in fixtures.values() if row.get("match_key")])
     enriched: list[dict[str, Any]] = []
     for game in games:
         fixture = fixtures.get(str(game.get("matchId")))
         if fixture is None:
-            enriched.append(game)
+            result = result_map.get(str(game.get("matchKey"))) or {}
+            enriched.append({**game, "homeScore": result.get("home_score"), "awayScore": result.get("away_score")})
             continue
         is_home = str(fixture.get("home_team_key") or "") == team_key
         opponent_key = fixture.get("away_team_key") if is_home else fixture.get("home_team_key")
@@ -98,13 +112,9 @@ def read_team(database: Any, team_key: str) -> dict[str, Any] | None:
     payload = service.read_team(database, team_key)
     if payload is None:
         return None
-    return {
-        **payload,
-        "contexts": {
-            "home": _enrich_profile_games(database, team_key, payload["contexts"].get("home")),
-            "away": _enrich_profile_games(database, team_key, payload["contexts"].get("away")),
-        },
-    }
+    contexts = service._together(**{
+        side: (lambda side=side: _enrich_profile_games(database, team_key, payload["contexts"].get(side))) for side in ("home", "away")})
+    return {**payload, "contexts": contexts}
 
 
 def _selection_row(row: dict[str, Any], fixture: dict[str, Any]) -> dict[str, Any]:
