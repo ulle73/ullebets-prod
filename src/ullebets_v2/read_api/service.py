@@ -12,7 +12,7 @@ from ullebets_v2.forward_exposures import (
     group_forward_observation_docs,
     is_accepted_clv,
 )
-from ullebets_v2.ev_model.count_bet_rules import VERSION, final_decisions, repeated
+from ullebets_v2.ev_model.count_bet_rules import MODELS, final_decisions, repeated
 from ullebets_v2.ev_model.support import classify_v6_market_support
 from ullebets_v2.matchups.service import build_matchups_score_docs, select_latest_profiles
 from ullebets_v2.matchup_evaluation.metrics import build_matchup_evaluation_summary
@@ -219,8 +219,8 @@ def read_schedule(database: Any, *, now: datetime | None = None) -> dict[str, An
                           {"start_time": {"$gte": now - timedelta(days=3), "$lte": now + timedelta(days=8)}}, sort=[("start_time", 1)])
     keys = [str(row["match_key"]) for row in fixtures if row.get("match_key")]
     results = _latest_results(database, keys)
-    fields = {"_id": 0, "match_key": 1, "stat_key": 1, "stage": 1, "observed_at": 1, "match_start_time": 1, "bet": 1}
-    tips = _find_rows(database, COUNT_TIPS, {"version": VERSION, "match_key": {"$in": keys}}, projection=fields) if keys else []
+    fields = {"_id": 0, "version": 1, "match_key": 1, "stat_key": 1, "stage": 1, "observed_at": 1, "match_start_time": 1, "bet": 1}
+    tips = _find_rows(database, COUNT_TIPS, {"version": {"$in": list(MODELS)}, "match_key": {"$in": keys}}, projection=fields) if keys else []
     bets = Counter(tip["match_key"] for tip in final_decisions(tips) if tip.get("bet") and not repeated(tip))
     return {"matches": [{**_match_summary(row, results.get(str(row.get("match_key")))), "bets": bets.get(row.get("match_key"), 0)}
                         for row in fixtures]}

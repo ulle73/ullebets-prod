@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 VERSION = "count_model_v1"
+AVERAGE = "average_218"  # candidate 218, plays beside the count model
+MODELS = (VERSION, AVERAGE)
 LAST = (5, 30.5)
 # Time before kickoff in minutes. Same limits as the odds checkpoints.
 WINDOWS = (("3d", 60 * 60), ("2d", 36 * 60), ("1d", 18 * 60), ("12h", 6 * 60), ("2h", 60), ("30m", LAST[1]))
@@ -23,13 +25,16 @@ def weights(stage: str) -> str:
 
 
 def final_decisions(tips: list[dict]) -> list[dict]:
-    """One decision per match, statistic and stage. Only the last price can have several, and the latest counts."""
-    latest = {}
-    for tip in tips:
-        key = tip["match_key"], tip["stat_key"], tip["stage"]
-        if key not in latest or tip["observed_at"] > latest[key]["observed_at"]:
-            latest[key] = tip
-    return list(latest.values())
+    """One decision per model, match, statistic and stage. Only the last window can have several captures.
+
+    A bet that has been placed stands, whatever the odds do afterwards. Without a bet the latest capture counts.
+    """
+    chosen = {}
+    for tip in sorted(tips, key=lambda t: t["observed_at"]):
+        key = tip["version"], tip["match_key"], tip["stat_key"], tip["stage"]
+        if key not in chosen or not chosen[key].get("bet"):
+            chosen[key] = tip
+    return list(chosen.values())
 
 
 def closing_odds(tip: dict, snapshots: list[dict], excluded, field: str = "bet") -> float | None:

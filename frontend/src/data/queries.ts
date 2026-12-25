@@ -6,6 +6,7 @@ import {
   fetchLeague,
   fetchFormulaPerformance,
   fetchMatchDetail,
+  fetchMatchPrices,
   fetchMatchupEvaluation,
   fetchMatches,
   fetchModel,
@@ -112,6 +113,16 @@ export function useSchedule() {
     queryFn: ({ signal }) => fetchSchedule(signal),
     staleTime: 30_000,
     refetchInterval: 60_000,
+  });
+}
+
+/** Odds history, Unibet links and earlier matches. Only fetched when something on the page needs it. */
+export function useMatchPrices(matchKey: string | undefined, enabled = true) {
+  return useQuery({
+    enabled: enabled && Boolean(matchKey),
+    queryKey: ['match-prices', matchKey],
+    queryFn: ({ signal }) => fetchMatchPrices(matchKey!, signal),
+    staleTime: 5 * 60_000,
   });
 }
 

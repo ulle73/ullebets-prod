@@ -241,7 +241,11 @@ export interface MarketOffer {
   underProbability?: number | null;
   overEv?: number | null;
   underEv?: number | null;
+  /** The same line priced by model 218. Missing where it has no forecast. */
+  average?: LineValues;
 }
+
+export interface LineValues { expected: number | null; overProbability: number | null; underProbability: number | null; overEv: number | null; underEv: number | null; }
 
 export interface ForecastPoint {
   modelId: string;

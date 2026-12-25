@@ -84,8 +84,9 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [x] [107](ev-model-experiments.md) verified 21 previously absent
   A-League fixtures. All 32 teams in the upcoming eight-day window
   had a detailed final in the preceding five days as of Dec 22.
-- [ ] Restore remaining missing history where a source exists.
-  No Unibet prices recovered for the 40-day outage.
+- [x] Restored the missing matches and statistics of the outage (2026-10-24 to
+  2026-12-19: 481 of 481 matches with a result and statistics).
+- [ ] Unibet prices for the 40-day outage. No source found.
 - [x] [106](ev-model-experiments.md) verified a prior-season fit.
   The on-target Brier improvement disappeared on identical keys.
   All targets failed minimum selections and uncertainty bounds.

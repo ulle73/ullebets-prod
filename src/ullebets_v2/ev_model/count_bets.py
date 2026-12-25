@@ -10,8 +10,8 @@ from datetime import UTC, datetime
 import numpy as np
 import pandas as pd
 
-from ullebets_v2.ev_model import closing_move, count_model as cm
-from ullebets_v2.ev_model.count_bet_rules import LAST, VERSION, weights, window
+from ullebets_v2.ev_model import average_model, closing_move, count_model as cm
+from ullebets_v2.ev_model.count_bet_rules import AVERAGE, LAST, VERSION, weights, window
 from ullebets_v2.ev_model.team_strength import DAY, STATS
 from ullebets_v2.ev_model.training_archive import epoch, price_frame, v2_prices
 from ullebets_v2.odds.market_evidence import excluded_market
@@ -64,11 +64,11 @@ def quotes(snapshots: list[dict], starts: dict) -> pd.DataFrame:
     return frame.drop(columns="actual")
 
 
-def decision_id(match_key: str, stat: str, stage: str, observed: float) -> str:
-    return f"{VERSION}:{match_key}:{stat}:{stage}" + (f":{int(observed)}" if stage == "last" else "")
+def decision_id(match_key: str, stat: str, stage: str, observed: float, version: str = VERSION) -> str:
+    return f"{version}:{match_key}:{stat}:{stage}" + (f":{int(observed)}" if stage == "last" else "")
 
 
-def due(prices: pd.DataFrame, existing: set, now: float) -> list[tuple]:
+def due(prices: pd.DataFrame, existing: set, now: float, version: str = VERSION) -> list[tuple]:
     """Captures that need a decision: the fresh first one, one per later time window, and every one in the last window."""
     if prices.empty:
         return []
@@ -89,7 +89,7 @@ def due(prices: pd.DataFrame, existing: set, now: float) -> list[tuple]:
         last = group[group.minutes_before.between(*LAST)]
         if len(last):
             jobs.append((match, stat, "last", last["observed"].max()))
-    return [j for j in jobs if decision_id(*j) not in existing]
+    return [j for j in jobs if decision_id(*j, version) not in existing]
 
 
 def forecasts(prices: pd.DataFrame, means: pd.DataFrame, model: dict, stage: str) -> pd.DataFrame:
@@ -120,6 +120,32 @@ def choose(rows: pd.DataFrame) -> dict | None:
     return min(options, key=lambda o: (-o["ev"], o["scope"])) if options else None
 
 
+def record(f: dict, model: dict, job: tuple, now: datetime, **result) -> dict:
+    match, stat, stage, observed = job
+    return dict(
+        _id=decision_id(*job, model["version"]), version=model["version"], model_key=model["_id"], match_key=match, stat_key=stat,
+        stage=stage, observed_at=datetime.fromtimestamp(observed, UTC), created_at=now, match_start_time=f["start_time"],
+        home_team_key=f["home_team_key"], away_team_key=f["away_team_key"],
+        home_team_name=f.get("home_team_name"), away_team_name=f.get("away_team_name"), league_name=f.get("league_name"), **result)
+
+
+def average_decisions(prices: pd.DataFrame, fixtures: list[dict], model: dict, existing: set, now: datetime, goals) -> list[dict]:
+    """218 on the same captures. goals(match, observed) gives the expected goals in the odds of that capture."""
+    if not average_model.current(model, now):
+        raise RuntimeError("The average model is missing or too old")
+    info, result = {f["match_key"]: f for f in fixtures}, []
+    for job in due(prices, existing, now.timestamp(), AVERAGE):
+        match, stat, stage, observed = job
+        saved = model["matches"].get(match)
+        if saved is None:  # not in the schedule last night, or two teams we know nothing about
+            continue
+        capture = prices[(prices.match_key == match) & (prices.stat == stat) & (prices["observed"] == observed) & (prices.period == "ALL") & prices.ladder_ok]
+        rows = [{k: None if isinstance(v, float) and np.isnan(v) else v for k, v in r.items()} for r in capture[["scope", "line", "over", "under"]].to_dict("records")]
+        result.append(record(info[match], model, job, now, closing_tip=None, **average_model.decide(
+            stat, rows, saved, model["stats"][stat], goals(match, observed), float(capture.minutes_before.iloc[0]) / 60, stage)))
+    return result
+
+
 def decisions(prices: pd.DataFrame, fixtures: list[dict], model: dict, existing: set, now: datetime) -> list[dict]:
     clock = now.timestamp()
     if model["version"] != VERSION or not 0 <= clock - model["cutoff"] <= MODEL_AGE:
@@ -137,11 +163,8 @@ def decisions(prices: pd.DataFrame, fixtures: list[dict], model: dict, existing:
         f = info[match]
         columns = ["scope", "line", "over", "under", "price", "market_mean", "mean", "blend_mean", "blend", "control_mean", "control"]
         saved = [{k: None if isinstance(v, float) and np.isnan(v) else v for k, v in r.items()} for r in rows[columns].to_dict("records")]
-        result.append(dict(
-            _id=decision_id(match, stat, stage, observed), version=VERSION, model_key=model["_id"], match_key=match, stat_key=stat,
-            stage=stage, observed_at=datetime.fromtimestamp(observed, UTC), created_at=now, match_start_time=f["start_time"],
-            home_team_key=f["home_team_key"], away_team_key=f["away_team_key"],
-            home_team_name=f.get("home_team_name"), away_team_name=f.get("away_team_name"), league_name=f.get("league_name"),
-            quotes=saved, bet=choose(rows), closing_tip=closing_move.choose(rows, (model.get("closing") or {}).get(stat)) if stage == "first" else None,
+        result.append(record(
+            f, model, (match, stat, stage, observed), now, quotes=saved, bet=choose(rows),
+            closing_tip=closing_move.choose(rows, (model.get("closing") or {}).get(stat)) if stage == "first" else None,
             reason=None if len(rows) else "too_few_matches_or_prices"))
     return result

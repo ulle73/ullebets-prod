@@ -1,0 +1,109 @@
+from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
+
+from ullebets_v2.read_api.http import dispatch_get
+from ullebets_v2.read_api.prices import read_prices
+from ullebets_v2.storage.collections import FIXTURES_CANONICAL, MARKET_OFFERS, MARKET_SNAPSHOTS, RAW_ODDS_KAMBI, TEAMPROFILES
+
+NOW = datetime(2026, 12, 26, 12, tzinfo=UTC)
+START = NOW + timedelta(hours=8)
+
+
+class Rows(list):
+    """Equality, $in and $lt, sorting and limit. The aggregation returns what the database would after its own filter."""
+
+    def _match(self, row, query):
+        for key, want in query.items():
+            value = row.get(key)
+            if isinstance(want, dict):
+                if "$in" in want and value not in want["$in"] or "$lt" in want and not value < want["$lt"]:
+                    return False
+            elif value != want:
+                return False
+        return True
+
+    def find(self, query, projection=None, sort=None, limit=0):
+        rows = [r for r in self if self._match(r, query)]
+        for key, way in reversed(sort or []):
+            rows.sort(key=lambda r: r[key], reverse=way < 0)
+        return rows[:limit or None]
+
+    def find_one(self, query, projection=None):
+        return next(iter(self.find(query)), None)
+
+    def aggregate(self, stages):
+        rows = sorted(self.find(stages[0]["$match"]), key=lambda r: r["fetched_at"], reverse=True)[:1]
+        return iter([dict(event_id=r["event_id"], offers=r["offers"]) for r in rows])
+
+
+def offer(criterion, label, line, *outcomes):
+    return dict(criterion=dict(id=criterion, label=label, englishLabel=label), outcomes=[
+        dict(id=i, englishLabel=side, line=int(line * 1000), odds=int(odds * 1000), status=status) for i, side, odds, status in outcomes])
+
+
+def snapshot(key, hours, over, under=None, label="A"):
+    _, stat, scope, period, line = key.split("|")
+    return dict(match_key="m", offer_key=key, snapshot_key=f"{key}{label}", stat_key=stat, scope=scope, period=period, line=float(line), event_id="77",
+                raw_payload_hash="h", over_odds=over, under_odds=under, snapshot_time=START - timedelta(hours=hours))
+
+
+TOTAL, HOME, AWAY = "m|cornerKicks|total|ALL|9.5", "m|shotsOnGoal|home|ALL|4.5", "m|shotsOnGoal|away|ALL|4.5"
+
+
+def game(match, days, val, other):
+    return dict(matchId=match, timestamp=(START - timedelta(days=days)).timestamp(), date="2026-12-01", opp="X", val=val, oppVal=other)
+
+
+def database(offers, stored):
+    history = lambda *games: dict(statistics={"for": {"cornerKicks": {"ALL": dict(history=list(games))}}})
+    return {
+        FIXTURES_CANONICAL: Rows([dict(match_key="m", start_time=START, home_team_name="Alfa", away_team_name="Beta", home_team_key="l:1", away_team_key="l:2")]),
+        MARKET_SNAPSHOTS: Rows([snapshot(TOTAL, 30, 1.9, 1.8), snapshot(TOTAL, 50, 2.0, 1.7), snapshot(TOTAL, 30, 1.9, 1.8, "B"), snapshot(TOTAL, -1, 1.1, 5.0)]),
+        MARKET_OFFERS: Rows([dict(match_key="m", offer_key=k, over_odds=o, under_odds=u) for k, (o, u) in stored.items()]),
+        RAW_ODDS_KAMBI: Rows([dict(match_key="m", payload_kind="event_odds", fetched_at=NOW, event_id="77", offers=offers)]),
+        TEAMPROFILES: Rows([
+            dict(team_key="l:1", match_type="home", profile_date="2026-12-01", **history(game(9, 90, 1, 1))),
+            dict(team_key="l:1", match_type="home", profile_date="2026-12-25", **history(game(1, 3, 7, 4), game(2, 10, 5, 2))),
+            dict(team_key="l:1", match_type="away", profile_date="2026-12-25", **history(game(3, 5, 6, 6), game(4, 0, 9, 9))),
+            dict(team_key="l:1", match_type="home", profile_date="current", **history(game(8, 80, 1, 1))),
+        ]),
+    }
+
+
+CORNERS = offer(1001159897, "Antal hörnor", 9.5, (11, "Over", 1.9, "OPEN"), (12, "Under", 1.8, "OPEN"))
+
+
+def test_every_capture_before_kickoff_is_one_point():
+    line = read_prices(database([CORNERS], {TOTAL: (1.9, 1.8)}), "m", now=NOW)["lines"][TOTAL]
+    assert [(over, under) for _, over, under in line["history"]] == [(2.0, 1.7), (1.9, 1.8)]
+    assert line["links"] == {"over": "https://www.unibet.se/betting/sports/event/77?coupon=single%7C11%7C%7Cappend%7C",
+                             "under": "https://www.unibet.se/betting/sports/event/77?coupon=single%7C12%7C%7Cappend%7C"}
+
+
+def test_a_link_never_opens_another_line():
+    # Odds that differ from the stored ones, a closed line and a line we do not have.
+    body = read_prices(database([CORNERS], {TOTAL: (1.95, 1.8)}), "m", now=NOW)
+    assert list(body["lines"][TOTAL]["links"]) == ["under"] and body["eventUrl"].endswith("/77")
+    closed = offer(1001159897, "Antal hörnor", 9.5, (11, "Over", 1.9, "SUSPENDED"))
+    assert read_prices(database([closed], {TOTAL: (1.9, 1.8)}), "m", now=NOW)["lines"][TOTAL]["links"] == {}
+    # Unibet lists the teams the other way around: its home criterion is our away team.
+    shots = [offer(1002035672, "Totalt antal skott på mål av Beta", 4.5, (21, "Over", 1.6, "OPEN")), offer(1002035671, "Totalt antal skott på mål av Alfa", 4.5, (22, "Over", 2.4, "OPEN"))]
+    turned = read_prices(database(shots, {HOME: (2.4, None), AWAY: (1.6, None)}), "m", now=NOW)["lines"]
+    assert "%7C22%7C" in turned[HOME]["links"]["over"] and "%7C21%7C" in turned[AWAY]["links"]["over"]
+
+
+def test_no_links_after_kickoff_but_the_history_stays():
+    body = read_prices(database([CORNERS], {TOTAL: (1.9, 1.8)}), "m", now=START + timedelta(hours=1))
+    assert body["eventUrl"] is None and body["lines"][TOTAL]["links"] == {} and len(body["lines"][TOTAL]["history"]) == 2
+
+
+def test_earlier_matches_come_from_the_newest_profile_and_never_after_the_match():
+    earlier = read_prices(database([CORNERS], {}), "m", now=START + timedelta(days=2))["earlier"]
+    assert [(m["id"], m["venue"], m["counts"]["cornerKicks"]["ALL"]) for m in earlier["home"]] == [("1", "home", [7, 4]), ("3", "away", [6, 6]), ("2", "home", [5, 2])]
+    assert earlier["away"] == []
+
+
+def test_the_route():
+    db = database([CORNERS], {})
+    assert dispatch_get(db, "/api/v1/matches/m/prices", {})[0] == HTTPStatus.OK
+    assert dispatch_get(db, "/api/v1/matches/none/prices", {}) == (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})

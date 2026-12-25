@@ -11,7 +11,7 @@ pytest.importorskip("pandas")
 
 from scripts.forward_v2 import settle_count_bets, watch_closing_window
 from ullebets_v2.ev_model import count_bets as cb
-from ullebets_v2.ev_model.count_bet_rules import VERSION, closing_odds, final_decisions, grade, window
+from ullebets_v2.ev_model.count_bet_rules import AVERAGE, VERSION, closing_odds, final_decisions, grade, window
 from ullebets_v2.read_api.count_bets import _summary, read_count_bets
 from ullebets_v2.read_api.http import dispatch_get
 from ullebets_v2.read_api.service import read_schedule
@@ -52,11 +52,21 @@ def test_first_and_last_are_separate_and_never_repeated():
     assert [r["stage"] for r in run([snapshot(300), snapshot(1)])] == ["last"]
 
 
-def test_a_later_last_price_is_a_new_decision_and_the_latest_counts():
-    early = run([snapshot(1)])
-    late = [{**r, "_id": r["_id"] + "x", "observed_at": r["observed_at"] + timedelta(minutes=20)} for r in early if r["stage"] == "last"]
-    chosen = final_decisions(early + late)
-    assert len(chosen) == 2 and late[0] in chosen
+def test_a_placed_bet_stands_whatever_the_odds_do_afterwards():
+    early = next(r for r in run([snapshot(1, over=9.0)]) if r["stage"] == "last")
+    later = lambda minutes, bet: {**early, "_id": f"{early['_id']}{minutes}", "observed_at": early["observed_at"] + timedelta(minutes=minutes), "bet": bet}
+    assert early["bet"]
+    # The value is gone, or another line is better. The bet that was placed still counts.
+    assert final_decisions([later(10, None), later(5, {**early["bet"], "line": 9.5}), early]) == [early]
+    # Without a bet the later capture can still give one.
+    first_bet = later(5, early["bet"])
+    assert final_decisions([{**early, "bet": None}, first_bet, later(10, None)]) == [first_bet]
+    assert final_decisions([{**early, "bet": None}, later(5, None)]) == [later(5, None)]
+
+
+def test_the_two_models_never_replace_each_other():
+    tips = run([snapshot(1)])
+    assert len(final_decisions(tips + [{**t, "version": AVERAGE} for t in tips])) == 2 * len(tips)
 
 
 def test_every_time_window_is_played_once():
@@ -201,10 +211,10 @@ def test_settlement_waits_for_a_complete_result():
 
 class Collection(list):
     def find(self, query, projection=None):
-        return deepcopy([r for r in self if r["version"] == query["version"]])
+        return deepcopy([r for r in self if r["version"] in query["version"]["$in"]])
 
     def find_one(self, query, projection=None, sort=None):
-        return max(self, key=lambda r: r["_id"], default=None)
+        return max((r for r in self if r["_id"] >= query["_id"]["$gte"] and r["_id"] < query["_id"]["$lt"]), key=lambda r: r["_id"], default=None)
 
 
 def database(graded=True):
@@ -217,7 +227,9 @@ def database(graded=True):
 def test_read_api_shows_the_bet_before_and_after_grading():
     before = {s: read_count_bets(database(False), stage=s, now=NOW) for s in ("first", "last")}
     assert all(b["counts"] == {"pending": 1, "settled": 0} for b in before.values())
-    assert {s: b["bets"][0]["preliminary"] for s, b in before.items()} == {"first": False, "last": True}
+    # The other model has its own list.
+    other = database(False)
+    assert read_count_bets(other, model=AVERAGE, now=NOW)["bets"] == [] and read_count_bets(other, model="nonsense", now=NOW)["bets"]
     after = read_count_bets(database(), stage="last", status="settled", now=NOW + timedelta(hours=5))
     assert [(b["status"], b["actual"], b["profit"]) for b in after["bets"]] == [("won", 6, 8)]
     # First and last are never added together in the model table.
@@ -226,6 +238,18 @@ def test_read_api_shows_the_bet_before_and_after_grading():
     assert after["cells"][0]["weight"] == 0.5 and after["summary"]["low"] is None
     status, body = dispatch_get(database(), "/api/v1/bets", {"status": ["settled"]})
     assert status == HTTPStatus.OK and len(body["bets"]) == 1
+
+
+def test_models_are_compared_only_on_prices_both_have_judged():
+    db = database()
+    twins = [{**t, "_id": "218" + t["_id"], "version": AVERAGE} for t in db["count_tips"] if t["stage"] == "last"]
+    twins.append({**twins[0], "_id": "alone", "match_key": "other"})
+    results = [{**r, "_id": "218" + r["_id"], "version": AVERAGE} for r in db["count_results"]]
+    db = dict(db, count_tips=Collection(db["count_tips"] + twins), count_results=Collection(db["count_results"] + results))
+    body = read_count_bets(db, now=NOW + timedelta(hours=5))
+    assert (body["comparison"]["matches"], body["comparison"]["prices"]) == (1, 1)
+    assert [(m["model"], m["bets"], m["settled"]) for m in body["comparison"]["models"]] == [(VERSION, 1, 1), (AVERAGE, 1, 1)]
+    assert {b["model"] for b in body["bets"]} == {VERSION} and {b["model"] for b in read_count_bets(db, model="all", now=NOW)["bets"]} == {VERSION, AVERAGE}
 
 
 def test_bets_of_one_match_are_all_returned_together():

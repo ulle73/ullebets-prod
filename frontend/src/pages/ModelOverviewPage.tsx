@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ClosingCards } from '../components/ClosingRecord';
+import { ModelChoice } from '../components/ModelChoice';
+import { useModelChoice } from '../components/useModelChoice';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets } from '../data/queries';
-import { groupBy, percent, stageNames, statNames, when, type CountCell } from '../domain/count-bets';
+import { groupBy, modelNames, percent, stageNames, statNames, units, when, type CountCell, type CountComparison } from '../domain/count-bets';
 
 function verdict(cell: CountCell): string {
   if (cell.settled < 300) return `${cell.settled} av 300`;
@@ -11,19 +13,44 @@ function verdict(cell: CountCell): string {
 
 const share = (weight: number | null | undefined) => (weight == null ? '—' : `${Math.round(weight * 100)} %`);
 
+function Comparison({ data }: { data: CountComparison }) {
+  return (
+    <section className="bet-day">
+      <h2>Vilken modell är bäst?</h2>
+      <p className="bets-trained">{data.prices ? `Bara odds som båda modellerna har bedömt räknas: ${data.prices} st i ${data.matches} ${data.matches === 1 ? 'match' : 'matcher'}.` : 'Jämförelsen börjar när båda modellerna har bedömt samma odds.'}</p>
+      <div className="bet-table">
+        <table>
+          <thead><tr><th scope="col">Modell</th><th scope="col">Spel</th><th scope="col">Rättade</th><th scope="col">Vår EV</th><th scope="col">Faktiskt</th><th scope="col">Enheter</th><th scope="col">Slog sista</th></tr></thead>
+          <tbody>{data.models.map((row) => (
+            <tr key={row.model}>
+              <th scope="row">{modelNames[row.model]}</th><td>{row.bets}</td><td>{row.settled}</td><td>{percent(row.expectedEv)}</td>
+              <td className={row.roi === null ? undefined : row.roi >= 0 ? 'is-won' : 'is-lost'}>{percent(row.roi)}</td><td>{units(row.profit)}</td>
+              <td>{row.closed ? `${row.beatClose} av ${row.closed}` : '—'}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="bets-explain">Modell 218 väger ihop tre olika uppskattningar, använder målodds och spelar bara över på skott och skott på mål till odds 1,50–4. Därför lägger den färre spel. Båda modellerna spelar på papper, och ingen av dem har bevisat vinst än.</p>
+    </section>
+  );
+}
+
 export function ModelOverviewPage() {
-  const bets = useCountBets({ stat: null, status: 'pending', limit: 1 });
+  const [model, setModel] = useModelChoice();
+  const bets = useCountBets({ stat: null, model, status: 'pending', limit: 1 });
   const data = bets.data;
   return (
     <div className="page-stack bets-page">
       <header className="bets-header">
         <h1>Modell</h1>
-        <p>Modellen tränas om varje natt på alla färdiga matcher. Här ser du om det vi tror stämmer med det som händer.</p>
+        <p>Modellerna tränas om varje natt på alla färdiga matcher. Här ser du om det vi tror stämmer med det som händer.</p>
       </header>
       {bets.isLoading ? <StateNotice state="loading" title="Hämtar modellen" detail="Det tar bara ett ögonblick." />
         : bets.isError || !data ? <StateNotice state="failed" title="Modellen kunde inte hämtas" detail="Försök igen om en stund." />
           : (
             <>
+              {data.comparison && <Comparison data={data.comparison} />}
+              <ModelChoice value={model} onChange={setModel} />
               <p className="bets-trained">{data.model ? `Senast tränad ${when(data.model.trainedAt)}` : 'Modellen är inte tränad än'}</p>
               <div className="model-grid">
                 {groupBy(data.cells, (cell) => cell.stat).map(([stat, cells]) => (

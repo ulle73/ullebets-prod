@@ -76,7 +76,8 @@ def build(event, schedule, stats, support):
     fixture = build_fixture_documents(payload=payload, support_docs=support,
                                       source_path=Path("history") / f"{day}-{match_id}.json")
     target, = fixture["canonical"]
-    if (target["mapping_confidence"] != "exact_support_ids" or target["match_key"] != key
+    # A promoted team is missing in the support list. Its source id is still checked below.
+    if (target["mapping_confidence"] not in {"exact_support_ids", "league_only"} or target["match_key"] != key
             or target["home_team_key"] != f'{target["league_key"]}:{home}'
             or target["away_team_key"] != f'{target["league_key"]}:{away}'):
         raise ValueError("Unsupported team identity")

@@ -2,11 +2,13 @@ export type CountStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
 export type CountWindow = '3d' | '2d' | '1d' | '12h' | '2h' | '30m' | 'last';
 export type CountStage = 'first' | CountWindow;
 
+export type CountModel = 'count_model_v1' | 'average_218';
+
 export interface CountBet {
-  id: string; matchKey: string; homeTeamKey: string | null; awayTeamKey: string | null; homeTeamName: string | null; awayTeamName: string | null; leagueName: string | null; startTime: string;
+  id: string; model: CountModel; matchKey: string; homeTeamKey: string | null; awayTeamKey: string | null; homeTeamName: string | null; awayTeamName: string | null; leagueName: string | null; startTime: string;
   stat: CountStat; stage: CountStage; window: CountWindow; scope: 'home' | 'away' | 'all'; side: 'over' | 'under'; line: number; odds: number; probability: number;
   ev: number; expected: number; marketExpected: number; placedAt: string; minutesBefore: number;
-  status: 'open' | 'waiting' | 'won' | 'lost'; preliminary: boolean; actual: number | null; profit: number | null; closingOdds: number | null;
+  status: 'open' | 'waiting' | 'won' | 'lost'; actual: number | null; profit: number | null; closingOdds: number | null;
 }
 
 export interface CountSummary {
@@ -31,12 +33,17 @@ export const closingTest: ClosingRecord[] = [
   { stat: 'cornerKicks', beat: 102, same: 11, worse: 38, gain: 0.037 },
 ];
 
+/** Both models on the prices both have judged. */
+export interface CountComparison { matches: number; prices: number; models: (CountSummary & { model: CountModel })[]; }
+
 export interface CountBetsResponse {
+  comparison: CountComparison;
   closing: { stats: ClosingStat[]; tips: ClosingTip[] };
   generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number };
   curve: { at: string; profit: number; expected: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
 }
 
+export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218' };
 export const statNames: Record<CountStat, string> = { totalShots: 'Skott', shotsOnGoal: 'Skott på mål', cornerKicks: 'Hörnor' };
 export const stageNames: Record<CountStage, string> = {
   first: 'Första oddset', '3d': '3 dagar före', '2d': '2 dagar före', '1d': '1 dag före', '12h': '12 timmar före', '2h': '2 timmar före', '30m': '30 minuter före', last: 'Sista oddset',
@@ -49,7 +56,8 @@ export function before(minutes: number): string {
 }
 
 const number = (value: number, digits: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const signed = (value: number, text: string) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${text}`;
+/** No sign on what rounds to nothing. */
+const signed = (value: number, text: string) => `${!/[1-9]/.test(text) ? '' : value > 0 ? '+' : '−'}${text}`;
 
 export const count = (value: number) => number(value, 1);
 export const odds = (value: number) => number(value, 2);

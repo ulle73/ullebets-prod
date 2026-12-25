@@ -28,6 +28,7 @@ from ullebets_v2.read_api.service import (
 )
 from ullebets_v2.read_api.count_bets import read_count_bets
 from ullebets_v2.read_api.formula_performance import read_formula_performance
+from ullebets_v2.read_api.prices import read_prices
 from ullebets_v2.verification.data_alarm import read_data_alarm
 
 
@@ -190,6 +191,7 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
             stage=_first(query, "stage"),
             match_key=_first(query, "match"),
             status=_first(query, "status"),
+            model=_first(query, "model"),
             limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
         )
     if normalized_path == "/api/v1/auto":
@@ -243,6 +245,9 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
         )
     if normalized_path == "/api/v1/system":
         return HTTPStatus.OK, read_system_status(database)
+    if normalized_path.startswith("/api/v1/matches/") and normalized_path.endswith("/prices"):
+        payload = read_prices(database, unquote(normalized_path.removeprefix("/api/v1/matches/").removesuffix("/prices")))
+        return (HTTPStatus.OK, payload) if payload is not None else (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})
     if normalized_path.startswith("/api/v1/matches/"):
         payload = read_match_detail(database, unquote(normalized_path.removeprefix("/api/v1/matches/")))
         return (HTTPStatus.OK, payload) if payload is not None else (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})

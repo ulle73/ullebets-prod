@@ -19,6 +19,67 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Model 218 beside today's model, odds moves, Unibet links and hit history
+
+Status: `VERIFIED` locally. Nothing is published and nothing was written to the database.
+Whether 218 beats the closing odds or makes a profit is `UNPROVEN`: its forward test starts with the first match after publishing.
+
+- `average_218` is trained by its own night job (`train_average_model.py`, 02:50 UTC), stored as one immutable document per day in
+  `count_models` and places its own paper bets with rule 230 (over on shots and shots on goal, odds 1.5 to 4). An error in 218 never
+  stops today's model. The alarm and the schedule guard watch the new job.
+- A stored bet always stands. Before, a later last-window price without a bet could make the page drop the earlier bet of that window.
+  Nothing was ever deleted from the database.
+- New `/api/v1/matches/<key>/prices`: every captured odds per line, the exact Unibet address of the line, and both teams' earlier counts.
+- Pages: hover or tap on odds shows a graph and all captures, with our bet marked. Lines in the backtest open that line at Unibet in a new tab.
+  New column "Gick över" with the earlier matches. Model choice on Spel, Modell and backtest, and a comparison on prices both models have judged.
+- Moved: the detail that opened below a clicked line is now in the hover panel. Removed: the badge "Preliminärt", since a placed bet now stands.
+
+Tested:
+
+- Full night job on the real database with `--dry-run`: 8 min 57 s, 35 matches, largest difference to the research chain 1.7e-10.
+- Against the research code on stored prices: 93 means, largest relative difference 0.043 %. 31 bet decisions, all the same bet.
+- Python 425 + 524 passed. Frontend 51 + 55 passed. Type check, lint and production build pass.
+- Local preview on live data at 810 and 375 px: Ipswich - Brentford has 27 of 27 shown odds with an exact Unibet address, over 9.5 shots on
+  goal 18 of 41 earlier matches, and the EV of 218 on the match page equals the EV of its bet.
+- One address was opened at Unibet and showed exactly that line in the slip with stake 0. No bet was placed.
+
+Insight: 218 and today's model disagree on teams. On Ipswich shots on goal today's model gives +25 % on over 4.5 and 218 gives -3 %. The line went over
+in 5 of 16 earlier matches. Large EV in today's model on one team should be read with care until graded.
+
+Next justified test: after publishing, train 218 once, check that its first bets are stored and graded, then compare on shared prices.
+
+### 2026-12-25 - The seven missing weeks of matches are filled
+
+Status: `VERIFIED` for matches and statistics. Retrained model `PARTIAL`, see below.
+76 of the new matches already had stored prices and can now be learned from. For the rest prices are `BLOCKED`:
+they were never captured.
+
+- Added 336 finished matches from 2026-10-26 to 2026-12-13 to `ullebets_v2`: 88 were already planned
+  but had no result, 248 did not exist. Ten Premier League matches were stored and compared first, then 326.
+- `scripts/offline_v2/fill_history_gap.py` reuses the capture and checks of 107 for all seven leagues. It never
+  touches a match that has a result, writes only with the digest from a run without writes, and publishes the result last.
+- `missing_history.build` now accepts promoted teams (`league_only`), which the daily jobs already store under
+  the same source id. The source id is still checked.
+- Each match passed the 091 checks: final score, home plus away, halves plus full time, shots on goal not above shots.
+  336 of 336 verified, none rejected. One match was not finished at the source and was left out.
+- Read back 2026-10-24 to 2026-12-19: 481 matches, 481 results, 481 with statistics, no duplicate. Every team has 6 to 9
+  matches (A-League 4 to 7). Averages of new and other matches: corners 10.27 and 10.13, shots 28.76 and 27.99,
+  shots on goal 9.57 and 9.34. Two older matches (Toulouse - Troyes, Wellington - Central Coast) have halves
+  that do not add up to the full time for shots on goal at the source. They were not changed.
+- Requests: about 770, on 11 working keys. 150 per key are always left for the daily jobs. Raw answers are kept in
+  `data/v2/history_gap` (not in git).
+- The receipt time is the real one (2026-12-25), so the matches can never pass as known before today.
+- Tests: Python 480 + 448 = 928 passed. Data alarm without sending: ok.
+- Trial training on GitHub without writes (run 51777868342): success in two minutes. Compared with the stored model of
+  the same day, matches 6654 to 6990, and matches with prices 1503 to 1579 (corners), 1405 to 1481 (shots on goal),
+  1054 to 1105 (shots). Level: corners 1.0424 to 1.0622, shots 1.0607 to 1.0707, shots on goal 1.0817 to 1.0655.
+- The model of 2026-12-25 is immutable and was not replaced. The scheduled run at 02:20 UTC stores the first model
+  with the new matches, and the profile job at 05:09 UTC rebuilds the team averages.
+- `UNPROVEN`: that the new model forecasts better. No forecast was scored here.
+- First real decisions stored 2026-12-25 11:21 UTC: Newcastle - Manchester City, window 1d, three decisions and one bet
+  (Newcastle over 3.5 shots on goal at 1.68, EV +0.1 %).
+- Next justified test: the stored model of 2026-12-26 holds 6990 matches or more, and the first bet is graded.
+
 ### 2026-12-25 - How often the closing model beats the closing odds, shown on the site
 
 Status: `PARTIAL`. Rehearsed on real odds without writes and published on main after the owner's yes. No live tip is

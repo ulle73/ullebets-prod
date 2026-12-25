@@ -19,6 +19,7 @@ CADENCE = {
     "update-opta.yml": None,
     "train-ml-models.yml": None,
     "train-count-model.yml": None,
+    "train-average-model.yml": None,
     "v2-healthcheck.yml": None,
     # Only the independent local task can recover a disabled hosted guard.
     "v2-schedule-guard.yml": None,
@@ -30,6 +31,7 @@ CADENCE = {
 DAILY = {
     "update-teamstats-and-teamprofiles.yml": (7 * 60 + 10, "profiles_only=true"),
     "train-count-model.yml": (4 * 60 + 30, "dry_run=false"),
+    "train-average-model.yml": (5 * 60, "dry_run=false"),
     "v2-healthcheck.yml": (6 * 60 + 30, "check_connectivity=false"),
 }
 

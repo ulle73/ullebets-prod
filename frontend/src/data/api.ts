@@ -1,5 +1,6 @@
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
-import type { CountBetsResponse, CountStage, CountStat } from '../domain/count-bets';
+import type { CountBetsResponse, CountModel, CountStage, CountStat } from '../domain/count-bets';
+import type { MatchPrices } from '../domain/prices';
 import type { AutoResponse, DashboardResponse, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
 
 type QueryValue = string | number | boolean | null | undefined;
@@ -14,11 +15,12 @@ async function getJson<T>(url:string,signal?:AbortSignal):Promise<T>{const init:
 export function fetchDashboard(date?:string,signal?:AbortSignal):Promise<DashboardResponse>{return getJson(buildApiUrl('/dashboard',{date}),signal);}
 export function fetchMatches(matchKeys:string[],signal?:AbortSignal):Promise<MatchesResponse>{const keys=Array.from(new Set(matchKeys.filter(Boolean))).join(',');return getJson(buildApiUrl('/matches',{keys}),signal);}
 export function fetchMatchDetail(matchKey:string,signal?:AbortSignal):Promise<RichMatchDetailResponse>{return getJson(buildApiUrl(`/matches/${encodeURIComponent(matchKey)}`),signal);}
+export function fetchMatchPrices(matchKey:string,signal?:AbortSignal):Promise<MatchPrices>{return getJson(buildApiUrl(`/matches/${encodeURIComponent(matchKey)}/prices`),signal);}
 export function fetchLeague(leagueKey:string,signal?:AbortSignal):Promise<RichLeagueResponse>{return getJson(buildApiUrl(`/leagues/${encodeURIComponent(leagueKey)}`),signal);}
 export function fetchAuto(query:AutoQuery={},signal?:AbortSignal):Promise<AutoResponse>{return getJson(buildApiUrl('/auto',query),signal);}
 export function fetchResults(query:ResultsQuery={},signal?:AbortSignal):Promise<ResultsResponse>{return getJson(buildApiUrl('/results',query),signal);}
 export function fetchTeam(teamKey:string,signal?:AbortSignal):Promise<RichTeamResponse>{return getJson(buildApiUrl(`/teams/${encodeURIComponent(teamKey)}`),signal);}
-export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage|null;status?:'pending'|'settled';match?:string;limit:number; }
+export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage|null;status?:'pending'|'settled';match?:string;model?:CountModel|'all';limit:number; }
 export function fetchCountBets(query:CountBetsQuery,signal?:AbortSignal):Promise<CountBetsResponse>{return getJson(buildApiUrl('/bets',query),signal);}
 export function fetchSchedule(signal?:AbortSignal):Promise<ScheduleResponse>{return getJson(buildApiUrl('/schedule'),signal);}
 export function fetchModel(signal?:AbortSignal):Promise<ModelResponse>{return getJson(buildApiUrl('/model'),signal);}

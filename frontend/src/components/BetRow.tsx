@@ -1,22 +1,29 @@
-import { before, betTitle, count, groupBy, matchName, odds, outcome, percent, pick, stageNames, units, when, type CountBet } from '../domain/count-bets';
+import { betOfferKey } from '../domain/prices';
+import { before, betTitle, count, groupBy, matchName, modelNames, odds, outcome, percent, pick, stageNames, units, when, type CountBet } from '../domain/count-bets';
 import { CountScale } from './CountScale';
+import { OddsPeek } from './OddsMoves';
 
 function Badge({ bet }: { bet: CountBet }) {
   if (bet.status === 'won') return <span className="bet-badge bet-badge--won">Vinst {units(bet.profit)}</span>;
   if (bet.status === 'lost') return <span className="bet-badge bet-badge--lost">Förlust {units(bet.profit)}</span>;
   if (bet.status === 'waiting') return <span className="bet-badge">Väntar på rättning</span>;
-  return <span className="bet-badge bet-badge--played">{bet.preliminary ? 'Preliminärt' : `Spelat ${when(bet.placedAt)}`}</span>;
+  return <span className="bet-badge bet-badge--played">Spelat {when(bet.placedAt)}</span>;
 }
 
 const target = (bet: CountBet) => (bet.scope === 'all' ? 'Hela matchen' : bet.scope === 'home' ? bet.homeTeamName : bet.awayTeamName);
 
-function BetRow({ bet }: { bet: CountBet }) {
+/** The odds we got. Point at them to see how they have moved, with our bet marked. */
+export function BetOdds({ bet }: { bet: CountBet }) {
+  return <OddsPeek value={bet.odds} title={betTitle(bet)} matchKey={bet.matchKey} offerKey={betOfferKey(bet)} side={bet.side} placedAt={bet.placedAt} />;
+}
+
+function BetRow({ bet, showModel }: { bet: CountBet; showModel: boolean }) {
   const graded = bet.profit !== null;
   return (
     <article className="bet-row" aria-label={`${betTitle(bet)}, ${matchName(bet)}`}>
       <div className="bet-row__head">
-        <p><strong>{pick(bet)}</strong><span>{target(bet)} · {stageNames[bet.stage].toLowerCase()}, {before(bet.minutesBefore)}</span></p>
-        <span className="bet-row__odds">{odds(bet.odds)}</span>
+        <p><strong>{pick(bet)}</strong><span>{showModel && `${modelNames[bet.model]} · `}{target(bet)} · {stageNames[bet.stage].toLowerCase()}, {before(bet.minutesBefore)}</span></p>
+        <span className="bet-row__odds"><BetOdds bet={bet} /></span>
         <Badge bet={bet} />
       </div>
       <CountScale bet={bet} />
@@ -27,18 +34,18 @@ function BetRow({ bet }: { bet: CountBet }) {
         <div><dt>{graded ? 'Det blev' : 'Utfall'}</dt><dd>{graded ? outcome(bet) : 'Väntar'}</dd></div>
       </dl>
       {bet.closingOdds !== null && <p className="bet-row__note">{bet.odds > bet.closingOdds ? 'Vi slog sista oddset' : bet.odds < bet.closingOdds ? 'Sista oddset var bättre' : 'Sista oddset var detsamma'}: {odds(bet.odds)} mot {odds(bet.closingOdds)}.</p>}
-      {bet.preliminary && <p className="bet-row__note">Oddset togs {bet.minutesBefore} min före start. Kommer ett senare odds före avspark gäller det i stället.</p>}
     </article>
   );
 }
 
 /** The newest bet in full for every statistic, and all bets in time order when there are several. */
 export function BetGroup({ bets }: { bets: CountBet[] }) {
-  return groupBy(bets, (bet) => bet.stat).map(([stat, group]) => {
+  const showModel = new Set(bets.map((bet) => bet.model)).size > 1;
+  return groupBy(bets, (bet) => `${bet.stat} ${bet.model}`).map(([stat, group]) => {
     const rows = [...group].sort((a, b) => b.minutesBefore - a.minutesBefore);
     return (
       <div className="bet-group" key={stat}>
-        <BetRow bet={rows[rows.length - 1]!} />
+        <BetRow bet={rows[rows.length - 1]!} showModel={showModel} />
         {rows.length > 1 && (
           <table className="bet-times" aria-label="Spel vid varje tid">
             <thead><tr><th scope="col">När vi spelade</th><th scope="col">Spel</th><th scope="col">Odds</th><th scope="col">Vår EV</th><th scope="col">Resultat</th></tr></thead>
@@ -47,7 +54,7 @@ export function BetGroup({ bets }: { bets: CountBet[] }) {
                 <tr key={bet.id}>
                   <th scope="row">{stageNames[bet.stage]}<span>{before(bet.minutesBefore)}</span></th>
                   <td>{bet.side === 'over' ? 'Över' : 'Under'} {bet.line.toLocaleString('sv-SE')}<span>{target(bet)}</span></td>
-                  <td>{odds(bet.odds)}</td><td>{percent(bet.ev)}</td>
+                  <td><BetOdds bet={bet} /></td><td>{percent(bet.ev)}</td>
                   <td className={bet.status === 'won' ? 'is-won' : bet.status === 'lost' ? 'is-lost' : undefined}>{bet.profit === null ? 'Väntar' : units(bet.profit)}</td>
                 </tr>
               ))}

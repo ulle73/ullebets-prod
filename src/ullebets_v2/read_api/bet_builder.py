@@ -7,11 +7,13 @@ without a usable count model, falls back to the old formula with the best graded
 from __future__ import annotations
 
 from datetime import datetime
-from math import exp, floor, log
+from math import exp, log
 from typing import Any
 
-from ullebets_v2.ev_model.count_bet_rules import LAST, VERSION
-from ullebets_v2.storage.collections import COUNT_MODELS, FORMULA_OBSERVATIONS
+from ullebets_v2.ev_model import average_model
+from ullebets_v2.ev_model.count_bet_rules import AVERAGE, LAST, VERSION
+from ullebets_v2.ev_model.count_math import implied_mean, over
+from ullebets_v2.storage.collections import COUNT_MODELS, COUNT_TIPS, FORMULA_OBSERVATIONS
 
 # Order of the coefficients in the stored model.
 STATS = ("cornerKicks", "shotsOnGoal", "totalShots")
@@ -25,31 +27,6 @@ HALVES = {"1ST": (.467, 1.305, 1.136), "2ND": (.533, 1.464, 1.105)}
 # The league-average formula has lower log loss but only repeats the offered price.
 FORMULAS = {"offsides": "js:evPct"}
 DEFAULT_FORMULA = "js:evPctOptaPlusBase"
-
-
-def over(line: float, mean: float, spread: float) -> float:
-    """P(count > line). Negative binomial with variance spread times mean, Poisson at one."""
-    if spread <= 1 + 1e-6:
-        term, size, ratio = exp(-mean), None, None
-    else:
-        size, ratio = mean / (spread - 1), 1 - 1 / spread
-        term = exp(-size * log(spread))
-    below = 0.0
-    for n in range(floor(line) + 1):
-        below += term
-        term *= mean / (n + 1) if size is None else (size + n) / (n + 1) * ratio
-    return min(1.0, max(0.0, 1 - below))
-
-
-def implied_mean(line: float, probability: float, spread: float) -> float:
-    low, high = 1e-3, 200.0
-    for _ in range(60):
-        middle = (low + high) / 2
-        if over(line, middle, spread) > probability:
-            high = middle
-        else:
-            low = middle
-    return (low + high) / 2
 
 
 def _league(home: str, away: str, model: dict) -> str:
@@ -159,6 +136,32 @@ def _priced(name: str, expected: float | None, chances: tuple, row: dict) -> dic
     return values
 
 
+def average_values(database: Any, match_key: str, offers: list[dict], reference: datetime, kickoff: datetime) -> dict[str, dict[str, Any]]:
+    """The same for 218, on the whole match only. Uses the goal odds of the latest capture it has read."""
+    clock, result = reference.timestamp(), {}
+    model = database[COUNT_MODELS].find_one({"version": AVERAGE, "cutoff": {"$lte": clock, "$gte": clock - average_model.MODEL_AGE}},
+                                            {"version": 1, "cutoff": 1, "stats": 1, f"matches.{match_key}": 1}, sort=[("_id", -1)])
+    saved = (model or {}).get("matches", {}).get(match_key)
+    if not saved or not average_model.current(model, reference):
+        return result
+    tip = database[COUNT_TIPS].find_one({"version": AVERAGE, "match_key": match_key, "goals": {"$ne": None}}, {"goals": 1}, sort=[("observed_at", -1)])
+    goals = (tip["goals"]["home"], tip["goals"]["away"]) if tip else saved.get("goals")
+    minutes = (kickoff - reference).total_seconds() / 60
+    for stat in STATS:
+        ladders: dict[str, list[dict]] = {}
+        for r in offers:
+            row = dict(line=r.get("line"), over=r.get("over_odds"), under=r.get("under_odds"), offer=r)
+            if r.get("stat_key") == stat and r.get("period") == "ALL" and r.get("scope") in SCOPES and average_model.usable(stat, row):
+                ladders.setdefault(SCOPES[r["scope"]], []).append(row)
+        ladders = {scope: rows for scope, rows in ladders.items() if _ladder_ok([r["offer"] for r in rows])}
+        means = average_model.scope_means(ladders, saved[stat], model["stats"][stat], goals, minutes / 60, "last" if minutes <= LAST[1] else "first")
+        for scope, m in means.items():
+            for row in ladders[scope]:
+                chance = min(1 - CLIP, max(CLIP, over(row["line"], m["mean"], m["spread"])))
+                result[row["offer"]["offer_key"]] = {k: v for k, v in _priced("count", m["mean"], (chance, 1 - chance), row["offer"]).items() if k != "valueModel"}
+    return result
+
+
 def line_values(database: Any, fixture: dict, offers: list[dict], now: datetime, kickoff: datetime | None) -> dict[str, dict[str, Any]]:
     """Chance and expected value per offer key."""
     home, away = (str(fixture.get(f"{side}_team_key") or "").partition(":")[2] for side in ("home", "away"))
@@ -184,4 +187,6 @@ def line_values(database: Any, fixture: dict, offers: list[dict], now: datetime,
             pair = tuple(chances.get((row.get("offer_key"), side), (None, None))[1] for side in ("over", "under"))
             if any(chance is not None for chance in pair):
                 result[row["offer_key"]] = _priced("formula", None, pair, row)
+    for key, values in average_values(database, fixture["match_key"], offers, reference, kickoff).items():
+        result.setdefault(key, {})["average"] = values
     return result

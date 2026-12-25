@@ -1,6 +1,6 @@
+import { OddsPeek } from '../../components/OddsMoves';
 import { StateNotice } from '../../components/StateNotice';
 import { groupBy } from '../../domain/count-bets';
-import { formatOdds } from '../../domain/formatters';
 import type { MarketOffer } from '../../domain/types';
 import type { MatchPeriod } from './view-model';
 
@@ -11,9 +11,14 @@ const SCOPES = ['total', 'all', 'home', 'away'];
 const ORDER = Object.keys(NAMES);
 const rank = (list: string[], value: string) => (list.includes(value) ? list.indexOf(value) : list.length);
 
-function Lines({ title, offers }: { title: string; offers: MarketOffer[] }) {
+function Lines({ title, offers, matchKey, stat }: { title: string; offers: MarketOffer[]; matchKey: string; stat: string }) {
   // Unibet offers no under on shots, so the column is only shown where it exists.
   const under = offers.some((offer) => offer.underOdds !== null);
+  const price = (offer: MarketOffer, side: 'over' | 'under') => {
+    const value = side === 'over' ? offer.overOdds : offer.underOdds;
+    if (value === null) return '—';
+    return <OddsPeek value={value} title={`${side === 'over' ? 'Över' : 'Under'} ${offer.line?.toLocaleString('sv-SE') ?? ''} ${stat.toLowerCase()} · ${title}`} matchKey={matchKey} offerKey={offer.offerKey ?? ''} side={side} />;
+  };
   return (
     <table>
       <caption>{title}</caption>
@@ -22,8 +27,8 @@ function Lines({ title, offers }: { title: string; offers: MarketOffer[] }) {
         {offers.map((offer, index) => (
           <tr key={offer.offerKey ?? index}>
             <th scope="row">{offer.line?.toLocaleString('sv-SE') ?? '—'}</th>
-            <td>{offer.overOdds === null ? '—' : formatOdds(offer.overOdds)}</td>
-            {under && <td>{offer.underOdds === null ? '—' : formatOdds(offer.underOdds)}</td>}
+            <td>{price(offer, 'over')}</td>
+            {under && <td>{price(offer, 'under')}</td>}
           </tr>
         ))}
       </tbody>
@@ -31,17 +36,17 @@ function Lines({ title, offers }: { title: string; offers: MarketOffer[] }) {
   );
 }
 
-export function MarketOdds({ offers, period, homeName, awayName }: { offers: MarketOffer[]; period: MatchPeriod; homeName: string; awayName: string }) {
+export function MarketOdds({ matchKey, offers, period, homeName, awayName }: { matchKey: string; offers: MarketOffer[]; period: MatchPeriod; homeName: string; awayName: string }) {
   const rows = offers.filter((offer) => offer.period === period).sort((a, b) => rank(ORDER, a.statKey ?? '') - rank(ORDER, b.statKey ?? '')
     || rank(SCOPES, a.scope ?? '') - rank(SCOPES, b.scope ?? '') || (a.line ?? 0) - (b.line ?? 0));
   const target = (scope: string) => (scope === 'home' ? homeName : scope === 'away' ? awayName : 'Hela matchen');
   return (
     <section className="analytics-panel analytics-panel--padded">
-      <header className="analytics-section-title"><h2>Unibets odds</h2></header>
+      <header className="analytics-section-title"><h2>Unibets odds</h2><span>Peka på ett odds för att se hur det rört sig</span></header>
       {rows.length ? groupBy(rows, (offer) => offer.statKey ?? '').map(([stat, group]) => (
         <section className="odds-group" key={stat} aria-label={NAMES[stat] ?? stat}>
           <h3>{NAMES[stat] ?? stat}</h3>
-          <div>{groupBy(group, (offer) => offer.scope ?? '').map(([scope, lines]) => <Lines title={target(scope)} offers={lines} key={scope} />)}</div>
+          <div>{groupBy(group, (offer) => offer.scope ?? '').map(([scope, lines]) => <Lines matchKey={matchKey} stat={NAMES[stat] ?? stat} title={target(scope)} offers={lines} key={scope} />)}</div>
         </section>
       )) : <StateNotice state="empty" title="Inga odds" detail="Unibet har inte släppt odds för den här perioden, eller så har vi inte hämtat dem än." />}
     </section>

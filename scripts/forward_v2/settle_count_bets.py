@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from ullebets_v2.config import V2Config
-from ullebets_v2.ev_model.count_bet_rules import LAST, VERSION, closing_odds, final_decisions, grade
+from ullebets_v2.ev_model.count_bet_rules import LAST, closing_odds, final_decisions, grade
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.settlement.common import (
@@ -33,7 +33,7 @@ def results(tips, match_results, stats, now, snapshots=()):
             continue
         counts = dict(home=home, away=away, all=total)
         bet, closing_tip = tip.get("bet"), tip.get("closing_tip")
-        graded.append(dict(_id=tip["_id"], version=VERSION, match_key=tip["match_key"], stat_key=tip["stat_key"], stage=tip["stage"],
+        graded.append(dict(_id=tip["_id"], version=tip["version"], match_key=tip["match_key"], stat_key=tip["stat_key"], stage=tip["stage"],
                            counts=counts, settled_at=now, closing_odds=closing_odds(tip, snapshots, excluded_market),
                            closing_tip=dict(closing_odds=closing_odds(tip, snapshots, excluded_market, "closing_tip"),
                                             profit=grade(closing_tip, counts[closing_tip["scope"]])["profit"]) if closing_tip else None,

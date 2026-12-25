@@ -5,9 +5,9 @@ import { renderApp } from '../test/render-app';
 
 const summary = { closed: 0, beatClose: 0, closeGain: null, bets: 1, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
 const open: CountBet = {
-  id: 'a', matchKey: 'm1', homeTeamKey: 'l:1', awayTeamKey: 'l:2', homeTeamName: 'Arsenal', awayTeamName: 'Chelsea', leagueName: 'Premier League', startTime: '2026-12-26T20:00:00Z',
+  id: 'a', model: 'count_model_v1', matchKey: 'm1', homeTeamKey: 'l:1', awayTeamKey: 'l:2', homeTeamName: 'Arsenal', awayTeamName: 'Chelsea', leagueName: 'Premier League', startTime: '2026-12-26T20:00:00Z',
   stat: 'totalShots', stage: 'last', window: 'last', scope: 'home', side: 'over', line: 10.5, odds: 1.86, probability: 0.68, ev: 0.273, expected: 11.9, marketExpected: 10.3,
-  placedAt: '2026-12-26T19:50:00Z', minutesBefore: 10, status: 'open', preliminary: false, actual: null, profit: null, closingOdds: null,
+  placedAt: '2026-12-26T19:50:00Z', minutesBefore: 10, status: 'open', actual: null, profit: null, closingOdds: null,
 };
 const won: CountBet = { ...open, status: 'won', actual: 14, profit: 0.86 };
 const cell = { ...summary, stat: 'totalShots' as const, stage: 'last' as const, weight: 0.47, trainedMatches: 954 };
@@ -15,8 +15,10 @@ const cell = { ...summary, stat: 'totalShots' as const, stage: 'last' as const, 
 const noTips = { tips: 0, pending: 0, beat: 0, same: 0, worse: 0, missing: 0, gain: null, roi: null };
 const closing: CountBetsResponse['closing'] = { stats: [{ ...noTips, stat: 'totalShots' }, { ...noTips, stat: 'shotsOnGoal' }, { ...noTips, stat: 'cornerKicks' }], tips: [] };
 
+const comparison: CountBetsResponse['comparison'] = { matches: 0, prices: 0, models: [{ ...summary, bets: 0, model: 'count_model_v1' }, { ...summary, bets: 0, model: 'average_218' }] };
+
 function body(change: Partial<CountBetsResponse>): CountBetsResponse {
-  return { generatedAt: '2026-12-26T19:51:00Z', model: { trainedAt: '2026-12-26T02:30:00Z' }, closing, summary, counts: { pending: 1, settled: 0 }, curve: [], cells: [cell], bets: [open], hasMore: false, ...change };
+  return { generatedAt: '2026-12-26T19:51:00Z', model: { trainedAt: '2026-12-26T02:30:00Z' }, closing, comparison, summary, counts: { pending: 1, settled: 0 }, curve: [], cells: [cell], bets: [open], hasMore: false, ...change };
 }
 
 const requested = (fetchMock: ReturnType<typeof renderApp>['fetchMock']) => fetchMock.mock.calls.map(([input]) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url));
@@ -56,12 +58,13 @@ describe('bets page', () => {
     expect(screen.getAllByRole('article')).toHaveLength(1);
   });
 
-  it('can show one time and marks an early last price', async () => {
-    const { fetchMock } = renderApp('/spel', { '/api/v1/bets': body({ bets: [{ ...open, minutesBefore: 29, preliminary: true }] }) });
-    expect(await screen.findByText('Preliminärt')).toBeInTheDocument();
+  it('can show one time and the other model', async () => {
+    const { fetchMock } = renderApp('/spel', { '/api/v1/bets': body({ bets: [{ ...open, minutesBefore: 29 }] }) });
+    expect(await screen.findByText(/^Spelat /)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Sista oddset/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Modell 218' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hörnor' }));
-    await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?stat=cornerKicks&stage=last&status=pending&limit=50'));
+    await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?stat=cornerKicks&stage=last&model=average_218&status=pending&limit=50'));
   });
 
   it('shows how often the closing model beat the closing odds', async () => {
@@ -93,5 +96,27 @@ describe('bets page', () => {
     expect(table.getByRole('row', { name: /Sista oddset/ })).toHaveTextContent('0 av 300');
     expect(screen.getByRole('region', { name: 'Skott mot stängningsoddset' })).toHaveTextContent('Inga jämförda tips än.');
     expect(table.getByText(/Litar på vår statistik/)).toHaveTextContent('47 % vid sista oddset');
+  });
+
+  it('shows how the odds have moved with our bet marked', async () => {
+    const key = 'm1|totalShots|home|ALL|10.5';
+    const prices = { matchKey: 'm1', eventUrl: null, earlier: { home: [], away: [] }, lines: { [key]: { links: {}, history: [['2026-12-24T09:00:00+00:00', 2, null], ['2026-12-26T19:48:00+00:00', 1.86, null], ['2026-12-26T19:55:00+00:00', 1.8, null]] } } };
+    renderApp('/spel', { '/api/v1/matches/m1/prices': prices, '/api/v1/bets': body({}) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Odds 1,86. Visa hur det rört sig' }));
+    const panel = within(await screen.findByRole('dialog', { name: /Så har oddset rört sig/ }));
+    expect(await panel.findByText('2,00 → 1,80')).toBeInTheDocument();
+    expect(panel.getByText('−10,0 %')).toBeInTheDocument();
+    expect(panel.getByRole('row', { name: /20:48.*Här spelade vi.*1,86/ })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('compares the two models on the prices both have judged', async () => {
+    const models: CountBetsResponse['comparison']['models'] = [
+      { ...summary, model: 'count_model_v1', bets: 9, settled: 4, won: 2, roi: -0.1, profit: -0.4, expectedEv: 0.05 }, { ...summary, model: 'average_218', bets: 2, settled: 1, won: 1, roi: 0.9, profit: 0.9, expectedEv: 0.08 }];
+    renderApp('/modell', { '/api/v1/bets': body({ comparison: { matches: 6, prices: 40, models } }) });
+    expect(await screen.findByRole('row', { name: /Dagens modell 9 4 \+5,0 % −10,0 % −0,40 u/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Modell 218 2 1 \+8,0 % \+90,0 % \+0,90 u/ })).toBeInTheDocument();
+    expect(screen.getByText(/40 st i 6 matcher/)).toBeInTheDocument();
   });
 });

@@ -48,3 +48,13 @@ def test_reject_suspended_unlinked_or_ambiguous_source_data():
     docs = build(event, schedule, stats, support)
     docs["raw_results"][0]["payload_hash"] = "altered"
     assert validate(docs) == "source_integrity"
+
+
+def test_a_promoted_team_is_kept_under_its_own_source_id():
+    event, schedule, stats, support = captured()
+    event["homeTeam"] = dict(event["homeTeam"], id=987654, name="Promoted", slug="promoted")
+    docs = build(event, schedule, stats, support)
+    fixture, = docs["fixtures_canonical"]
+    assert fixture["mapping_confidence"] == "league_only"
+    assert fixture["home_team_key"] == f'{fixture["league_key"]}:987654'
+    assert validate(docs) == "verified"

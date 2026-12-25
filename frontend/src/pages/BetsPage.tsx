@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BetGroup } from '../components/BetRow';
+import { BetGroup, BetOdds } from '../components/BetRow';
 import { Choice } from '../components/Choice';
 import { ClosingCards, ClosingTable } from '../components/ClosingRecord';
+import { ModelChoice } from '../components/ModelChoice';
+import { useModelChoice } from '../components/useModelChoice';
 import { MetricTile } from '../components/MetricTile';
 import { ResultCurve } from '../components/ResultCurve';
 import { StateNotice } from '../components/StateNotice';
@@ -51,7 +53,7 @@ function BetTable({ bets }: { bets: CountBet[] }) {
             <tr key={bet.id}>
               <th scope="row"><Link to={matchDetailPath(bet.matchKey)}>{betTitle(bet)}</Link><span>{matchName(bet)} · {when(bet.startTime)}</span></th>
               <td data-label="När">{before(bet.minutesBefore)}</td>
-              <td data-label="Odds">{odds(bet.odds)}</td>
+              <td data-label="Odds"><BetOdds bet={bet} /></td>
               {early && <td data-label="Sista oddset" className={bet.closingOdds && bet.odds > bet.closingOdds ? 'is-won' : undefined}>{bet.closingOdds ? odds(bet.closingOdds) : '—'}</td>}
               <td data-label="Vi trodde">{count(bet.expected)}</td><td data-label="Det blev">{bet.actual}</td><td data-label="Vår EV">{percent(bet.ev)}</td>
               <td data-label="Resultat" className={bet.status === 'won' ? 'is-won' : 'is-lost'}>{units(bet.profit)}</td>
@@ -99,6 +101,7 @@ const isStat = (value: string | null): value is CountStat => value !== null && v
 export function BetsPage() {
   const [params, setParams] = useSearchParams();
   const [limit, setLimit] = useState(PAGE);
+  const [model, setModel] = useModelChoice();
   const rawStat = params.get('typ');
   const stat = isStat(rawStat) ? rawStat : null;
   const rawStage = params.get('tid');
@@ -106,7 +109,7 @@ export function BetsPage() {
   const view = params.get('visa');
   const settled = view === 'rattade';
   const closing = view === 'stangning';
-  const bets = useCountBets({ stat, stage, status: settled ? 'settled' : 'pending', limit });
+  const bets = useCountBets({ stat, stage, model, status: settled ? 'settled' : 'pending', limit });
   const change = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -127,6 +130,7 @@ export function BetsPage() {
         <p>Modellen spelar 1 enhet på papper varje gång vi hämtar odds och den tycker att oddset är för högt. Inga riktiga pengar.</p>
       </header>
       <div className="bet-filters">
+        {!closing && <ModelChoice value={model} onChange={(value) => { setLimit(PAGE); setModel(value); }} />}
         <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : ''} onChange={(v) => change('visa', v)}
           options={[['', `Kommande${data ? ` (${data.counts.pending})` : ''}`], ['rattade', `Rättade${data ? ` (${data.counts.settled})` : ''}`], ['stangning', 'Mot stängningsoddset']]} />
         {!closing && <Choice<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
@@ -143,7 +147,8 @@ export function BetsPage() {
               {!data.bets.length ? (
                 <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'}
                   detail={settled ? 'Spelen rättas några timmar efter matchen.'
-                    : 'Ett spel dyker upp här när vi har hämtat nya odds och modellen tycker att något är för högt.'} />
+                    : model === 'average_218' ? 'Modell 218 spelar sällan. Den tar bara över på skott och skott på mål, till odds mellan 1,50 och 4.'
+                      : 'Ett spel dyker upp här när vi har hämtat nya odds och modellen tycker att något är för högt.'} />
               ) : settled ? (
                 <>
                   {data.curve.length >= 5 && <ResultCurve points={data.curve} />}

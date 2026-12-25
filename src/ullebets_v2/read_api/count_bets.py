@@ -7,7 +7,7 @@ from math import sqrt
 from statistics import mean
 from typing import Any
 
-from ullebets_v2.ev_model.count_bet_rules import STAGES, VERSION, final_decisions, weights, window
+from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, STAGES, VERSION, final_decisions, weights, window
 from ullebets_v2.storage.collections import COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS
 
 STATS = ("totalShots", "shotsOnGoal", "cornerKicks")
@@ -30,13 +30,11 @@ def _bet(tip, result, now):
     minutes = (start - observed).total_seconds() / 60
     status = ("won" if result["won"] else "lost") if result else "waiting" if start <= now else "open"
     return {
-        "id": tip["_id"], "matchKey": tip["match_key"], "homeTeamName": tip["home_team_name"], "awayTeamName": tip["away_team_name"],
+        "id": tip["_id"], "model": tip["version"], "matchKey": tip["match_key"], "homeTeamName": tip["home_team_name"], "awayTeamName": tip["away_team_name"],
         "homeTeamKey": tip.get("home_team_key"), "awayTeamKey": tip.get("away_team_key"), "leagueName": tip.get("league_name"), "startTime": _iso(start), "stat": tip["stat_key"], "stage": tip["stage"],
         "scope": bet["scope"], "side": bet["side"], "line": bet["line"], "odds": bet["odds"], "probability": bet["probability"],
         "ev": bet["ev"], "expected": bet["expected"], "marketExpected": bet["market_expected"],
         "placedAt": _iso(tip["created_at"]), "minutesBefore": round(minutes), "window": window(minutes), "status": status,
-        # A later capture before kickoff can still replace a last price taken this early.
-        "preliminary": tip["stage"] == "last" and status == "open" and minutes > 15,
         "actual": result["actual"] if result else None, "profit": result["profit"] if result else None,
         "closingOdds": result.get("closing_odds") if result else None,
     }
@@ -114,20 +112,35 @@ def _curve(settled):
     return points[::-step][::-1]
 
 
+def _weight(learned, version):
+    """How much the model goes on our own statistics. 218 starts at half and learns the difference."""
+    return .5 + learned["weight"] if version == AVERAGE else learned["blend"][3]
+
+
+def _comparison(tips, results, now):
+    """Both models on the prices both have judged, so neither gets easier matches."""
+    judged = {v: {(t["match_key"], t["stat_key"], t["stage"]): t for t in tips if t["version"] == v} for v in MODELS}
+    shared = set.intersection(*(set(rows) for rows in judged.values()))
+    rows = {v: [_bet(t, results.get(t["_id"]), now) for k, t in judged[v].items() if k in shared and t.get("bet")] for v in MODELS}
+    return {"matches": len({k[0] for k in shared}), "prices": len(shared),
+            "models": [{"model": v, **_summary([b for b in rows[v] if _at(b, None)])} for v in MODELS]}
+
+
 def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None = None, match_key: str | None = None, status: str | None = None,
-                    limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
-    now = now or datetime.now(UTC)
-    tips = final_decisions(list(database[COUNT_TIPS].find({"version": VERSION}, {"quotes": 0})))
-    results = {r["_id"]: r for r in database[COUNT_RESULTS].find({"version": VERSION}, {"counts": 0})}
+                    model: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+    now, version = now or datetime.now(UTC), model if model in MODELS else VERSION
+    everything = final_decisions(list(database[COUNT_TIPS].find({"version": {"$in": list(MODELS)}}, {"quotes": 0})))
+    results = {r["_id"]: r for r in database[COUNT_RESULTS].find({"version": {"$in": list(MODELS)}}, {"counts": 0})}
+    tips = everything if model == "all" else [t for t in everything if t["version"] == version]
     bets = [_bet(t, results.get(t["_id"]), now) for t in tips if t.get("bet")]
-    model = database[COUNT_MODELS].find_one({"_id": {"$gte": f"{VERSION}:", "$lt": f"{VERSION};"}},
+    trained = database[COUNT_MODELS].find_one({"_id": {"$gte": f"{version}:", "$lt": f"{version};"}},
                                             {"cutoff": 1, "fitted_at": 1, "stats": 1}, sort=[("_id", -1)])
     cells = []
     for s in STATS:
         for name in STAGES:
-            learned = ((model or {}).get("stats") or {}).get(s, {}).get("stages", {}).get(weights(name))
+            learned = ((trained or {}).get("stats") or {}).get(s, {}).get("stages", {}).get(weights(name))
             cells.append({"stat": s, "stage": name, **_summary([b for b in bets if b["stat"] == s and _at(b, name)]),
-                          "weight": learned["blend"][3] if learned else None, "trainedMatches": learned["matches"] if learned else None})
+                          "weight": _weight(learned, version) if learned else None, "trainedMatches": learned["matches"] if learned else None})
     chosen = [b for b in bets if (stat is None or b["stat"] == stat) and _at(b, stage)
               and (match_key is None or b["matchKey"] == match_key)]
     summary = _summary(chosen)
@@ -137,6 +150,7 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
     pending.sort(key=lambda b: (b["startTime"], b["matchKey"], b["stat"], b["placedAt"]))
     rows = settled if status == "settled" else pending if status == "pending" else pending + settled
     limit = max(1, min(limit, MAX_LIMIT))
-    return {"generatedAt": _iso(now), "model": {"trainedAt": _iso(model["fitted_at"])} if model else None,
+    return {"generatedAt": _iso(now), "model": {"trainedAt": _iso(trained["fitted_at"])} if trained else None,
             "summary": summary, "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "cells": cells,
-            "closing": _closing(tips, results, stat, now), "bets": rows[:limit], "hasMore": len(rows) > limit}
+            "comparison": _comparison(everything, results, now),
+            "closing": _closing([t for t in everything if t["version"] == VERSION], results, stat, now), "bets": rows[:limit], "hasMore": len(rows) > limit}

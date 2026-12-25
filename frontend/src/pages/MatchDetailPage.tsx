@@ -42,7 +42,7 @@ export function MatchDetailPage() {
   const { matchId } = useParams();
   const detail = useMatchDetail(matchId);
   const matchKey = detail.data?.match.matchKey;
-  const bets = useCountBets({ stat: null, match: matchKey ?? '', limit: 60 }, Boolean(matchKey)).data?.bets ?? [];
+  const bets = useCountBets({ stat: null, match: matchKey ?? '', model: 'all', limit: 100 }, Boolean(matchKey)).data?.bets ?? [];
   const [period, setPeriod] = useState<MatchPeriod>('ALL');
   const [tab, setTab] = useState<MatchTab>('statistics');
 
@@ -102,7 +102,7 @@ export function MatchDetailPage() {
 
       {tab === 'odds' ? (
         <div className="analytics-sections" role="tabpanel" aria-label="Odds">
-          <MarketOdds offers={data.marketOffers} period={period} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
+          <MarketOdds matchKey={match.matchKey} offers={data.marketOffers} period={period} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           <ForecastHistory key={match.matchKey} points={data.forecastHistory ?? []} period={period} />
           <section className="analytics-panel analytics-panel--padded">
             <header className="analytics-section-title"><h2>Oddshämtningar</h2><span>Svensk tid</span></header>

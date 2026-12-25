@@ -15,6 +15,7 @@ MAX_AGE_HOURS = {
     "ingest_match_enrichment": 6,
     "build_teamprofiles": 40,
     "train_count_model": 40,
+    "train_average_model": 40,
     "place_count_bets": 4,
 }
 # Minutes before kickoff that count as the last price, with half a minute rounding.
