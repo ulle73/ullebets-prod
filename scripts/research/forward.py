@@ -31,12 +31,13 @@ import e151_odds_and_stats as e151
 import e218_average as e218
 import e230_value as e230
 import e231_corner_value as e231
-import e259_quick_proof as e259
+import e323_proof_without_pull as e323
 import prepare_bench
 import prepare_goals
-from ullebets_v2.ev_model.research import bench, core, dynamic, ladder, mix, odds_style as od, price_blend as pb, stack
+from ullebets_v2.ev_model.research import bench, core, dynamic, ladder, mended, mix, odds_style as od, price_blend as pb, stack
 
 BEGIN = bench.stamp(2026, 12, 26)
+SAVED = bench.stamp(2026, 12, 25, 8, 42)  # the first saved tips: bets at prices seen earlier were never written down (326)
 CHOSEN = bench.ROOT / "data/v2/research"  # the tables the model was chosen on
 SHOTS = ["shotsOnGoal", "totalShots"]
 TIPS = bench.ROOT / "docs/research/tips"
@@ -72,8 +73,10 @@ def read():
     import extract_sources
     build.FOLDER, sys.argv[1:] = bench.ARCHIVE, []
     extract_sources.main()
+    every = bench.load("fixtures").drop_duplicates("match_key")
+    log = mended.repair(build.archive, every.set_index("match_key").start.to_dict())  # matches the archive would lose, mostly with few shots (325)
     combine, now = build.archive.combine_matches, time.time()
-    f = bench.load("fixtures").query("start > @now and start < @now + 10 * 86400")
+    f = every.query("start > @now and start < @now + 10 * 86400")
     meta = bench.load("meta")
     # 146 knows promoted teams by name, so coming matches need names too.
     pd.concat([meta, f[~f.match_key.isin(meta.match_key)][["match_key", "home_name", "away_name"]]]).to_parquet(bench.DATA / "meta.parquet", index=False)
@@ -87,6 +90,7 @@ def read():
     build.archive.combine_matches = with_coming
     with redirect_stdout(io.StringIO()):
         build.main()
+    print("lagat i arkivet (325): " + ", ".join(f"{k} {len(v)}" for k, v in sorted(log.items())))
 
 
 def blank(now):
@@ -144,6 +148,19 @@ def verify(until=None, source=CHOSEN, model="218_mean3", names=("138_odds_partne
         print(f"{path}: {len(old)} rader, {(m._merge != 'both').sum()} finns bara på ena stället, största skillnad {max((m[v + '_ny'] / m[v] - 1).abs().max() for v in values):.1e}")
 
 
+def own(name="218"):
+    return mix.mix(e218.CHOSEN) if name.startswith("218") else pd.read_parquet(bench.DATA / "forecasts/257_candidate.parquet")
+
+
+def sane(rows, which, name="218"):
+    """Without markets whose price probably belongs to something else (325). Says so when it happens."""
+    r = pb.prices(which)
+    bad = mended.strange(r[r.match_key.isin(set(rows.match_key))].reset_index(drop=True), own(name))
+    if bad:
+        print(f"VARNING: pris på fel marknad, räknas inte: {sorted(bad)}")
+    return rows[np.array([k not in bad for k in zip(rows.match_key, rows.stat)], bool)]
+
+
 def slope(r):
     """What happened on our gap to the price without margin, with one level per statistic and scope. Errors clustered on day."""
     gap = np.log(e218.average(r, e218.CHOSEN) / r.fair.to_numpy())
@@ -158,7 +175,7 @@ def report(begin=BEGIN):
     for which in ("first", "last"):
         model = pd.read_parquet(pb.FOLDER / f"218_mean3_{which}.parquet")
         rows = bench.load(f"rows_{which}").dropna(subset=["blend"]).query("start >= @begin and match_key not in @coming").merge(model[[*pb.KEY, "probability"]], on=pb.KEY)
-        r = pb.prices(which).query("start >= @begin and stat in @SHOTS and match_key not in @coming").reset_index(drop=True)
+        r = sane(pb.prices(which).query("start >= @begin and stat in @SHOTS and match_key not in @coming"), which).reset_index(drop=True)
         out[which] = dict(matcher=int(r.match_key.nunique()))
         if r.match_key.nunique() < 10:
             print(f"{which}: {r.match_key.nunique()} nya matcher med pris på skott, för få")
@@ -171,16 +188,24 @@ def report(begin=BEGIN):
             text = [f"mot {k} {pb.text((loss['218'] - loss[k]).groupby(d.match_key).mean())}" for k in ("kontroll", "135", "pris")]
             out[which][name] = text
             print(f"   {name}: " + ", ".join(text))
-    r = e259.rows(pb.prices("first"), pb.prices("last"), {"218": mix.mix(e218.CHOSEN)}).query("start >= @begin and stat in @SHOTS and match_key not in @coming")
+    r = e323.rows({"218": mix.mix(e218.CHOSEN)}).query("start >= @begin and stat in @SHOTS and match_key not in @coming")
     if r.match_key.nunique() >= 10:
-        b, e = e259.share(r, "218", unit="match_key")[0]
+        b, e = e323.share(r)  # the pull of the first price held apart (323)
         out["rörelse"] = dict(matcher=int(r.match_key.nunique()), andel=float(b), fel=float(e))
         print(f"prisets rörelse på {r.match_key.nunique()} nya matcher med två avläsningar: {b:.0%} av vägen mot 218 (z {b / e:+.1f})")
-    bets = e230.best(e230.priced(e230.quotes(), pd.read_parquet(pb.FOLDER / "218_mean3_first.parquet"))).query("start >= @begin and ev > 0 and match_key not in @coming")
+    quotes = sane(e230.quotes().query("start >= @begin and match_key not in @coming and (start < @BEGIN or start - hours * 3600 >= @SAVED)"), "first")
+    bets = e230.best(e230.priced(quotes, pd.read_parquet(pb.FOLDER / "218_mean3_first.parquet"))).query("ev > 0")
     for name, b in (("spel enligt regeln (över på skott och skott på mål)", bets.query("stat in @SHOTS and side == 'over'")), ("hörnor, spelas inte", bets.query("stat not in @SHOTS"))):
         out[name] = dict(antal=len(b), väntat=float(b.ev.mean()) if len(b) else None, utfall=float(b.profit.mean()) if len(b) else None)
         print(f"{name}: {len(b)}" + (f", väntat {b.ev.mean():+.1%}, utfall {e230.interval(b.profit, b.match_key)}" if len(b) else ""))
     return out
+
+
+def cautious(bets, which="last", trust=.75):
+    """What each bet is worth if the truth lies only three quarters of the way from the price to us. Written down beside the bet, decides nothing (327)."""
+    b = bets.merge(pb.prices(which)[["match_key", "stat", "scope", "fair"]], on=["match_key", "stat", "scope"], how="left")
+    mean = np.exp(trust * np.log(b["mean"]) + (1 - trust) * np.log(b.fair))
+    return b.assign(safe=core.over(b.line.to_numpy(), mean.to_numpy(), b.spread.to_numpy()) * b.odds - 1)
 
 
 def tips(now, folder=TIPS, name="218_mean3"):
@@ -188,20 +213,20 @@ def tips(now, folder=TIPS, name="218_mean3"):
     m = bench.load("matches").query("source == 'coming'").set_index("match_key")
     names = bench.load("fixtures").set_index("match_key")
     model = pd.read_parquet(pb.FOLDER / f"{name}_last.parquet").query("match_key in @m.index and start > @now")
-    q = ladder.quotes().query("period == 'ALL' and is_last and match_key in @m.index and start > @now")
-    bets = e230.best(e230.priced(q, model)).query("stat in @SHOTS and side == 'over' and ev > 0")
+    q = sane(ladder.quotes().query("period == 'ALL' and is_last and match_key in @m.index and start > @now"), "last", name)
+    bets = cautious(e230.best(e230.priced(q, model)).query("stat in @SHOTS and side == 'over' and ev > 0"))
     clock = lambda t: datetime.fromtimestamp(t, UTC).isoformat(timespec="minutes")
     out = dict(made=clock(now), commit=subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=bench.ROOT).stdout.strip(), matches=[])
     for key, d in model.groupby("match_key", sort=False):
         out["matches"].append(dict(match_key=key, start=clock(m.start[key]), league=m.league[key], home=names.home_name[key], away=names.away_name[key], price_seen=clock(q[q.match_key == key].observed.max()),
                                    expected={f"{r.stat} {r.scope}": round(r.mean_, 2) for r in d.rename(columns=dict(mean="mean_")).itertuples()},
-                                   bets=[dict(stat=b.stat, scope=b.scope, over=b.line, odds=b.odds, probability=round(b.p, 4), value=round(b.ev, 4)) for b in bets[bets.match_key == key].itertuples()]))
+                                   bets=[dict(stat=b.stat, scope=b.scope, over=b.line, odds=b.odds, probability=round(b.p, 4), value=round(b.ev, 4), safe=round(b.safe, 4)) for b in bets[bets.match_key == key].itertuples()]))
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{datetime.fromtimestamp(now, UTC):%Y%m%dT%H%M}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"sparat före avspark: {len(out['matches'])} matcher, {len(bets)} spel")
     for x in out["matches"]:
         for b in x["bets"]:
-            print(f"   {x['start']} {x['home']} - {x['away']}: {bench.SHORT[b['stat']]} {b['scope']} över {b['over']} till {b['odds']}, sannolikhet {b['probability']:.0%}, värde {b['value']:+.1%}")
+            print(f"   {x['start']} {x['home']} - {x['away']}: {bench.SHORT[b['stat']]} {b['scope']} över {b['over']} till {b['odds']}, sannolikhet {b['probability']:.0%}, värde {b['value']:+.1%} ({b['safe']:+.1%} om tre fjärdedelar är sant)")
 
 
 if __name__ == "__main__":

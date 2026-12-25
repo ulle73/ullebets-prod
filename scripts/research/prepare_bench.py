@@ -67,8 +67,10 @@ def main():
     table.to_parquet(OUT / "matches.parquet", index=False)
     last, first = rc.load_prices(), rc.load_prices(first=True)
     games = table[table.start >= BEGIN]
+    # Coming matches have zeros as results. All of them are forecast as of the day the first one starts: on a later day those zeros would count as played.
+    coming = games.source == "coming"
     wanted = pd.concat([last[["match_key", "observed"]].assign(use="last"), first[["match_key", "observed"]].assign(use="first"),
-                        games[["match_key"]].assign(observed=games.start, use="kickoff")])
+                        games[["match_key"]].assign(observed=games.start.where(~coming, games.start[coming].min()), use="kickoff")])
     wanted["day"] = wanted.observed // core.DAY * core.DAY
     jobs = pd.get_dummies(wanted.drop_duplicates(["match_key", "day", "use"])[["match_key", "day", "use"]], columns=["use"], prefix="", prefix_sep="")
     jobs = jobs.groupby(["match_key", "day"], as_index=False)[["kickoff", "last", "first"]].max().rename(columns=dict(last="at_last", first="at_first"))

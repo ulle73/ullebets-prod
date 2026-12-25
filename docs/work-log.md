@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Model 218 trains on the matches the archive threw away
+
+Status: `VERIFIED` for the training data. Published on main 2026-12-25 after the owner's yes, given before the numbers were seen
+on condition that the gate below held. Stored models and bets are unchanged; the first model with it is made 26 December 02:50 UTC.
+
+- Objective: result 325 for the live model. The archive drops a played match when SofaScore shows 1 for an empty half, when a number
+  was corrected between our two captures, or when the kickoff is missing. The first group has few shots, so the loss is not random.
+- Change: `scripts/research/forward.py` and `prepare_bench.py` as committed on `modellforskning`, unchanged. The nightly training
+  uses both. `prepare_bench.py` also stops zeros of coming matches from counting as played on later days. No pinned file touched.
+- Trained twice on one reading of the database, nothing stored. Gate set first: no match lost, forecasts within 1 % in the
+  middle and 10 % at most, own check against the research chain passed. Result: 6,990 -> 7,052 played matches, 62 back, 0 lost.
+  Forecasts for 35 coming matches: 0.2 % in the middle, 2.2 % at most. Largest difference to the research chain 1.6e-10.
+- Weight of 218 beside the price, before -> after: shots on goal first 0.950 -> 0.965, last 0.811 -> 0.792; shots 0.908 -> 0.919 and
+  0.917 -> 0.926. Graded matches in the price model: 1,481 -> 1,524 and 1,105 -> 1,138.
+- New test `tests/v2/test_mended_archive.py`: the three faults are repaired, real contradictions are still dropped. 984 Python tests passed.
+- Grading on the site only reads the whole match, so bets in such matches were already graded. Today's model (`count_model_v1`) still
+  trains without these matches: its files are pinned.
+- Unproven: better bets on new matches. This removes a bias; it is not evidence of profit.
+
 ### 2026-12-25 - The unpublished pages against today's stored data, before publishing
 
 Status: `VERIFIED` locally. Nothing published or written.
@@ -294,7 +313,8 @@ Status: display `VERIFIED` locally with real source responses. Not published. Sa
 
 ### 2026-12-25 - Shot odds read when they open, bets to Discord and a daily proof
 
-Status: `PARTIAL`. Tested locally and against live data read-only. Not published when this was written.
+Status: `PARTIAL`. Published on main 2026-12-25 (`b80c0b4`) after the owner's yes, and the Discord flow switched on. The proof ran on
+GitHub 23:13 UTC, is stored and is served by the live API (0 matches, as it should be). The first Discord message is not confirmed.
 
 - Objective: three improvements the owner chose. No model, bet rule or stored data changed.
 - Shot odds: a capture due the night before Unibet opens its shot lines now waits for them (`shot_lines_wait` in
@@ -305,7 +325,7 @@ Status: `PARTIAL`. Tested locally and against live data read-only. Not published
 - Count on stored captures since 1 October: 126 of 267 matches would have had their first shot price earlier, median 23.8 h.
   Assumes the lines open at the table's hours (research 285). Simulated on 35 coming matches: 20 read at a new time, 0 captures lost.
 - Cost: corners, goals and results odds for those matches are also read some hours later at that checkpoint.
-- Discord: n8n flow `ePgUWLHdmNb7M1nD`, a draft. Every 10 minutes it announces new open bets of 218, one message a match, each
+- Discord: n8n flow `ePgUWLHdmNb7M1nD`. Every 10 minutes it announces new open bets of 218, one message a match, each
   line once, none older than 3 h. Test run with pinned data succeeded, nothing was sent. Storage policy settings read back: PASS.
 - Proof: `scripts/forward_v2/measure_proof.py` runs the research script `forward_proof.py` unchanged after the nightly training
   and stores one derived document a day in `count_proofs`. The model page shows both amounts. Limit 20, matches from 26 December.
