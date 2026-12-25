@@ -19,6 +19,58 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Card bets graded by the bookmaker count
+
+Status: code `VERIFIED` locally, hosted operation `NOT STARTED` (not committed
+or deployed). Old results not regraded.
+
+- New `settlement/cards.py` counts cards from incidents by Unibet's rule and
+  stores `booked_cards` beside the unchanged `yellowCards` statistic, for full
+  time home, away and all. Used when grading model snapshots, forward bets,
+  formula results, the market part of matchup results, and in the daily audit.
+  Team profiles, matchup forecasts and models still read yellow cards.
+- Settlement regrades all stored bets on every run, and a changed terminal
+  matchup result raises an error. The rule therefore applies only to matches
+  with `source_date` from 2026-12-26 (`CARD_RULE_FROM`). If deployment comes after the
+  first such match has been graded, move that date forward first.
+- A side stays unsettled (`missing_actual`) without incidents, with fewer player
+  yellows than the statistic, or with a player card without a known minute.
+  This removes some matches with cards outside play, a small selection effect.
+- Real data, read-only: with the actual date limit no stored statistic changes
+  and no old match gets a count. Simulated on all old matches, 498 of 523 get a
+  count and 25 stay unsettled (22 with unknown card time, 3 with a missing
+  yellow). 150 of 3,989 distinct results flip. Of 205 stored card bets, 12 would
+  change result and 34 would become unsettled.
+- Full suite in four parallel parts: 225 + 240 + 202 + 215 = 882 passed, 20 of
+  them new.
+- `ev_model/score_evaluation.py` was not changed: no stored model score is for
+  cards.
+- Next: deploy before the matches on 2026-12-26 are graded, then compare the
+  first counts with the incidents. Regrading old rows is a separate decision.
+
+### 2026-12-25 - Card market settlement rule
+
+Status: bookmaker rule `VERIFIED`, our card grading `FAILED`, no code or data
+changed.
+
+- Source: Unibet Sweden's rules, version 2.2a, December 2026, football
+  paragraphs 5, 12 and 21, linked from https://www.unibet.se/general-info/terms.
+  For "Total Cards": yellow = 1, red = 2, yellow plus red = 3, two yellows plus
+  red = 3, maximum 3 per player. Only cards to players on the pitch count.
+- We map the market to `yellowCards` (`odds/mapper.py`) and grade it on the
+  yellow card count alone (`settlement/common.py`).
+- Read-only recount from `raw_incidents` for the 518 matches that have prices,
+  incidents and yellow card counts: the match total differs in 87 (16.8%), 85 of
+  them with a red card. On distinct match, scope and line, 165 of 4,140 results
+  flip (4.0%): 164 from under to over, 1 from over to under, in 72 matches.
+- The recount excludes cards to managers (70 cards without a player) and to
+  players already substituted. Cards to unused substitutes cannot be seen in
+  the incidents and may still be counted. No settled Unibet bet was compared.
+- Existing card rows in `formula_results` use the old count. Do not use them as
+  evidence for card betting.
+- Next, if cards are wanted: a separate card count from incidents next to
+  `yellowCards`, with old derived card results rebuilt.
+
 ### 2026-12-25 - Referee capture before kickoff
 
 Status: code and hosted start `VERIFIED`, first saved referee and predictive
@@ -47,8 +99,7 @@ value `UNPROVEN`.
   as of today, so they leak later matches. Six guessed referee history
   endpoints gave 404. Build as-of referee averages from our own matches.
 - One inspected Kambi event labels the market "Total Cards" (1001159529), not
-  yellow cards. Its rule for red cards is not checked. Do not grade or model
-  `yellowCards` prices until it is.
+  yellow cards. See the settlement rule entry above.
 - Next: read the coverage report after the first matches.
 
 ### 2026-12-25 - Starting lineup capture before kickoff

@@ -6,6 +6,7 @@ from typing import Any
 from ullebets_v2.forward_exposures import canonicalize_forward_bet_docs
 from ullebets_v2.forward_timing import evaluate_forward_timing
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
+from ullebets_v2.settlement.cards import bookmaker_stats
 from ullebets_v2.settlement.common import (
     build_result_lookup,
     build_stats_lookup,
@@ -121,6 +122,7 @@ def build_settled_docs(
     selection_source: str,
     settled_at: datetime,
 ) -> list[dict[str, Any]]:
+    match_stats_canonical = bookmaker_stats(match_stats_canonical)
     result_lookup = build_result_lookup(match_results_canonical)
     stats_lookup = build_stats_lookup(match_stats_canonical)
     stat_scope_lookup = build_stat_scope_lookup(match_stats_canonical)

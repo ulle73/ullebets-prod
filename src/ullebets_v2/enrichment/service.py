@@ -149,12 +149,15 @@ def _set_live_availability(database: Any, docs: dict) -> None:
     existing = {}
     if prior:
         for row in database["match_stats_canonical"].find(
-            query, projection={"match_key": 1, "stat_key": 1, "period": 1, "scope": 1, "actual_value": 1},
+            query, projection={"match_key": 1, "stat_key": 1, "period": 1, "scope": 1, "actual_value": 1,
+                               "booked_cards": 1},
         ):
-            existing[(row["match_key"], row["stat_key"], row["period"], row["scope"])] = row["actual_value"]
+            existing[(row["match_key"], row["stat_key"], row["period"], row["scope"])] = (
+                row["actual_value"], row.get("booked_cards"))
     changed = {
         row["match_key"] for row in docs["match_stats_canonical"]
-        if existing.get((row["match_key"], row["stat_key"], row["period"], row["scope"])) != row["actual_value"]
+        if existing.get((row["match_key"], row["stat_key"], row["period"], row["scope"])) != (
+            row["actual_value"], row.get("booked_cards"))
     }
     for result in docs["match_results"]:
         key = result["match_key"]

@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime
 import math
 
+from ullebets_v2.settlement.cards import bookmaker_stats
 from ullebets_v2.settlement.common import normalize_scope, result_is_finished
 
 CLOSE = "T_MINUS_10M"
@@ -69,7 +70,7 @@ def audit_forward_day(database, day: date, model_ids: set[str]) -> dict:
                     "settlement_result actual_value stake_units pnl_units official_clv closing_snapshot_time "
                     "closing_snapshot_label closing_odds clv_pct")
     finals = fetch("match_results_canonical", "home_score away_score")
-    stats = fetch("match_stats_canonical", "stat_key period scope actual_value")
+    stats = fetch("match_stats_canonical", "stat_key period scope actual_value booked_cards source_date")
     markers = {row["match_key"]: row.get("metrics", {}) for row in database["job_runs"].find(
         {"job_name": "formula_result_match_v1", "status": "succeeded", "match_key": {"$in": list(fixtures)}},
         {"match_key": 1, "metrics.settled": 1, "metrics.pending": 1, "metrics.result_docs": 1},
@@ -132,7 +133,7 @@ def audit_forward_day(database, day: date, model_ids: set[str]) -> dict:
         if not final:
             missing["awaiting_final"] += 1
         actuals = {(r["stat_key"], r["period"], normalize_scope(r["scope"])): r["actual_value"]
-                   for r in stats[key]}
+                   for r in bookmaker_stats(stats[key])}
         selections = {r["prediction_key"] for r in bets[key]}
         reported = {r["prediction_key"] for r in results[key]}
         if selections - reported:

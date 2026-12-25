@@ -8,6 +8,7 @@ from typing import Any, Iterable
 
 from pymongo import UpdateOne
 
+from ullebets_v2.settlement.cards import bookmaker_stats
 from ullebets_v2.settlement.common import (
     build_result_lookup,
     build_stat_scope_lookup,
@@ -181,9 +182,15 @@ def build_matchup_result_docs(
     result_lookup = build_result_lookup(match_results_canonical)
     stats_lookup = build_stats_lookup(match_stats_canonical)
     scopes = build_stat_scope_lookup(match_stats_canonical)
+    # The matchup forecast is about the statistic, the price about the bookmaker count.
+    market_lookup = build_stats_lookup(bookmaker_stats(match_stats_canonical))
     docs = []
     for observation in observations:
         actual = resolve_actual_context(row=observation, result_lookup=result_lookup, stats_lookup=stats_lookup, stat_scope_lookup=scopes)
+        settled = actual
+        if observation.get("market_eligibility") == "eligible":
+            settled = resolve_actual_context(row=observation, result_lookup=result_lookup, stats_lookup=market_lookup, stat_scope_lookup=scopes)
+        market_value = _number(settled.get("actual_value"))
         direction = str(observation.get("selected_direction") or "")
         baseline = _number(observation.get("league_baseline"))
         actual_value = _number(actual.get("actual_value"))
@@ -197,14 +204,14 @@ def build_matchup_result_docs(
         valid_market = False
         if not valid_predictor:
             lifecycle = "excluded_timing" if observation.get("exclusion_reason") == "outside_t1d_window" else "excluded_mapping"
-        elif actual.get("actual_resolution_status") == "missing_actual":
+        elif "missing_actual" in (actual.get("actual_resolution_status"), settled.get("actual_resolution_status")):
             lifecycle = "missing_actual"
         elif actual.get("actual_resolution_status") == "resolved" and actual_value is not None and baseline is not None and direction in {"over", "under"}:
             residual, predictor_verdict = predictor_result(direction, actual_value, baseline)
             line = _number(observation.get("line_value"))
             odds = _number(observation.get("selected_odds"))
             if observation.get("market_eligibility") == "eligible" and line is not None and odds is not None:
-                market_verdict, stake, pnl = market_result(direction, actual_value, line, odds)
+                market_verdict, stake, pnl = market_result(direction, market_value, line, odds)
                 valid_market = True
                 lifecycle = "resolved_market"
             else:
@@ -237,6 +244,8 @@ def build_matchup_result_docs(
             "odds_history": _odds_history(observation, market_snapshot_docs or [], closing),
             "refreshed_at": refreshed_at,
         }
+        if valid_market and market_value != actual_value:
+            doc["market_actual_value"] = market_value
         doc["result_fingerprint_sha256"] = result_fingerprint(doc)
         docs.append(doc)
     return docs

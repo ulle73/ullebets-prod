@@ -7,6 +7,7 @@ import json
 
 from ullebets_v1.registry.stats import get_stat_definition
 from ullebets_v2.fixtures.replay import build_support_lookup, canonical_json_hash, parse_iso_datetime
+from ullebets_v2.settlement.cards import attach_booked_cards
 
 
 STAT_KEY_ALIASES = {
@@ -480,6 +481,7 @@ def build_match_enrichment_documents(
     fixtures_canonical = list(fixtures_by_key.values())
     fixtures_canonical.sort(key=lambda row: (row["source_date"], row["match_key"]))
     match_stats_canonical = list(match_stats_by_key.values())
+    attach_booked_cards(match_stats_canonical, raw_incidents)
     match_stats_canonical.sort(
         key=lambda row: (row["match_key"], row["stat_key"], row["period"], row["scope"])
     )
