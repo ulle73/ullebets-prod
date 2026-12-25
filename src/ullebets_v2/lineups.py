@@ -1,4 +1,4 @@
-"""Collect starting lineups before kickoff, with one price before and one right after.
+"""Collect lineups and referee before kickoff, with one price before and one right after the lineup.
 
 Prices live in their own collection. Existing models, closing lines and frozen
 policies read market_snapshots and must not change because lineups are collected.
@@ -15,13 +15,16 @@ from ullebets_v2.checkpoints.service import build_market_snapshot_docs
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig, default_transport, extract_host, join_url
 from ullebets_v2.odds.service import load_fixture_targets_from_database, run_unibet_odds_ingest
 from ullebets_v2.storage.bulk import upsert_rows
-from ullebets_v2.storage.collections import FIXTURES_CANONICAL, LINEUP_PRICES, RAW_LINEUPS, RAW_ODDS_KAMBI
+from ullebets_v2.storage.collections import (
+    FIXTURES_CANONICAL, LINEUP_PRICES, RAW_LINEUPS, RAW_MATCH_DETAILS, RAW_ODDS_KAMBI,
+)
 from ullebets_v2.support.schemas import stable_json_hash
 
 # Start a little before the 75 minutes when the earliest leagues publish.
 WINDOW = timedelta(minutes=80)
 POLL_EVERY = timedelta(minutes=5)
 PRICE_RETRY = timedelta(minutes=3)
+REFEREE_RETRY = timedelta(minutes=20)
 KEY_PAUSE = timedelta(hours=1)
 BEFORE, AFTER = "LINEUP_BEFORE", "LINEUP_AFTER"
 STATS = ("cornerKicks", "shotsOnGoal", "totalShots")
@@ -47,23 +50,37 @@ def lineup_state(payload: Any) -> str:
     return "confirmed" if payload.get("confirmed") is True and eleven else "predicted"
 
 
+def referee_state(payload: Any) -> str:
+    """The match detail counts as missing until it names a referee."""
+    event = payload.get("event", payload) if isinstance(payload, dict) else None
+    referee = event.get("referee") if isinstance(event, dict) else None
+    return "named" if isinstance(referee, dict) and referee.get("name") else "missing"
+
+
 class LineupSource:
-    """Two providers that both state whether a lineup is confirmed."""
+    """Two providers that both state whether a lineup is confirmed and name the referee."""
 
     def __init__(self, config: EnrichmentSourceConfig, *, transport: Any = default_transport,
                  clock: Callable[[], datetime] = utc_now) -> None:
         self.keys, self.transport, self.clock = config.rapidapi_keys, transport, clock
         # Statistics import uses the second provider first, so spare its quota.
-        self.providers = (
-            ("sport-api-real-time", join_url(config.rapidapi_sport_api_real_time_base_url, "/matches/lineups")),
-            ("sofascore", join_url(config.rapidapi_sofascore_base_url, "/matches/get-lineups")),
-        )
+        fast, second = config.rapidapi_sport_api_real_time_base_url, config.rapidapi_sofascore_base_url
+        self.lineup_urls = (("sport-api-real-time", join_url(fast, "/matches/lineups")),
+                            ("sofascore", join_url(second, "/matches/get-lineups")))
+        self.detail_urls = (("sport-api-real-time", join_url(fast, "/matches/details")),
+                            ("sofascore", join_url(second, "/matches/detail")))
         self.paused: dict[tuple[str, int], datetime] = {}
         self.working: dict[str, int] = {}
 
     def fetch(self, match_id: str) -> tuple[str, Any, str | None]:
+        return self._ask(self.lineup_urls, match_id, lineup_state)
+
+    def fetch_details(self, match_id: str) -> tuple[str, Any, str | None]:
+        return self._ask(self.detail_urls, match_id, referee_state)
+
+    def _ask(self, urls, match_id: str, classify: Callable[[Any], str]) -> tuple[str, Any, str | None]:
         answered = None
-        for name, url in self.providers:
+        for name, url in urls:
             first = self.working.get(name, 0)
             for slot in sorted(range(len(self.keys)), key=lambda item: item != first):
                 if self.paused.get((name, slot), datetime.min.replace(tzinfo=UTC)) > self.clock():
@@ -80,7 +97,7 @@ class LineupSource:
                 payload = response.data
                 if isinstance(payload, dict) and isinstance(payload.get("data"), dict):
                     payload = payload["data"]
-                state = lineup_state(payload)
+                state = classify(payload)
                 if state != "missing":
                     return state, payload, name
                 answered = name
@@ -110,7 +127,7 @@ def capture_lineups(database: Any, *, source: LineupSource, support_docs: dict[s
                     clock: Callable[[], datetime] = utc_now, transport: Any | None = None) -> dict[str, int]:
     """One pass. The database holds progress; attempts only spaces out requests."""
     now = now or clock()
-    summary = {"checked": 0, "confirmed": 0, "before_prices": 0, "after_prices": 0}
+    summary = {"checked": 0, "confirmed": 0, "before_prices": 0, "after_prices": 0, "referees": 0}
     targets = {row["match_key"]: row for row in load_fixture_targets_from_database(
         database=database, max_days_ahead=1, reference_time=now, forward_only=True)
         if now < _utc(row["start_time"]) <= now + WINDOW and row["match_key"].startswith("sofascore:")}
@@ -155,6 +172,23 @@ def capture_lineups(database: Any, *, source: LineupSource, support_docs: dict[s
             confirmed.add(key)
             summary["confirmed"] += 1
     summary["after_prices"] = prices([key for key in targets if key in confirmed], AFTER)
+    # Last, so that the referee never delays a price. The raw detail also keeps
+    # the referee's career counts as they stood before this match.
+    named = {row["match_key"] for row in database[RAW_MATCH_DETAILS].find(query, {"_id": 0, "match_key": 1})}
+    for key, target in targets.items():
+        if key in named or not claim(key, "referee", REFEREE_RETRY):
+            continue
+        state, payload, provider = source.fetch_details(key.split(":", 1)[1])
+        seen_at, start = clock(), _utc(target["start_time"])
+        if state != "named" or seen_at >= start:
+            continue
+        payload_hash = stable_json_hash(payload)
+        summary["referees"] += upsert_rows(database[RAW_MATCH_DETAILS], [{
+            "detail_key": f"{key}|{payload_hash}", "match_key": key, "payload": payload,
+            "payload_hash": payload_hash, "referee": payload.get("event", payload)["referee"],
+            "source_provider": provider, "source_workflow": source_workflow,
+            "league_key": target.get("league_key"), "match_start_time": start, "fetched_at": seen_at,
+        }], key_fields=("detail_key",), insert_only=True)
     return summary
 
 
@@ -214,13 +248,16 @@ def read_lineup_coverage(database: Any, *, now: datetime | None = None) -> dict[
         for row in database[LINEUP_PRICES].find({"match_key": {"$in": keys}}, {"_id": 0}):
             if row.get("stat_key") in STATS:
                 prices[row["match_key"]].append(row)
+    referees = {row["match_key"] for row in database[RAW_MATCH_DETAILS].find(
+        {"match_key": {"$in": keys}}, {"_id": 0, "match_key": 1})} if keys else set()
     leagues: dict[str, dict[str, Any]] = {}
     moves: dict[str, list[float]] = defaultdict(list)
     for fixture in fixtures:
         key, start = fixture["match_key"], _utc(fixture["start_time"])
         league = leagues.setdefault(str(fixture.get("league_key")), {"matches": 0, "confirmed": 0, "complete": 0,
-                                                                     "minutes": []})
+                                                                     "referee": 0, "minutes": []})
         league["matches"] += 1
+        league["referee"] += key in referees
         seen = [_utc(row["first_seen_at"]) for row in lineups[key] if row["state"] == "confirmed"]
         if not seen or min(seen) >= start:
             continue

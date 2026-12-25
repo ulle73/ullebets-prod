@@ -21,6 +21,7 @@ RAW_INCIDENTS = "raw_incidents"
 RAW_SHOTMAPS = "raw_shotmaps"
 RAW_RESULTS = "raw_results"
 RAW_LINEUPS = "raw_lineups"
+RAW_MATCH_DETAILS = "raw_match_details"
 MATCH_RESULTS_CANONICAL = "match_results_canonical"
 MATCH_STATS_CANONICAL = "match_stats_canonical"
 
@@ -74,6 +75,7 @@ CANONICAL_COLLECTION_NAMES = (
     RAW_SHOTMAPS,
     RAW_RESULTS,
     RAW_LINEUPS,
+    RAW_MATCH_DETAILS,
     MATCH_RESULTS_CANONICAL,
     MATCH_STATS_CANONICAL,
     TEAMPROFILES,

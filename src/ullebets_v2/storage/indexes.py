@@ -40,6 +40,7 @@ from ullebets_v2.storage.collections import (
     RAW_FIXTURES,
     RAW_INCIDENTS,
     RAW_LINEUPS,
+    RAW_MATCH_DETAILS,
     RAW_MATCH_STATISTICS,
     RAW_ODDS_KAMBI,
     RAW_RESULTS,
@@ -469,6 +470,13 @@ def build_core_index_plan() -> list[dict[str, Any]]:
             "collection": RAW_LINEUPS,
             "indexes": [
                 {"keys": [("lineup_key", 1)], "name": "lineup_key_unique", "unique": True},
+                {"keys": [("match_key", 1)], "name": "match_key"},
+            ],
+        },
+        {
+            "collection": RAW_MATCH_DETAILS,
+            "indexes": [
+                {"keys": [("detail_key", 1)], "name": "detail_key_unique", "unique": True},
                 {"keys": [("match_key", 1)], "name": "match_key"},
             ],
         },

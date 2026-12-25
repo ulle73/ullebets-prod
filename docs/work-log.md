@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Referee capture before kickoff
+
+Status: code `VERIFIED` locally, hosted operation `NOT STARTED` (not committed
+or deployed), predictive value `UNPROVEN`.
+
+- The lineup pass also reads the match detail once per match and stores it in
+  `raw_match_details` when it names a referee, with provider and receipt time.
+  A missing referee is retried every 20 minutes. It runs last in each pass, so
+  it never delays a price. The raw detail keeps the referee's career counts as
+  they stood before the match, which cannot be recreated later.
+- Live check of the next 14 fixtures, in memory without database writes: 13
+  had a named referee (10 of 10 Premier League, 3 of 4 A-League). All ten
+  Premier League fixtures had a predicted lineup, formation and a list of
+  missing players. The four A-League fixtures had no lineup yet.
+- Full suite in four parallel parts: 213 + 215 + 211 + 223 = 862 passed.
+- `report_lineup_coverage.py` now also counts matches with a saved referee.
+- No model uses referee, injuries or formation.
+- Next: deploy, then read the coverage report after the first matches.
+
 ### 2026-12-25 - Starting lineup capture before kickoff
 
 Status: code and hosted start `VERIFIED`, confirmed lineups before kickoff

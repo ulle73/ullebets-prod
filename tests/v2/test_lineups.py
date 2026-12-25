@@ -8,7 +8,7 @@ import pytest
 
 from ullebets_v2 import lineups
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig, HttpJsonResponse
-from ullebets_v2.lineups import BackgroundTick, LineupSource, capture_lineups, lineup_state, read_lineup_coverage
+from ullebets_v2.lineups import BackgroundTick, LineupSource, capture_lineups, lineup_state, read_lineup_coverage, referee_state
 
 START = datetime(2026, 12, 26, 15, tzinfo=UTC)
 KEY = "sofascore:1"
@@ -61,18 +61,25 @@ class Collection:
 def database(**fixture):
     row = {"match_key": KEY, "start_time": START, "status_type": "notstarted", "league_key": "pl", **fixture}
     return {"fixtures_canonical": Collection([row]), "raw_lineups": Collection(), "lineup_prices": Collection(),
-            "raw_odds_kambi": Collection()}
+            "raw_match_details": Collection(), "raw_odds_kambi": Collection()}
 
 
 class Source:
     def __init__(self, *answers):
         self.answers, self.calls = list(answers), 0
+        self.details, self.detail_calls = ["missing", "named"], 0
 
     def fetch(self, match_id):
         assert match_id == "1"
         self.calls += 1
         state = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
         return state, payload(state == "confirmed") if state in ("confirmed", "predicted") else None, "test"
+
+
+    def fetch_details(self, match_id):
+        self.detail_calls += 1
+        state = self.details.pop(0) if len(self.details) > 1 else self.details[0]
+        return state, {"id": 1, "referee": {"name": "R", "games": 5}} if state == "named" else None, "test"
 
 
 @pytest.fixture
@@ -113,7 +120,8 @@ def test_price_before_then_lineup_then_a_new_price_right_after(odds):
     assert source.calls == 1
     run(db, source, 73, attempts)
     odds.price = 1.6
-    assert run(db, source, 60, attempts) == {"checked": 1, "confirmed": 1, "before_prices": 0, "after_prices": 1}
+    assert run(db, source, 60, attempts) == {"checked": 1, "confirmed": 1, "before_prices": 0, "after_prices": 1,
+                                             "referees": 0}
     odds.price = 1.1
     run(db, source, 50, attempts)
     run(db, source, 50, {})  # A restarted runner continues from the database.
@@ -143,6 +151,33 @@ def test_answer_received_after_kickoff_is_not_stored(odds):
     capture_lineups(db, source=Source("confirmed"), support_docs={}, source_workflow="t", attempts={},
                     now=at(1), clock=lambda: START)
     assert db["raw_lineups"].rows == []
+
+
+def test_referee_is_retried_slowly_and_saved_once(odds):
+    db, attempts, source = database(), {}, Source("predicted")
+    for minutes in (78, 70, 58, 38):
+        run(db, source, minutes, attempts)
+    run(db, source, 30, {})  # A restarted runner sees it in the database.
+    assert source.detail_calls == 2
+    [row] = db["raw_match_details"].rows
+    assert (row["match_key"], row["referee"]["name"], row["fetched_at"]) == (KEY, "R", at(58))
+
+
+def test_referee_answer_after_kickoff_is_not_stored(odds):
+    db, source = database(), Source("predicted")
+    source.details = ["named"]
+    capture_lineups(db, source=source, support_docs={}, source_workflow="t", attempts={},
+                    now=at(1), clock=lambda: START)
+    assert db["raw_match_details"].rows == []
+
+
+def test_referee_needs_a_name_and_falls_back_to_second_provider():
+    assert referee_state({"event": {"referee": {"name": "R"}}}) == referee_state({"referee": {"name": "R"}}) == "named"
+    assert [referee_state(value) for value in (None, {}, {"event": None}, {"referee": {"id": 1}})] == ["missing"] * 4
+    source, calls, _ = source_with(lambda host, key: (
+        200, {}, {"event": {"referee": {"name": "R"}} if host == "sofascore" else {}}))
+    assert source.fetch_details("1")[::2] == ("named", "sofascore")
+    assert len(calls) == 2
 
 
 def source_with(answer):
@@ -211,11 +246,12 @@ def test_coverage_counts_matches_never_polled_and_measures_movement():
         {"match_key": "sofascore:0", "state": "missing", "first_seen_at": old, "last_seen_at": old},
         {"match_key": KEY, "state": "predicted", "first_seen_at": at(78), "last_seen_at": at(65)},
         {"match_key": KEY, "state": "confirmed", "first_seen_at": at(60), "last_seen_at": at(60)}]
+    db["raw_match_details"].rows = [{"match_key": KEY}]
     price = {"match_key": KEY, "stat_key": "cornerKicks", "offer_key": "o", "under_odds": 2.0}
     db["lineup_prices"].rows = [{**price, "snapshot_label": "LINEUP_BEFORE", "snapshot_time": at(78), "over_odds": 2.0},
                                 {**price, "snapshot_label": "LINEUP_AFTER", "snapshot_time": at(60), "over_odds": 1.6}]
     report = read_lineup_coverage(db, now=START + timedelta(hours=1))
-    assert report["leagues"] == {"pl": {"matches": 2, "confirmed": 1, "complete": 1,
+    assert report["leagues"] == {"pl": {"matches": 2, "confirmed": 1, "complete": 1, "referee": 1,
                                         "median_minutes_before": 60.0, "complete_share": 0.5}}
     assert report["price_movement"] == {
         "cornerKicks": {"pairs": 1, "moved_share": 1.0, "mean_probability_change": 0.0556}}

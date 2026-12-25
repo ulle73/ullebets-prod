@@ -36,6 +36,7 @@ from ullebets_v2.storage.collections import (
     LINEUP_PRICES,
     MARKET_SNAPSHOTS,
     RAW_LINEUPS,
+    RAW_MATCH_DETAILS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
 from ullebets_v2.storage.mongo import get_database
@@ -426,7 +427,8 @@ def main() -> int:
         session_plan = [
             row
             for row in build_core_index_plan()
-            if row["collection"] in (CLOSING_WATCH_SESSIONS, RAW_LINEUPS, LINEUP_PRICES)
+            if row["collection"] in (
+                CLOSING_WATCH_SESSIONS, RAW_LINEUPS, RAW_MATCH_DETAILS, LINEUP_PRICES)
         ]
         bootstrap_indexes(database, plan=session_plan)
     support_docs = load_support_documents(

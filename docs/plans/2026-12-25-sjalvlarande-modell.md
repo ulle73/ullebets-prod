@@ -109,7 +109,8 @@ nytt odds före avspark. Klarar ingen liga det stryks startelvan ur planen.
 
 **Läge 2026-12-25:** insamlingen är byggd, testad och publicerad. Två
 källor anger om startelvan är bekräftad. Ingen bekräftad startelva har ännu
-hämtats före avspark. Odds från fler bolag är inte undersökt.
+hämtats före avspark. Odds från fler bolag är inte undersökt. Hämtning av domare
+är byggd och testad men inte publicerad.
 
 ### Steg 3. Antalsmodellen
 
