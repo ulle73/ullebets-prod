@@ -21,8 +21,8 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-25 - Starting lineup capture before kickoff
 
-Status: code `VERIFIED` locally, hosted operation `NOT STARTED` (not committed
-or deployed), confirmed lineups before kickoff `UNPROVEN`.
+Status: code and hosted start `VERIFIED`, confirmed lineups before kickoff
+`UNPROVEN`.
 
 - `src/ullebets_v2/lineups.py` runs beside the closing watch from 80 minutes
   before kickoff. It polls every five minutes until a lineup is confirmed
@@ -47,7 +47,14 @@ or deployed), confirmed lineups before kickoff `UNPROVEN`.
   league, minutes before kickoff and price movement. Now empty, as expected.
 - CodeGraph is not installed on this workstation and was not used.
 - Not done: comparison of odds from more bookmakers.
-- Next: deploy, then read the coverage report after the first matches.
+- Pushed `777e3b7`. Closing watch run 51691501820 succeeded in write mode with
+  one lineup pass, zero errors and zero matches in range. Both collections and
+  their unique indexes exist and are empty.
+- Prematch information not yet used by any model: the lineup response also has
+  `missingPlayers` and formation, and the match detail response names the
+  referee (three of three fixtures checked, one before kickoff). V6 uses 38
+  base inputs: price, line, market and the team history of the same statistic.
+- Next: read the coverage report after the first matches on 26 December.
 
 ### 2026-12-25 - Alarm outside GitHub through n8n and Discord
 

@@ -107,7 +107,7 @@ pris 5–30 minuter före avspark, och ett provocerat stopp har gett larm.
 **Klart när:** minst 90 % av matcherna i en liga har bekräftad startelva och ett
 nytt odds före avspark. Klarar ingen liga det stryks startelvan ur planen.
 
-**Läge 2026-12-25:** insamlingen är byggd och testad men inte publicerad. Två
+**Läge 2026-12-25:** insamlingen är byggd, testad och publicerad. Två
 källor anger om startelvan är bekräftad. Ingen bekräftad startelva har ännu
 hämtats före avspark. Odds från fler bolag är inte undersökt.
 

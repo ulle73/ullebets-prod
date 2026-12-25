@@ -213,7 +213,7 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
   with an unreachable address (2026-12-25).
 - [ ] `UNPROVEN` The n8n alarm fires on a real stop of the GitHub schedules.
 - [ ] `UNPROVEN` At least 90% of matches in one league have a confirmed lineup
-  and a new price before kickoff. Capture is built and tested, not deployed.
+  and a new price before kickoff. Capture is deployed, no match has been in range yet.
 - [ ] 14 consecutive days where at least 95 % of priced matches have a price
   5-30 minutes before kickoff.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
