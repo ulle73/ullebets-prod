@@ -8,10 +8,16 @@ from ullebets_v2.storage.collections import SUPPORT_LEAGUES, SUPPORT_TEAMS, TEAM
 
 
 def _league_habits(database: Any, league_key: str, cutoff: str) -> list[dict[str, Any]]:
-    # "current" profiles sort after every date, so the upper limit leaves them out.
-    newest = service._find_rows(
-        database, TEAMPROFILES, {"league_key": league_key, "profile_date": {"$lte": cutoff}},
-        projection={"_id": 0, "profile_date": 1}, sort=[("profile_date", -1)], limit=1)
+    # "current" profiles sort after every date, so the upper limit leaves them out. Profiles are rebuilt daily: look at
+    # the last weeks first, because reading every saved day of a league takes seconds.
+    query = {"league_key": league_key, "profile_date": {"$lte": cutoff}}
+    newest: list[dict[str, Any]] = []
+    recent = {**service._since({}, cutoff)["profile_date"], **query["profile_date"]}
+    for wanted in ({**query, "profile_date": recent}, query):
+        newest = service._find_rows(database, TEAMPROFILES, wanted, projection={"_id": 0, "profile_date": 1},
+                                    sort=[("league_key", -1), ("profile_date", -1)], limit=1)
+        if newest:
+            break
     if not newest:
         return []
     return service._find_rows(

@@ -54,8 +54,11 @@ Status: `VERIFIED` locally against live data read-only. Published on main 2026-1
 - Tests: Python in four parallel parts `984 passed` (193, 244, 246, 301); `npx vitest run` `115 passed` in 29 files;
   `tsc -b`, ESLint and `npm run build` clean. All pages viewed at 1366 and 390 px without sideways overflow or errors.
 - `UNPROVEN`: that any of this beats the odds. Line-ups are not stored, so an absent player counts as no shot.
-- The new numbers appear only after publishing and one run of `update-teamstats-and-teamprofiles.yml`; until then the
-  sections are hidden and `/statistik` says the numbers are not ready.
+- Published as `6e5d204`. Profile job `51831568478` succeeded on that commit (not a dry run); the live API then returned
+  128 teams and 1,023 shooters dated 2026-12-25.
+- Found live and fixed: `/api/v1/habits` took 27 s the first time and 16 s uncached, close to the 30 s limit. The earlier
+  time had been measured on local files. Finding the newest day read every saved day of a league; it now looks at the last
+  14 days first. 0.7-0.9 s against the live database, same 128 teams. Python 984 passed.
 - Next justified test: the shooter picks again once line-ups are stored, so that refunded bets can be told from lost ones.
 
 ### 2026-12-25 - Model 218 beside today's model, odds moves, Unibet links and hit history
