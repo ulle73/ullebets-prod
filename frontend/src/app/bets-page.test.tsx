@@ -58,13 +58,14 @@ describe('bets page', () => {
     expect(screen.getAllByRole('article')).toHaveLength(1);
   });
 
-  it('can show one time and the other model', async () => {
+  it('opens on model 218 and can show one time and the other model', async () => {
     const { fetchMock } = renderApp('/spel', { '/api/v1/bets': body({ bets: [{ ...open, minutesBefore: 29 }] }) });
     expect(await screen.findByText(/^Spelat /)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Sista oddset/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Modell 218' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hörnor' }));
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?stat=cornerKicks&stage=last&model=average_218&status=pending&limit=50'));
+    fireEvent.click(screen.getByRole('button', { name: 'Dagens modell' }));
+    await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?stat=cornerKicks&stage=last&model=count_model_v1&status=pending&limit=50'));
   });
 
   it('shows how often the closing model beat the closing odds', async () => {
@@ -117,6 +118,7 @@ describe('bets page', () => {
     renderApp('/modell', { '/api/v1/bets': body({ comparison: { matches: 6, prices: 40, models } }) });
     expect(await screen.findByRole('row', { name: /Dagens modell 9 4 \+5,0 % −10,0 % −0,40 u/ })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Modell 218 2 1 \+8,0 % \+90,0 % \+0,90 u/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('rowheader').slice(0, 2).map((row) => row.textContent)).toEqual(['Modell 218', 'Dagens modell']);
     expect(screen.getByText(/40 st i 6 matcher/)).toBeInTheDocument();
   });
 });

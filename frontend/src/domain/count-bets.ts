@@ -44,6 +44,9 @@ export interface CountBetsResponse {
 }
 
 export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218' };
+/** 218 is the standard model, so it always comes first. */
+export const modelOrder: CountModel[] = ['average_218', 'count_model_v1'];
+export const modelOptions = modelOrder.map((model): [CountModel, string] => [model, modelNames[model]]);
 export const statNames: Record<CountStat, string> = { totalShots: 'Skott', shotsOnGoal: 'Skott på mål', cornerKicks: 'Hörnor' };
 export const stageNames: Record<CountStage, string> = {
   first: 'Första oddset', '3d': '3 dagar före', '2d': '2 dagar före', '1d': '1 dag före', '12h': '12 timmar före', '2h': '2 timmar före', '30m': '30 minuter före', last: 'Sista oddset',

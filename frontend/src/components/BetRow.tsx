@@ -1,5 +1,5 @@
 import { betOfferKey } from '../domain/prices';
-import { before, betTitle, count, groupBy, matchName, modelNames, odds, outcome, percent, pick, stageNames, units, when, type CountBet } from '../domain/count-bets';
+import { before, betTitle, count, groupBy, matchName, modelNames, modelOrder, odds, outcome, percent, pick, stageNames, units, when, type CountBet } from '../domain/count-bets';
 import { CountScale } from './CountScale';
 import { OddsPeek } from './OddsMoves';
 
@@ -41,7 +41,8 @@ function BetRow({ bet, showModel }: { bet: CountBet; showModel: boolean }) {
 /** The newest bet in full for every statistic, and all bets in time order when there are several. */
 export function BetGroup({ bets }: { bets: CountBet[] }) {
   const showModel = new Set(bets.map((bet) => bet.model)).size > 1;
-  return groupBy(bets, (bet) => `${bet.stat} ${bet.model}`).map(([stat, group]) => {
+  const ordered = [...bets].sort((a, b) => modelOrder.indexOf(a.model) - modelOrder.indexOf(b.model));
+  return groupBy(ordered, (bet) => `${bet.stat} ${bet.model}`).map(([stat, group]) => {
     const rows = [...group].sort((a, b) => b.minutesBefore - a.minutesBefore);
     return (
       <div className="bet-group" key={stat}>

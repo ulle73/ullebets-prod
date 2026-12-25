@@ -87,12 +87,34 @@ describe('bet builder', () => {
     expect(panel.getAllByRole('listitem').map((row) => row.textContent)).toEqual(['Fulham hemma2/2', 'Fulham borta0/1', 'Brighton borta0/1']);
   });
 
-  it('can show model 218, which only plays over on shots', async () => {
+  it('opens on model 218, which only plays over on shots, and keeps the other model to choose', async () => {
     const average = { expected: 9, overProbability: 0.6, underProbability: 0.4, overEv: 0.2, underEv: -0.3 };
     show([offer({ average }), offer({ statKey: 'totalShots', line: 24.5, underOdds: null, overEv: -0.1, average }), offer({ statKey: 'shotsOnGoal', line: 9.5, overEv: 0.3 })]);
-    await userEvent.click(screen.getByRole('button', { name: 'Modell 218' }));
+    expect(within(screen.getByRole('group', { name: 'Modell' })).getAllByRole('button').map((button) => button.textContent)).toEqual(['Modell 218', 'Dagens modell']);
+    expect(screen.getByRole('button', { name: 'Modell 218' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(screen.getByRole('region', { name: 'Bästa spelen' })).getAllByRole('listitem').map((row) => row.textContent)).toEqual([expect.stringContaining('Över 24,5 skott')]);
     expect(screen.getByRole('link', { name: /Över 9,5 skott på mål.*EV saknas/ })).toBeInTheDocument();
+    expect(screen.getByText(/räknar inte på alla linor här/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Dagens modell' }));
+    expect(screen.getByRole('link', { name: /Över 9,5 skott på mål, Båda lagen.*EV \+30,0 %/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Modell 218 räknar inte/)).not.toBeInTheDocument();
+  });
+
+  it('opens on the model of today when 218 has never priced the match, and says so', async () => {
+    show([offer({})]);
+    expect(screen.getByRole('button', { name: 'Dagens modell' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Modell 218 har inte räknat på den här matchen. Därför visas dagens modell.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Över 9,5 hörnor, Båda lagen.*EV \+10,0 %/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Modell 218' }));
+    expect(screen.getByText('Modell 218 har inte räknat på den här matchen.')).toBeInTheDocument();
+  });
+
+  it('says that 218 has no values for a half', async () => {
+    const average = { expected: 9, overProbability: 0.4, underProbability: 0.6, overEv: -0.2, underEv: 0.1 };
+    show([offer({ average }), offer({ period: '1ST', line: 4.5 })]);
+    expect(screen.getByText('Modell 218 hittar inget spel med oddsen just nu.')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Period för hörnor' }), 'Första halvlek');
+    expect(screen.getByText('Modell 218 räknar inte på halvlekar. Välj Dagens modell för att se EV.')).toBeInTheDocument();
   });
 
   it('keeps old formulas out of the list of value and says why', () => {

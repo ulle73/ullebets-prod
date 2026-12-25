@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Model 218 is the model the site opens on
+
+Status: `VERIFIED` locally against the live API. Not published, waiting for the owner's yes. No bets, models or stored data changed.
+
+- Objective: show 218 first everywhere, keep today's model one click away. Reason: result 283, where bets only today's
+  model wanted returned -11.4 % [-36.9, +15.7] on 91 bets and its value beyond 218 was -0.07 +/- 0.23 true. Historical, not forward proof.
+- Frontend only: order and names in `domain/count-bets.ts`, `ModelChoice`, `useModelChoice` (no choice = 218, `?modell=dagens`
+  = today's model, old `?modell=218` links still work), `BetRow`, `ModelOverviewPage`, `BetsPage`, `BetBuilder`.
+  `shot-forecast.ts` (live shot calculator) now starts from 218's expected shots when they exist.
+- 218 has no values for corner halves (14 of 63 modelled lines in Ipswich - Brentford). The page says so and points to
+  today's model. A match 218 never priced opens on today's model with a note, so no EV disappears.
+- Tests in a clean copy of `da766aa`: types, lint and build clean; 59 + 59 frontend tests passed. One team-page test timed
+  out at 5 s while the build ran beside it, and passed alone twice and in a full rerun of its half.
+- Looked at: bets, model and match backtest at 810 px, bets and backtest at 375 px. First bet of 218 is stored: Adelaide
+  United over 5.5 shots on goal at 1.63, 25 December 21:10 UTC.
+- Unproven: forward profit of either model. Next justified test: that the Adelaide bet is graded after 27 December.
+
 ### 2026-12-25 - Team habits, shooters, live shot calculator and a cleaner site
 
 Status: `VERIFIED` locally against live data read-only. Published on main 2026-12-25 after the owner's yes.

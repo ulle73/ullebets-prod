@@ -4,7 +4,7 @@ import { ModelChoice } from '../components/ModelChoice';
 import { useModelChoice } from '../components/useModelChoice';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets } from '../data/queries';
-import { groupBy, modelNames, percent, stageNames, statNames, units, when, type CountCell, type CountComparison } from '../domain/count-bets';
+import { groupBy, modelNames, modelOrder, percent, stageNames, statNames, units, when, type CountCell, type CountComparison } from '../domain/count-bets';
 
 function verdict(cell: CountCell): string {
   if (cell.settled < 300) return `${cell.settled} av 300`;
@@ -21,7 +21,7 @@ function Comparison({ data }: { data: CountComparison }) {
       <div className="bet-table">
         <table>
           <thead><tr><th scope="col">Modell</th><th scope="col">Spel</th><th scope="col">Rättade</th><th scope="col">Vår EV</th><th scope="col">Faktiskt</th><th scope="col">Enheter</th><th scope="col">Slog sista</th></tr></thead>
-          <tbody>{data.models.map((row) => (
+          <tbody>{[...data.models].sort((a, b) => modelOrder.indexOf(a.model) - modelOrder.indexOf(b.model)).map((row) => (
             <tr key={row.model}>
               <th scope="row">{modelNames[row.model]}</th><td>{row.bets}</td><td>{row.settled}</td><td>{percent(row.expectedEv)}</td>
               <td className={row.roi === null ? undefined : row.roi >= 0 ? 'is-won' : 'is-lost'}>{percent(row.roi)}</td><td>{units(row.profit)}</td>

@@ -147,7 +147,7 @@ export function BetsPage() {
               {!data.bets.length ? (
                 <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'}
                   detail={settled ? 'Spelen rättas några timmar efter matchen.'
-                    : model === 'average_218' ? 'Modell 218 spelar sällan. Den tar bara över på skott och skott på mål, till odds mellan 1,50 och 4.'
+                    : model === 'average_218' ? 'Modell 218 spelar sällan. Den tar bara över på skott och skott på mål, till odds mellan 1,50 och 4. Spelen från Dagens modell finns kvar, välj den här ovanför.'
                       : 'Ett spel dyker upp här när vi har hämtat nya odds och modellen tycker att något är för högt.'} />
               ) : settled ? (
                 <>

@@ -4,7 +4,7 @@ import { OddsMoves } from '../../components/OddsMoves';
 import { Peek } from '../../components/Peek';
 import { StateNotice } from '../../components/StateNotice';
 import { useMatchPrices } from '../../data/queries';
-import { count, groupBy, modelNames, percent, when, type CountModel } from '../../domain/count-bets';
+import { count, groupBy, modelOptions, percent, when, type CountModel } from '../../domain/count-bets';
 import { formatOdds } from '../../domain/formatters';
 import { earlierCounts, wentOver, type PriceSide } from '../../domain/prices';
 import type { MarketOffer, MatchDetailResponse } from '../../domain/types';
@@ -55,7 +55,12 @@ function Picker({ label, value, options, onChange }: { label: string; value: str
 }
 
 export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResponse; homeName: string; awayName: string }) {
-  const [model, setModel] = useState<CountModel>('count_model_v1');
+  const [chosen, setModel] = useState<CountModel | null>(null);
+  const counted = data.marketOffers.filter((offer) => offer.valueModel === 'count');
+  // 218 is the standard. Matches it has never priced open on today's model, so their values stay visible.
+  const missing = counted.length > 0 && !counted.some((offer) => offer.average);
+  const model = chosen ?? (missing ? 'count_model_v1' : 'average_218');
+  const onlyToday = new Set(model === 'average_218' ? counted.filter((offer) => !offer.average).map((offer) => offer.offerKey) : []);
   const [showAll, setShowAll] = useState(false);
   const [picks, setPicks] = useState<Record<string, { scope: string; period: string }>>({});
   const matchKey = data.match.matchKey;
@@ -143,7 +148,8 @@ export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResp
   return (
     <div className="builder">
       <section className="analytics-panel builder-top" aria-label="Bästa spelen">
-        <Buttons<CountModel> label="Modell" value={model} onChange={setModel} options={[['count_model_v1', modelNames.count_model_v1], ['average_218', modelNames.average_218]]} />
+        <Buttons<CountModel> label="Modell" value={model} onChange={setModel} options={modelOptions} />
+        {missing && <p className="builder-note">Modell 218 har inte räknat på den här matchen.{model === 'count_model_v1' && ' Därför visas dagens modell.'}</p>}
         <header><h2>Bästa spelen</h2><p>Högst EV först. Oddsen är hämtade {updated ? when(updated) : 'vid okänd tid'}. EV är modellens uträkning, inte en bevisad vinst.{model === 'average_218' && ' Modell 218 spelar bara över på skott och skott på mål, till odds 1,50–4.'}</p></header>
         {plus.length ? (
           <ol>
@@ -159,7 +165,7 @@ export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResp
               </li>
             ))}
           </ol>
-        ) : <p className="builder-empty">Ingen lina har +EV med oddsen just nu.</p>}
+        ) : <p className="builder-empty">{model === 'average_218' && counted.length > 0 && !missing ? 'Modell 218 hittar inget spel med oddsen just nu.' : 'Ingen lina har +EV med oddsen just nu.'}</p>}
         {plus.length > SHOWN && <button type="button" className="builder-more" onClick={() => setShowAll(!showAll)}>{showAll ? 'Visa färre' : `Visa alla ${plus.length}`}</button>}
       </section>
 
@@ -178,7 +184,8 @@ export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResp
           <details className="analytics-panel builder-group" open key={statKey}>
             <summary><h2>{nameOf(statKey)}</h2></summary>
             {rows.some((offer) => offer.valueModel === 'formula') && <p className="builder-note">Räknat med en gammal formel som träffat sämre än Unibets odds. Vi har ingen tränad modell här, så lita inte på EV.</p>}
-            {!rows.some((offer) => offer.valueModel) && <p className="builder-note">Ingen modell har räknat på den här matchen.</p>}
+            {rows.some((offer) => onlyToday.has(offer.offerKey)) ? <p className="builder-note">Modell 218 räknar inte på {period === 'ALL' ? 'alla linor här' : 'halvlekar'}. Välj Dagens modell för att se EV.</p>
+              : !rows.some((offer) => offer.valueModel) && <p className="builder-note">Ingen modell har räknat på den här matchen.</p>}
             <div className="builder-picks">
               <Picker label={`Lag för ${nameOf(statKey).toLowerCase()}`} value={scope} options={scopes.map((key) => [key, target(key)])} onChange={(value) => pick({ scope: value })} />
               {actual !== null && <span className="builder-actual">Blev {actual}{statKey === 'yellowCards' && ' gula'}</span>}
