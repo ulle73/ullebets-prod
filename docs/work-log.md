@@ -21,8 +21,8 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-25 - Referee capture before kickoff
 
-Status: code `VERIFIED` locally, hosted operation `NOT STARTED` (not committed
-or deployed), predictive value `UNPROVEN`.
+Status: code and hosted start `VERIFIED`, first saved referee and predictive
+value `UNPROVEN`.
 
 - The lineup pass also reads the match detail once per match and stores it in
   `raw_match_details` when it names a referee, with provider and receipt time.
@@ -36,7 +36,20 @@ or deployed), predictive value `UNPROVEN`.
 - Full suite in four parallel parts: 213 + 215 + 211 + 223 = 862 passed.
 - `report_lineup_coverage.py` now also counts matches with a saved referee.
 - No model uses referee, injuries or formation.
-- Next: deploy, then read the coverage report after the first matches.
+- Pushed `84bb1f5`. Closing watch run 51692061306 succeeded in write mode, one
+  pass, zero errors, no match in range. `raw_match_details` exists and is empty.
+- Card market feasibility, read-only: 585 V2 matches have pre-match card prices,
+  518 of them also yellow card counts. All 10,607 rows have both sides, median
+  margin 9.2%. The legacy archive has card prices for 1,022 matches. Overlap
+  between the two not removed.
+- The referee object holds career games, yellow, second yellow and red cards.
+  Twelve sampled legacy matches all named the referee, but with career counts
+  as of today, so they leak later matches. Six guessed referee history
+  endpoints gave 404. Build as-of referee averages from our own matches.
+- One inspected Kambi event labels the market "Total Cards" (1001159529), not
+  yellow cards. Its rule for red cards is not checked. Do not grade or model
+  `yellowCards` prices until it is.
+- Next: read the coverage report after the first matches.
 
 ### 2026-12-25 - Starting lineup capture before kickoff
 
