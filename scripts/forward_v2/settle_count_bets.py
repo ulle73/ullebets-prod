@@ -32,9 +32,12 @@ def results(tips, match_results, stats, now, snapshots=()):
         if context["actual_resolution_status"] != "resolved" or home is None or away is None or home + away != total:
             continue
         counts = dict(home=home, away=away, all=total)
-        bet = tip.get("bet")
+        bet, closing_tip = tip.get("bet"), tip.get("closing_tip")
         graded.append(dict(_id=tip["_id"], version=VERSION, match_key=tip["match_key"], stat_key=tip["stat_key"], stage=tip["stage"],
-                           counts=counts, settled_at=now, closing_odds=closing_odds(tip, snapshots, excluded_market), **(grade(bet, counts[bet["scope"]]) if bet else dict(actual=None, won=None, profit=None))))
+                           counts=counts, settled_at=now, closing_odds=closing_odds(tip, snapshots, excluded_market),
+                           closing_tip=dict(closing_odds=closing_odds(tip, snapshots, excluded_market, "closing_tip"),
+                                            profit=grade(closing_tip, counts[closing_tip["scope"]])["profit"]) if closing_tip else None,
+                           **(grade(bet, counts[bet["scope"]]) if bet else dict(actual=None, won=None, profit=None))))
     return graded
 
 
@@ -47,7 +50,7 @@ def settle(db, now, *, dry_run):
     waiting = [t for t in final_decisions(tips) if t["_id"] not in done]
     keys = sorted({t["match_key"] for t in waiting})
     matches, stats, snapshots = [], [], []
-    early = {t["match_key"]: t["match_start_time"] for t in waiting if t["stage"] != "last" and t.get("bet")}
+    early = {t["match_key"]: t["match_start_time"] for t in waiting if t["stage"] != "last" and (t.get("bet") or t.get("closing_tip"))}
     for key, start in early.items():
         snapshots += db[MARKET_SNAPSHOTS].find({"match_key": key, "period": "ALL", "snapshot_time": {
             "$gte": start - timedelta(minutes=LAST[1]), "$lte": start - timedelta(minutes=LAST[0])}}, {"_id": 0})

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { CountBet, CountBetsResponse } from '../domain/count-bets';
+import type { ClosingTip, CountBet, CountBetsResponse } from '../domain/count-bets';
 import { renderApp } from '../test/render-app';
 
 const summary = { closed: 0, beatClose: 0, closeGain: null, bets: 1, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -12,8 +12,11 @@ const open: CountBet = {
 const won: CountBet = { ...open, status: 'won', actual: 14, profit: 0.86 };
 const cell = { ...summary, stat: 'totalShots' as const, stage: 'last' as const, weight: 0.47, trainedMatches: 954 };
 
+const noTips = { tips: 0, pending: 0, beat: 0, same: 0, worse: 0, missing: 0, gain: null, roi: null };
+const closing: CountBetsResponse['closing'] = { stats: [{ ...noTips, stat: 'totalShots' }, { ...noTips, stat: 'shotsOnGoal' }, { ...noTips, stat: 'cornerKicks' }], tips: [] };
+
 function body(change: Partial<CountBetsResponse>): CountBetsResponse {
-  return { generatedAt: '2026-12-26T19:51:00Z', model: { trainedAt: '2026-12-26T02:30:00Z' }, summary, counts: { pending: 1, settled: 0 }, curve: [], cells: [cell], bets: [open], hasMore: false, ...change };
+  return { generatedAt: '2026-12-26T19:51:00Z', model: { trainedAt: '2026-12-26T02:30:00Z' }, closing, summary, counts: { pending: 1, settled: 0 }, curve: [], cells: [cell], bets: [open], hasMore: false, ...change };
 }
 
 const requested = (fetchMock: ReturnType<typeof renderApp>['fetchMock']) => fetchMock.mock.calls.map(([input]) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url));
@@ -61,6 +64,19 @@ describe('bets page', () => {
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?stat=cornerKicks&stage=last&status=pending&limit=50'));
   });
 
+  it('shows how often the closing model beat the closing odds', async () => {
+    const tip: ClosingTip = { ...open, id: 'c', stat: 'cornerKicks', scope: 'all', line: 9.5, odds: 1.9, closingOdds: 1.8, minutesBefore: 4980, profit: 0.9, status: 'beat' };
+    const stats = closing.stats.map((row) => (row.stat === 'cornerKicks' ? { ...row, tips: 5, beat: 3, same: 1, worse: 1, gain: 0.02 } : row));
+    renderApp('/spel', { '/api/v1/bets': body({ closing: { stats, tips: [tip, { ...tip, id: 'd', closingOdds: null, profit: null, status: 'open' }] } }) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Mot stängningsoddset' }));
+    const corners = within(await screen.findByRole('region', { name: 'Hörnor mot stängningsoddset' }));
+    for (const text of ['60 %', '3 av 5 tips slog stängningsoddset', 'För få tips för att dra slutsatser.', '68 %', '102 av 151 tips slog stängningsoddset']) expect(corners.getByText(text)).toBeInTheDocument();
+    const table = within(screen.getByRole('table', { name: 'Tips mot stängningsoddset' }));
+    expect(table.getByRole('row', { name: /Över 9,5 hörnor.*1,90.*1,80.*\+5,6 %.*Slog/ })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: /Väntar/ })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'När vi spelade' })).not.toBeInTheDocument();
+  });
+
   it('explains an empty list and a failed request in plain words', async () => {
     renderApp('/spel', { '/api/v1/bets': body({ bets: [], counts: { pending: 0, settled: 0 } }) });
     expect(await screen.findByText('Inga kommande spel just nu')).toBeInTheDocument();
@@ -75,6 +91,7 @@ describe('bets page', () => {
     renderApp('/modell', { '/api/v1/bets': body({}) });
     const table = within(await screen.findByRole('region', { name: 'Skott' }));
     expect(table.getByRole('row', { name: /Sista oddset/ })).toHaveTextContent('0 av 300');
+    expect(screen.getByRole('region', { name: 'Skott mot stängningsoddset' })).toHaveTextContent('Inga jämförda tips än.');
     expect(table.getByText(/Litar på vår statistik/)).toHaveTextContent('47 % vid sista oddset');
   });
 });

@@ -32,9 +32,9 @@ def final_decisions(tips: list[dict]) -> list[dict]:
     return list(latest.values())
 
 
-def closing_odds(tip: dict, snapshots: list[dict], excluded) -> float | None:
+def closing_odds(tip: dict, snapshots: list[dict], excluded, field: str = "bet") -> float | None:
     """The last price of the same bet in the final window. For every bet placed earlier."""
-    bet = tip.get("bet")
+    bet = tip.get(field)
     if tip["stage"] == "last" or not bet:
         return None
     chosen = None

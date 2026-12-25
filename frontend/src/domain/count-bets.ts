@@ -16,7 +16,23 @@ export interface CountSummary {
 
 export interface CountCell extends CountSummary { stat: CountStat; stage: CountStage; weight: number | null; trainedMatches: number | null; }
 
+export interface ClosingTip extends Pick<CountBet, 'id' | 'matchKey' | 'homeTeamName' | 'awayTeamName' | 'startTime' | 'stat' | 'scope' | 'side' | 'line' | 'odds' | 'minutesBefore' | 'closingOdds' | 'profit'> {
+  status: 'open' | 'waiting' | 'beat' | 'same' | 'worse' | 'missing';
+}
+
+/** Tips from the closing model: how often our odds were better, equal or worse than the last ones. */
+export interface ClosingRecord { stat: CountStat; beat: number; same: number; worse: number; gain: number | null; }
+export interface ClosingStat extends ClosingRecord { tips: number; pending: number; missing: number; roi: number | null; }
+
+/** Test S1 in docs/research/STANGNING.md. Every tip used only matches played before it. */
+export const closingTest: ClosingRecord[] = [
+  { stat: 'totalShots', beat: 37, same: 4, worse: 28, gain: 0.024 },
+  { stat: 'shotsOnGoal', beat: 32, same: 3, worse: 22, gain: 0.030 },
+  { stat: 'cornerKicks', beat: 102, same: 11, worse: 38, gain: 0.037 },
+];
+
 export interface CountBetsResponse {
+  closing: { stats: ClosingStat[]; tips: ClosingTip[] };
   generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number };
   curve: { at: string; profit: number; expected: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
 }
@@ -61,12 +77,14 @@ export function groupBy<T>(rows: T[], key: (row: T) => string): [string, T[]][] 
   return [...groups];
 }
 
-export const pick = (bet: CountBet) => `${bet.side === 'over' ? 'Över' : 'Under'} ${bet.line.toLocaleString('sv-SE')} ${statNames[bet.stat].toLowerCase()}`;
+type Picked = Pick<CountBet, 'side' | 'line' | 'stat' | 'scope' | 'homeTeamName' | 'awayTeamName'>;
 
-export function betTitle(bet: CountBet): string {
+export const pick = (bet: Picked) => `${bet.side === 'over' ? 'Över' : 'Under'} ${bet.line.toLocaleString('sv-SE')} ${statNames[bet.stat].toLowerCase()}`;
+
+export function betTitle(bet: Picked): string {
   const target = bet.scope === 'all' ? 'hela matchen' : (bet.scope === 'home' ? bet.homeTeamName : bet.awayTeamName) ?? 'laget';
   return `${pick(bet)} · ${target}`;
 }
 
-export const matchName = (bet: CountBet) => `${bet.homeTeamName ?? 'Hemmalag'} – ${bet.awayTeamName ?? 'Bortalag'}`;
+export const matchName = (bet: Picked) => `${bet.homeTeamName ?? 'Hemmalag'} – ${bet.awayTeamName ?? 'Bortalag'}`;
 export const outcome = (bet: CountBet) => `${bet.actual} ${bet.stat === 'cornerKicks' ? (bet.actual === 1 ? 'hörna' : 'hörnor') : statNames[bet.stat].toLowerCase()}`;

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 import numpy as np
 import pandas as pd
 
-from ullebets_v2.ev_model import count_model as cm
+from ullebets_v2.ev_model import closing_move, count_model as cm
 from ullebets_v2.ev_model.count_bet_rules import LAST, VERSION, weights, window
 from ullebets_v2.ev_model.team_strength import DAY, STATS
 from ullebets_v2.ev_model.training_archive import epoch, price_frame, v2_prices
@@ -142,5 +142,6 @@ def decisions(prices: pd.DataFrame, fixtures: list[dict], model: dict, existing:
             stage=stage, observed_at=datetime.fromtimestamp(observed, UTC), created_at=now, match_start_time=f["start_time"],
             home_team_key=f["home_team_key"], away_team_key=f["away_team_key"],
             home_team_name=f.get("home_team_name"), away_team_name=f.get("away_team_name"), league_name=f.get("league_name"),
-            quotes=saved, bet=choose(rows), reason=None if len(rows) else "too_few_matches_or_prices"))
+            quotes=saved, bet=choose(rows), closing_tip=closing_move.choose(rows, (model.get("closing") or {}).get(stat)) if stage == "first" else None,
+            reason=None if len(rows) else "too_few_matches_or_prices"))
     return result

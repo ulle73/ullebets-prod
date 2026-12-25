@@ -2,6 +2,7 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 import json
+import math
 from types import SimpleNamespace
 
 import pytest
@@ -135,6 +136,49 @@ def test_closing_price_is_the_last_one_of_the_same_bet():
     assert closing_odds(tip, [{**r, "line": 9.5} for r in rows], never) is None
     assert closing_odds(tip, rows, lambda row: True) is None
     assert closing_odds({**tip, "stage": "last"}, rows, never) is None
+
+
+MOVE = dict(features=["signal", "gap_total", "hours", "tilt"], mean=[0, 0, 0, 0], scale=[1, 1, 1, 1], beta=[0, 0, 0, .2, 0, 0, 0], matches=300)
+
+
+def closing_tips(start=NOW + timedelta(hours=24), stat="cornerKicks", move=MOVE, **price):
+    return run([snapshot(stat=stat, **price)], [fixture(start=start)], closing={stat: move})
+
+
+def test_closing_tip_is_the_side_expected_to_shorten():
+    for over, under, side in ((1.8, 2.0, "under"), (6.0, 1.1, "over")):
+        tip = closing_tips(line=2.5, over=over, under=under)[0]
+        ours, theirs = (tip["quotes"][0][k] for k in ("mean", "market_mean"))
+        # The price is expected to move towards our count, whatever the expected value.
+        assert tip["stage"] == "first" and tip["closing_tip"]["side"] == side == ("over" if ours > theirs else "under")
+        assert tip["closing_tip"]["odds"] == (over if side == "over" else under)
+        assert tip["closing_tip"]["move"] == pytest.approx(.2 * math.log(ours / theirs))
+    # Shots have no under, so an expected lower count gives no tip.
+    assert closing_tips(stat="totalShots", under=None, line=2.5, move={**MOVE, "beta": [-9, -9, -9, 0, 0, 0, 0]})[0]["closing_tip"] is None
+
+
+def test_closing_tip_needs_a_first_price_an_hour_before_and_a_trained_model():
+    assert all(t["closing_tip"] is None for t in closing_tips(start=NOW + timedelta(minutes=50)))
+    assert all(t["closing_tip"] is None for t in run([snapshot()], [fixture(start=NOW + timedelta(hours=24))]))
+    later = run([snapshot(59 * 60), snapshot(1)], [fixture(start=NOW + timedelta(hours=24))], closing={"cornerKicks": MOVE})
+    assert [(t["stage"], t["closing_tip"]) for t in later] == [("1d", None)]
+
+
+@pytest.mark.parametrize(("closing", "status"), [(1.6, "beat"), (1.8, "same"), (1.9, "worse"), (None, "missing")])
+def test_closing_tips_are_compared_with_the_last_price(closing, status):
+    tips = closing_tips(line=2.5, over=1.8, under=2.0, move={**MOVE, "beta": [.1, .1, .1, 0, 0, 0, 0]})
+    start = tips[0]["match_start_time"]
+    last = [{**snapshot(line=2.5), "over_odds": closing, "snapshot_time": start - timedelta(minutes=10)}] if closing else []
+    result, stats = played()
+    graded = settle_count_bets.results(tips, result, stats, start + timedelta(hours=4), last)
+    read = lambda rows, **k: read_count_bets(dict(count_tips=Collection(tips), count_models=Collection(), count_results=Collection(rows)), **k)["closing"]
+    assert [t["status"] for t in read([], now=NOW)["tips"]] == ["open"]
+    assert [t["status"] for t in read([], now=start + timedelta(hours=1))["tips"]] == ["waiting"]
+    body = read(graded, now=start + timedelta(hours=5))
+    corners = next(s for s in body["stats"] if s["stat"] == "cornerKicks")
+    assert body["tips"][0]["status"] == status and corners[status] == 1 and corners["pending"] == 0
+    assert corners["gain"] == (pytest.approx(1.8 / closing - 1) if closing else None) and corners["roi"] == pytest.approx(.8)
+    assert read(graded, stat="totalShots", now=NOW)["tips"] == []
 
 
 def played(home=6, away=4, total=10, status="finished"):

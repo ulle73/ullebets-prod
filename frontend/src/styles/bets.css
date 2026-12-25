@@ -15,6 +15,20 @@
 .bet-day h2 { font-size:15px; color:var(--color-text-secondary); font-weight:600; }
 .bet-grid { columns:2 440px; column-gap:14px; margin-bottom:-14px; }
 .bet-grid > * { break-inside:avoid; margin-bottom:14px; }
+.closing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
+.closing-card { display:grid; align-content:start; gap:16px; padding:18px; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); }
+.closing-card h3 { margin:0; font-size:16px; }
+.closing-record { display:grid; gap:8px; }
+.closing-record + .closing-record { padding-top:16px; border-top:1px solid var(--color-border); }
+.closing-record h4 { margin:0; font-size:12px; font-weight:600; color:var(--color-text-secondary); }
+.closing-record p { margin:0; font-size:12px; line-height:1.5; color:var(--color-text-secondary); }
+.closing-record .closing-record__share { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; font-size:14px; }
+.closing-record__share strong { font-size:32px; line-height:1.1; letter-spacing:-.03em; color:var(--color-text); font-variant-numeric:tabular-nums; }
+.closing-record__bar { display:flex; gap:2px; height:10px; }
+.closing-record__bar span { flex-basis:0; border-radius:3px; background:#5d7186; }
+.closing-record__bar .is-beat { background:var(--chart-ours); }
+.closing-record__bar .is-worse { background:var(--chart-market); }
+.bets-trained a { color:var(--color-text); text-decoration:underline; }
 .model-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr)); gap:14px; }
 .model-grid thead th:first-child { color:var(--color-text); font-size:16px; font-weight:700; }
 .model-grid tbody th { font-size:13px; font-weight:400; color:var(--color-text-secondary); }

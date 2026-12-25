@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BetGroup } from '../components/BetRow';
 import { Choice } from '../components/Choice';
+import { ClosingCards, ClosingTable } from '../components/ClosingRecord';
 import { MetricTile } from '../components/MetricTile';
 import { ResultCurve } from '../components/ResultCurve';
 import { StateNotice } from '../components/StateNotice';
@@ -77,6 +78,21 @@ function Tiles({ data, stage }: { data: CountBetsResponse; stage: CountStage | n
   );
 }
 
+function ClosingView({ data, stat }: { data: CountBetsResponse; stat: CountStat | null }) {
+  return (
+    <>
+      <section className="bet-day">
+        <h2>Hur ofta slår CLV-modellen stängningsoddset?</h2>
+        <p className="bets-trained">CLV-modellen gissar vilka odds som sjunker före avspark. Vi jämför första oddset med det sista, 5 till 30 minuter före matchen.</p>
+        <ClosingCards stats={data.closing.stats} stat={stat} />
+        <p className="bets-explain">Att slå stängningsoddset är inte samma sak som vinst. I testet var hörntipsen värda −4,7 % när Unibets marginal räknats bort. För skott klarade modellen inte vårt krav, så den siffran kan vara tur. På de 20 nyaste matcherna i testet, från december 2026, syntes ingen fördel alls. Spelen med positivt väntat värde ligger under Kommande och Rättade.</p>
+      </section>
+      {data.closing.tips.length > 0 ? <><h2>Tipsen</h2><ClosingTable tips={data.closing.tips} /></>
+        : <StateNotice state="empty" title="Inga nya tips än" detail="Ett tips sparas när vi hämtar första oddset till en match." />}
+    </>
+  );
+}
+
 const isStage = (value: string | null): value is CountStage => value !== null && value in stageNames;
 const isStat = (value: string | null): value is CountStat => value !== null && value in statNames;
 
@@ -87,7 +103,9 @@ export function BetsPage() {
   const stat = isStat(rawStat) ? rawStat : null;
   const rawStage = params.get('tid');
   const stage = isStage(rawStage) ? rawStage : null;
-  const settled = params.get('visa') === 'rattade';
+  const view = params.get('visa');
+  const settled = view === 'rattade';
+  const closing = view === 'stangning';
   const bets = useCountBets({ stat, stage, status: settled ? 'settled' : 'pending', limit });
   const change = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -109,16 +127,16 @@ export function BetsPage() {
         <p>Modellen spelar 1 enhet på papper varje gång vi hämtar odds och den tycker att oddset är för högt. Inga riktiga pengar.</p>
       </header>
       <div className="bet-filters">
-        <Choice label="Kommande eller rättade" value={settled ? 'rattade' : ''} onChange={(v) => change('visa', v)}
-          options={[['', `Kommande${data ? ` (${data.counts.pending})` : ''}`], ['rattade', `Rättade${data ? ` (${data.counts.settled})` : ''}`]]} />
-        <Choice<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
-          options={[['', 'Alla tider'], ...stages.filter((name) => name !== '12h' || total(name) > 0).map((name): [CountStage, string] => [name, `${stageNames[name]} (${total(name)})`])]} />
+        <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : ''} onChange={(v) => change('visa', v)}
+          options={[['', `Kommande${data ? ` (${data.counts.pending})` : ''}`], ['rattade', `Rättade${data ? ` (${data.counts.settled})` : ''}`], ['stangning', 'Mot stängningsoddset']]} />
+        {!closing && <Choice<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
+          options={[['', 'Alla tider'], ...stages.filter((name) => name !== '12h' || total(name) > 0).map((name): [CountStage, string] => [name, `${stageNames[name]} (${total(name)})`])]} />}
         <Choice label="Typ av spel" value={stat ?? ''} onChange={(v) => change('typ', v)}
           options={[['', 'Alla'], ['totalShots', statNames.totalShots], ['shotsOnGoal', statNames.shotsOnGoal], ['cornerKicks', statNames.cornerKicks]]} />
       </div>
       {bets.isLoading ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
         : bets.isError || !data ? <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />
-          : (
+          : closing ? <ClosingView data={data} stat={stat} /> : (
             <>
               {settled && <Tiles data={data} stage={stage} />}
               {settled && !stage && data.bets.length > 0 && <p className="bets-trained">Här räknas samma match flera gånger, en gång per tid vi spelade. Välj en tid för att jämföra.</p>}

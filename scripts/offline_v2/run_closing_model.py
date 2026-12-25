@@ -14,13 +14,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 import run_count_model as archive
-from ullebets_v2.ev_model import count_model as cm
+from ullebets_v2.ev_model import closing_move
+from ullebets_v2.ev_model.closing_move import CONTROL, KEY
 from ullebets_v2.ev_model.team_strength import DAY, STATS
 
 OUT = ROOT / "data/v2/closing_model"
 SETTINGS = ROOT / "models/ev/count_model_v1/settings.json"
-KEY = ["match_key", "stat", "scope"]
-CONTROL = ["gap_total", "hours", "tilt"]
 
 
 def pairs():
@@ -32,32 +31,14 @@ def pairs():
         levels = archive.weekly_levels(pool, counts, settings)
         past = archive.corrected(archive.price_forecasts(pool, counts, pd.concat([first, last]), settings), levels)
     first, last = (archive.attach(x, past, settings) for x in (first, last))
-    last = last[KEY + ["observed", "market_mean", "minutes_before", "line", "price", "over", "under"]]
-    rows = first.merge(last, on=KEY, suffixes=("", "_c"), validate="one_to_one")
-    rows = rows[rows.minutes_before.ge(60) & (rows.observed_c - rows["observed"]).ge(1800)].copy()
-    rows["move"] = np.log(rows.market_mean_c / rows.market_mean)
-    rows["signal"] = np.log(rows["mean"] / rows.market_mean)
-    wide = rows.pivot(index=["match_key", "stat"], columns="scope", values="market_mean")
-    gap = np.log((wide.home + wide.away) / wide["all"]).rename("gap_total")
-    rows = rows.join(gap, on=["match_key", "stat"])
-    rows["gap_total"] = rows.gap_total.fillna(0) * np.where(rows.scope == "all", 1, -1)
-    rows["hours"], rows["tilt"] = np.log(rows.minutes_before / 60), cm.logit(rows.price)
+    rows = closing_move.pairs(first, last)
     rows["closing"] = rows.minutes_before_c.between(5, 30.5)
-    return rows.reset_index(drop=True)
+    return rows
 
 
 def ridge(train, test, features):
-    """Equal match weight, one intercept per scope, standardized inputs, unit penalty."""
-    weight = 1 / train.groupby("match_key").line.transform("size").to_numpy()
-    mean = np.average(train[features], axis=0, weights=weight)
-    scale = np.sqrt(np.average((train[features] - mean) ** 2, axis=0, weights=weight)).clip(1e-9)
-
-    def matrix(rows):
-        return np.column_stack([*(rows.scope == s for s in ("all", "home", "away")), (rows[features] - mean) / scale]).astype(float)
-
-    x = matrix(train)
-    beta = np.linalg.solve(x.T @ (weight[:, None] * x) + np.eye(x.shape[1]), x.T @ (weight * train.move))
-    return matrix(test) @ beta, dict(zip(features, beta[3:] / scale))
+    learned = closing_move.learn(train, features)
+    return closing_move.predict(test, learned), dict(zip(features, np.array(learned["beta"][3:]) / learned["scale"]))
 
 
 def walk_forward(rows):

@@ -14,6 +14,7 @@ STATS = ("totalShots", "shotsOnGoal", "cornerKicks")
 MAX_LIMIT = 200
 MIN_INTERVAL = 30
 MAX_POINTS = 120
+MAX_CLOSING = 100
 
 
 def _utc(value: datetime) -> datetime:
@@ -39,6 +40,38 @@ def _bet(tip, result, now):
         "actual": result["actual"] if result else None, "profit": result["profit"] if result else None,
         "closingOdds": result.get("closing_odds") if result else None,
     }
+
+
+def _closing_tip(tip, result, now):
+    """One tip from the model that only guesses which odds will fall before kickoff."""
+    pick, start = tip["closing_tip"], _utc(tip["match_start_time"])
+    graded = (result or {}).get("closing_tip")
+    closing = graded["closing_odds"] if graded else None
+    status = "open" if start > now else "waiting" if not graded else "missing" if not closing else (
+        "beat" if pick["odds"] > closing else "worse" if pick["odds"] < closing else "same")
+    return {
+        "id": tip["_id"], "matchKey": tip["match_key"], "homeTeamName": tip["home_team_name"], "awayTeamName": tip["away_team_name"],
+        "startTime": _iso(start), "stat": tip["stat_key"], "scope": pick["scope"], "side": pick["side"], "line": pick["line"], "odds": pick["odds"],
+        "minutesBefore": round((start - _utc(tip["observed_at"])).total_seconds() / 60), "status": status, "closingOdds": closing,
+        "profit": graded["profit"] if graded else None,
+    }
+
+
+def _closing(tips, results, stat, now):
+    """How often the closing model got better odds than the last ones. Not a bet with expected profit."""
+    rows = [_closing_tip(t, results.get(t["_id"]), now) for t in tips if t.get("closing_tip")]
+    stats = []
+    for s in STATS:
+        part = [r for r in rows if r["stat"] == s]
+        gains = [r["odds"] / r["closingOdds"] - 1 for r in part if r["closingOdds"]]
+        profits = [r["profit"] for r in part if r["profit"] is not None]
+        stats.append({"stat": s, "tips": len(part), "pending": sum(r["status"] in ("open", "waiting") for r in part),
+                      **{k: sum(r["status"] == k for r in part) for k in ("beat", "same", "worse", "missing")},
+                      "gain": mean(gains) if gains else None, "roi": mean(profits) if profits else None})
+    chosen = [r for r in rows if stat is None or r["stat"] == stat]
+    done = sorted((r for r in chosen if r["status"] not in ("open", "waiting")), key=lambda r: (r["startTime"], r["id"]), reverse=True)
+    pending = sorted((r for r in chosen if r["status"] in ("open", "waiting")), key=lambda r: (r["startTime"], r["id"]))
+    return {"stats": stats, "tips": (pending + done)[:MAX_CLOSING]}
 
 
 def _at(bet, stage):
@@ -106,4 +139,4 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
     limit = max(1, min(limit, MAX_LIMIT))
     return {"generatedAt": _iso(now), "model": {"trainedAt": _iso(model["fitted_at"])} if model else None,
             "summary": summary, "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "cells": cells,
-            "bets": rows[:limit], "hasMore": len(rows) > limit}
+            "closing": _closing(tips, results, stat, now), "bets": rows[:limit], "hasMore": len(rows) > limit}

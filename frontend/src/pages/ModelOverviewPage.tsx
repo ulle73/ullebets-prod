@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ClosingCards } from '../components/ClosingRecord';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets } from '../data/queries';
 import { groupBy, percent, stageNames, statNames, when, type CountCell } from '../domain/count-bets';
@@ -43,6 +44,11 @@ export function ModelOverviewPage() {
                   </section>
                 ))}
               </div>
+              <section className="bet-day">
+                <h2>CLV-modellen mot stängningsoddset</h2>
+                <p className="bets-trained">En egen modell som gissar vilka odds som sjunker före avspark. Att slå stängningsoddset räcker inte för vinst, och på testets 20 nyaste matcher syntes ingen fördel. <Link to="/spel?visa=stangning">Se alla tips</Link></p>
+                <ClosingCards stats={data.closing.stats} />
+              </section>
               <p className="bets-explain">Varje rad är en tid före avspark då vi hämtar odds och spelar. Första oddset räknas också på raden för sin tid. ”Litar på vår statistik” visar hur mycket modellen går på lagens historik. Resten går den på Unibets odds. Siffran räknas om vid varje träning. Under 300 rättade spel säger resultatet nästan ingenting. ”Slog sista oddset” ger svar snabbare: sjunker oddset efter att vi spelat är det ett bra tecken, men det räcker inte ensamt för vinst.</p>
             </>
           )}

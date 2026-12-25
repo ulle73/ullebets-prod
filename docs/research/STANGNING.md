@@ -116,3 +116,9 @@ Historisk genomgång på redan använda matcher, inget bevis framåt.
 - Stängningsmodellen och +EV-modellen är samma signal. Två spelspår skulle visa samma spel två gånger.
 - Hörnor slår stängningen men förlorar ändå, för fördelen är mindre än marginalen. Vår EV på hörnor är alltså för hög.
 - Stängningsoddset används därför som snabbt facit på varje spel, inte som ett eget spår.
+
+## Visning på sajten, 2026-12-25
+
+S1 visas som jämförelse på `/spel?visa=stangning` och `/modell`, med samma kod som testet (`ev_model/closing_move.py`). Ett tips per match och statistik vid första priset. Det är inget eget spelspår, S4 gäller.
+
+Repetition på de senaste nio dagarnas matcher, med en modell som redan tränat på dem: slog 20, samma 6, sämre 23, linan borta 5. Alltså 41 procent av 49, klart under testets 62 procent (171 av 277). Det stämmer med S1, där signalen saknades i december 2026. Skarpa tips finns inte ännu.

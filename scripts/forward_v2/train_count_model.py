@@ -22,7 +22,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts/offline_v2")]
 
 import run_count_model as archive
 from ullebets_v2.config import V2Config
-from ullebets_v2.ev_model import count_model as cm
+from ullebets_v2.ev_model import closing_move, count_model as cm
 from ullebets_v2.ev_model.count_bet_rules import VERSION
 from ullebets_v2.ev_model.team_strength import DAY, STATS
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
@@ -55,7 +55,8 @@ def fit(pool, counts, stages, support, settings, cutoff):
     learned = {name: archive.attach(rows, past, settings) for name, rows in stages.items()}
     named = counts[~counts.league.isin(["cup", "other"])]
     model = dict(version=VERSION, cutoff=cutoff, settings_sha256=SETTINGS_SHA, support=support,
-                 known=sorted(set(named.home) | set(named.away)), stats={})
+                 known=sorted(set(named.home) | set(named.away)), stats={}, closing={})
+    moves = closing_move.pairs(learned["first"], learned["last"])
     for s in STATS:
         data = counts[counts.stat == s]
         part = cm.fit(data, cutoff, settings[s]["half_life"], settings[s]["games"])
@@ -71,6 +72,10 @@ def fit(pool, counts, stages, support, settings, cutoff):
             teams={k: list(map(float, v)) for k, v in zip(part["teams"].index, part["teams"].to_numpy())},
             beta=settings[s]["beta"], level=cm.level(levels[s]["model"], cutoff), team_spread=settings[s]["team_spread"],
             total_spread=settings[s]["total_spread"], matches=len(data), stages=weights)
+        # The tips against the closing price are a separate track and must never stop the bets.
+        part = moves[moves.stat == s]
+        if part.match_key.nunique() >= closing_move.MINIMUM:
+            model["closing"][s] = closing_move.learn(part)
     return model
 
 
@@ -84,7 +89,8 @@ def team_leagues(db):
 def summary(model):
     return {s: dict(matches=v["matches"], level=round(v["level"], 4),
                     weight={name: round(w["blend"][3], 4) for name, w in v["stages"].items()},
-                    priced={name: w["matches"] for name, w in v["stages"].items()}) for s, v in model["stats"].items()}
+                    priced={name: w["matches"] for name, w in v["stages"].items()},
+                    closing=model["closing"].get(s, {}).get("matches", 0)) for s, v in model["stats"].items()}
 
 
 def main() -> None:

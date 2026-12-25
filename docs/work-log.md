@@ -19,6 +19,34 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - How often the closing model beats the closing odds, shown on the site
+
+Status: `PARTIAL`. Rehearsed on real odds without writes and published on main after the owner's yes. No live tip is
+stored yet, so forward results are `UNPROVEN`.
+
+- The owner asked to see how often the closing model beats the closing odds, beside the expected-value bets. It is a
+  comparison track, not a bet recommendation. S4 still stands: it carries the same signal as the count model.
+- New `ev_model/closing_move.py` holds the S1 model, shared by the offline test, the nightly training and the bet job.
+  Training adds `closing` to the daily model. The first-price decision adds `closing_tip`: one tip per match and
+  statistic on the side expected to shorten, at least 60 minutes before kickoff. Settlement adds the last odds on the same line
+  and the result. `/api/v1/bets` returns `closing`.
+- Pages: `/spel?visa=stangning` ("Mot stängningsoddset") and a section on `/modell`. Each statistic shows new matches and
+  the S1 test side by side: shots 37 of 69 (54%), shots on goal 32 of 57 (56%), corners 102 of 151 (68%). The page
+  says that this is not profit, that shots failed the S1 gate and that the 20 newest test matches showed no edge.
+- `VERIFIED`: S1 rerun with `--rebuild` on the shared module gives an identical `report.json`.
+- `VERIFIED`: refitted expected-value part against the stored model of the same day: match counts equal, levels, team
+  values and first-price weights within 1e-6. Dry run on current first prices: the same 37 decisions and 14 bets as before, plus 36 closing tips.
+- Rehearsal, first price to grading, on 45 fixtures from the last nine days: 184 of 184 decisions graded, 54 closing tips.
+  Beat 20, same 6, worse 23, line gone 5, equal to an independent recount from raw snapshots.
+- Insight: 20 of 49 (41%) is clearly below the S1 test, although this model had already trained on those matches. It fits the
+  S1 finding that the signal was absent in December 2026. Do not market 68% as current performance.
+- Tests: Python 934 passed (all of `tests/v2`, four parallel parts). Frontend 101 tests: 100 passed in the full run, and one
+  existing test in `step2-drilldowns` timed out under parallel load and passed alone. Types, lint and build clean.
+  Viewed at 1366 and 390 px without horizontal overflow.
+- Today's stored model has no `closing` part and is never rewritten. Live tips start with the first prices captured after the
+  first nightly training that runs the new code.
+- Next justified test: 100 compared live tips per statistic, then compare the share with the S1 test.
+
 ### 2026-12-25 - Paper bets at every price capture, tagged with the time
 
 Status: `PARTIAL`. Published and rehearsed on real odds without writes. No real bet is stored yet.
