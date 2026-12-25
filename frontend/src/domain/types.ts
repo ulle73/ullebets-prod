@@ -1,3 +1,4 @@
+import type { Lineup, Referee } from './lineup';
 import type { TeamHabits } from './habits';
 import type { PeriodKey, ScopeKey, StatKey } from './formatters';
 
@@ -272,6 +273,8 @@ export interface ForecastPoint {
 
 export interface MatchDetailResponse {
   forecastHistory?: ForecastPoint[];
+  lineup?: Lineup | null;
+  referee?: Referee | null;
   match: MatchSummary;
   matchups: MatchupEntry[];
   matchupSource: MatchupSource;

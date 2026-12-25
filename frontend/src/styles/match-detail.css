@@ -119,7 +119,7 @@
 }
 
 .match-team__copy small {
-  color: #667687;
+  color: var(--color-text-muted);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -133,7 +133,7 @@
 }
 
 .analytics-match-header__center > strong {
-  color: #293645;
+  color: var(--color-text-muted);
   font-size: 21px;
 }
 
@@ -166,7 +166,7 @@
   min-width: 130px;
   height: 26px;
   padding: 0 18px;
-  color: #69798b;
+  color: var(--color-text-muted);
   background: transparent;
   border: 0;
   border-right: 1px solid var(--analytics-line);
@@ -203,7 +203,7 @@
   position: relative;
   height: 36px;
   padding: 0 3px;
-  color: #69798b;
+  color: var(--color-text-muted);
   background: none;
   border: 0;
   cursor: pointer;
@@ -227,13 +227,53 @@
   background: #33c7d4;
 }
 
+.section-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 0;
+  background: var(--color-panel);
+}
+
+.section-nav button {
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.section-nav button:hover,
+.section-nav button[aria-current] {
+  color: var(--color-text);
+}
+
+.section-nav button[aria-current] {
+  background: var(--analytics-track);
+}
+
+.analytics-sections > [id] {
+  scroll-margin-top: 60px;
+}
+
+.analytics-sections > [id]:focus {
+  outline: none;
+}
+
 .analytics-sections {
   display: grid;
   gap: 8px;
   padding-top: 8px;
 }
 
-.analytics-sections > :nth-child(n + 2) {
+.analytics-sections > :nth-child(n + 3) {
   content-visibility: auto;
   contain-intrinsic-size: auto 260px;
 }
@@ -602,7 +642,7 @@
   padding: 3px 6px;
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 5px;
-  color: #718093;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 
@@ -640,10 +680,9 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 18px;
-  color: #b4c3cf;
-  text-transform: uppercase;
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  color: var(--color-text);
+  text-align: center;
+  font-size: 13px;
 }
 
 .tempo-row {
@@ -653,6 +692,14 @@
   gap: 8px;
   min-height: 30px;
   color: #8090a1;
+  font-size: 11px;
+}
+
+.tempo-row small {
+  grid-column: 2 / -1;
+  margin-top: -8px;
+  padding-bottom: 8px;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 
@@ -807,7 +854,7 @@
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
   padding: 0 0 5px;
-  color: #6f7d8c;
+  color: var(--color-text-muted);
   font-size: 11px;
   text-align: center;
 }

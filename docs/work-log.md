@@ -19,6 +19,279 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - The unpublished pages against today's stored data, before publishing
+
+Status: `VERIFIED` locally. Nothing published or written.
+
+- Why: right after publishing, the new pages read team profiles made by the old code until the profile job has run.
+- New read API and pages on the live database exactly as stored, only reads. Thirteen addresses at 390 px: spel, matcher,
+  statistik (three views), modell, oversikt, auto, watchlist, historik, modell/gamla, systemstatus and one team, plus one match.
+  No script errors, no broken values, nothing wider than the screen, no failed resource on the pages checked.
+- With the old profiles the expected counts, the corner panel and the new habits stay hidden until the profile job has run, as
+  intended. One text was wrong: "Kommande matcher" said that no matches existed. It now says the numbers are made once a day.
+- Shooter chances still rest on old matches without a warning until the job has run, as on the live site today.
+- Final code: Python 997 passed (248 + 281 + 236 + 206 + 26), frontend 132 passed (31 files), tsc, eslint and build clean.
+- Next: the user's choice about publishing. Run the profile job straight after.
+
+### 2026-12-25 - Match page: jump between parts, and the half choice beside the table it changes
+
+Status: `VERIFIED` locally in the browser and by tests. Nothing published or written. No statistics changed.
+
+- Measured at 390 px before: 8,671 px, about ten screens, with no way to jump. The choice of whole match, first or second half
+  stood at the top but on this tab changed only the team statistics table, about 5,300 px further down.
+- `SectionNav.tsx`: Lagen, Skyttar, Live, Statistik, Ställning. Stays at the top and marks the part being read. Only parts
+  that exist are listed. `.workspace-shell` got `overflow: clip` after `hidden`, since `hidden` stops anything from staying.
+- The half choice now sits in the heading of the team statistics table. The odds tab keeps it at the top, where it changes
+  the odds and the forecast curve.
+- Tests: frontend 132 passed (31 files), tsc, eslint and build clean. In the browser at 390 px every part landed 60 px from
+  the top, below the menu, with the right mark, and nothing was wider than the screen. Seen at 1366 px too. When clicking on
+  within 0.7 s the mark could lag behind; it was right after 2.5 s.
+
+### 2026-12-25 - The second half by half-time score: corners shown, no half-time calculator for corners
+
+Status: the effect of the half-time score on each team's corners, shots and goal kicks `VERIFIED` on later matches. A
+calculator with chances for corners `REJECTED`. Nothing published or written.
+
+- `scripts/offline_v2/test_half_time.py`, read-only, 1,234 matches without a red card and with a half-time score, gate set
+  before the first run (z >= 3 on matches from 15 September against the same forecast without the score, 578 matches).
+  Passed: corners z 6.07, goal kicks 5.09, shots 4.94. Failed: throw-ins 2.66, shots on goal 2.35, offsides 0.36, yellow
+  cards -0.11, fouls -0.88. The first start stopped on scores stored as plain numbers, before any result was seen.
+- Corners after the break against expected, all matches: two up 0.79, one up 0.82, level 1.01, one down 1.26, two down 1.21.
+  Before 15 September the one-down and one-up numbers were 1.20 and 0.88, after it 1.29 and 0.79.
+- `scripts/offline_v2/test_half_time_corners.py`: final corners from the half-time score and the corners so far. `FAILED`.
+  Team z 2.89 (gate 3), with chances at most 1.4 points off in every fifth. Match total z -1.30: what one team gains the
+  other loses. Learned on only 358 team rows. The gate was not moved and nothing was tuned after the run.
+- Match page: a panel for corners in the second half by who leads at half-time (`buildHalfTimeCorners`, `HalfTimeCorners`),
+  one goal's lead, league mean at the venue x own habit x opponent's habit x the numbers above. It says that it is about the
+  teams' corners, not the match total, that it is not tested against live odds and that it does not hold after a red card.
+  The page takes the teams' strength from full-match corner habits, the test from second-half corners. Not compared.
+- Insight: `raw_results` often holds the score of each half, also where incidents are missing. `goals_by_half` could read it
+  instead of estimating. Not done: it would change the average model's input during its forward test.
+- Tests: frontend 132 passed (31 files), tsc, eslint and build clean. Seen at 1366 and 390 px.
+- Next justified test: rerun the corner calculator when at least 300 new matches exist, unchanged. No live odds are stored.
+
+### 2026-12-25 - Shots when leading, level or trailing: what to expect instead of the raw number
+
+Status: a team's own reaction to the score `REJECTED` again. The team's level times the league's pace `VERIFIED` on later
+matches and locally in the browser. Nothing published or written.
+
+- `scripts/offline_v2/test_state_habits.py`, 886 matches without a red card and with goals that add up. A team's own reaction
+  was tried for and against in the three states: z between -0.35 and 1.84, gate 3. The first run used five earlier matches at
+  the same venue and left 56 to 228 rows, so home and away were joined (244 to 655 rows). The gate was not changed. All six
+  failed both times.
+- New gate, set before its first run: league pace in the state times the team's shot level must beat both the team's own number
+  and the league's pace on matches from 15 September. Passed on 475 team matches: z 5.55 against the team's own number and 3.76
+  against the league. By fifths, forecast / real shots: 1.37 / 1.58, 3.86 / 4.21, 6.19 / 6.61, 8.76 / 8.87, 12.71 / 13.11.
+  It is a little low throughout. Not tested against odds.
+- The site's league pace is the mean of the teams' numbers, the test pooled all minutes. The difference is not measured.
+- Third gate, set before its first run: multiplying by what the opponent allows must beat leaving it out, z >= 3, same period.
+  Passed on 448 team matches, z 4.75. Fifths, forecast / real: 1.34 / 1.46, 3.83 / 4.12, 6.25 / 6.54, 8.95 / 8.63,
+  12.85 / 13.14. The three gates used the same later matches, so they are not independent evidence.
+- Match page (`ShotTempo.tsx`, `view-model.ts`): three states of the match (home leads, level, away leads) with both teams'
+  expected shots in each, so shots for and against are read together. The large number is the forecast with the opponent, per
+  30 minutes instead of per minute, with one scale and the change against level score. The team's own number stays beside it
+  as "hittills". Without habits for both teams the page falls back to the team's own number.
+  The note about missing shot data is shown above this panel, shots per 10 minutes and first goal, which all need shot data.
+- Tests: frontend 131 passed (31 files), tsc, eslint and build clean. Python code of the site is unchanged since 997 passed.
+  Seen at 1366 and 390 px.
+
+### 2026-12-25 - Expected goals, possession and corners as habits, half habits are luck
+
+Status: ten habits `VERIFIED` on later matches and locally in the browser. Half habits `REJECTED`. Nothing published or written.
+
+- `scripts/offline_v2/test_more_team_habits.py`: all team statistics, for the team and for its opponents, 1,497 matches, 158 tried.
+  Gate set before the run: z >= 4, the same sign before and after 15 September, 1,000 team matches.
+- Rejected: the share of corners, shots, fouls and cards that falls in the first half. Only final third entries passed
+  (z 4.8). A "strong first half team" is not something to show or bet on.
+- Passed and now shown: shots, shots on target and expected goals (both ways), big chances, corners (both ways), possession.
+- `scripts/offline_v2/fit_team_habit_trust.py`: how much a team's own mean should weigh, chosen before 15 September. On about
+  1,400 later team matches the error is lower than the league mean for all: possession 21.9 %, xG 11.8, shots 10.8, on target
+  8.5, big chances 8.0, corners 4.2, corners against only 1.7. This is not a test against odds.
+- `teamprofiles/habits.py`: "shots" and "shots against" now come from the match statistics, which are complete, instead of the
+  shot maps. They include penalties, which the old numbers did not.
+- Pages: three groups, "Skott och chanser", "Spelstil" and "Fouls, kort och offside". Style of play needs shot maps, so it
+  carries the note about missing data and is left out of "Det här sticker ut" until 8 of the last 10 matches have a map. Of
+  shots, shots on target, xG and big chances only the strongest is told there, since they say nearly the same thing.
+- The hole and the models, by reading the code only: the average model (218) reads the half-time score from the incidents in its
+  daily run (`goals_by_half` in `ev_model/research/ratings.py`). Where they are missing it estimates it as shots on goal minus
+  saves, which that file says is the same in 83 % of matches. So the hole gives it slightly worse input, and filling the hole
+  will change its later forecasts somewhat. How much is not measured. No use of incidents or shot maps was found in the count
+  model. The training export of the older models uses both. Card settlement needs incidents only from 26 December.
+- /api/v1/habits is 748 kB, 132 kB compressed, with profiles calculated locally.
+- Tests: Python 997 passed, frontend 130 passed (31 files), tsc, eslint and build clean. Seen at 1366 and 390 px.
+- Next: publish and run the profile job with the owner's yes; the new habits exist only after that job.
+
+### 2026-12-25 - Seven weeks without shot maps, player cards tested, referees blocked
+
+Status: hole in goals, cards and shot maps `FAILED` (still open in the database, filling script ready). Honest display
+`VERIFIED` locally. Player cards `VERIFIED` on later matches. Referee effect `BLOCKED`. Nothing published, nothing written.
+
+- The hole: `raw_incidents` and `raw_shotmaps` are nearly empty from 31 October to 18 December. November has 18 of 221 matches,
+  December 38 of 173. The recovery on 22 December brought back results and team statistics but not these two. Today 386 matches
+  lack a shot map and 357 of them also lack goals and cards, 743 requests in all.
+- What it does to the published statistics page: "the last 10 matches" of a shooter are the last 10 with a shot map. The median
+  team has a map for 4 of its last 10 matches, so the chance shown rests mostly on September and October. Habits built on shot
+  maps and first goal are affected the same way. The betting models: see the entry above.
+- Display (`teamprofiles/habits.py`, `ShooterTable.tsx`): a team needs a map for 8 of its last 10 matches to get a chance and
+  our odds. Otherwise both are "-" with a note that says how many matches are missing. The 80 % limit is a judgement, not a
+  tested value. With today's data 127 of 146 profiles get no chance. Takes effect only after publishing and a profile run.
+- Filling (`enrichment/events.py`, `scripts/forward_v2/fill_match_events.py`): newest first, only what is missing, raw rows are
+  only added, `--write` needed to store. An answer is rejected if goals differ from the result or shots differ by more than 2.
+  Stops after 3 failures in a row and leaves 150 requests per key.
+- Dry runs against the source: 6 newest matches 12 of 12 answers usable; 17 matches spread over all seven leagues 31 of 31.
+  Several keys were already at zero or refused. It is not proven that the quota is enough for all 743 in one go.
+- Player cards (`scripts/offline_v2/test_player_cards.py`, gate set before the run): share of matches with a card, pulled toward
+  the position, foretells a card in 351 later matches (z 4.94). Top fifth booked 14.9 % against 8.6 % for the rest, 1.73 times.
+  Forecasts were always too low, at most 2.2 points per fifth. Not on the site, and no odds or chance should be shown.
+- Referees: no names were stored before 26 December, and the source gives career counts as of today, which leaks the future.
+- Tests: Python 996 passed (970 in `tests/v2`, 26 others), frontend 128 passed (31 files), tsc, eslint and build clean.
+- Next: with the owner's yes, publish, run the filling with `--write`, rebuild profiles, then rerun the player card test on the
+  full data before cards are shown.
+
+### 2026-12-25 - Phone layout of bets, old models and team pages
+
+Status: `VERIFIED` locally at 390 and 1366 px. Not published. Frontend only.
+
+- /auto on a phone: the fields of a bet were out of order and the EV was cut off at the left edge. New order: match, bet,
+  numbers, result. A row is 233 px instead of 425; the page with settled bets is 13,343 px (open and settled: 22,414 before).
+- /modell/gamla: two columns of figures per model, a row is 365 px instead of 548. "Beats closing" no longer has a plus sign.
+- Team page: the two charts of 30 standing bars were unreadable under about 1100 px, with labels on top of each other. Below
+  1180 px each bar is now a row (name, value, lying bar, percent). The wide chart is unchanged except for larger figures.
+  Gaps that round to nothing are "0%", not "-0%".
+- One h1 per page (the match list beside the page also had one), country names in Swedish, all small buttons at least 36 px.
+- Checked with real La Liga data: no page overflow, no text contrast under 4.5 on team, league, watchlist and /auto.
+- Tests: frontend 127 passed (31 files), tsc, eslint and build clean.
+- Remaining: initials in the smallest club badge are 6 px when the image is missing.
+
+### 2026-12-25 - Readability review of every page
+
+Status: `VERIFIED` locally at 1366 and 390 px. Not published. Frontend only.
+
+- Measured 12 views (text contrast, page overflow, height of buttons) against live data and saved profiles. Team, league,
+  results and watchlist pages were not in the last run; watchlist passed the first.
+- The shared muted grey had contrast 3.3 to 3.9 on our backgrounds. `--color-text-muted` is now #7b8a9d, 4.6 or more, and five
+  local greys on the match page use it. After: no text under 4.5 except one false alarm (a number beside a thin line).
+- Fixed on the system status page: every check was called "Health-kontroll" with "Ingen detalj registrerad" and every audit
+  "Audit", because `job_name`, `summary` and `audit_type` were not read. Times are now Swedish time, statuses in Swedish.
+- History: "cornerKicks · 1ST · away" is now "Hörnor · 1:a halvlek · Bortalaget", headings and filters in plain Swedish.
+- The active link in the older menu row lights up. Small buttons on phones are at least 36 px, one of 27 px on /auto remains.
+- /auto and /modell/gamla remain very long on a phone (22,400 and 14,500 px).
+- Tests: frontend 126 passed (31 files), tsc, eslint and build clean. One full run timed out on two team page tests while
+  the machine was busy; they passed alone and in both later full runs.
+
+### 2026-12-25 - Capture of statistics per player
+
+Status: `VERIFIED` as a dry run, not published, nothing stored. Player habits `NOT STARTED`.
+
+- Own branch `spelarstatistik` from origin/main, separate from the unpublished statistics pages: `src/ullebets_v2/player_stats.py`,
+  `scripts/forward_v2/capture_player_stats.py`, collection `raw_player_stats` with a unique `match_key`, tests.
+- Newest finished matches without a document first, at least 12 hours after kickoff. A match is kept only if both teams have
+  11 or more players with minutes and the players' fouls equal the team's. Written once, never replaced.
+- Writes only with `--write`. Leaves 150 requests on every key, uses only the first provider, stops after 3 failures in a row.
+- Checked: all 35 sampled matches usable, live dry run with 3 matches usable, `raw_player_stats` still absent afterwards.
+  57 kB per match as JSON, about 80 MB for the 1,486 matches that qualify, before compression.
+- Tests on that branch: 266 + 279 + 210 + 208 + 26 = 989 passed (5 new).
+- Unproven: how much quota the keys have together, so how many days a backfill takes. Matches that are rejected are asked
+  again on every run.
+- Next, after the user's yes: publish, run the backfill, then add the script to the nightly job.
+
+### 2026-12-25 - Comparison with other football statistics sites
+
+Status: `PARTIAL`. Feature pages of three sites read, nothing tested as a user. "Best site" remains `UNPROVEN`.
+
+- Read: playerstats.football/features, statshub.com/prop-finder/hit-rates, scoutingstats.ai/player-props. FootyStats refused
+  the page (HTTP 403) and is not assessed. "Not stated" below means not on the page read, not that it is missing.
+- They have and we lack: fouls, tackles and cards per player (at least two of three), odds from several bookmakers
+  (StatsHub, ScoutingStats), alerts (PlayerStats) and a bankroll tool (ScoutingStats).
+- We have and none of the three pages states: statistics by game state, and a published record against the closing odds.
+- Data insight: the lineup source returns statistics per player after a match. One saved response of a played match had
+  minutes, fouls, was fouled, tackles, offsides and shots for the 30 players who took part. We only call it before kickoff,
+  so this is never stored. Unibet's saved odds include "Player's fouls conceded". `raw_incidents` holds 3,911 yellow cards
+  with a named player from 1,185 matches, but no minutes to divide by.
+- No database writes, no code changed.
+- Coverage sampled the same day: `VERIFIED` for the sample. Five played matches in each of the seven leagues, 2025-10-08 to
+  2026-12-21, 35 requests, no database writes. All 35 answered with minutes for 13 to 16 players per team. Player sums
+  against our team statistics, 70 team rows: fouls 70 equal, shots 70 equal, offsides 68 equal and 2 without a team value,
+  tackles 63 equal and 7 up to 3 apart (A-League and Brasileirao only). The 90 % gate above is passed.
+- Quota: the key used went from 206 to 172 requests left. A backfill of all 1,542 matches needs one request each and shares
+  the quota with the daily jobs, so read what every key has left first and spread it over several days if needed.
+- Next: a fetch after each match and a slow backfill into their own collection, after the user's yes. Then test which
+  player habits last from match to match, with the same gate as the team habits.
+
+### 2026-12-25 - Expected fouls, yellow cards and offsides per team
+
+Status: expected counts `VERIFIED` locally on later matches. Over/under chances `REJECTED`. Not published.
+
+- `scripts/offline_v2/test_match_counts.py` (new): league mean at the venue + the team's own gap + the gap its opponent
+  draws, each pulled toward the league. Spread fitted before 2026-09-15, checked on 660 to 693 later matches.
+- Gate set before the first run: log loss below the league mean with z >= 3 and over chances at most 3 points off in every
+  fifth. The whole gate `FAILED` for all three: the ranking part passed for team counts, the chances did not (up to 7.2
+  points off, noise about 3). The 3-point limit was close to the noise, but it was not moved afterwards.
+- Team counts with both gaps simply added: fouls z 7.55, offsides 5.99, yellow cards 3.24. Lowest and highest fifth,
+  forecast against real: fouls 9.48/9.77 and 13.73/14.26, offsides 1.31/1.25 and 2.57/2.54, cards 1.57/1.73 and 2.51/2.71.
+  Fitted weights gave the same (7.85, 5.29, 3.72). Totals: fouls 5.66, offsides 2.57, cards 2.47, so no totals are shown.
+- Shown on the match page as "Väntat i matchen" with the league's normal beside it, and a line saying that chances failed
+  and that the referee is not included. Showing the count alone was decided after the test. Data in `specials.habits.nextCounts`.
+- Cards came out about 5 % higher and fouls 2 % higher than forecast this autumn.
+- Viewed at 1366 and 390 px without overflow.
+- Tests: Python 247 + 302 + 192 + 222 + 26 = 989 passed, frontend 124 passed (31 files), tsc, eslint and build clean.
+- "Kommande matcher" on the statistics page lists every team's expected count in its coming matches, furthest above the
+  league first, with a choice of statistic and league and a line saying it is no betting tip. Frontend only, from the data
+  above and the schedule. Viewed at 1366 and 390 px without overflow; frontend 125 passed, Python unchanged since 989 passed.
+- Review before publishing. Fixed: "Väntat i matchen" also showed for played matches, whose result is already in the
+  habits; it is now hidden once the match is finished. Test added, frontend 126 passed, tsc, eslint and build clean.
+- The site's own `_next_counts`, rebuilt for every matchday since 2026-09-15 from earlier matches only: squared error below
+  the league mean with z 7.92 (fouls, 693 matches), 5.86 (offsides, 661) and 4.24 (cards, 673). Lowest and highest fifth,
+  forecast against real: 9.86/9.82 and 14.08/14.12, 1.29/1.23 and 2.51/2.50, 1.64/1.75 and 2.53/2.66. Same matches as the
+  test above, so this checks the code, it is not new evidence.
+- The lineup projection ran on the real MongoDB server with `$documents` and saved source responses (no writes): same lineup
+  as in the tests, 116 kB cut to 6 kB. Match detail against the real database, collections still empty: 0.4 to 2.4 s.
+- Next: test the referee's career cards per match on top, once a few hundred matches have a saved referee.
+
+### 2026-12-25 - Fouls, cards and offside among the team habits, and records against the line
+
+Status: habits `VERIFIED` locally on live data read-only. Record against the line `REJECTED` as a betting signal. Not published.
+
+- Objective: more useful statistics from data already stored, same seven leagues.
+- `scripts/offline_v2/test_team_lines.py` (new): does a team's record against Unibet's line foretell its next result against
+  the line? 623 matches 2026-07-29 to 2026-12-21, 5,846 lines, gate z >= 3 and same sign in both halves. Failed for corners
+  (own z -1.21, against -0.11), shots on goal (-0.19, +1.58), yellow cards (-0.78, +0.40) and shots (+0.38, +2.92). So
+  "over in five of the last six" says nothing we can use there, and the site does not show it.
+- Offsides passed (own z +3.43, against +4.96; about 9 points more overs after a good record), but it is no bet: Unibet
+  sells only overs and test 291 found -26 to -77 % on them. Ten combinations were tested.
+- Offsides, shots on goal and shots have no under price per team, so one margin per statistic was fitted on the same matches.
+- `scripts/offline_v2/test_team_habits.py` now also tests fouls, yellow cards and offsides on the matches with shot maps.
+  Passed: fouls (z 10.66), opponents' offsides 8.51, opponents' fouls 6.95, opponents' yellow cards 4.76. Failed there: own
+  yellow cards 2.77 and own offsides 2.57. Those two passed on all matches with statistics (4.59 and 3.47), but were left out
+  because the stricter run is the rule for this page.
+- The four are in `specials.habits` (`teamprofiles/habits.py`) with a choice between "Skott och mål" and "Fouls, kort och
+  offside" on the statistics, team and match pages. The choice is hidden until the nightly profile job has written them.
+- Examples: Aston Villa 3.6 opponents' offsides per match (league 1.8), Barcelona 3.9 (2.0), both first in their league.
+- Viewed at 1366 and 390 px without overflow.
+- Tests: Python 247 + 302 + 192 + 222 + 26 = 989 passed, frontend 123 passed (31 files), tsc, eslint and build clean.
+- Unproven: any betting value in the four habits. They describe teams; they were not tested as bets.
+- Next: a fouls or cards forecast needs the referee, who is saved from 26 December.
+
+### 2026-12-25 - Lineups and referee on the match page
+
+Status: display `VERIFIED` locally with real source responses. Not published. Saved lineups before kickoff `UNPROVEN`.
+
+- Objective: show what the existing capture (`src/ullebets_v2/lineups.py`, unchanged) will save from 26 December.
+- `src/ullebets_v2/read_api/lineups.py`: match detail now has `lineup` (a confirmed one first, otherwise the newest
+  preliminary one) and `referee` (career yellow cards per match as saved before kickoff). Both are null until captured.
+- Match page: formation, starters by position, missing and doubtful players, and referee. Each shooter is marked with
+  what the lineup says. Players who are out go last without a chance or odds. The chance itself is not adjusted for
+  starting or sitting on the bench; that effect is not measured.
+- Source check, four requests, no database writes: Everton - Sunderland and Aston Villa - Leeds preliminary, eleven
+  starters each; Chelsea - Aston Villa (played) confirmed, eleven starters and nine on the bench; referee named for
+  Everton - Sunderland. Lineup player ids matched the ids in our shooter table.
+- Viewed with those responses in memory at 1366 and 390 px, no overflow. `raw_lineups`, `lineup_prices` and
+  `raw_match_details` were still empty at 21:05.
+- Tests: Python 247 + 302 + 192 + 221 + 26 = 988 passed, frontend 121 passed (31 files), tsc, eslint and build clean.
+- Added a tab icon (`frontend/public/favicon.svg`). The missing one was the unexplained 404 in the console.
+- Limit: the capture starts 80 minutes before kickoff, so the page shows no lineup earlier than that.
+- Next: after the first matches on 26 December run `scripts/forward_v2/report_lineup_coverage.py` and open one of them.
+
 ### 2026-12-25 - Shot odds read when they open, bets to Discord and a daily proof
 
 Status: `PARTIAL`. Tested locally and against live data read-only. Not published when this was written.

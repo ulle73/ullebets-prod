@@ -1,20 +1,14 @@
-import { Crown, Scale, TrendingUp } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import type { ShotTempoState as TempoView } from './view-model';
 
-const ICONS: Record<string, ReactNode> = {
-  leading: <Crown size={16} />,
-  tied: <Scale size={16} />,
-  trailing: <TrendingUp size={16} />,
-};
-
 function number(value: number | null): string {
-  return value === null ? '—' : value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value === null ? '—' : value.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 function percent(value: number | null): string {
   if (value === null) return '—';
-  return `${value >= 0 ? '+' : ''}${Math.round(value)} %`;
+  const whole = Math.round(value);
+  return `${whole > 0 ? '+' : ''}${whole === 0 ? 0 : whole} %`;
 }
 
 function TempoBar({ label, view, tone }: { label: string; view: TempoView['home']; tone: 'home' | 'away' }) {
@@ -27,25 +21,46 @@ function TempoBar({ label, view, tone }: { label: string; view: TempoView['home'
       <span>{label}</span>
       <strong>{number(view.value)}</strong>
       <span className="tempo-bar" style={style} aria-hidden="true"><i />{view.leagueRatio !== null ? <b /> : null}</span>
-      <em>{percent(view.deltaPercent)}</em>
+      <em>{view.forecast && view.deltaPercent === null ? '' : percent(view.deltaPercent)}</em>
+      {view.soFar !== null && <small>hittills {number(view.soFar)}</small>}
     </div>
   );
 }
 
-export function ShotTempo({ states, homeLabel, awayLabel }: { states: TempoView[]; homeLabel: string; awayLabel: string }) {
+interface Teams { homeName: string; awayName: string; homeLabel: string; awayLabel: string; }
+
+/** Both teams' numbers when the home team leads, when it is level and when the away team leads. */
+function StatePanel({ id, title, unit, name, when = '', states, teams, note }: { id?: string | undefined; title: string; unit: string; name: string; when?: string; states: TempoView[]; teams: Teams; note: string }) {
+  const labels = { home: `${teams.homeName} leder${when}`, tied: `Det står lika${when}`, away: `${teams.awayName} leder${when}` };
   return (
-    <section className="analytics-panel tempo-panel">
-      <header className="analytics-section-title"><h2>Skottempo efter matchläge</h2><span>Skott per minut</span></header>
+    <section id={id} className="analytics-panel tempo-panel" aria-label={title}>
+      <header className="analytics-section-title"><h2>{title}</h2><span>{unit}</span></header>
       <div className="tempo-grid">
         {states.map((state) => (
-          <figure className="tempo-state" aria-label={`Skottempo ${state.label}`} key={state.key}>
-            <figcaption>{ICONS[state.key]}<strong>{state.label}</strong></figcaption>
-            <TempoBar label={homeLabel} view={state.home} tone="home" />
-            <TempoBar label={awayLabel} view={state.away} tone="away" />
+          <figure className="tempo-state" aria-label={`${name} ${labels[state.key]}`} key={state.key}>
+            <figcaption><strong>{labels[state.key]}</strong></figcaption>
+            <TempoBar label={teams.homeLabel} view={state.home} tone="home" />
+            <TempoBar label={teams.awayLabel} view={state.away} tone="away" />
           </figure>
         ))}
       </div>
-      <p className="habit-note">Strecket är ligans snitt. Att lag i underläge skjuter mer stämmer för ligan som helhet. Hur mycket just ett lag avviker bygger på få minuter och har inte visat sig hålla från match till match.</p>
+      <p className="habit-note">{note}</p>
     </section>
+  );
+}
+
+export function ShotTempo({ id, states, ...teams }: { id?: string | undefined; states: TempoView[] } & Teams) {
+  const forecast = states.some((state) => state.home.forecast || state.away.forecast);
+  return (
+    <StatePanel id={id} title="Skott beroende på ställningen" unit="Per 30 minuter" name="Skottempo" states={states} teams={teams} note={forecast
+      ? 'Stora siffran är vad du kan vänta dig: lagets skottnivå, hur mycket motståndaren släpper till och hur ligan brukar ändra sig vid ställningen. I vårt test på senare matcher träffade den bättre än lagets egen siffra, ”hittills”, som bygger på få minuter. Procenten är jämfört med när det står lika. Strecket är ligans snitt.'
+      : 'Strecket är ligans snitt. Att lag i underläge skjuter mer stämmer för ligan som helhet. Hur mycket just ett lag avviker bygger på få minuter och har inte visat sig hålla från match till match.'} />
+  );
+}
+
+export function HalfTimeCorners({ states, ...teams }: { states: TempoView[] } & Teams) {
+  return (
+    <StatePanel id="stallning" title="Hörnor i andra halvlek" unit="Väntat antal" name="Hörnor när" when=" i paus" states={states} teams={teams}
+      note="Räknat vid ett måls ledning. Lag som ligger under i paus tar fler hörnor efter vilan och lag som leder färre, det höll på 578 senare matcher. För matchens totala antal gav ställningen ingen hjälp, så det här säger något om lagens hörnor, inte om matchens. Inte testat mot liveodds. Gäller inte efter rött kort." />
   );
 }

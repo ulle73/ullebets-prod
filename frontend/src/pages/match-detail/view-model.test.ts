@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MatchDetailResponse } from '../../domain/types';
 import {
   buildFirstGoalView,
+  buildHalfTimeCorners,
   buildShotTempoView,
   buildStatComparison,
   buildTenMinuteView,
@@ -165,12 +166,48 @@ describe('match detail view models', () => {
     expect(view.markers.find((marker) => marker.key === 'away-scored')?.position).toBeCloseTo(24.1 / 45);
   });
 
-  it('builds the three score-state shot-tempo comparisons', () => {
+  it('sets the two teams against each other in the three states of the match', () => {
     const view = buildShotTempoView(detailResponse());
 
-    expect(view.map((state) => state.key)).toEqual(['leading', 'tied', 'trailing']);
-    expect(view[1]!.home.value).toBe(0.19);
+    expect(view.map((state) => state.key)).toEqual(['home', 'tied', 'away']);
+    expect(view[1]!.home.value).toBeCloseTo(0.19 * 30);
+    expect(view[1]!.home.soFar).toBeNull();
     expect(view[1]!.home.deltaPercent).toBeCloseTo(35.714, 2);
-    expect(view[2]!.away.value).toBe(0.15);
+    // The away team trails when the home team leads.
+    expect(view[0]!.away.value).toBeCloseTo(0.15 * 30);
+    expect(view[2]!.away.value).toBeCloseTo(0.08 * 30);
+  });
+
+  it('expects the level of the team against this opponent at the pace of the league', () => {
+    const data = detailResponse();
+    const trait = (expected: number) => ({ value: expected, leagueAverage: 13, expected, matches: 15, clear: true });
+    const habits = (shots: number, shotsAgainst: number) => ({ version: 'habits_v1', matches: 15, traits: { shots: trait(shots), shotsAgainst: trait(shotsAgainst) }, form: {}, shooters: [] });
+    data.teamProfiles.home!.specials.habits = habits(13, 6.5);
+    data.teamProfiles.away!.specials.habits = habits(15.6, 13);
+    data.teamProfiles.away!.specials.leagueAverage.shotsPerMinute.for.trailing = 0.21;
+    const [homeLeads, tied, awayLeads] = buildShotTempoView(data);
+
+    expect(awayLeads!.away.value).toBeCloseTo(0.15 * 30 * 1.2 * 0.5);
+    expect(awayLeads!.away.soFar).toBeCloseTo(0.08 * 30);
+    expect(homeLeads!.away.deltaPercent).toBeCloseTo(50);
+    expect(tied!.away.deltaPercent).toBeNull();
+    data.teamProfiles.home!.specials.habits = null;
+    expect(buildShotTempoView(data)[0]!.away.forecast).toBe(false);
+  });
+
+  it('expects more corners after the break from the team that trails at half-time', () => {
+    const data = detailResponse();
+    expect(buildHalfTimeCorners(data)).toBeNull();
+    data.teamStats.push({ ...data.teamStats[0]!, statKey: 'cornerKicks', period: '2ND', homeForLeagueAverage: 3, awayForLeagueAverage: 2 });
+    const trait = (expected: number) => ({ value: expected, leagueAverage: 5, expected, matches: 15, clear: true });
+    const habits = (corners: number, cornersAgainst: number) => ({ version: 'habits_v1', matches: 15, traits: { corners: trait(corners), cornersAgainst: trait(cornersAgainst) }, form: {}, shooters: [] });
+    data.teamProfiles.home!.specials.habits = habits(6, 5);
+    data.teamProfiles.away!.specials.habits = habits(5, 4);
+    const [homeLeads, tied, awayLeads] = buildHalfTimeCorners(data)!;
+
+    expect(tied!.home.value).toBeCloseTo(3 * 1.2 * 0.8 * 1.01);
+    expect(homeLeads!.away.value).toBeCloseTo(2 * 1.26);
+    expect(awayLeads!.home.deltaPercent).toBeCloseTo(24.75, 1);
+    expect(homeLeads!.home.deltaPercent).toBeCloseTo(-18.8, 1);
   });
 });

@@ -41,7 +41,7 @@ function TeamIdentity({
   return teamKey ? <Link className={`match-team match-team--${side}`} to={`/lag/${encodeURIComponent(teamKey)}`}>{content}</Link> : <div className={`match-team match-team--${side}`}>{content}</div>;
 }
 
-const PERIODS: Array<{ value: MatchPeriod; label: string; short: string }> = [
+export const PERIODS: Array<{ value: MatchPeriod; label: string; short: string }> = [
   { value: 'ALL', label: 'Hela matchen', short: 'Hela' },
   { value: '1ST', label: 'Första halvlek', short: '1:a' },
   { value: '2ND', label: 'Andra halvlek', short: '2:a' },

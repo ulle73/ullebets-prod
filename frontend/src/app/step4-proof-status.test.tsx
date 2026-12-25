@@ -23,18 +23,21 @@ describe('step 4 proof and operations status',()=>{
    '/api/v1/dashboard':dashboard,
    '/api/v1/system':{
     jobs:[{run_id:'r1',job_name:'capture-job',source_workflow:'capture.yml',status:'succeeded',started_at:'2026-08-12T20:00:00Z',finished_at:'2026-08-12T20:02:00Z'}],
-    health:[{check_name:'capture-health',status:'partial',generated_at:'2026-08-12T20:03:00Z',message:'T-10 coverage incomplete'}],
-    audits:[{audit_name:'forward-proof',status:'unproven',generated_at:'2026-08-12T20:04:00Z',detail:'Forward sample not sufficient for proof'}],
+    health:[{job_name:'build_teamprofiles',status:'warn',generated_at:'2026-08-12T20:03:00Z',summary:'Two teams missing'},{check_name:'capture-health',status:'partial',generated_at:'2026-08-12T20:03:00Z',message:'T-10 coverage incomplete'}],
+    audits:[{audit_type:'odds_checkpoints',status:'ok',generated_at:'2026-08-12T20:04:00Z'},{audit_name:'forward-proof',status:'unproven',generated_at:'2026-08-12T20:04:00Z',detail:'Forward sample not sufficient for proof'}],
    },
   });
   expect(await main().findByRole('heading',{name:'Systemstatus'})).toBeInTheDocument();
   expect(main().getByRole('heading',{name:'Senaste jobb'})).toBeInTheDocument();
-  expect(main().getByRole('heading',{name:'Health'})).toBeInTheDocument();
-  expect(main().getByRole('heading',{name:'Audits'})).toBeInTheDocument();
+  expect(main().getByRole('heading',{name:'Kontroller av data'})).toBeInTheDocument();
+  expect(main().getByRole('heading',{name:'Granskningar'})).toBeInTheDocument();
   expect(main().getByText('capture-health')).toBeInTheDocument();
-  expect(main().getByText('PARTIAL')).toBeInTheDocument();
+  expect(main().getByText('Delvis')).toBeInTheDocument();
+  expect(main().getByText('build_teamprofiles')).toBeInTheDocument();
+  expect(main().getByText('Two teams missing')).toBeInTheDocument();
+  expect(main().getByText('odds_checkpoints')).toBeInTheDocument();
   expect(main().getByText('forward-proof')).toBeInTheDocument();
-  expect(main().getByText('UNPROVEN')).toBeInTheDocument();
+  expect(main().getByText('Obevisat')).toBeInTheDocument();
   expect(main().queryByText(/job_runs|health_reports|audit_reports/i)).not.toBeInTheDocument();
  });
 });

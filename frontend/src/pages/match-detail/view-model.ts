@@ -143,37 +143,70 @@ function deltaPercent(value: number | null, leagueAverage: number | null): numbe
   return ((value - leagueAverage) / leagueAverage) * 100;
 }
 
+/** Shots per half hour read better than 0.13 per minute. */
+const TEMPO_MINUTES = 30;
+
+/**
+ * Both teams' shots in each state of this match: the league's pace there times the team's own shot level times what the opponent
+ * allows. On later matches each part made it better (scripts/offline_v2/test_state_habits.py), while a team's own number in a
+ * state, which rests on few minutes, was further off.
+ */
 export function buildShotTempoView(data: MatchDetailResponse) {
-  const states = [
-    { key: 'leading', label: 'Leder' },
-    { key: 'tied', label: 'Lika' },
-    { key: 'trailing', label: 'Underläge' },
+  const { home, away } = data.teamProfiles;
+  const side = (profile: TeamProfileSummary | null, opponent: TeamProfileSummary | null, state: 'leading' | 'tied' | 'trailing') => {
+    const per = (value: number | null) => (value === null ? null : value * TEMPO_MINUTES);
+    const soFar = per(numeric(profileMap(profile, 'shotsPerMinute', 'for')[state]));
+    const league = per(numeric(leagueMap(profile, 'shotsPerMinute', 'for')[state]));
+    const own = profile?.specials.habits?.traits.shots;
+    const allowed = opponent?.specials.habits?.traits.shotsAgainst;
+    const forecast = own && allowed && league !== null ? league * (own.expected / own.leagueAverage) * (allowed.expected / allowed.leagueAverage) : null;
+    return { value: forecast ?? soFar, soFar: forecast === null ? null : soFar, league, forecast: forecast !== null };
+  };
+  const rows = [
+    { key: 'home', home: side(home, away, 'leading'), away: side(away, home, 'trailing') },
+    { key: 'tied', home: side(home, away, 'tied'), away: side(away, home, 'tied') },
+    { key: 'away', home: side(home, away, 'trailing'), away: side(away, home, 'leading') },
   ] as const;
-  return states.map((state) => {
-    const homeValue = numeric(profileMap(data.teamProfiles.home, 'shotsPerMinute', 'for')[state.key]);
-    const awayValue = numeric(profileMap(data.teamProfiles.away, 'shotsPerMinute', 'for')[state.key]);
-    const homeLeague = numeric(leagueMap(data.teamProfiles.home, 'shotsPerMinute', 'for')[state.key]);
-    const awayLeague = numeric(leagueMap(data.teamProfiles.away, 'shotsPerMinute', 'for')[state.key]);
-    const scaleMax = Math.max(homeValue ?? 0, awayValue ?? 0, homeLeague ?? 0, awayLeague ?? 0);
-    return {
-      ...state,
-      scaleMax,
-      home: {
-        value: homeValue,
-        leagueAverage: homeLeague,
-        ratio: ratio(homeValue, scaleMax),
-        leagueRatio: ratio(homeLeague, scaleMax),
-        deltaPercent: deltaPercent(homeValue, homeLeague),
-      },
-      away: {
-        value: awayValue,
-        leagueAverage: awayLeague,
-        ratio: ratio(awayValue, scaleMax),
-        leagueRatio: ratio(awayLeague, scaleMax),
-        deltaPercent: deltaPercent(awayValue, awayLeague),
-      },
-    };
+  return stateRows(rows);
+}
+
+interface StateSide { value: number | null; soFar: number | null; league: number | null; forecast: boolean; }
+
+/** One scale for all three states, so that the bars can be compared across them. */
+function stateRows(rows: readonly { key: 'home' | 'tied' | 'away'; home: StateSide; away: StateSide }[]) {
+  const scaleMax = Math.max(0, ...rows.flatMap((row) => [row.home.value, row.away.value, row.home.league, row.away.league]).map((value) => value ?? 0));
+  const tied = rows.find((row) => row.key === 'tied')!;
+  // A forecast is compared with the same team's number when level, which tells how much more or less it does.
+  const bar = (view: StateSide, level: StateSide) => ({
+    ...view, ratio: ratio(view.value, scaleMax), leagueRatio: ratio(view.league, scaleMax),
+    deltaPercent: !view.forecast ? deltaPercent(view.value, view.league) : view === level ? null : deltaPercent(view.value, level.value),
   });
+  return rows.map((row) => ({ key: row.key, scaleMax, home: bar(row.home, tied.home), away: bar(row.away, tied.away) }));
+}
+
+/** Corners after the break by half-time score, one goal up, level or one down (scripts/offline_v2/test_half_time.py, all matches). */
+const CORNERS_AFTER_BREAK = { leading: 0.82, tied: 1.01, trailing: 1.26 };
+
+/** Corners each team can be expected to take in the second half, by who leads at half-time. Null without habits for both teams. */
+export function buildHalfTimeCorners(data: MatchDetailResponse) {
+  const row = data.teamStats.find((item) => item.statKey === 'cornerKicks' && item.period === '2ND');
+  const strength = (own: TeamProfileSummary | null, opponent: TeamProfileSummary | null) => {
+    const corners = own?.specials.habits?.traits.corners;
+    const allowed = opponent?.specials.habits?.traits.cornersAgainst;
+    return corners && allowed ? (corners.expected / corners.leagueAverage) * (allowed.expected / allowed.leagueAverage) : null;
+  };
+  const { home, away } = data.teamProfiles;
+  const teams = [[numeric(row?.homeForLeagueAverage), strength(home, away)], [numeric(row?.awayForLeagueAverage), strength(away, home)]] as const;
+  if (teams.some((team) => team.includes(null))) return null;
+  const side = (team: 0 | 1, state: keyof typeof CORNERS_AFTER_BREAK): StateSide => {
+    const league = teams[team][0]! * CORNERS_AFTER_BREAK[state];
+    return { value: league * teams[team][1]!, soFar: null, league, forecast: true };
+  };
+  return stateRows([
+    { key: 'home', home: side(0, 'leading'), away: side(1, 'trailing') },
+    { key: 'tied', home: side(0, 'tied'), away: side(1, 'tied') },
+    { key: 'away', home: side(0, 'trailing'), away: side(1, 'leading') },
+  ]);
 }
 
 function intervalValues(map: NullableNumberMap): Array<number | null> {

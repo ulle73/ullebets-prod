@@ -1,7 +1,7 @@
 import type { FilterOption } from '../components/WorkflowFilters';
 
 export const STAT_OPTIONS: FilterOption[] = [
-  { value: '', label: 'Alla stats' },
+  { value: '', label: 'All statistik' },
   { value: 'shotsOnGoal', label: 'Skott på mål' },
   { value: 'totalShots', label: 'Skott' },
   { value: 'cornerKicks', label: 'Hörnor' },
@@ -22,7 +22,7 @@ export const PERIOD_OPTIONS: FilterOption[] = [
 ];
 
 export const SCOPE_OPTIONS: FilterOption[] = [
-  { value: '', label: 'Alla scopes' },
+  { value: '', label: 'Båda lagen och totalt' },
   { value: 'home', label: 'Hemmalaget' },
   { value: 'away', label: 'Bortalaget' },
   { value: 'total', label: 'Totalt' },
@@ -30,8 +30,8 @@ export const SCOPE_OPTIONS: FilterOption[] = [
 
 export const DIRECTION_OPTIONS: FilterOption[] = [
   { value: '', label: 'Alla riktningar' },
-  { value: 'over', label: 'OVER' },
-  { value: 'under', label: 'UNDER' },
+  { value: 'over', label: 'Över' },
+  { value: 'under', label: 'Under' },
 ];
 
 export const CHECKPOINT_OPTIONS: FilterOption[] = [

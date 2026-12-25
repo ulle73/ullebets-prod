@@ -208,4 +208,5 @@
 .hits__list td { position:relative; color:var(--color-text-secondary); }
 .hits__list td.is-over { color:var(--color-over); }
 .odds-peek { padding:0; border:0; background:transparent; color:inherit; font:inherit; font-variant-numeric:tabular-nums; text-decoration:underline dotted rgba(255,255,255,.35); text-underline-offset:4px; cursor:pointer; }
+@media (max-width: 767px) { .odds-peek { padding:8px 4px; margin:-8px -4px; } }
 .odds-peek:hover { text-decoration-color:currentColor; }

@@ -58,7 +58,7 @@ export function OverviewPage() {
       <section className="page-hero">
         <div>
           <p className="eyebrow">Översikt</p>
-          <h2>Dagens matchups</h2>
+          <h1>Dagens matchups</h1>
           <p className="page-subtitle">Jämför dagens högst rankade OVER- och UNDER-matchups per stat, period och lagkontext.</p>
         </div>
         <div className="summary-strip" aria-label="Översiktsstatus">

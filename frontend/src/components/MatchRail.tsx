@@ -54,7 +54,7 @@ export function MatchRail({ matches, selectedDate, onDateChange, loading = false
       <div className="match-rail__header">
         <div>
           <p className="eyebrow">Matcher</p>
-          <h1>Dagens matcher</h1>
+          <h2>Dagens matcher</h2>
         </div>
         <span className="count-chip">{loading ? '…' : matches.length}</span>
       </div>

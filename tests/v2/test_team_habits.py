@@ -33,6 +33,8 @@ def league(rounds: int = 6) -> tuple[list[dict], dict, dict, dict]:
                 shots[key] = [shot(side, 10 * TEAMS.index(team) + i % 3, head=team == "a" and i % 2 == 0, corner=i == 0, kind="save" if i == 0 else "miss")
                               for side, team in ((True, home), (False, away)) for i in range(8 + (number + side) % 2)]
                 goals[key] = [{"incidentType": "goal", "time": 20, "isHome": away != "a"}, {"incidentType": "goal", "time": 70, "isHome": away == "a"}]
+                for side in ("home", "away"):
+                    stats[key, "totalShots", "ALL", side] = float(sum(s["isHome"] is (side == "home") for s in shots[key]))
                 for side, value in (("home", 6.0), ("away", 4.0)):
                     stats[key, "cornerKicks", "ALL", side] = value + (3 if (home if side == "away" else away) == "d" else 0)
     return results, stats, shots, goals
@@ -53,6 +55,28 @@ class HabitTest(unittest.TestCase):
         self.assertFalse(teams["b"]["traits"]["setPieceShare"]["clear"])
         self.assertGreater(teams["a"]["traits"]["firstGoal"]["value"], teams["b"]["traits"]["firstGoal"]["value"])
 
+    def test_an_offside_trap_is_read_from_the_opponents_offsides(self) -> None:
+        results, stats, _, _ = league()
+        for number, r in enumerate(results):
+            for side, other in (("home", "away"), ("away", "home")):
+                stats[r["match_key"], "offsides", "ALL", side] = 3.5 + number % 3 if r[f"{other}_team_key"] == "a" else 1.0
+        teams = build_team_habits(results=results, stats=stats, shots_by_match={}, incidents_by_match={})
+        trap = teams["a"]["traits"]["offsidesAgainst"]
+        self.assertEqual((trap["value"] > 3, trap["clear"], trap["rank"]), (True, True, 1))
+        self.assertLess(teams["b"]["traits"]["offsidesAgainst"]["value"], 2)
+        self.assertNotIn("fouls", teams["a"]["traits"])
+        trapper, other = (teams[team]["nextCounts"]["offsides"] for team in ("a", "b"))
+        self.assertGreater(trapper["drawn"], 1)
+        self.assertLess(other["drawn"], 0)
+        self.assertNotIn("fouls", teams["a"]["nextCounts"])
+
+    def test_shots_come_from_the_statistics_and_need_no_shot_map(self) -> None:
+        with_maps, without = self.build()["a"], self.build(shots={})["a"]
+        self.assertEqual(with_maps["traits"]["shots"], without["traits"]["shots"])
+        self.assertIn("corners", without["traits"])
+        self.assertNotIn("headerShare", without["traits"])
+        self.assertEqual(without["shotMaps"], {"have": 0, "of": 10})
+
     def test_form_is_measured_against_what_the_same_opponents_give_away(self) -> None:
         form = self.build()["a"]["form"]["cornerKicks"]
         self.assertEqual(form["matches"], 5)
@@ -70,6 +94,17 @@ class HabitTest(unittest.TestCase):
         self.assertEqual(shooters[2]["last"][-1], 0)
         self.assertEqual(shooters[2]["matchesWithShot"], shooters[2]["matches"] - 1)
         self.assertLess(shooters[2]["nextShot"], shooters[2]["matchesWithShot"] / shooters[2]["matches"])
+
+    def test_no_chance_is_given_when_the_last_matches_lack_shots(self) -> None:
+        results, _, shots, _ = league()
+        self.assertEqual(self.build()["a"]["shotMaps"], {"have": 10, "of": 10})
+        mine = [r for r in results if "a" in (r["home_team_key"], r["away_team_key"])]
+        for r in mine[-3:]:
+            shots[r["match_key"]] = []
+        team = self.build(shots=shots)["a"]
+        self.assertEqual(team["shotMaps"], {"have": 7, "of": 10})
+        self.assertTrue(team["shooters"])
+        self.assertTrue(all(s["nextShot"] is None and s["nextOnTarget"] is None for s in team["shooters"]))
 
     def test_a_relegated_team_is_measured_but_not_ranked(self) -> None:
         results, _, shots, _ = league()

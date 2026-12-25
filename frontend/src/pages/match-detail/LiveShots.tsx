@@ -16,7 +16,7 @@ export function LiveShots({ teams }: { teams: [LiveTeam, LiveTeam] }) {
   const change = <T,>(pair: [T, T], index: number, value: T): [T, T] => (index === 0 ? [value, pair[1]] : [pair[0], value]);
 
   return (
-    <section className="analytics-panel live-shots" aria-label="Räkna live">
+    <section id="live" className="analytics-panel live-shots" aria-label="Räkna live">
       <header className="analytics-section-title"><h2>Räkna live</h2><span>Lagens skott</span></header>
       <div className="live-shots__clock">
         <label htmlFor="live-minute">Minut <strong>{minute}</strong></label>

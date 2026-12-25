@@ -14,6 +14,8 @@ import { TEAM_PROFILE_PERIODS, TEAM_PROFILE_STATS } from '../domain/team-stats';
 
 function pct(value:number,average:number|null){if(average===null||average===0)return '—';const diff=((value-average)/average)*100;return `${diff>0?'+':''}${diff.toLocaleString('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:1})} %`;}
 
+const COUNTRIES:Record<string,string>={Australia:'Australien',Brazil:'Brasilien',England:'England',France:'Frankrike',Germany:'Tyskland',Italy:'Italien',Spain:'Spanien'};
+
 export function LeaguePage(){
  const{leagueId}=useParams();const query=useLeague(leagueId);const[context,setContext]=useState('home');const[orientation,setOrientation]=useState('for');const[period,setPeriod]=useState('ALL');const[stat,setStat]=useState('');const[choice,setChoice]=useState<boolean|null>(null);const[now]=useState(()=>Date.now());
  if(query.isLoading)return <Skeleton title="Hämtar liga"/>;
@@ -26,7 +28,7 @@ export function LeaguePage(){
  const played=choice??!matches.some((match)=>match.startTime&&!finished(match));
  const chosen=matches.filter((match)=>match.startTime&&finished(match)===played);const shown=(played?chosen:[...chosen].reverse()).slice(0,30);
  return <div className="page-stack">
-  <PageHeader eyebrow={league.country??'Liga'} title={league.leagueName??'Okänd liga'} subtitle={`${teams.length} lag`}/>
+  <PageHeader eyebrow={COUNTRIES[league.country??'']??league.country??'Liga'} title={league.leagueName??'Okänd liga'} subtitle={`${teams.length} lag`}/>
   <section className="product-section"><div className="section-heading"><h2>Statistik per match</h2></div>
    <div className="bet-filters"><select className="bet-select" aria-label="Statistik" value={selectedStat} onChange={(e)=>setStat(e.target.value)}>{stats.map((row)=><option value={row.statKey} key={row.statKey}>{row.label}</option>)}</select><Choice label="Hemma eller borta" value={context} onChange={setContext} options={[['home','Hemma'],['away','Borta']]}/><Choice label="Egna eller motståndarnas" value={orientation} onChange={setOrientation} options={[['for','Egna'],['against','Motståndarnas']]}/><Choice label="Period" value={period} onChange={setPeriod} options={TEAM_PROFILE_PERIODS.map((row)=>[row.period,row.label])}/></div>
    {ranking.length===0?<StateNotice state="empty" title="Ingen ranking i kombinationen" detail="Välj något annat."/>:<div className="stats-table" role="table"><div className="stats-row stats-row--head" role="row"><span>Lag</span><span>Värde</span><span>Plats</span><span>Mot ligan</span></div>{ranking.map((row,index)=>{const rankedTeam=teamByKey.get(row.teamKey);return <div className="stats-row" role="row" key={`${row.teamKey}:${row.context}:${row.orientation}:${row.statKey}:${row.period}`}><strong className="stats-row__team"><TeamCrest name={row.teamName} imageUrl={rankedTeam?.teamImageUrl} teamId={rankedTeam?.teamId} teamKey={row.teamKey} size="xs"/><EntityLink kind="team" id={row.teamKey}>{row.teamName}</EntityLink></strong><span>{row.value.toLocaleString('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:1})}</span><span>{index+1}</span><span>{pct(row.value,row.leagueAverage)}</span></div>;})}</div>}

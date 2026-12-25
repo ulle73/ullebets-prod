@@ -49,7 +49,7 @@ export function FormulaPerformanceTable({ groups }: { groups: FormulaPerformance
             <small>{group.officialClvObservations} officiella</small>
           </div>
           <div className="formula-performance-cell formula-performance-cell--metric" role="cell" data-label="Slår closing">
-            <strong>{percentage(group.clvBeatRatePct)}</strong>
+            <strong>{group.clvBeatRatePct === null ? '—' : `${decimal(group.clvBeatRatePct, 1)} %`}</strong>
             <small>{group.beatClosingLine}/{group.officialClvObservations} gånger</small>
           </div>
           <div className="formula-performance-cell formula-performance-cell--metric" role="cell" data-label="Kalibrering">

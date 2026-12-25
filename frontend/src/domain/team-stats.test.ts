@@ -15,6 +15,15 @@ function profileContext():RichTeamProfileContext{return {
 };}
 
 describe('buildTeamStatChartRows',()=>{
+ it('shows a gap that rounds to nothing without a sign',()=>{
+  const context=profileContext();
+  context.statistics.for={...context.statistics.for,totalShots:{ALL:{value:9.97}}};
+  const labels=buildTeamStatChartRows(context,'home','for').map((row)=>`${row.statKey}:${row.period}:${row.deviationLabel}`);
+
+  expect(labels).toContain('totalShots:ALL:0%');
+  expect(labels).toContain('shotsOnGoal:ALL:+30%');
+ });
+
  it('returns all stat-period combinations sorted by descending league deviation',()=>{
   const rows=buildTeamStatChartRows(profileContext(),'home','for');
 

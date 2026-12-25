@@ -1,7 +1,9 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HabitTeam, Shooter, Trait } from '../domain/habits';
-import { findings } from '../domain/habits';
+import { MatchHabits } from '../pages/match-detail/MatchHabits';
+import { expectedCounts, findings } from '../domain/habits';
 import { renderApp } from '../test/render-app';
 
 const trait = (value: number, leagueAverage: number, clear: boolean, rank: number): Trait => ({ value, leagueAverage, expected: value, matches: 15, clear, rank, teams: 20 });
@@ -30,6 +32,40 @@ describe('statistics page', () => {
     expect(names()[0]).toContain('Everton');
   });
 
+  it('switches to fouls, cards and offside', async () => {
+    const trapping = { ...teams[1]!, habits: { ...teams[1]!.habits, traits: { ...teams[1]!.habits.traits, offsidesAgainst: trait(3.1, 1.8, true, 1) } } };
+    renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: [teams[0], trapping] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Fouls, kort och offside' }));
+    expect(screen.getByRole('cell', { name: '3,1' })).toHaveClass('is-high');
+    expect(screen.queryByRole('columnheader', { name: 'Skott' })).toBeNull();
+  });
+
+  it('says that the style of play rests on old matches, but not the numbers that need no shot data', async () => {
+    const mapless = teams.map((row) => ({ ...row, habits: { ...row.habits, shotMaps: { have: 4, of: 10 }, traits: { ...row.habits.traits, xg: trait(1.62, 1.4, false, 4), possession: trait(58, 50, true, 2) } } }));
+    renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: mapless } });
+    expect(await screen.findAllByRole('cell', { name: '1,62' })).toHaveLength(2);
+    expect(screen.getAllByRole('cell', { name: '58 %' })).toHaveLength(2);
+    expect(screen.queryByText('Skottdata saknas.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Spelstil' }));
+    expect(screen.getByText('Skottdata saknas.').parentElement).toHaveTextContent('bygger därför mest på äldre matcher');
+    expect(screen.queryByRole('columnheader', { name: 'xG' })).toBeNull();
+  });
+
+  it('tells only the strongest of the habits that say the same thing', () => {
+    const rows = findings('Arsenal', { ...teams[1]!.habits, traits: { shots: trait(17, 13, true, 2), xg: trait(2.1, 1.4, true, 1), corners: trait(7, 5, true, 1) } });
+    expect(rows.map((row) => row.key)).toEqual(['xg', 'corners']);
+    const styled = { ...teams[1]!.habits, traits: { headerShare: trait(0.3, 0.2, true, 1) } };
+    expect(findings('Arsenal', { ...styled, shotMaps: { have: 8, of: 10 } })).toHaveLength(1);
+    expect(findings('Arsenal', { ...styled, shotMaps: { have: 7, of: 10 } })).toEqual([]);
+  });
+
+  it('hides the choice of habits until there are any to choose', async () => {
+    const onlyShots = teams.map((row) => ({ ...row, habits: { ...row.habits, traits: { shots: row.habits.traits.shots } } }));
+    renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: onlyShots } });
+    await screen.findByRole('cell', { name: '17,0' });
+    expect(screen.queryByRole('group', { name: 'Vilka vanor' })).toBeNull();
+  });
+
   it('ranks the shooters by chance, for shots and for shots on target, with the next match', async () => {
     renderApp('/statistik?visa=skyttar', responses);
     expect(await screen.findByText('80 %')).toBeInTheDocument();
@@ -39,6 +75,15 @@ describe('statistics page', () => {
     expect(await screen.findByRole('link', { name: /borta mot Everton/ })).toHaveAttribute('href', '/matcher/match-7');
     fireEvent.click(within(screen.getByRole('group', { name: 'Skott eller skott på mål' })).getByRole('button', { name: 'På mål' }));
     expect(names()[0]).toContain('Ett');
+  });
+
+  it('gives no chance, and says why, when the last matches lack shot data', async () => {
+    const stale = { ...teams[1]!, habits: { ...teams[1]!.habits, shotMaps: { have: 4, of: 10 }, shooters: [{ ...shooter('Två', 0.8, 0.25), nextShot: null, nextOnTarget: null }] } };
+    renderApp('/statistik?visa=skyttar', { ...responses, '/api/v1/habits': { ...habits, teams: [teams[0], stale] } });
+    expect((await screen.findByText('Skottdata saknas.')).parentElement).toHaveTextContent('Arsenal: 6 av de senaste 10 matcherna');
+    expect(screen.getByText('50 %')).toBeInTheDocument();
+    expect(screen.queryByText('80 %')).toBeNull();
+    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Ett');
   });
 
   it('counts how often a shooter cleared a higher line, without a chance we have not tested', async () => {
@@ -52,6 +97,34 @@ describe('statistics page', () => {
   it('says so when the numbers are not calculated yet', async () => {
     renderApp('/statistik', { ...responses, '/api/v1/habits': { leagues: [], teams: [] } });
     expect(await screen.findByText('Siffrorna är inte klara än')).toBeInTheDocument();
+  });
+
+  it('expects each team to do its own count plus what the opponent draws', () => {
+    const pair = (own: number, drawn: number) => ({ ...teams[0]!.habits, nextCounts: { offsides: { home: 2, away: 1.5, own, drawn } } });
+    const [row] = expectedCounts(pair(0.5, 1), pair(-0.25, 0.25));
+    expect(row).toEqual({ stat: 'offsides', home: 2.75, away: 2.25, league: { home: 2, away: 1.5 } });
+    expect(expectedCounts(teams[0]!.habits, pair(0, 0))).toEqual([]);
+  });
+
+  it('drops the forecast once the match is played', () => {
+    const block = { ...teams[0]!.habits, nextCounts: { offsides: { home: 2, away: 1.5, own: 0, drawn: 0 } } };
+    const sides = [{ tone: 'home' as const, name: 'Hemma', habits: block }, { tone: 'away' as const, name: 'Borta', habits: block }];
+    const { rerender } = render(<MemoryRouter><MatchHabits sides={sides} /></MemoryRouter>);
+    expect(screen.getByRole('region', { name: 'Väntat i matchen' })).toBeInTheDocument();
+    rerender(<MemoryRouter><MatchHabits sides={sides} played /></MemoryRouter>);
+    expect(screen.queryByRole('region', { name: 'Väntat i matchen' })).not.toBeInTheDocument();
+  });
+
+  it('lists the coming matches furthest above the league first', async () => {
+    const counts = (drawn: number) => ({ offsides: { home: 2, away: 1.5, own: 0, drawn } });
+    const ready = teams.map((row, index) => ({ ...row, habits: { ...row.habits, nextCounts: counts(index === 0 ? 1.5 : 0) } }));
+    renderApp('/statistik?visa=matcher', { ...responses, '/api/v1/habits': { ...habits, teams: ready } });
+    const first = await screen.findByRole('link', { name: /^Arsenal.*borta mot Everton/ });
+    expect(first).toHaveAttribute('href', '/matcher/match-7');
+    expect(screen.getAllByRole('rowheader')[0]).toContainElement(first);
+    expect(screen.getByText('3,0')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fouls' }));
+    expect(screen.getByText('Inget att visa just nu')).toBeInTheDocument();
   });
 
   it('only calls out habits that are clearly different from the league', () => {

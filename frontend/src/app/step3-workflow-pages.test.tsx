@@ -42,7 +42,7 @@ describe('step 3 workflow pages',()=>{
    '/api/v1/results':{summary:{rows:1,settled:1,wins:1,losses:0,pushes:0,excluded:0},page:{limit:50,offset:0,hasMore:false},rows:[result]},
   });
   expect(await main().findByRole('heading',{name:'Historik'})).toBeInTheDocument();
-  expect(main().getByRole('heading',{name:'Historikrader'})).toBeInTheDocument();
+  expect(main().getByRole('heading',{name:'Alla spel'})).toBeInTheDocument();
   expect(main().getByRole('link',{name:'Home FC'})).toHaveAttribute('href','/lag/home');
   expect(main().getByRole('link',{name:'Away FC'})).toHaveAttribute('href','/lag/away');
   expect(main().getByRole('link',{name:/Öppna Home FC.*Away FC/})).toHaveAttribute('href','/matcher/m1');

@@ -3,3 +3,63 @@
 .stats-table,.result-table{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}.workspace{min-width:0}.top-nav{scrollbar-width:none}.top-nav::-webkit-scrollbar{display:none}
 @media(max-width:600px){.stats-table .stats-row{min-width:520px}.workflow-toolbar{max-width:100%}}
 @media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
+
+/* Large enough to hit with a thumb. */
+@media (max-width: 767px) {
+  .analytics-periods button,
+  .odds-movement__trigger,
+  .price-sensitivity__trigger { height:auto; min-height:36px; }
+}
+
+.result-row { padding-block:12px; }
+.result-row__identity .quiet-link { margin-top:6px; }
+.status-badge--partial { color:var(--color-proof); background:rgba(201,164,76,.12); }
+
+/* A bet on a phone: match, then the bet, then the numbers, then the result. */
+@media (max-width: 600px) {
+  .auto-table__row { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px 6px; }
+  .auto-table__row > .auto-cell:nth-child(n) { grid-row: auto; min-width: 0; justify-self: stretch; transform: none; }
+  .auto-table__row > .auto-cell:nth-child(1) { grid-column: 1 / 4; }
+  .auto-table__row > .auto-cell:nth-child(2) { grid-column: 4 / 12; }
+  .auto-table__row > .auto-cell:nth-child(3) { grid-column: 1 / 5; justify-content: center; }
+  .auto-table__row > .auto-cell:nth-child(4) { grid-column: 5 / 7; }
+  .auto-table__row > .auto-cell:nth-child(5) { grid-column: 7 / 9; }
+  .auto-table__row > .auto-cell:nth-child(6) { grid-column: 9 / 11; justify-content: flex-end; }
+  .auto-table__row > .auto-cell:nth-child(7) { display: flex; grid-column: 11 / 13; justify-content: flex-start; }
+  .auto-table__row > .auto-cell:nth-child(7)::before { content: none; }
+  .auto-table__row > .auto-cell:nth-child(8) { grid-column: 1 / 4; }
+  .auto-table__row > .auto-cell:nth-child(9) { grid-column: 4 / 7; }
+  .auto-table__row > .auto-cell:nth-child(10) { grid-column: 7 / 10; }
+  .auto-table__row > .auto-cell:nth-child(11) { grid-column: 10 / 13; }
+  .auto-table__row > .auto-cell:nth-child(n+8):nth-child(-n+11) { display: grid; align-self: start; align-content: start; justify-items: start; gap: 0; text-align: left; }
+  .auto-table__row > .auto-cell:nth-child(9) > strong, .auto-table__row > .auto-cell:nth-child(11) > strong { line-height: 36px; }
+  .auto-table__row > .auto-cell:nth-child(12) { grid-column: 1 / 13; }
+  .auto-table__row > .auto-cell:nth-child(6), .auto-table__row > .auto-cell:nth-child(7) { align-items: center; align-self: center; }
+  .auto-table__row > .auto-cell:nth-child(n+8):nth-child(-n+11) > * { max-width: 100%; margin-inline: 0; }
+  .auto-table__row > .auto-cell:nth-child(n+8):nth-child(-n+11) small { overflow: visible; text-align: left; white-space: normal; }
+  .auto-table__row .price-sensitivity__trigger, .auto-table__row .odds-movement__trigger { justify-content: flex-start; padding-inline: 0; }
+  .auto-table__row .auto-cell--stat small { display: none; }
+  .auto-table__row .auto-dimension { padding-inline: 5px; }
+  .auto-table__row > .auto-row-link { position: absolute; top: 8px; right: 6px; display: grid; width: 36px; height: 36px; place-items: center; }
+  .workflow-pagination button { min-height: 36px; }
+}
+@media (max-width: 480px) {
+  .formula-performance-table__row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .formula-performance-cell--identity, .formula-performance-cell[data-label="Underlag"] { grid-column: 1 / -1; }
+}
+
+/* Thirty standing bars need about 1100 px. Below that each one is a row with a lying bar. */
+.team-comparison-chart__value .team-comparison-chart__bar, .team-comparison-chart__value .team-comparison-chart__deviation { display: none; }
+@media (max-width: 1180px) {
+  .team-comparison-chart__plot { display: none; }
+  .team-comparison-chart__values--all-periods { display: block; margin: 8px 16px 12px; }
+  .team-comparison-chart__value { display: grid; grid-template-columns: minmax(0, 1.7fr) 40px minmax(0, 1fr) 42px; align-items: center; gap: 8px; min-height: 34px; padding: 0; border-top: 1px solid var(--color-border); text-align: left; }
+  .team-comparison-chart__value strong { order: 1; text-align: right; }
+  .team-comparison-chart__values--all-periods .team-comparison-chart__axis-label { position: static; display: flex; gap: 6px; width: auto; max-width: none; overflow: hidden; transform: none; text-align: left; font-size: 12px; }
+  .team-comparison-chart__axis-label small { margin-top: 0; }
+  .team-comparison-chart__value .team-comparison-chart__bar { position: relative; display: block; order: 2; height: 10px; }
+  .team-comparison-chart__bar::before { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 1px; background: var(--chart-average); content: ""; }
+  .team-comparison-chart__bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+  .team-comparison-chart__value .team-comparison-chart__deviation { display: block; order: 3; color: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+}
+@media (max-width: 767px) { .team-profile-header__filter .segmented button { min-height: 36px; } }

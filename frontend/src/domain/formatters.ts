@@ -70,6 +70,12 @@ export function formatScope(value: ScopeKey): string {
   return scopeLabels[value];
 }
 
+/** "Hörnor · 1:a halvlek · Bortalaget"; a key without a name is shown as it is. */
+export function formatMarket(stat: string | null | undefined, period: string | null | undefined, scope: string | null | undefined): string {
+  const name = (labels: Record<string, string>, key: string | null | undefined) => (key ? labels[key] ?? key : null);
+  return [name(statLabels, stat), name(periodLabels, period), name(scopeLabels, scope)].filter(Boolean).join(' · ');
+}
+
 export function formatOdds(value: number | null): string {
   return value === null ? 'Odds saknas' : value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

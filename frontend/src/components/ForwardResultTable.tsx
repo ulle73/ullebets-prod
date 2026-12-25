@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { EntityLink } from './EntityLink';
 import type { ForwardResult } from '../domain/types';
-import { formatOdds } from '../domain/formatters';
+import { formatMarket, formatOdds } from '../domain/formatters';
 
 function units(value: number | null): string {
   if (value === null) return '—';
@@ -26,8 +26,11 @@ function resultLabel(row: ForwardResult): string {
   if (row.settlementResult === 'win') return 'Vinst';
   if (row.settlementResult === 'loss') return 'Förlust';
   if (row.settlementResult === 'push') return 'Push';
-  return row.settlementResult ?? row.resultLoopStatus ?? '—';
+  const status = row.settlementResult ?? row.resultLoopStatus;
+  return status === 'open' ? 'Inte avgjort' : status ?? '—';
 }
+
+const DIRECTIONS: Record<string, string> = { over: 'Över', under: 'Under' };
 
 interface ForwardResultTableProps {
   rows: ForwardResult[];
@@ -48,13 +51,13 @@ export function ForwardResultTable({ rows, ariaLabel = 'Forward-resultat' }: For
                 <span aria-hidden="true"> – </span>
                 <EntityLink kind="team" id={row.awayTeamKey}>{row.awayTeamName ?? 'Okänt lag'}</EntityLink>
               </strong>
-              <small>{[row.statKey, row.period, row.scope].filter(Boolean).join(' · ')}</small>
+              <small>{formatMarket(row.statKey, row.period, row.scope)}</small>
               <small>{row.observationCount ?? 1} obs · bäst {checkpointLabel(row.bestSnapshotLabel ?? row.snapshotLabel)}</small>
               <EntityLink kind="match" id={row.matchKey} className="quiet-link" ariaLabel={`Öppna ${matchLabel}`}>
                 <ExternalLink size={13} aria-hidden="true" />Matchdetalj
               </EntityLink>
             </div>
-            <span>{row.direction?.toUpperCase() ?? '—'} {row.lineValue ?? '—'}</span>
+            <span>{row.direction ? DIRECTIONS[row.direction.toLowerCase()] ?? row.direction : '—'} {row.lineValue?.toLocaleString('sv-SE') ?? '—'}</span>
             <span>{resultLabel(row)}</span>
             <span>{units(row.roiUnits)}</span>
             <span>{officialClv(row)}</span>

@@ -1,25 +1,26 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { Choice } from '../components/Choice';
 import { EntityLink } from '../components/EntityLink';
 import { FormTable } from '../components/habits/FormTable';
 import { HabitTable, type HabitSide } from '../components/habits/HabitTable';
-import { ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../components/habits/ShooterTable';
+import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../components/habits/ShooterTable';
 import { TeamKeys } from '../components/habits/TeamKeys';
 import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
 import { TeamLeagueComparisonChart } from '../components/TeamLeagueComparisonChart';
 import { useTeam } from '../data/queries';
-import { findings } from '../domain/habits';
+import { findings, groupsIn, type TraitGroup } from '../domain/habits';
 import { buildTeamStatChartRows, type ProfileContextKey } from '../domain/team-stats';
 
 export function TeamPage(){
- const{teamId}=useParams();const query=useTeam(teamId);const[contextKey,setContextKey]=useState<ProfileContextKey>('home');const choice=useShooterChoice();
+ const{teamId}=useParams();const query=useTeam(teamId);const[contextKey,setContextKey]=useState<ProfileContextKey>('home');const choice=useShooterChoice();const[group,setGroup]=useState<TraitGroup>('shots');
  if(query.isLoading)return <Skeleton title="Hämtar lagprofil"/>;
  if(query.isError||!query.data)return <StateNotice state="empty" title="Lagprofil saknas" detail="Ingen lagprofil kunde hittas."/>;
  const data=query.data;const{team,league,contexts}=data;const availableContext=contexts[contextKey]??contexts.home??contexts.away;const activeKey:ProfileContextKey=contexts[contextKey]?contextKey:contexts.home?'home':'away';
  const forRows=buildTeamStatChartRows(availableContext,activeKey,'for');const againstRows=buildTeamStatChartRows(availableContext,activeKey,'against');
- const habits=(contexts.home??contexts.away)?.specials?.habits;const teamName=team.teamName??team.teamKey;const sides:HabitSide[]=habits&&Object.keys(habits.traits).length?[{tone:'home',name:teamName,habits}]:[];const keys=findings(teamName,habits);
+ const habits=(contexts.home??contexts.away)?.specials?.habits;const teamName=team.teamName??team.teamKey;const sides:HabitSide[]=habits&&Object.keys(habits.traits).length?[{tone:'home',name:teamName,habits}]:[];const keys=findings(teamName,habits);const groups=groupsIn(sides.map((side)=>side.habits));
  return <div className="page-stack team-profile-page">
   <header className="team-profile-header">
    <div className="team-profile-header__identity">
@@ -43,8 +44,8 @@ export function TeamPage(){
   </header>
   {habits&&sides.length?<>
    <section className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
-   <section className="team-section"><header><h2>Skyttar</h2><ShooterChoice {...choice}/></header><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></section>
-   <section className="team-section"><h2>Vanor mot ligan</h2><HabitTable sides={sides}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
+   <section className="team-section"><header><h2>Skyttar</h2><ShooterChoice {...choice}/></header><MissingShots shooters teams={[{name:teamName,habits}]}/><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></section>
+   <section className="team-section"><header><h2>Vanor mot ligan</h2>{groups.length>1&&<Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups}/>}</header>{group==='style'&&<MissingShots teams={sides}/>}<HabitTable sides={sides} group={group}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
    <section className="team-section"><h2>Form mot motståndet, senaste 5</h2><FormTable sides={sides}/><p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare.</p></section>
   </>:null}
   {!availableContext?<StateNotice state="empty" title="Statistik saknas" detail="Ingen aktuell hemma- eller bortaprofil finns."/>:<>

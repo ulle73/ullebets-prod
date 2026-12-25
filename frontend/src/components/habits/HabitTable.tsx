@@ -1,13 +1,13 @@
 import type { CSSProperties } from 'react';
-import { TRAIT_KEYS, TRAITS, traitValue, type TeamHabits, type Trait } from '../../domain/habits';
+import { groupKeys, TRAITS, traitValue, type TeamHabits, type Trait, type TraitGroup } from '../../domain/habits';
 
 export interface HabitSide { name: string; tone: 'home' | 'away'; habits: TeamHabits; }
 
 const place = (trait: Trait) => (trait.rank && trait.teams ? `${trait.rank} av ${trait.teams}` : 'inte rankat');
 
 /** One row per habit: each team's place among the league's teams, with its own number beside it. */
-export function HabitTable({ sides }: { sides: HabitSide[] }) {
-  const rows = TRAIT_KEYS.filter((key) => sides.some((side) => side.habits.traits[key]));
+export function HabitTable({ sides, group }: { sides: HabitSide[]; group: TraitGroup }) {
+  const rows = groupKeys(group).filter((key) => sides.some((side) => side.habits.traits[key]));
   return (
     <div className="bet-table bet-table--stack habit-table">
       <table>

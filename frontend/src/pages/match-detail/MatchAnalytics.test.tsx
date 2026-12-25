@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MatchDetailResponse, TeamStatRow } from '../../domain/types';
 import { renderApp } from '../../test/render-app';
 
@@ -166,6 +166,14 @@ describe('match analytics page', () => {
     expect(screen.getByRole('figure', { name: 'Mirassol skott per 10 minuter' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Första mål på tidsaxel 0 till 45 minuter/i })).toBeInTheDocument();
     expect(screen.getByText("28,2'")).toBeInTheDocument();
+
+    const jumps = within(screen.getByRole('navigation', { name: 'Hoppa på sidan' })).getAllByRole('button');
+    expect(jumps.map((button) => button.textContent)).toEqual(['Statistik', 'Ställning']);
+    const jumped = vi.fn();
+    Element.prototype.scrollIntoView = jumped;
+    await user.click(jumps[1]!);
+    expect(jumped.mock.contexts[0]).toBe(document.getElementById('stallning'));
+    expect(document.getElementById('stallning')).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Första halvlek' }));
     expect(within(comparison).getByText('7,1')).toBeInTheDocument();

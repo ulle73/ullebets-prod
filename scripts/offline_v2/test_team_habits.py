@@ -40,7 +40,7 @@ def load(database) -> tuple[dict, dict, dict, dict]:
     results = {r["match_key"]: r for r in database.match_results_canonical.find({}, {"_id": 0}) if r.get("home_team_key") and r.get("start_time")}
     stats: dict = defaultdict(dict)
     for r in database.match_stats_canonical.find(
-        {"scope": {"$in": ["home", "away"]}, "stat_key": {"$in": ["cornerKicks", "fouls", "yellowCards"]}},
+        {"scope": {"$in": ["home", "away"]}, "stat_key": {"$in": ["cornerKicks", "fouls", "offsides", "yellowCards"]}},
         {"_id": 0, "match_key": 1, "stat_key": 1, "period": 1, "scope": 1, "actual_value": 1}):
         stats[r["match_key"]][r["stat_key"], r["period"], r["scope"]] = r["actual_value"]
     return biggest("raw_shotmaps"), biggest("raw_incidents"), results, stats
@@ -70,6 +70,9 @@ def candidates(shots: list[dict], home: bool, goals: list[tuple[int, bool]], has
         "firstHalfShare": (count(lambda s: s["time"] <= 45), n), "earlyShots": (count(lambda s: s["time"] <= 15), 1),
         "lateShots": (count(lambda s: s["time"] >= 76), 1),
     }
+    for name in ("fouls", "yellowCards", "offsides"):
+        if (value := stat.get((name, "ALL", side))) is not None:
+            out[name] = (value, 1)
     if n and len(xg) >= 0.8 * n:
         out["xgPerShot"] = (sum(xg), len(xg))
         out["goalsMinusXg"] = (count(lambda s: s["shotType"] == "goal") - sum(xg), 1)

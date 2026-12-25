@@ -1,7 +1,7 @@
-"""Team habits that were shown to last from match to match, read from shot maps and goals.
+"""Team habits that were shown to last from match to match, read from shot maps, goals and match statistics.
 
-Every habit here passed scripts/offline_v2/test_team_habits.py (gate set before the look: earlier matches
-foretell the next with z >= 3, and the same sign in both halves). A habit is measured against the league at
+Every habit here passed scripts/offline_v2/test_team_habits.py or test_more_team_habits.py (gate set before the look:
+earlier matches foretell the next with z >= 3, or 4 in the second, and the same sign in both halves). A habit is measured against the league at
 the same venue, over home and away matches together, and weighed by how many matches it took to trust it.
 """
 from __future__ import annotations
@@ -19,6 +19,7 @@ MIN_MATCHES = 5
 ACTIVE_DAYS = 45
 FORM_MATCHES = 5
 SHOOTER_MATCHES = 10
+MOST_MAPS = 0.8  # share of the last matches that need a shot map before a shooter gets a chance
 FORM_STATS = ("totalShots", "shotsOnGoal", "cornerKicks")
 OPPONENT_TRUST = 6
 # Chance of a shot in the next team match: start, share of the last ten with one, log(1 + mean per match) of it,
@@ -35,8 +36,6 @@ def _in_box(shot: dict[str, Any]) -> bool:
 
 # key -> (whose shots, matches needed before the team weighs as much as the league, share of shots, counted shot)
 HABITS: dict[str, tuple[str, int, bool, Callable[[dict[str, Any]], bool]]] = {
-    "shots": ("for", 7, False, lambda s: True),
-    "shotsAgainst": ("against", 14, False, lambda s: True),
     "setPieceShare": ("for", 14, True, lambda s: s.get("situation") in SET_PIECES),
     "headerShare": ("for", 14, True, lambda s: s.get("bodyPart") == "head"),
     "counters": ("for", 20, False, lambda s: s.get("situation") == "fast-break"),
@@ -45,6 +44,26 @@ HABITS: dict[str, tuple[str, int, bool, Callable[[dict[str, Any]], bool]]] = {
     "boxShareAgainst": ("against", 30, True, _in_box),
 }
 FIRST_GOAL_TRUST = 20
+# statistic -> matches needed before a team's own count, and what it draws from opponents, weigh as much as the league
+NEXT_COUNTS = {"fouls": (7, 14), "offsides": (45, 10), "yellowCards": (30, 20)}
+# key -> (statistic, whose count, matches needed before the team weighs as much as the league)
+# The first ten need no shot map; their numbers of matches come from scripts/offline_v2/fit_team_habit_trust.py.
+STAT_HABITS: dict[str, tuple[str, str, int]] = {
+    "shots": ("totalShots", "for", 5),
+    "shotsAgainst": ("totalShots", "against", 14),
+    "onTarget": ("shotsOnGoal", "for", 5),
+    "onTargetAgainst": ("shotsOnGoal", "against", 20),
+    "xg": ("expectedGoals", "for", 5),
+    "xgAgainst": ("expectedGoals", "against", 30),
+    "bigChances": ("bigChanceCreated", "for", 7),
+    "corners": ("cornerKicks", "for", 20),
+    "cornersAgainst": ("cornerKicks", "against", 45),
+    "possession": ("ballPossession", "for", 3),
+    "fouls": ("fouls", "for", 7),
+    "foulsAgainst": ("fouls", "against", 14),
+    "yellowCardsAgainst": ("yellowCards", "against", 20),
+    "offsidesAgainst": ("offsides", "against", 10),
+}
 
 
 def _first_goal_side(incidents: list[dict[str, Any]]) -> bool | None:
@@ -88,11 +107,56 @@ def _rank(teams: dict[str, dict[str, Any]], key: str, active: set[str]) -> None:
         teams[team][key].update(rank=position, teams=len(ranked))
 
 
+def _next_counts(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float]) -> dict[str, dict[str, Any]]:
+    """Parts of the count to expect next match: league mean at the venue + own gap + the gap the opponent draws.
+
+    Tested as team counts in scripts/offline_v2/test_match_counts.py. Its over chances failed, so only the count is given.
+    """
+    out: dict[str, dict[str, Any]] = defaultdict(dict)
+    for stat, (own_trust, drawn_trust) in NEXT_COUNTS.items():
+        own, drawn = (_stat_rows(results, stats, stat, whose) for whose in ("for", "against"))
+        league = {side: [x[0] for rows in own.values() for x in rows if x[2] == side] for side in ("home", "away")}
+        if not all(league.values()):
+            continue
+        mean = {side: sum(values) / len(values) for side, values in league.items()}
+        other = {"home": mean["away"], "away": mean["home"]}
+        for team, rows in own.items():
+            if len(rows) >= MIN_MATCHES:
+                out[team][stat] = {**mean, "own": sum(x[0] - mean[x[2]] for x in rows) / (len(rows) + own_trust),
+                                   "drawn": sum(x[0] - other[x[2]] for x in drawn[team]) / (len(drawn[team]) + drawn_trust)}
+    return out
+
+
+def _add_trait(teams: dict[str, dict[str, Any]], key: str, rows: dict[str, list[tuple[float, float, str]]],
+               trust: int, active: set[str]) -> None:
+    league = {}
+    for side in ("home", "away"):
+        chosen = [x for played in rows.values() for x in played if x[2] == side]
+        base = sum(x[1] for x in chosen)
+        league[side] = sum(x[0] for x in chosen) / base if base else 0.0
+    for team, played in rows.items():
+        teams[team][key] = _summary(played, league, trust)
+    _rank(teams, key, active)
+
+
+def _stat_rows(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float], stat: str,
+               whose: str) -> dict[str, list[tuple[float, float, str]]]:
+    """Counted per match for each team, from its own count or from its opponents'."""
+    rows: dict[str, list[tuple[float, float, str]]] = defaultdict(list)
+    for r in results:
+        for side, other in (("home", "away"), ("away", "home")):
+            value = stats.get((str(r.get("match_key")), stat, "ALL", side if whose == "for" else other))
+            if value is not None and r.get(f"{side}_team_key"):
+                rows[str(r[f"{side}_team_key"])].append((float(value), 1.0, side))
+    return rows
+
+
 def _chance(rule: tuple[float, ...], *signs: float) -> float:
     return round(1 / (1 + exp(-rule[0] - sum(weight * sign for weight, sign in zip(rule[1:], signs, strict=True)))), 3)
 
 
-def _shooters(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _shooters(matches: list[dict[str, Any]], current: bool) -> list[dict[str, Any]]:
+    """No chance is given when `current` is false: the shot maps are then older than the matches the chance was tested on."""
     recent = matches[-SHOOTER_MATCHES:]
     if len(recent) < MIN_MATCHES:
         return []
@@ -119,8 +183,8 @@ def _shooters(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "matches": len(recent), "shots": sum(c[pid] for c in shots), "onTarget": sum(c[pid] for c in target),
             "matchesWithShot": hit, "matchesOnTarget": hit_target, "last": [c[pid] for c in shots],
             "lastOnTarget": [c[pid] for c in target],
-            "nextShot": _chance(NEXT_SHOT, hit / len(recent), volume, fresh),
-            "nextOnTarget": _chance(NEXT_ON_TARGET, hit_target / len(recent), volume_target, fresh, volume),
+            "nextShot": _chance(NEXT_SHOT, hit / len(recent), volume, fresh) if current else None,
+            "nextOnTarget": _chance(NEXT_ON_TARGET, hit_target / len(recent), volume_target, fresh, volume) if current else None,
         })
     rows.sort(key=lambda r: (-r["shots"], -r["onTarget"], str(r["name"])))
     return rows[:8]
@@ -167,9 +231,12 @@ def build_team_habits(
 ) -> dict[str, dict[str, Any]]:
     """results: finished matches of one league, oldest first. Returns one block for each team."""
     matches: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    mapped: dict[str, list[bool]] = defaultdict(list)
     for r in results:
         key = str(r.get("match_key") or "")
         shots = shots_by_match.get(key) or []
+        for side in ("home", "away"):
+            mapped[str(r.get(f"{side}_team_key") or "")].append(len(shots) >= MIN_MATCH_SHOTS)
         if len(shots) < MIN_MATCH_SHOTS:
             continue
         first = _first_goal_side(incidents_by_match.get(key) or [])
@@ -182,39 +249,32 @@ def build_team_habits(
                 "against": [s for s in open_play if s.get("isHome") is not home],
             })
     matches.pop("", None)
+    counts = {key: _stat_rows(results, stats, stat, whose) for key, (stat, whose, _) in STAT_HABITS.items()}
     form = _form(results, stats)
+    next_counts = _next_counts(results, stats)
     active = _active_teams(results)
-    teams: dict[str, dict[str, Any]] = {team: {} for team in {*matches, *form}}
+    teams: dict[str, dict[str, Any]] = {team: {} for team in {*matches, *form, *(t for rows in counts.values() for t in rows)}}
 
     for key, (whose, trust, share, counted) in HABITS.items():
-        rows = {team: [(float(sum(1 for s in m[whose] if counted(s))), float(len(m[whose]) if share else 1), m["side"])
-                       for m in played] for team, played in matches.items()}
-        league = {}
-        for side in ("home", "away"):
-            chosen = [x for played in rows.values() for x in played if x[2] == side]
-            base = sum(x[1] for x in chosen)
-            league[side] = sum(x[0] for x in chosen) / base if base else 0.0
-        for team, played in rows.items():
-            teams[team][key] = _summary(played, league, trust)
-        _rank(teams, key, active)
+        _add_trait(teams, key, {
+            team: [(float(sum(1 for s in m[whose] if counted(s))), float(len(m[whose]) if share else 1), m["side"]) for m in played]
+            for team, played in matches.items()}, trust, active)
+    _add_trait(teams, "firstGoal", {
+        team: [(float(m["first"]), 1.0, m["side"]) for m in played if m["first"] is not None]
+        for team, played in matches.items()}, FIRST_GOAL_TRUST, active)
+    for key, (_, _, trust) in STAT_HABITS.items():
+        _add_trait(teams, key, counts[key], trust, active)
 
-    first_rows = {team: [(float(m["first"]), 1.0, m["side"]) for m in played if m["first"] is not None]
-                  for team, played in matches.items()}
-    league = {}
-    for side in ("home", "away"):
-        chosen = [x[0] for played in first_rows.values() for x in played if x[2] == side]
-        league[side] = sum(chosen) / len(chosen) if chosen else 0.0
-    for team, played in first_rows.items():
-        teams[team]["firstGoal"] = _summary(played, league, FIRST_GOAL_TRUST)
-    _rank(teams, "firstGoal", active)
-
+    recent = {team: played[-SHOOTER_MATCHES:] for team, played in mapped.items()}
     return {
         team: {
             "version": HABITS_VERSION,
             "matches": len(matches.get(team, [])),
             "traits": {key: value for key, value in traits.items() if value},
             "form": dict(form.get(team, {})),
-            "shooters": _shooters(matches.get(team, [])),
+            "nextCounts": dict(next_counts.get(team, {})),
+            "shotMaps": {"have": sum(recent.get(team, [])), "of": len(recent.get(team, []))},
+            "shooters": _shooters(matches.get(team, []), sum(recent.get(team, [])) >= MOST_MAPS * len(recent.get(team, []))),
         }
         for team, traits in teams.items()
     }

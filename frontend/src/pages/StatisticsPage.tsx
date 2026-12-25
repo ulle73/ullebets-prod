@@ -3,14 +3,15 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Choice } from '../components/Choice';
 import { EntityLink } from '../components/EntityLink';
-import { ShooterChoice, ShooterNote, ShooterTable, sortShooters, type ShooterView } from '../components/habits/ShooterTable';
+import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, sortShooters, type ShooterView } from '../components/habits/ShooterTable';
+import { UpcomingCounts, upcomingCounts } from '../components/habits/UpcomingCounts';
 import { SearchField } from '../components/SearchField';
 import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
 import { useHabits, useSchedule } from '../data/queries';
 import { dayName } from '../domain/count-bets';
-import { TRAIT_KEYS, TRAITS, traitValue, type HabitTeam, type TraitKey } from '../domain/habits';
+import { COUNT_NAMES, groupKeys, groupsIn, TRAITS, traitValue, type CountStat, type HabitTeam, type TraitGroup, type TraitKey } from '../domain/habits';
 import { matchDetailPath } from '../domain/match-route';
 import type { ScheduledMatch } from '../domain/types';
 
@@ -27,14 +28,16 @@ function nextMatches(matches: ScheduledMatch[], now: number) {
   return next;
 }
 
-function TeamTable({ teams }: { teams: HabitTeam[] }) {
-  const [sort, setSort] = useState<{ key: TraitKey; high: boolean }>({ key: 'shots', high: true });
+function TeamTable({ teams, group }: { teams: HabitTeam[]; group: TraitGroup }) {
+  const keys = groupKeys(group).filter((key) => teams.some((team) => team.habits.traits[key]));
+  const [chosen, setSort] = useState<{ key: TraitKey; high: boolean }>({ key: keys[0] ?? groupKeys(group)[0]!, high: true });
+  const sort = keys.includes(chosen.key) || !keys.length ? chosen : { key: keys[0]!, high: true };
   const value = (team: HabitTeam) => team.habits.traits[sort.key]?.value ?? (sort.high ? -Infinity : Infinity);
   const rows = [...teams].sort((a, b) => (sort.high ? value(b) - value(a) : value(a) - value(b)));
   return (
-    <div className="bet-table habit-grid">
+    <div className={`bet-table habit-grid${keys.length < 6 ? ' habit-grid--few' : ''}`}>
       <table>
-        <thead><tr><th scope="col">Lag</th>{TRAIT_KEYS.map((key) => {
+        <thead><tr><th scope="col">Lag</th>{keys.map((key) => {
           const active = sort.key === key;
           const Arrow = sort.high ? ArrowDown : ArrowUp;
           return <th scope="col" key={key} aria-sort={active ? (sort.high ? 'descending' : 'ascending') : 'none'}><button type="button" title={TRAITS[key].label} onClick={() => setSort({ key, high: active ? !sort.high : true })}>{TRAITS[key].short}{active && <Arrow size={13} aria-hidden="true" />}</button></th>;
@@ -43,7 +46,7 @@ function TeamTable({ teams }: { teams: HabitTeam[] }) {
           {rows.map((team) => (
             <tr key={team.teamKey}>
               <th scope="row"><EntityLink kind="team" id={team.teamKey} className="habit-grid__team"><TeamCrest name={team.teamName} teamKey={team.teamKey} size="xs" />{team.teamName}</EntityLink></th>
-              {TRAIT_KEYS.map((key) => {
+              {keys.map((key) => {
                 const trait = team.habits.traits[key];
                 return <td key={key} className={`${trait?.clear ? (trait.value > trait.leagueAverage ? 'is-high' : 'is-low') : ''}${sort.key === key ? ' is-sorted' : ''}`}>{trait ? traitValue(key, trait.value) : '—'}</td>;
               })}
@@ -64,8 +67,11 @@ export function StatisticsPage() {
   const schedule = useSchedule();
   const next = useMemo(() => nextMatches(schedule.data?.matches ?? [], now), [schedule.data, now]);
   const players = params.get('visa') === 'skyttar';
+  const coming = params.get('visa') === 'matcher';
+  const stat = (Object.keys(COUNT_NAMES) as CountStat[]).find((key) => key === params.get('antal')) ?? 'offsides';
   const view: ShooterView = params.get('skott') === 'mal' ? 'onTarget' : 'shot';
   const line = { '1.5': 1.5, '2.5': 2.5 }[params.get('lina') ?? ''] ?? 0.5;
+  const group: TraitGroup = ({ kort: 'cards', stil: 'style' } as const)[params.get('vanor') ?? ''] ?? 'shots';
   const league = params.get('liga') ?? '';
   const change = (key: string, value: string) => {
     const changed = new URLSearchParams(params);
@@ -77,8 +83,10 @@ export function StatisticsPage() {
 
   const all = query.data?.teams ?? [];
   const leagues = (query.data?.leagues ?? []).filter((row) => all.some((team) => team.leagueKey === row.leagueKey));
-  const chosen = players ? league : league || (leagues.find((row) => row.leagueKey === 'premier-league') ?? leagues[0])?.leagueKey || '';
+  const chosen = players || coming ? league : league || (leagues.find((row) => row.leagueKey === 'premier-league') ?? leagues[0])?.leagueKey || '';
   const teams = all.filter((team) => !chosen || team.leagueKey === chosen);
+  const groups = groupsIn(all.map((team) => team.habits));
+  const forecasts = coming ? upcomingCounts((schedule.data?.matches ?? []).filter((match) => !chosen || match.leagueKey === chosen), all, stat, now) : [];
   const word = search.trim().toLocaleLowerCase('sv-SE');
   const shooters = players
     ? sortShooters(teams.flatMap((team) => team.habits.shooters.map((shooter) => ({ shooter, teamName: team.teamName, teamKey: team.teamKey, ...next.get(team.teamKey) })))
@@ -89,23 +97,31 @@ export function StatisticsPage() {
     <div className="page-stack bets-page">
       <header className="bets-header">
         <h1>Statistik</h1>
-        <p>{players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
+        <p>{coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
       </header>
       <div className="bet-filters">
-        <Choice label="Lag eller skyttar" value={players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} options={[['', 'Lag'], ['skyttar', 'Skyttar']]} />
+        <Choice label="Lag, skyttar eller matcher" value={coming ? 'matcher' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} options={[['', 'Lag'], ['skyttar', 'Skyttar'], ['matcher', 'Kommande matcher']]} />
+        {coming && <Choice label="Vad som räknas" value={stat} onChange={(value) => change('antal', value === 'offsides' ? '' : value)} options={Object.entries(COUNT_NAMES) as [CountStat, string][]} />}
+        {!players && !coming && groups.length > 1 && <Choice label="Vilka vanor" value={group} onChange={(value) => change('vanor', { shots: '', style: 'stil', cards: 'kort' }[value])} options={groups} />}
         {players && <ShooterChoice view={view} onView={(value) => change('skott', value === 'shot' ? '' : 'mal')} line={line} onLine={(value) => change('lina', value === 0.5 ? '' : String(value))} />}
-        {leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{players && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
+        {leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || coming) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
         {players && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}
       </div>
       {query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
         : query.isError ? <StateNotice state="failed" title="Statistiken kunde inte hämtas" detail="Försök igen om en stund." />
           : !all.length ? <StateNotice state="empty" title="Siffrorna är inte klara än" detail="De räknas fram varje natt när matcherna är hämtade." />
+            : coming ? (schedule.isLoading ? <Skeleton title="Hämtar matcherna" rows={10} /> : forecasts.length ? <>
+              <UpcomingCounts rows={forecasts.slice(0, limit)} stat={stat} />
+              {forecasts.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
+              <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Listan är inga speltips: chansen för över eller under höll inte i vårt test.</p>
+            </> : <StateNotice state="empty" title="Inget att visa just nu" detail="De väntade antalen räknas fram en gång per dygn för matcher som är inlagda. Prova en annan liga eller kom tillbaka senare." />)
             : players ? (shooters.length ? <>
+              <MissingShots shooters teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />
               <ShooterTable view={view} line={line} rows={shooters.slice(0, limit)} />
               {shooters.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
               <ShooterNote line={line} />
             </> : <StateNotice state="empty" title="Ingen träff" detail="Ändra sökningen eller välj en annan liga." />)
-              : <><TeamTable teams={teams} /><p className="habit-note">Färgad siffra: tydligt högre (<span className="habit-key is-high">blå</span>) eller lägre (<span className="habit-key is-low">orange</span>) än ligan. Övriga skillnader kan vara slump. Tryck på en rubrik för att sortera.</p></>}
+              : <>{group === 'style' && <MissingShots teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />}<TeamTable key={group} teams={teams} group={group} /><p className="habit-note">Färgad siffra: tydligt högre (<span className="habit-key is-high">blå</span>) eller lägre (<span className="habit-key is-low">orange</span>) än ligan. Övriga skillnader kan vara slump. Tryck på en rubrik för att sortera.</p></>}
     </div>
   );
 }

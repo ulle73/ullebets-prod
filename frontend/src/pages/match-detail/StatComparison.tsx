@@ -52,7 +52,7 @@ function TeamWing({ team, direction }: { team: StatView['home']; direction: 'hom
 
 export function StatComparison({ rows, homeName, awayName }: { rows: StatView[]; homeName: string | null; awayName: string | null }) {
   return (
-    <section className="analytics-panel stat-comparison" role="table" aria-label="Lagstatistik för och emot">
+    <section className="stat-comparison" role="table" aria-label="Lagstatistik för och emot">
       <header className="stat-comparison__legend" role="row">
         <strong>{homeName ?? 'Hemmalag'}</strong>
         <span className="stat-legend-items">

@@ -740,6 +740,9 @@ def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -
 
 
 def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
+    # lineups.py uses this module's readers.
+    from ullebets_v2.read_api.lineups import read_lineup, read_referee
+
     fixture = _fixture_for_match_reference(database, match_key)
     if fixture is None:
         return None
@@ -790,6 +793,8 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         bets=lambda: _find_rows(database, FORWARD_BETS, {"match_key": match_key}),
         bet_results=lambda: _find_rows(database, FORWARD_RESULTS, {"match_key": match_key}),
         forecasts=lambda: _forecast_history(database, match_key, _as_utc(fixture.get("start_time"))),
+        lineup=lambda: read_lineup(database, match_key),
+        referee=lambda: read_referee(database, match_key),
     )
     profiles, date_matchups, matchup_source = read["profiles"]
     matchup_rows = [row for row in date_matchups if str(row.get("match_key") or "") == match_key]
@@ -863,6 +868,8 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "leagueAverageMatchups": [_iso(row) for row in league_avg_rows],
         "checkpoints": list(checkpoints.values()),
         "forecastHistory": read["forecasts"],
+        "lineup": read["lineup"],
+        "referee": read["referee"],
         "teamStats": _stat_rows(home_profile, away_profile),
         "result": _result_summary(result),
         "actualStats": [_actual_stat_summary(row) for row in actual_rows],
