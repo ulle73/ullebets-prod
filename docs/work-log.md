@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - End-to-end check of odds, bets, grading and pages
+
+Status: `VERIFIED` except storing the first real bet, which is `UNPROVEN` until a new
+capture arrives. The fix below is published.
+
+- Found and fixed: `market_offers` keeps lines the bookmaker has withdrawn, with their old price,
+  and the match page showed them as current. 17 such lines on the 14 upcoming matches with odds.
+  On Hull City - Liverpool they gave one false +EV line, and a withdrawn line broke
+  the price ladder so that 7 total-shots lines fell back to the old formula. The page now uses the newest
+  capture only. Bets were never affected: they read `market_snapshots` per capture.
+- Rehearsal without writes on the newest real odds: first price 27 decisions and 11 bets,
+  last price (capture moved to 12 minutes before kickoff) 36 decisions and 9 bets. Chance equal to the
+  match page on 80 of 81 lines. The exception was the withdrawn line above.
+- Grading rehearsal without writes on played matches: 62 of 62 decisions graded, 13 with a bet, none
+  wrong against an independent recount. This tests the machinery only: the model had seen these matches.
+- All 20 matches with odds since 2026-12-20 have a price 5 to 30.5 minutes before kickoff. All 38
+  matches played in the last six days have statistics. No failed job in 30 hours, data alarm ok.
+- All nine menu pages load on the live site. `/matchups/evaluation` without a date
+  range times out after 30 seconds, but no page calls it that way (one day takes 0.2 to 0.5 s).
+- Tests: Python 922 passed.
+- Next justified test: the first stored first-price bet, expected late 2026-12-25 Swedish time.
+
 ### 2026-12-25 - Backtest laid out as a bet builder, API moved next to the database
 
 Status: `VERIFIED` and published as `edfb1f9`.

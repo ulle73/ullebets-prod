@@ -613,6 +613,15 @@ def _actual_stat_summary(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _current_offers(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Lines from the newest capture. A line Unibet has withdrawn keeps its old price in the collection."""
+    seen = [value for row in rows if (value := _as_utc(row.get("updated_at")))]
+    if not seen:
+        return rows
+    newest = max(seen) - timedelta(minutes=10)
+    return [row for row in rows if (_as_utc(row.get("updated_at")) or newest) >= newest]
+
+
 def _market_offer_summary(row: dict[str, Any]) -> dict[str, Any]:
     model_support = classify_v6_market_support(
         row.get("stat_key"),
@@ -777,6 +786,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
 
     market_rows = [row for row in market_rows
                    if (row.get("offer_key"), row.get("raw_payload_hash")) not in excluded_offers]
+    market_rows = _current_offers(market_rows)
     values = line_values(database, fixture, market_rows, now, _as_utc(fixture.get("start_time")))
 
     home_key = str(fixture.get("home_team_key") or "")
