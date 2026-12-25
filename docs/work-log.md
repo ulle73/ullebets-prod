@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-26 - Pages published, the seven-week hole filled and team profiles rebuilt
+
+Status: `VERIFIED` live. The owner chose to publish, fill the hole and rebuild the profiles.
+
+- Published as `50950b6` on top of model 218 (`b80c0b4`). Merged code before the push: Python 1,017 passed (290 + 225 + 246 + 230 in
+  `tests/v2`, 26 others), frontend 137 passed (32 files), tsc, eslint and build clean. The live page served the tested files.
+- Filling (`fill_match_events.py --write`, `ullebets_v2`): first 6 matches, read back, then the rest in rounds of 60. All 386 matches
+  that lacked something: 357 goals-and-cards and 386 shot maps stored, 743 requests, 0 rejected, 0 absent, never stopped by quota.
+  Matches missing either: 386 before, 0 after. Rows only added. The run took about 15 minutes.
+- Started after training run `51861909994` had finished (23:13 UTC). 218 therefore gets its half-time scores from the filled goals
+  from the next training on, while its proof counts matches from 26 December. The change falls at the very start of that proof.
+- Not touched: `match_results_canonical` and `match_stats_canonical`. Their `has_incidents`, `has_shotmap` and `booked_cards` still
+  show the state before the filling, so no graded bet changed.
+- Profiles: run `51864573925` (`profiles_only`, not a dry run) succeeded, 292 profiles. Live API: 128 of 128 teams have shot maps for at
+  least 8 of their last 10 matches and all have expected counts. Before the filling 127 of 146 profiles were below that limit.
+- Live pages: one match, coming matches and shooters at 1366 px; that match and 13 more addresses at 390 px. No broken values, nothing
+  wider than the screen, expected counts and second-half corners visible.
+- Player cards rerun unchanged on the full data: `PASSED`, z 5.39 on 708 later matches (4.94 on 351 before). Top fifth booked 15.2 %
+  against 8.8 %, 1.73 times. Forecasts still too low, up to 2.3 points, so a rank may be shown but no chance or odds. Not on the site.
+- Found: every page load asks `coastworks-sitechat.vercel.app/widget/chatbot.js`, which answers 404. Not changed.
+- `UNPROVEN`: line-ups on a real match, and that any of this beats the odds.
+- Next justified test: `report_lineup_coverage.py` after the matches on 26 December.
 
 ### 2026-12-26 - Bets of 218 are labelled safer or weak
 
