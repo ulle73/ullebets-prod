@@ -148,7 +148,7 @@ def _cache_policy(path_with_query: str) -> _CachePolicy | None:
         return _CachePolicy(max_age=300, stale_while_revalidate=900)
     if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/auto", "/api/v1/results", "/api/v1/model", "/api/v1/formula-performance", "/api/v1/matchups/evaluation"}:
         return _CachePolicy(max_age=30, stale_while_revalidate=120)
-    if path.startswith("/api/v1/matches/"):
+    if path.startswith(("/api/v1/matches/", "/api/v1/prices/")):
         return _CachePolicy(max_age=30, stale_while_revalidate=120)
     return None
 
@@ -245,8 +245,9 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
         )
     if normalized_path == "/api/v1/system":
         return HTTPStatus.OK, read_system_status(database)
-    if normalized_path.startswith("/api/v1/matches/") and normalized_path.endswith("/prices"):
-        payload = read_prices(database, unquote(normalized_path.removeprefix("/api/v1/matches/").removesuffix("/prices")))
+    # Vercel only routes paths with at most two segments after /api/v1.
+    if normalized_path.startswith("/api/v1/prices/"):
+        payload = read_prices(database, unquote(normalized_path.removeprefix("/api/v1/prices/")))
         return (HTTPStatus.OK, payload) if payload is not None else (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})
     if normalized_path.startswith("/api/v1/matches/"):
         payload = read_match_detail(database, unquote(normalized_path.removeprefix("/api/v1/matches/")))

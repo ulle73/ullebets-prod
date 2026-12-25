@@ -15,7 +15,7 @@ async function getJson<T>(url:string,signal?:AbortSignal):Promise<T>{const init:
 export function fetchDashboard(date?:string,signal?:AbortSignal):Promise<DashboardResponse>{return getJson(buildApiUrl('/dashboard',{date}),signal);}
 export function fetchMatches(matchKeys:string[],signal?:AbortSignal):Promise<MatchesResponse>{const keys=Array.from(new Set(matchKeys.filter(Boolean))).join(',');return getJson(buildApiUrl('/matches',{keys}),signal);}
 export function fetchMatchDetail(matchKey:string,signal?:AbortSignal):Promise<RichMatchDetailResponse>{return getJson(buildApiUrl(`/matches/${encodeURIComponent(matchKey)}`),signal);}
-export function fetchMatchPrices(matchKey:string,signal?:AbortSignal):Promise<MatchPrices>{return getJson(buildApiUrl(`/matches/${encodeURIComponent(matchKey)}/prices`),signal);}
+export function fetchMatchPrices(matchKey:string,signal?:AbortSignal):Promise<MatchPrices>{return getJson(buildApiUrl(`/prices/${encodeURIComponent(matchKey)}`),signal);}
 export function fetchLeague(leagueKey:string,signal?:AbortSignal):Promise<RichLeagueResponse>{return getJson(buildApiUrl(`/leagues/${encodeURIComponent(leagueKey)}`),signal);}
 export function fetchAuto(query:AutoQuery={},signal?:AbortSignal):Promise<AutoResponse>{return getJson(buildApiUrl('/auto',query),signal);}
 export function fetchResults(query:ResultsQuery={},signal?:AbortSignal):Promise<ResultsResponse>{return getJson(buildApiUrl('/results',query),signal);}

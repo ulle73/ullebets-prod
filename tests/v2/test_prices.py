@@ -105,5 +105,5 @@ def test_earlier_matches_come_from_the_newest_profile_and_never_after_the_match(
 
 def test_the_route():
     db = database([CORNERS], {})
-    assert dispatch_get(db, "/api/v1/matches/m/prices", {})[0] == HTTPStatus.OK
-    assert dispatch_get(db, "/api/v1/matches/none/prices", {}) == (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})
+    assert dispatch_get(db, "/api/v1/prices/m", {})[0] == HTTPStatus.OK
+    assert dispatch_get(db, "/api/v1/prices/none", {}) == (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})

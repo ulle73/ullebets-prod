@@ -29,7 +29,7 @@ Whether 218 beats the closing odds or makes a profit is `UNPROVEN`: its forward 
   stops today's model. The alarm and the schedule guard watch the new job.
 - A stored bet always stands. Before, a later last-window price without a bet could make the page drop the earlier bet of that window.
   Nothing was ever deleted from the database.
-- New `/api/v1/matches/<key>/prices`: every captured odds per line, the exact Unibet address of the line, and both teams' earlier counts.
+- New `/api/v1/prices/<key>`: every captured odds per line, the exact Unibet address of the line, and both teams' earlier counts.
 - Pages: hover or tap on odds shows a graph and all captures, with our bet marked. Lines in the backtest open that line at Unibet in a new tab.
   New column "Gick över" with the earlier matches. Model choice on Spel, Modell and backtest, and a comparison on prices both models have judged.
 - Moved: the detail that opened below a clicked line is now in the hover panel. Removed: the badge "Preliminärt", since a placed bet now stands.

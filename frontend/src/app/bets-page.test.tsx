@@ -101,7 +101,7 @@ describe('bets page', () => {
   it('shows how the odds have moved with our bet marked', async () => {
     const key = 'm1|totalShots|home|ALL|10.5';
     const prices = { matchKey: 'm1', eventUrl: null, earlier: { home: [], away: [] }, lines: { [key]: { links: {}, history: [['2026-12-24T09:00:00+00:00', 2, null], ['2026-12-26T19:48:00+00:00', 1.86, null], ['2026-12-26T19:55:00+00:00', 1.8, null]] } } };
-    renderApp('/spel', { '/api/v1/matches/m1/prices': prices, '/api/v1/bets': body({}) });
+    renderApp('/spel', { '/api/v1/prices/m1': prices, '/api/v1/bets': body({}) });
     fireEvent.click(await screen.findByRole('button', { name: 'Odds 1,86. Visa hur det rört sig' }));
     const panel = within(await screen.findByRole('dialog', { name: /Så har oddset rört sig/ }));
     expect(await panel.findByText('2,00 → 1,80')).toBeInTheDocument();
