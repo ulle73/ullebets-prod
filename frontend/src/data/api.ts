@@ -18,7 +18,7 @@ export function fetchLeague(leagueKey:string,signal?:AbortSignal):Promise<RichLe
 export function fetchAuto(query:AutoQuery={},signal?:AbortSignal):Promise<AutoResponse>{return getJson(buildApiUrl('/auto',query),signal);}
 export function fetchResults(query:ResultsQuery={},signal?:AbortSignal):Promise<ResultsResponse>{return getJson(buildApiUrl('/results',query),signal);}
 export function fetchTeam(teamKey:string,signal?:AbortSignal):Promise<RichTeamResponse>{return getJson(buildApiUrl(`/teams/${encodeURIComponent(teamKey)}`),signal);}
-export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage;status?:'pending'|'settled';match?:string;limit:number; }
+export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage|null;status?:'pending'|'settled';match?:string;limit:number; }
 export function fetchCountBets(query:CountBetsQuery,signal?:AbortSignal):Promise<CountBetsResponse>{return getJson(buildApiUrl('/bets',query),signal);}
 export function fetchSchedule(signal?:AbortSignal):Promise<ScheduleResponse>{return getJson(buildApiUrl('/schedule'),signal);}
 export function fetchModel(signal?:AbortSignal):Promise<ModelResponse>{return getJson(buildApiUrl('/model'),signal);}

@@ -10,8 +10,8 @@ pytest.importorskip("pandas")
 
 from scripts.forward_v2 import settle_count_bets, watch_closing_window
 from ullebets_v2.ev_model import count_bets as cb
-from ullebets_v2.ev_model.count_bet_rules import VERSION, closing_odds, final_decisions, grade
-from ullebets_v2.read_api.count_bets import read_count_bets
+from ullebets_v2.ev_model.count_bet_rules import VERSION, closing_odds, final_decisions, grade, window
+from ullebets_v2.read_api.count_bets import _summary, read_count_bets
 from ullebets_v2.read_api.http import dispatch_get
 from ullebets_v2.read_api.service import read_schedule
 from ullebets_v2.storage.collections import COUNT_TIPS, FIXTURES_CANONICAL
@@ -47,7 +47,7 @@ def test_first_and_last_are_separate_and_never_repeated():
     rows = run([snapshot()])
     assert [r["stage"] for r in rows] == ["first", "last"]
     assert run([snapshot()], existing={r["_id"] for r in rows}) == []
-    # The first price was taken long ago, so only the last price can be played.
+    # The first price was taken long ago, so only the new one can be played.
     assert [r["stage"] for r in run([snapshot(300), snapshot(1)])] == ["last"]
 
 
@@ -56,6 +56,24 @@ def test_a_later_last_price_is_a_new_decision_and_the_latest_counts():
     late = [{**r, "_id": r["_id"] + "x", "observed_at": r["observed_at"] + timedelta(minutes=20)} for r in early if r["stage"] == "last"]
     chosen = final_decisions(early + late)
     assert len(chosen) == 2 and late[0] in chosen
+
+
+def test_every_time_window_is_played_once():
+    names = [window(h * 60) for h in (83, 60, 59, 35, 20, 10, 6, 1.05)] + [window(m) for m in (40, 30.5, 10)]
+    assert names == ["3d", "2d", "2d", "1d", "1d", "12h", "2h", "2h", "30m", "last", "last"]
+    match = [fixture(start=NOW + timedelta(hours=24))]
+    # First price 83 hours before kickoff. The next capture is a day before.
+    rows = run([snapshot(59 * 60), snapshot(1)], match)
+    assert [r["stage"] for r in rows] == ["1d"]
+    # Another capture in the same window never changes or repeats the bet.
+    assert run([snapshot(59 * 60), snapshot(20), snapshot(1)], match, existing={rows[0]["_id"]}) == []
+    assert [r["observed_at"] for r in run([snapshot(59 * 60), snapshot(20), snapshot(1)], match)] == [NOW - timedelta(minutes=20)]
+    # The first price stands for its own window, and an old capture is never played afterwards.
+    assert [r["stage"] for r in run([snapshot(60), snapshot(1)], match)] == ["first"]
+    assert run([snapshot(59 * 60), snapshot(4 * 60)], match) == []
+    # Early bets use the correction for early prices, the same as the match page.
+    first = run([snapshot(1)], match)[0]
+    assert first["stage"] == "first" and first["bet"] == rows[0]["bet"]
 
 
 def test_no_decision_after_kickoff_or_too_close():
@@ -153,27 +171,48 @@ def database(graded=True):
 
 
 def test_read_api_shows_the_bet_before_and_after_grading():
-    before = read_count_bets(database(False), now=NOW)
-    assert before["counts"] == {"pending": 2, "settled": 0}
-    assert {b["stage"]: b["preliminary"] for b in before["bets"]} == {"first": False, "last": True}
+    before = {s: read_count_bets(database(False), stage=s, now=NOW) for s in ("first", "last")}
+    assert all(b["counts"] == {"pending": 1, "settled": 0} for b in before.values())
+    assert {s: b["bets"][0]["preliminary"] for s, b in before.items()} == {"first": False, "last": True}
     after = read_count_bets(database(), stage="last", status="settled", now=NOW + timedelta(hours=5))
     assert [(b["status"], b["actual"], b["profit"]) for b in after["bets"]] == [("won", 6, 8)]
     # First and last are never added together in the model table.
-    assert [(c["stage"], c["settled"]) for c in after["cells"] if c["stat"] == "cornerKicks"] == [("first", 1), ("last", 1)]
+    assert [(c["stage"], c["settled"]) for c in after["cells"] if c["stat"] == "cornerKicks" and c["bets"]] == [("first", 1), ("last", 1)]
     assert after["curve"][-1]["profit"] == 8 and after["summary"]["closed"] == 0 and after["bets"][0]["homeTeamKey"] == "l:1"
     assert after["cells"][0]["weight"] == 0.5 and after["summary"]["low"] is None
     status, body = dispatch_get(database(), "/api/v1/bets", {"status": ["settled"]})
-    assert status == HTTPStatus.OK and len(body["bets"]) == 2
+    assert status == HTTPStatus.OK and len(body["bets"]) == 1
 
 
 def test_bets_of_one_match_are_all_returned_together():
     db = database()
-    assert {b["stage"] for b in read_count_bets(db, match_key="m", now=NOW)["bets"]} == {"first", "last"}
+    assert [b["stage"] for b in read_count_bets(db, match_key="m", now=NOW)["bets"]] == ["last"]
     assert read_count_bets(db, match_key="other", now=NOW)["bets"] == []
+
+
+def test_bets_are_split_by_time():
+    first, last = run([snapshot(over=9.0)])
+    start = first["match_start_time"]
+    early = {**first, "observed_at": start - timedelta(hours=83)}
+    later = {**first, "_id": "2h", "stage": "2h", "observed_at": start - timedelta(hours=2)}
+    body = lambda tips, stage=None: read_count_bets(dict(database(False), count_tips=Collection(tips)), stage=stage, now=NOW)
+    assert [(b["stage"], b["window"]) for b in body([early, later, last])["bets"]] == [("first", "3d"), ("2h", "2h"), ("last", "last")]
+    assert [len(body([early, later, last], s)["bets"]) for s in ("first", "3d", "2d", "2h", "last")] == [1, 1, 0, 1, 1]
+    # A first price in the last window is the same capture as the last price.
+    assert [b["stage"] for b in body([first, last])["bets"]] == ["last"] and len(body([first, last], "last")["bets"]) == 1
+
+
+def test_interval_counts_matches_and_not_bets():
+    bet = lambda match, profit: dict(matchKey=match, profit=profit, odds=2, ev=.1, closingOdds=None, status="won" if profit > 0 else "lost")
+    single = [bet(str(i), 1 if i % 2 else -1) for i in range(40)]
+    assert _summary(single)["high"] == pytest.approx(1.96 * (40 / 39) ** .5 / 40 ** .5)
+    assert _summary(single * 4)["high"] == pytest.approx(_summary(single)["high"])
+    assert _summary([bet("a", 1)] * 40)["high"] is None
 
 
 def test_schedule_counts_each_bet_once():
     first, last = (next(t for t in run([snapshot(over=9.0)]) if t["stage"] == s) for s in ("first", "last"))
+    first = {**first, "observed_at": first["match_start_time"] - timedelta(hours=83)}
     earlier = {**last, "_id": "earlier", "observed_at": last["observed_at"] - timedelta(minutes=10)}
     rows = {FIXTURES_CANONICAL: [fixture(), fixture("empty")], COUNT_TIPS: [first, last, earlier, {**first, "version": "old", "stat_key": "x"}]}
     body = read_schedule(FakeDatabase({k: FakeCollection(v) for k, v in rows.items()}), now=NOW)
@@ -183,7 +222,7 @@ def test_schedule_counts_each_bet_once():
 def test_empty_database_is_a_valid_page():
     empty = dict(count_tips=Collection(), count_models=Collection(), count_results=Collection())
     body = read_count_bets(empty, now=NOW)
-    assert body["bets"] == [] and body["model"] is None and len(body["cells"]) == 6
+    assert body["bets"] == [] and body["model"] is None and len(body["cells"]) == 24
 
 
 def test_closing_watch_places_bets_only_after_a_capture(monkeypatch, tmp_path):

@@ -47,8 +47,8 @@ def settle(db, now, *, dry_run):
     waiting = [t for t in final_decisions(tips) if t["_id"] not in done]
     keys = sorted({t["match_key"] for t in waiting})
     matches, stats, snapshots = [], [], []
-    first = {t["match_key"]: t["match_start_time"] for t in waiting if t["stage"] == "first" and t.get("bet")}
-    for key, start in first.items():
+    early = {t["match_key"]: t["match_start_time"] for t in waiting if t["stage"] != "last" and t.get("bet")}
+    for key, start in early.items():
         snapshots += db[MARKET_SNAPSHOTS].find({"match_key": key, "period": "ALL", "snapshot_time": {
             "$gte": start - timedelta(minutes=LAST[1]), "$lte": start - timedelta(minutes=LAST[0])}}, {"_id": 0})
     for i in range(0, len(keys), 50):

@@ -19,6 +19,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Paper bets at every price capture, tagged with the time
+
+Status: `PARTIAL`. Published and rehearsed on real odds without writes. No real bet is stored yet.
+
+- Before: one decision on the first price and one on the last. Now also one per time window in between:
+  3 days, 2 days, 1 day, 12 hours, 2 hours and 30 minutes before kickoff, with the limits of the odds checkpoints.
+  The scheduler still skips the 12 hour capture. First and last are decided exactly as before.
+- One decision per match, statistic and window. It is never changed or repeated, and a capture older
+  than three hours is never played afterwards. The first price also counts in its own window.
+- All bets before the last window use the correction trained on first prices, the same as the match page. That this
+  fits prices taken hours before kickoff is `UNPROVEN`. No model or trained weight was changed.
+- Every early bet now gets the last price for comparison when it is graded.
+- The interval around the result now treats the match as the unit, since bets on one match win and lose together.
+- Pages: Spel can show all times or one. Several bets on one match are listed in time order.
+  Modell has one row per time and statistic.
+- Rehearsal: 34 matches, 269 decisions, 78 bets, 184 of 184 played decisions graded, no decision repeated
+  on a second run. The model had seen the played matches, so the results from it say nothing about profit.
+- Files: `count_bet_rules.py`, `count_bets.py`, `place_count_bets.py`, `settle_count_bets.py`,
+  `read_api/count_bets.py`, `read_api/service.py`, `BetRow.tsx`, `BetsPage.tsx`, `ModelOverviewPage.tsx`.
+- Tests: Python 925 passed, frontend 100 passed, types, lint and build clean. Pages checked in the browser on
+  desktop and mobile width.
+- Next justified test: the first stored bets after publishing, then results per window once each has 300 graded bets.
+
 ### 2026-12-25 - End-to-end check of odds, bets, grading and pages
 
 Status: `VERIFIED` except storing the first real bet, which is `UNPROVEN` until a new

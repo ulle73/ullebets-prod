@@ -2,12 +2,28 @@
 from __future__ import annotations
 
 VERSION = "count_model_v1"
-STAGES = ("first", "last")
 LAST = (5, 30.5)
+# Time before kickoff in minutes. Same limits as the odds checkpoints.
+WINDOWS = (("3d", 60 * 60), ("2d", 36 * 60), ("1d", 18 * 60), ("12h", 6 * 60), ("2h", 60), ("30m", LAST[1]))
+STAGES = ("first", *(name for name, _ in WINDOWS), "last")
+
+
+def window(minutes: float) -> str:
+    return next((name for name, low in WINDOWS if minutes > low), "last")
+
+
+def repeated(tip: dict) -> bool:
+    """A first price inside the last window is the same capture as the last price. Count the match once."""
+    return tip["stage"] == "first" and window((tip["match_start_time"] - tip["observed_at"]).total_seconds() / 60) == "last"
+
+
+def weights(stage: str) -> str:
+    """The model learns one correction for early prices and one for the last price."""
+    return "last" if stage == "last" else "first"
 
 
 def final_decisions(tips: list[dict]) -> list[dict]:
-    """Every first decision, and only the latest of the last ones per match and statistic."""
+    """One decision per match, statistic and stage. Only the last price can have several, and the latest counts."""
     latest = {}
     for tip in tips:
         key = tip["match_key"], tip["stat_key"], tip["stage"]
@@ -17,9 +33,9 @@ def final_decisions(tips: list[dict]) -> list[dict]:
 
 
 def closing_odds(tip: dict, snapshots: list[dict], excluded) -> float | None:
-    """The last price of the same bet in the final window. Only for bets on the first price."""
+    """The last price of the same bet in the final window. For every bet placed earlier."""
     bet = tip.get("bet")
-    if tip["stage"] != "first" or not bet:
+    if tip["stage"] == "last" or not bet:
         return None
     chosen = None
     for row in snapshots:

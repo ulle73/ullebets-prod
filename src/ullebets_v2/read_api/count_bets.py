@@ -1,12 +1,13 @@
 """Paper bets from the count model, for the bets page and the model page."""
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import UTC, datetime
 from math import sqrt
-from statistics import mean, stdev
+from statistics import mean
 from typing import Any
 
-from ullebets_v2.ev_model.count_bet_rules import STAGES, VERSION, final_decisions
+from ullebets_v2.ev_model.count_bet_rules import STAGES, VERSION, final_decisions, weights, window
 from ullebets_v2.storage.collections import COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS
 
 STATS = ("totalShots", "shotsOnGoal", "cornerKicks")
@@ -32,7 +33,7 @@ def _bet(tip, result, now):
         "homeTeamKey": tip.get("home_team_key"), "awayTeamKey": tip.get("away_team_key"), "leagueName": tip.get("league_name"), "startTime": _iso(start), "stat": tip["stat_key"], "stage": tip["stage"],
         "scope": bet["scope"], "side": bet["side"], "line": bet["line"], "odds": bet["odds"], "probability": bet["probability"],
         "ev": bet["ev"], "expected": bet["expected"], "marketExpected": bet["market_expected"],
-        "placedAt": _iso(tip["created_at"]), "minutesBefore": round(minutes), "status": status,
+        "placedAt": _iso(tip["created_at"]), "minutesBefore": round(minutes), "window": window(minutes), "status": status,
         # A later capture before kickoff can still replace a last price taken this early.
         "preliminary": tip["stage"] == "last" and status == "open" and minutes > 15,
         "actual": result["actual"] if result else None, "profit": result["profit"] if result else None,
@@ -40,11 +41,27 @@ def _bet(tip, result, now):
     }
 
 
+def _at(bet, stage):
+    """The first price also counts in its own time window. The last price is a decision of its own."""
+    if stage is None:
+        return bet["stage"] == "last" or bet["window"] != "last"
+    return bet["stage"] == stage if stage in ("first", "last") else bet["window"] == stage
+
+
+def _spread(settled, average):
+    """Bets on the same match win and lose together, so the match is the unit."""
+    matches = defaultdict(float)
+    for b in settled:
+        matches[b["matchKey"]] += b["profit"] - average
+    n = len(matches)
+    return 1.96 * sqrt(n / (n - 1) * sum(x * x for x in matches.values())) / len(settled) if n >= MIN_INTERVAL else None
+
+
 def _summary(bets):
     settled = [b for b in bets if b["profit"] is not None]
     profits = [b["profit"] for b in settled]
-    spread = 1.96 * stdev(profits) / sqrt(len(profits)) if len(profits) >= MIN_INTERVAL else None
     average = mean(profits) if profits else None
+    spread = _spread(settled, average) if profits else None
     closed = [b["odds"] / b["closingOdds"] - 1 for b in settled if b["closingOdds"]]
     return {
         "closed": len(closed), "beatClose": sum(x > 0 for x in closed), "closeGain": mean(closed) if closed else None,
@@ -75,16 +92,16 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
     cells = []
     for s in STATS:
         for name in STAGES:
-            learned = ((model or {}).get("stats") or {}).get(s, {}).get("stages", {}).get(name)
-            cells.append({"stat": s, "stage": name, **_summary([b for b in bets if b["stat"] == s and b["stage"] == name]),
+            learned = ((model or {}).get("stats") or {}).get(s, {}).get("stages", {}).get(weights(name))
+            cells.append({"stat": s, "stage": name, **_summary([b for b in bets if b["stat"] == s and _at(b, name)]),
                           "weight": learned["blend"][3] if learned else None, "trainedMatches": learned["matches"] if learned else None})
-    chosen = [b for b in bets if (stat is None or b["stat"] == stat) and (stage is None or b["stage"] == stage)
+    chosen = [b for b in bets if (stat is None or b["stat"] == stat) and _at(b, stage)
               and (match_key is None or b["matchKey"] == match_key)]
     summary = _summary(chosen)
     settled = [b for b in chosen if b["profit"] is not None]
     pending = [b for b in chosen if b["profit"] is None]
-    settled.sort(key=lambda b: (b["startTime"], b["id"]), reverse=True)
-    pending.sort(key=lambda b: (b["startTime"], b["id"]))
+    settled.sort(key=lambda b: (b["startTime"], b["matchKey"], b["stat"], b["placedAt"]), reverse=True)
+    pending.sort(key=lambda b: (b["startTime"], b["matchKey"], b["stat"], b["placedAt"]))
     rows = settled if status == "settled" else pending if status == "pending" else pending + settled
     limit = max(1, min(limit, MAX_LIMIT))
     return {"generatedAt": _iso(now), "model": {"trainedAt": _iso(model["fitted_at"])} if model else None,

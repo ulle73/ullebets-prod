@@ -1,9 +1,10 @@
 export type CountStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
-export type CountStage = 'first' | 'last';
+export type CountWindow = '3d' | '2d' | '1d' | '12h' | '2h' | '30m' | 'last';
+export type CountStage = 'first' | CountWindow;
 
 export interface CountBet {
   id: string; matchKey: string; homeTeamKey: string | null; awayTeamKey: string | null; homeTeamName: string | null; awayTeamName: string | null; leagueName: string | null; startTime: string;
-  stat: CountStat; stage: CountStage; scope: 'home' | 'away' | 'all'; side: 'over' | 'under'; line: number; odds: number; probability: number;
+  stat: CountStat; stage: CountStage; window: CountWindow; scope: 'home' | 'away' | 'all'; side: 'over' | 'under'; line: number; odds: number; probability: number;
   ev: number; expected: number; marketExpected: number; placedAt: string; minutesBefore: number;
   status: 'open' | 'waiting' | 'won' | 'lost'; preliminary: boolean; actual: number | null; profit: number | null; closingOdds: number | null;
 }
@@ -21,7 +22,15 @@ export interface CountBetsResponse {
 }
 
 export const statNames: Record<CountStat, string> = { totalShots: 'Skott', shotsOnGoal: 'Skott på mål', cornerKicks: 'Hörnor' };
-export const stageNames: Record<CountStage, string> = { first: 'Första oddset', last: 'Sista oddset' };
+export const stageNames: Record<CountStage, string> = {
+  first: 'Första oddset', '3d': '3 dagar före', '2d': '2 dagar före', '1d': '1 dag före', '12h': '12 timmar före', '2h': '2 timmar före', '30m': '30 minuter före', last: 'Sista oddset',
+};
+export const stages = Object.keys(stageNames) as CountStage[];
+
+export function before(minutes: number): string {
+  if (minutes < 90) return `${minutes} min före`;
+  return `${Math.round(minutes / 60)} tim före`;
+}
 
 const number = (value: number, digits: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const signed = (value: number, text: string) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${text}`;

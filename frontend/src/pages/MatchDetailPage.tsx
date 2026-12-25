@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { BetRow } from '../components/BetRow';
+import { BetGroup } from '../components/BetRow';
 import { CheckpointTimeline } from '../components/CheckpointTimeline';
 import { SignalCard } from '../components/SignalCard';
 import { StateNotice } from '../components/StateNotice';
@@ -42,7 +42,7 @@ export function MatchDetailPage() {
   const { matchId } = useParams();
   const detail = useMatchDetail(matchId);
   const matchKey = detail.data?.match.matchKey;
-  const bets = useCountBets({ stat: null, match: matchKey ?? '', limit: 20 }, Boolean(matchKey)).data?.bets ?? [];
+  const bets = useCountBets({ stat: null, match: matchKey ?? '', limit: 60 }, Boolean(matchKey)).data?.bets ?? [];
   const [period, setPeriod] = useState<MatchPeriod>('ALL');
   const [tab, setTab] = useState<MatchTab>('statistics');
 
@@ -90,7 +90,7 @@ export function MatchDetailPage() {
           {bets.length > 0 && (
             <section className="analytics-panel match-bets" aria-label="Våra spel">
               <header className="analytics-section-title analytics-panel--padded"><h2>Våra spel</h2><span>{bets.length} spel på papper</span></header>
-              {bets.map((bet) => <BetRow bet={bet} showStage key={bet.id} />)}
+              <BetGroup bets={bets} />
             </section>
           )}
           {statRows.length ? <StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Välj en annan period." />}

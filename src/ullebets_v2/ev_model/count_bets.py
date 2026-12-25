@@ -1,4 +1,4 @@
-"""136. Paper bets from the count model on the first and last price of new matches.
+"""136. Paper bets from the count model on every price capture of new matches.
 
 Pure functions. A decision is stored once, before kickoff, and never changed.
 """
@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ullebets_v2.ev_model import count_model as cm
-from ullebets_v2.ev_model.count_bet_rules import LAST, VERSION
+from ullebets_v2.ev_model.count_bet_rules import LAST, VERSION, weights, window
 from ullebets_v2.ev_model.team_strength import DAY, STATS
 from ullebets_v2.ev_model.training_archive import epoch, price_frame, v2_prices
 from ullebets_v2.odds.market_evidence import excluded_market
@@ -69,7 +69,7 @@ def decision_id(match_key: str, stat: str, stage: str, observed: float) -> str:
 
 
 def due(prices: pd.DataFrame, existing: set, now: float) -> list[tuple]:
-    """Captures that need a decision: the fresh first one, and every one in the last window."""
+    """Captures that need a decision: the fresh first one, one per later time window, and every one in the last window."""
     if prices.empty:
         return []
     usable = prices[(prices.period == "ALL") & prices.ladder_ok & prices["observed"].le(now) & prices.start.gt(now)
@@ -79,6 +79,13 @@ def due(prices: pd.DataFrame, existing: set, now: float) -> list[tuple]:
         first = group["observed"].min()
         if now - first <= FRESH:
             jobs.append((match, stat, "first", first))
+        # The first capture already stands for its own window.
+        taken = {window(group.minutes_before[group["observed"].eq(first)].iloc[0]), "last"}
+        for observed, minutes in sorted(set(zip(group["observed"], group.minutes_before))):
+            name = window(minutes)
+            if now - observed <= FRESH and name not in taken:
+                taken.add(name)
+                jobs.append((match, stat, name, observed))
         last = group[group.minutes_before.between(*LAST)]
         if len(last):
             jobs.append((match, stat, "last", last["observed"].max()))
@@ -97,7 +104,7 @@ def forecasts(prices: pd.DataFrame, means: pd.DataFrame, model: dict, stage: str
         rows.loc[part.index, "market_mean"] = cm.implied_mean(part.line.to_numpy(), part.price.to_numpy(), spread)
     for s, part in rows.groupby("stat"):
         for name in ("blend", "control"):
-            rows.loc[part.index, [name + "_mean", name]] = cm.correct(part, model["stats"][s]["stages"][stage][name]).to_numpy()
+            rows.loc[part.index, [name + "_mean", name]] = cm.correct(part, model["stats"][s]["stages"][weights(stage)][name]).to_numpy()
     rows["ev_over"], rows["ev_under"] = rows.blend * rows.over - 1, (1 - rows.blend) * rows.under - 1
     return rows
 

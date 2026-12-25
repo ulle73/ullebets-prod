@@ -8,16 +8,10 @@ function verdict(cell: CountCell): string {
   return `${cell.settled} · ${cell.low !== null && cell.low > 0 ? 'ser lovande ut' : 'ingen säker vinst'}`;
 }
 
-const rows: [string, (cell: CountCell) => string][] = [
-  ['Vår EV', (cell) => percent(cell.expectedEv)],
-  ['Faktiskt', (cell) => percent(cell.roi)],
-  ['Slog sista oddset', (cell) => (cell.closed ? `${cell.beatClose} av ${cell.closed}` : '—')],
-  ['Litar på vår statistik', (cell) => (cell.weight === null ? '—' : `${Math.round(cell.weight * 100)} %`)],
-  ['Rättade spel', verdict],
-];
+const share = (weight: number | null | undefined) => (weight == null ? '—' : `${Math.round(weight * 100)} %`);
 
 export function ModelOverviewPage() {
-  const bets = useCountBets({ stat: null, stage: 'first', status: 'pending', limit: 1 });
+  const bets = useCountBets({ stat: null, status: 'pending', limit: 1 });
   const data = bets.data;
   return (
     <div className="page-stack bets-page">
@@ -34,17 +28,22 @@ export function ModelOverviewPage() {
                 {groupBy(data.cells, (cell) => cell.stat).map(([stat, cells]) => (
                   <section className="bet-table" key={stat} aria-label={statNames[cells[0]!.stat]}>
                     <table>
-                      <thead><tr><th scope="col">{statNames[cells[0]!.stat]}</th>{cells.map((cell) => <th scope="col" key={cell.stage}>{stageNames[cell.stage]}</th>)}</tr></thead>
+                      <thead><tr><th scope="col">{statNames[cells[0]!.stat]}</th><th scope="col">Vår EV</th><th scope="col">Faktiskt</th><th scope="col">Slog sista</th><th scope="col">Rättade</th></tr></thead>
                       <tbody>
-                        {rows.map(([label, value]) => (
-                          <tr key={label}><th scope="row">{label}</th>{cells.map((cell) => <td key={cell.stage} className={label === 'Faktiskt' && cell.roi !== null ? (cell.roi >= 0 ? 'is-won' : 'is-lost') : undefined}>{value(cell)}</td>)}</tr>
+                        {cells.filter((cell) => cell.stage !== '12h' || cell.bets > 0).map((cell) => (
+                          <tr key={cell.stage}>
+                            <th scope="row">{stageNames[cell.stage]}</th><td>{percent(cell.expectedEv)}</td>
+                            <td className={cell.roi === null ? undefined : cell.roi >= 0 ? 'is-won' : 'is-lost'}>{percent(cell.roi)}</td>
+                            <td>{cell.closed ? `${cell.beatClose} av ${cell.closed}` : '—'}</td><td>{verdict(cell)}</td>
+                          </tr>
                         ))}
                       </tbody>
                     </table>
+                    <p className="model-share">Litar på vår statistik: {share(cells.find((cell) => cell.stage === 'first')?.weight)} vid tidiga odds, {share(cells.find((cell) => cell.stage === 'last')?.weight)} vid sista oddset.</p>
                   </section>
                 ))}
               </div>
-              <p className="bets-explain">”Litar på vår statistik” visar hur mycket modellen går på lagens historik. Resten går den på Unibets odds. Siffran räknas om vid varje träning. Under 300 rättade spel säger resultatet nästan ingenting. ”Slog sista oddset” ger svar snabbare: sjunker oddset efter att vi spelat är det ett bra tecken, men det räcker inte ensamt för vinst.</p>
+              <p className="bets-explain">Varje rad är en tid före avspark då vi hämtar odds och spelar. Första oddset räknas också på raden för sin tid. ”Litar på vår statistik” visar hur mycket modellen går på lagens historik. Resten går den på Unibets odds. Siffran räknas om vid varje träning. Under 300 rättade spel säger resultatet nästan ingenting. ”Slog sista oddset” ger svar snabbare: sjunker oddset efter att vi spelat är det ett bra tecken, men det räcker inte ensamt för vinst.</p>
             </>
           )}
       <details className="bets-older">

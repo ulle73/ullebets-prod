@@ -1,7 +1,8 @@
-"""136. Store paper bets for new first and last prices. Safe to repeat."""
+"""136. Store paper bets for every new price capture. Safe to repeat."""
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
@@ -59,7 +60,7 @@ def place(db, now, *, dry_run, match_keys=None, model=None):
             if any(e["code"] != 11000 for e in error.details["writeErrors"]):
                 raise
     return dict(model=model["_id"], matches=len(fixtures), decisions=len(rows), bets=sum(r["bet"] is not None for r in rows),
-                by_stage={s: sum(r["stage"] == s for r in rows) for s in ("first", "last")}, dry_run=dry_run), rows
+                by_stage=dict(Counter(r["stage"] for r in rows)), dry_run=dry_run), rows
 
 
 def main() -> None:
