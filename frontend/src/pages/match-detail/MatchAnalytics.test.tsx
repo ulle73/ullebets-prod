@@ -175,7 +175,7 @@ describe('match analytics page', () => {
     await user.click(screen.getByRole('tab', { name: 'Odds' }));
     expect(screen.getByText('Inga odds hämtade än')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Historik' }));
+    await user.click(screen.getByRole('tab', { name: 'Backtest' }));
     expect(screen.getByText('Ingen matchup-ranking')).toBeInTheDocument();
   }, 15_000);
 });

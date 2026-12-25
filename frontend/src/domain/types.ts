@@ -197,6 +197,7 @@ export interface TeamProfileSummary {
   profileDate: string | null;
   generatedAt: string | null;
   sampleSize: number;
+  statistics?: TeamProfileStatistics;
   specials: TeamProfileSpecials;
 }
 
@@ -233,6 +234,13 @@ export interface MarketOffer {
   modelSupport?: 'supported' | 'partially_supported' | 'model_missing';
   modelSupportReason?: string | null;
   supportedDirections?: string[];
+  /** Which model priced the line. Missing when no model could. */
+  valueModel?: 'count' | 'formula';
+  expected?: number | null;
+  overProbability?: number | null;
+  underProbability?: number | null;
+  overEv?: number | null;
+  underEv?: number | null;
 }
 
 export interface ForecastPoint {

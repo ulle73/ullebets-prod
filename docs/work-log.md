@@ -22,7 +22,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 ### 2026-12-25 - Older pages back in the menu, Backtest tab with value on every line
 
 Status: menu `VERIFIED` locally and published. Backtest tab `VERIFIED` locally
-against current odds, read-only, not published yet. Any profit is `UNPROVEN`.
+against current odds and published. Any profit is `UNPROVEN`.
 
 - The previous release hid Översikt, Spel & resultat, Watchlist, Historik, the old
   model page and Systemstatus at the bottom of Modell. All are back in the main menu,

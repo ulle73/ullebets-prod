@@ -6,6 +6,7 @@ import { SignalCard } from '../components/SignalCard';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets, useMatchDetail } from '../data/queries';
 import { formatClv, formatExpectedRoi, formatOdds, formatProbability } from '../domain/formatters';
+import { BetBuilder } from './match-detail/BetBuilder';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
 import { ForecastHistory } from './match-detail/ForecastHistory';
 import { MarketOdds } from './match-detail/MarketOdds';
@@ -26,7 +27,7 @@ type MatchTab = 'statistics' | 'odds' | 'backtest';
 const TABS: Array<{ value: MatchTab; label: string }> = [
   { value: 'statistics', label: 'Statistik' },
   { value: 'odds', label: 'Odds' },
-  { value: 'backtest', label: 'Historik' },
+  { value: 'backtest', label: 'Backtest' },
 ];
 
 function abbreviation(name: string | null, fallback: string): string {
@@ -81,6 +82,7 @@ export function MatchDetailPage() {
         awayProfile={teamProfiles.away}
         period={period}
         onPeriodChange={setPeriod}
+        showPeriods={tab !== 'backtest'}
       />
 
       {tab === 'statistics' ? (
@@ -131,7 +133,8 @@ export function MatchDetailPage() {
       ) : null}
 
       {tab === 'backtest' ? (
-        <div className="analytics-sections" role="tabpanel" aria-label="Historik">
+        <div className="analytics-sections" role="tabpanel" aria-label="Backtest">
+          <BetBuilder key={match.matchKey} data={data} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           <section className="analytics-panel analytics-panel--padded">
             <header className="analytics-section-title"><h2>Historiska matchups</h2></header>
             {data.matchups.length ? <div className="detail-signal-grid">{data.matchups.map((row) => <SignalCard key={row.entryKey} signal={row} />)}</div> : <StateNotice state="empty" title="Ingen matchup-ranking" detail="Det finns inget sparat för den här matchen." />}

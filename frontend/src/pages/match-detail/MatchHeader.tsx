@@ -53,12 +53,14 @@ export function MatchHeader({
   awayProfile,
   period,
   onPeriodChange,
+  showPeriods = true,
 }: {
   match: MatchSummary;
   homeProfile: TeamProfileSummary | null;
   awayProfile: TeamProfileSummary | null;
   period: MatchPeriod;
   onPeriodChange: (period: MatchPeriod) => void;
+  showPeriods?: boolean;
 }) {
   return (
     <header className="analytics-match-header">
@@ -73,7 +75,7 @@ export function MatchHeader({
         </div>
         <TeamIdentity name={match.awayTeamName} teamKey={match.awayTeamKey} imageUrl={match.awayTeamImageUrl} profile={awayProfile} side="away" />
       </div>
-      <div className="analytics-periods" aria-label="Matchperiod">
+      <div className="analytics-periods" aria-label="Matchperiod" hidden={!showPeriods}>
         {PERIODS.map((item) => (
           <button
             type="button"
