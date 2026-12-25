@@ -59,6 +59,12 @@
 .bet-row dd { margin:3px 0 0; font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; }
 .bet-row .is-ours dt::before, .bet-row .is-market dt::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--chart-ours); }
 .bet-row .is-market dt::before { background:var(--chart-market); }
+.bet-strength { display:inline-block; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.07); color:var(--color-text-secondary); font-size:11px; font-weight:700; white-space:nowrap; }
+.bet-strength.is-safe { background:rgba(50,199,138,.16); color:var(--color-over); }
+.bet-table .bet-strength { display:inline-block; width:auto; margin:0; font-size:11px; font-weight:700; }
+.bet-table .bet-strength.is-safe { color:var(--color-over); }
+.bet-times td .bet-strength { display:table; margin:3px 0 0 auto; font-weight:700; }
+.bet-times td .bet-strength.is-safe { color:var(--color-over); }
 .bet-row__note { margin:0; color:var(--color-text-secondary); font-size:12px; line-height:1.5; }
 .count-scale { position:relative; height:10px; margin:22px 0 20px; border-radius:999px; background:rgba(255,255,255,.07); }
 .count-scale__win { position:absolute; top:0; bottom:0; border-radius:999px; background:rgba(50,199,138,.2); }

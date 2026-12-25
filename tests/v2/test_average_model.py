@@ -92,6 +92,16 @@ def test_a_capture_gives_one_decision_with_its_own_goal_odds():
     assert place([snapshot(stat="shotsOnGoal", under=None, over=3.0)], average(), existing=[rows[0]["_id"]]) == []
 
 
+def test_each_bet_is_stored_with_its_worth_if_we_are_a_quarter_wrong():
+    """The same sum as cautious() in scripts/research/forward.py. It is a label: the bet itself is the one of the locked rule."""
+    bet = dict(line=5.5, odds=1.63, expected=6.65, market_expected=6.04)
+    mean = 6.04 * (6.65 / 6.04) ** .75
+    assert am.safe_ev(bet, 1.2) == pytest.approx(over(5.5, mean, 1.2) * 1.63 - 1)
+    stored = place([snapshot(stat="shotsOnGoal", under=None, over=3.0)], average())[0]["bet"]
+    assert stored["safe_ev"] == pytest.approx(am.safe_ev(stored, 1.2)) and stored["safe_ev"] < stored["ev"]
+    assert {k: v for k, v in stored.items() if k != "safe_ev"} == am.choose("shotsOnGoal", place([snapshot(stat="shotsOnGoal", under=None, over=3.0)], average())[0]["quotes"])
+
+
 def test_matches_without_a_forecast_are_left_out_and_old_models_refused():
     assert place([snapshot()], average(matches={})) == []
     for changes in (dict(cutoff=NOW.timestamp() - 4 * 86400), dict(cutoff=NOW.timestamp() + 60), dict(version=VERSION)):

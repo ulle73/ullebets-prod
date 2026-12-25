@@ -7,9 +7,14 @@ export type CountModel = 'count_model_v1' | 'average_218';
 export interface CountBet {
   id: string; model: CountModel; matchKey: string; homeTeamKey: string | null; awayTeamKey: string | null; homeTeamName: string | null; awayTeamName: string | null; leagueName: string | null; startTime: string;
   stat: CountStat; stage: CountStage; window: CountWindow; scope: 'home' | 'away' | 'all'; side: 'over' | 'under'; line: number; odds: number; probability: number;
-  ev: number; expected: number; marketExpected: number; placedAt: string; minutesBefore: number;
+  ev: number; /** Our EV if we are only three quarters right. Only model 218 has it. */ safeEv?: number | null; expected: number; marketExpected: number; placedAt: string; minutesBefore: number;
   status: 'open' | 'waiting' | 'won' | 'lost'; actual: number | null; profit: number | null; closingOdds: number | null;
 }
+
+/** A bet that is still worth something if we are a quarter wrong, or not. */
+export type Strength = 'safe' | 'weak';
+export const strengthNames: Record<Strength, string> = { safe: 'Säkrare', weak: 'Svagt' };
+export const strengthOf = (bet: Pick<CountBet, 'safeEv'>): Strength | null => (bet.safeEv == null ? null : bet.safeEv > 0 ? 'safe' : 'weak');
 
 export interface CountSummary {
   closed: number; beatClose: number; closeGain: number | null;
@@ -41,7 +46,7 @@ export interface ProofPart { matches: number; amount: number; highest: number; }
 export interface CountProof { measuredAt: string; begin: string; limit: number; results: ProofPart; move: ProofPart & { alarm: boolean }; }
 
 export interface CountBetsResponse {
-  comparison: CountComparison; proof?: CountProof | null;
+  comparison: CountComparison; proof?: CountProof | null; strength?: Record<Strength, CountSummary>;
   closing: { stats: ClosingStat[]; tips: ClosingTip[] };
   generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number };
   curve: { at: string; profit: number; expected: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;

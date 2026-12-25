@@ -5,7 +5,7 @@ import { useModelChoice } from '../components/useModelChoice';
 import { ProofPanel } from '../components/ProofPanel';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets } from '../data/queries';
-import { groupBy, modelNames, modelOrder, percent, stageNames, statNames, units, when, type CountCell, type CountComparison } from '../domain/count-bets';
+import { groupBy, modelNames, modelOrder, percent, stageNames, statNames, strengthNames, units, when, type CountCell, type CountComparison, type CountSummary, type Strength } from '../domain/count-bets';
 
 function verdict(cell: CountCell): string {
   if (cell.settled < 300) return `${cell.settled} av 300`;
@@ -36,6 +36,30 @@ function Comparison({ data }: { data: CountComparison }) {
   );
 }
 
+function StrengthResults({ data }: { data: Record<Strength, CountSummary> }) {
+  return (
+    <section className="bet-day">
+      <h2>Säkrare eller svaga spel?</h2>
+      <p className="bets-trained">Varje spel från Modell 218 får en etikett när det läggs. Säkrare betyder att spelet är plus även om bara tre fjärdedelar av skillnaden mellan oss och Unibet är sann. Annars är det svagt.</p>
+      <div className="bet-table">
+        <table>
+          <thead><tr><th scope="col">Etikett</th><th scope="col">Spel</th><th scope="col">Rättade</th><th scope="col">Vår EV</th><th scope="col">Faktiskt</th><th scope="col">Enheter</th></tr></thead>
+          <tbody>{(['safe', 'weak'] as const).map((name) => {
+            const row = data[name];
+            return (
+              <tr key={name}>
+                <th scope="row"><span className={`bet-strength is-${name}`}>{strengthNames[name]}</span></th><td>{row.bets}</td><td>{row.settled}</td><td>{percent(row.expectedEv)}</td>
+                <td className={row.roi === null ? undefined : row.roi >= 0 ? 'is-won' : 'is-lost'}>{percent(row.roi)}</td><td>{units(row.profit)}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      <p className="bets-explain">På gamla matcher gick de svaga spelen back 11 %, men det kan ha varit otur. Därför läggs de fortfarande, så att vi ser om etiketten stämmer på nya matcher. Säkrare betyder inte säker vinst.</p>
+    </section>
+  );
+}
+
 export function ModelOverviewPage() {
   const [model, setModel] = useModelChoice();
   const bets = useCountBets({ stat: null, model, status: 'pending', limit: 1 });
@@ -52,6 +76,7 @@ export function ModelOverviewPage() {
             <>
               {data.comparison && <Comparison data={data.comparison} />}
               <ProofPanel proof={data.proof} />
+              {data.strength && <StrengthResults data={data.strength} />}
               <ModelChoice value={model} onChange={setModel} />
               <p className="bets-trained">{data.model ? `Senast tränad ${when(data.model.trainedAt)}` : 'Modellen är inte tränad än'}</p>
               <div className="model-grid">

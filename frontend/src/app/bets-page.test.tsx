@@ -139,4 +139,21 @@ describe('bets page', () => {
     renderApp('/modell', { '/api/v1/bets': body({ proof: null }) });
     expect(await screen.findByRole('region', { name: 'Resultaten ger oss rätt' })).toHaveTextContent(/1,00 kr.*Har inte börjat än.*0 matcher/);
   });
+
+  it('labels bets of 218 that stand a quarter of error, and leaves the others alone', async () => {
+    const mine: CountBet = { ...open, model: 'average_218', safeEv: 0.021 };
+    const { unmount } = renderApp('/', { '/api/v1/bets': body({ bets: [mine, { ...mine, id: 'b', matchKey: 'm2', homeTeamName: 'Leeds', safeEv: -0.004 }] }) });
+    expect(await screen.findByRole('article', { name: /Arsenal – Chelsea/ })).toHaveTextContent(/Säkrare \+2,1 % om vi bara har rätt till tre fjärdedelar/);
+    expect(screen.getByRole('article', { name: /Leeds – Chelsea/ })).toHaveTextContent(/Svagt −0,4 % om/);
+    unmount();
+    renderApp('/', { '/api/v1/bets': body({}) });
+    expect(await screen.findByRole('article')).not.toHaveTextContent(/Säkrare|Svagt/);
+  });
+
+  it('shows how the two kinds of bets have done', async () => {
+    renderApp('/modell', { '/api/v1/bets': body({ strength: { safe: { ...summary, bets: 5, settled: 3, expectedEv: 0.09, roi: 0.2, profit: 0.6 }, weak: { ...summary, bets: 4, settled: 2, expectedEv: 0.03, roi: -0.1, profit: -0.2 } } }) });
+    expect(await screen.findByRole('row', { name: /Säkrare 5 3 \+9,0 % \+20,0 % \+0,60 u/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Svagt 4 2 \+3,0 % −10,0 % −0,20 u/ })).toBeInTheDocument();
+    expect(screen.getByText(/Säkrare betyder inte säker vinst/)).toBeInTheDocument();
+  });
 });

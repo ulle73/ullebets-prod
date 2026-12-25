@@ -7,7 +7,9 @@ from math import sqrt
 from statistics import mean
 from typing import Any
 
+from ullebets_v2.ev_model.average_model import safe_ev
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, STAGES, VERSION, final_decisions, weights, window
+from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.storage.collections import COUNT_MODELS, COUNT_PROOFS, COUNT_RESULTS, COUNT_TIPS
 
 STATS = ("totalShots", "shotsOnGoal", "cornerKicks")
@@ -25,6 +27,15 @@ def _iso(value: datetime) -> str:
     return _utc(value).isoformat().replace("+00:00", "Z")
 
 
+def _safe_ev(tip):
+    """What a bet of 218 is worth if we are only three quarters right. The first bets were stored without it, but the spread follows from their chance."""
+    bet = tip["bet"]
+    if tip["version"] != AVERAGE or "safe_ev" in bet:
+        return bet.get("safe_ev")
+    spread = min((1 + i / 200 for i in range(301)), key=lambda s: abs(over(bet["line"], bet["expected"], s) - bet["probability"]))
+    return safe_ev(bet, spread)
+
+
 def _bet(tip, result, now):
     bet, start, observed = tip["bet"], _utc(tip["match_start_time"]), _utc(tip["observed_at"])
     minutes = (start - observed).total_seconds() / 60
@@ -33,7 +44,7 @@ def _bet(tip, result, now):
         "id": tip["_id"], "model": tip["version"], "matchKey": tip["match_key"], "homeTeamName": tip["home_team_name"], "awayTeamName": tip["away_team_name"],
         "homeTeamKey": tip.get("home_team_key"), "awayTeamKey": tip.get("away_team_key"), "leagueName": tip.get("league_name"), "startTime": _iso(start), "stat": tip["stat_key"], "stage": tip["stage"],
         "scope": bet["scope"], "side": bet["side"], "line": bet["line"], "odds": bet["odds"], "probability": bet["probability"],
-        "ev": bet["ev"], "expected": bet["expected"], "marketExpected": bet["market_expected"],
+        "ev": bet["ev"], "safeEv": _safe_ev(tip), "expected": bet["expected"], "marketExpected": bet["market_expected"],
         "placedAt": _iso(tip["created_at"]), "minutesBefore": round(minutes), "window": window(minutes), "status": status,
         "actual": result["actual"] if result else None, "profit": result["profit"] if result else None,
         "closingOdds": result.get("closing_odds") if result else None,
@@ -126,6 +137,12 @@ def _comparison(tips, results, now):
             "models": [{"model": v, **_summary([b for b in rows[v] if _at(b, None)])} for v in MODELS]}
 
 
+def _strength(tips, results, now):
+    """Do the bets of 218 that stand a quarter of error do better than those that do not? Every bet counts, whatever the page shows."""
+    bets = [_bet(t, results.get(t["_id"]), now) for t in tips if t["version"] == AVERAGE and t.get("bet")]
+    return {name: _summary([b for b in bets if _at(b, None) and (b["safeEv"] > 0) == safe]) for name, safe in (("safe", True), ("weak", False))}
+
+
 def _proof(database):
     """The latest count of whether 218 knows something the price does not, from scripts/forward_v2/measure_proof.py."""
     row = database[COUNT_PROOFS].find_one({"_id": {"$gte": f"{AVERAGE}:", "$lt": f"{AVERAGE};"}}, sort=[("_id", -1)])
@@ -163,5 +180,5 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
     limit = max(1, min(limit, MAX_LIMIT))
     return {"generatedAt": _iso(now), "model": {"trainedAt": _iso(trained["fitted_at"])} if trained else None,
             "summary": summary, "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "cells": cells,
-            "comparison": _comparison(everything, results, now), "proof": _proof(database),
+            "comparison": _comparison(everything, results, now), "proof": _proof(database), "strength": _strength(everything, results, now),
             "closing": _closing([t for t in everything if t["version"] == VERSION], results, stat, now), "bets": rows[:limit], "hasMore": len(rows) > limit}

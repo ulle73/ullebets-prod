@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Bets of 218 are labelled safer or weak
+
+Status: `PARTIAL`. Tested locally with live data read-only. Not published when this was written.
+
+- Objective: show which bets of 218 still have value if we are a quarter wrong. Rule from result 327, unchanged: the worth of the same
+  line when the count lies three quarters of the way from Unibet's to ours. No bet is added, removed or changed.
+- `average_model.safe_ev` is stored with every new bet as `safe_ev`, so the label cannot change after the match. For bets stored before
+  it, the API works it out from the stored chance (Adelaide United over 5.5: +0.7 %, the same with the model's own spread).
+- API: `safeEv` on each bet and `strength` with results for both kinds. Pages: label on every bet, a table on the model page.
+  Discord: one more line per bet, saved as a draft in flow `ePgUWLHdmNb7M1nD`, tested there with pinned data and nothing sent.
+- History, not forward proof: the 240 bets the stricter rule skips returned -11.4 % [-25.5, +2.8]. It did not pass its own gate,
+  so it stays a label and decides nothing.
+- Tests: 999 Python and 139 frontend tests passed; types, lint and build clean. Looked at the bets page at 810 and 375 px and the model page at 810 px.
+- The repaired training (entry below) also passed a trial on GitHub: 35 coming matches, difference 1.7e-10, nothing stored.
+- Unproven: that safer bets do better on new matches. Next justified test: the table on the model page at 300 graded bets.
+
 ### 2026-12-25 - Model 218 trains on the matches the archive threw away
 
 Status: `VERIFIED` for the training data. Published on main 2026-12-25 after the owner's yes, given before the numbers were seen

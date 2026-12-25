@@ -10,6 +10,7 @@ import pytest
 pytest.importorskip("pandas")
 
 from scripts.forward_v2 import settle_count_bets, watch_closing_window
+from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.ev_model import count_bets as cb
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, VERSION, closing_odds, final_decisions, grade, window
 from ullebets_v2.read_api.count_bets import _summary, read_count_bets
@@ -260,6 +261,19 @@ def test_the_latest_proof_is_served():
     latest = read(row(27, 1.1), row(28, 1.5))
     assert latest["results"] == part and latest["limit"] == 20
     assert latest["move"] == {**part, "alarm": True}
+
+
+def test_bets_of_218_are_labelled_and_counted_apart():
+    tip = {**run([snapshot(over=9.0)])[-1], "version": AVERAGE, "stat_key": "shotsOnGoal"}
+    bet = dict(scope="home", side="over", line=5.5, odds=1.63, probability=over(5.5, 6.65, 1.2), ev=.04, expected=6.65, market_expected=6.04)
+    tips = [{**tip, "_id": "old", "bet": bet}, {**tip, "_id": "weak", "match_key": "n", "bet": {**bet, "safe_ev": -.01}}, {**tip, "_id": "safe", "match_key": "o", "bet": {**bet, "safe_ev": .02}}]
+    graded = [dict(_id="weak", version=AVERAGE, won=False, actual=3, profit=-1)]
+    body = read_count_bets(dict(database(False), count_tips=Collection(tips), count_results=Collection(graded)), model=AVERAGE, now=NOW)
+    shown = {b["id"]: b["safeEv"] for b in body["bets"]}
+    # A bet stored before the label existed gets the same number from its own chance.
+    assert shown == {"old": pytest.approx(over(5.5, 6.04 * (6.65 / 6.04) ** .75, 1.2) * 1.63 - 1, abs=1e-3), "weak": -.01, "safe": .02}
+    assert {k: (v["bets"], v["settled"], v["profit"]) for k, v in body["strength"].items()} == {"safe": (1 + (shown["old"] > 0), 0, None), "weak": (1 + (shown["old"] <= 0), 1, -1)}
+    assert all(b["safeEv"] is None for b in read_count_bets(database(False), now=NOW)["bets"])
 
 
 def test_bets_of_one_match_are_all_returned_together():

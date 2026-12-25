@@ -16,6 +16,7 @@ LATE = 12            # hours before kickoff from which the goal odds are used as
 SANE = .15           # largest believable margin on 1X2, same place
 ODDS = (1.5, 4.)     # the bet rule of experiment 230, frozen before the forward test
 BET_STATS = ("shotsOnGoal", "totalShots")
+TRUST = .75          # how much of our gap to the price has been true in ordinary months, experiments 254 and 327
 MARKETS = {"Full Time": "Match", "Total Goals": "Over/Under"}
 
 
@@ -151,6 +152,12 @@ def choose(stat: str, quotes: list[dict]) -> dict | None:
     return min(options, key=lambda o: (-o["ev"], o["scope"], o["line"])) if options else None
 
 
+def safe_ev(bet: dict, spread: float) -> float:
+    """What the bet is worth if the truth lies only three quarters of the way from Unibet's count to ours. A label, decides nothing (327)."""
+    mean = exp(TRUST * log(bet["expected"]) + (1 - TRUST) * log(bet["market_expected"]))
+    return over(bet["line"], mean, spread) * bet["odds"] - 1
+
+
 def current(model: dict | None, now: datetime) -> bool:
     return model is not None and model["version"] == VERSION and 0 <= now.timestamp() - model["cutoff"] <= MODEL_AGE
 
@@ -158,5 +165,8 @@ def current(model: dict | None, now: datetime) -> bool:
 def decide(stat: str, rows: list[dict], match: dict, learned: dict, goals, hours: float, stage: str) -> dict:
     """Quotes, bet and reason. match: the stored relations of the match."""
     quotes = read_capture(stat, rows, match[stat], learned, goals, hours, stage)
-    return dict(quotes=quotes, bet=choose(stat, quotes), reason=None if quotes else "too_few_matches_or_prices",
+    bet = choose(stat, quotes)
+    if bet:
+        bet["safe_ev"] = safe_ev(bet, learned["total_spread" if bet["scope"] == "all" else "team_spread"])
+    return dict(quotes=quotes, bet=bet, reason=None if quotes else "too_few_matches_or_prices",
                 goals=None if goals is None else dict(home=goals[0], away=goals[1]))

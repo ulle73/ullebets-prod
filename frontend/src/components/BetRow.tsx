@@ -1,5 +1,5 @@
 import { betOfferKey } from '../domain/prices';
-import { before, betTitle, count, groupBy, matchName, modelNames, modelOrder, odds, outcome, percent, pick, stageNames, units, when, type CountBet } from '../domain/count-bets';
+import { before, betTitle, count, groupBy, matchName, modelNames, modelOrder, odds, outcome, percent, pick, stageNames, strengthNames, strengthOf, units, when, type CountBet } from '../domain/count-bets';
 import { CountScale } from './CountScale';
 import { OddsPeek } from './OddsMoves';
 
@@ -11,6 +11,12 @@ function Badge({ bet }: { bet: CountBet }) {
 }
 
 const target = (bet: CountBet) => (bet.scope === 'all' ? 'Hela matchen' : bet.scope === 'home' ? bet.homeTeamName : bet.awayTeamName);
+
+/** Small label beside the EV. Bets from today's model have none. */
+export function StrengthLabel({ bet }: { bet: CountBet }) {
+  const strength = strengthOf(bet);
+  return strength && <span className={`bet-strength is-${strength}`}>{strengthNames[strength]}</span>;
+}
 
 /** The odds we got. Point at them to see how they have moved, with our bet marked. */
 export function BetOdds({ bet }: { bet: CountBet }) {
@@ -33,6 +39,7 @@ function BetRow({ bet, showModel }: { bet: CountBet; showModel: boolean }) {
         <div><dt>Vår EV</dt><dd>{percent(bet.ev)}</dd></div>
         <div><dt>{graded ? 'Det blev' : 'Utfall'}</dt><dd>{graded ? outcome(bet) : 'Väntar'}</dd></div>
       </dl>
+      {strengthOf(bet) && <p className="bet-row__note"><StrengthLabel bet={bet} /> {percent(bet.safeEv ?? null)} om vi bara har rätt till tre fjärdedelar.</p>}
       {bet.closingOdds !== null && <p className="bet-row__note">{bet.odds > bet.closingOdds ? 'Vi slog sista oddset' : bet.odds < bet.closingOdds ? 'Sista oddset var bättre' : 'Sista oddset var detsamma'}: {odds(bet.odds)} mot {odds(bet.closingOdds)}.</p>}
     </article>
   );
@@ -55,7 +62,7 @@ export function BetGroup({ bets }: { bets: CountBet[] }) {
                 <tr key={bet.id}>
                   <th scope="row">{stageNames[bet.stage]}<span>{before(bet.minutesBefore)}</span></th>
                   <td>{bet.side === 'over' ? 'Över' : 'Under'} {bet.line.toLocaleString('sv-SE')}<span>{target(bet)}</span></td>
-                  <td><BetOdds bet={bet} /></td><td>{percent(bet.ev)}</td>
+                  <td><BetOdds bet={bet} /></td><td>{percent(bet.ev)}<StrengthLabel bet={bet} /></td>
                   <td className={bet.status === 'won' ? 'is-won' : bet.status === 'lost' ? 'is-lost' : undefined}>{bet.profit === null ? 'Väntar' : units(bet.profit)}</td>
                 </tr>
               ))}
