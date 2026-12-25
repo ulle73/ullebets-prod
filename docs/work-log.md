@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-25 - Model 218 beside today's model, odds moves, Unibet links and hit history
 
-Status: `VERIFIED` locally. Nothing is published and nothing was written to the database.
+Status: `VERIFIED` live (`b2e984a`, `e17d3e7`). Bets of 218 are `PARTIAL`: the job runs without error, but none is stored yet.
 Whether 218 beats the closing odds or makes a profit is `UNPROVEN`: its forward test starts with the first match after publishing.
 
 - `average_218` is trained by its own night job (`train_average_model.py`, 02:50 UTC), stored as one immutable document per day in
@@ -46,7 +46,18 @@ Tested:
 Insight: 218 and today's model disagree on teams. On Ipswich shots on goal today's model gives +25 % on over 4.5 and 218 gives -3 %. The line went over
 in 5 of 16 earlier matches. Large EV in today's model on one team should be read with care until graded.
 
-Next justified test: after publishing, train 218 once, check that its first bets are stored and graded, then compare on shared prices.
+Published and checked live:
+
+- First training on GitHub: run 51804708199, 5 min 32 s, `average_218:2026-12-25` stored with 35 matches, difference 1.7e-10.
+- The first publish served the odds history at `/matches/<key>/prices`, which gave 404: Vercel only routes two segments after `/api/v1`.
+  The local server accepts any depth, so tests missed it. Moved to `/prices/<key>` and tested through the real Vercel entry file. Live: 200 on three
+  matches, 193 of 194 lines with an exact Unibet address. Test new API addresses through `api/v1/`, not only through the local server.
+- The betting job ran after the training (run 51805698333): 0 decisions, no error. Correct, since it only uses captures at most three hours
+  old and the newest was from 10:09 UTC. The first 218 bets can come at the next capture.
+- Uncached match pages took 6 to 18 s while the training and the settlement job read the database, and one call reached the 30 s limit.
+  Afterwards 0.9 to 4.1 s on six uncached matches. The nightly training runs at 02:50 UTC.
+
+Next justified test: check that the first bets of 218 are stored and graded, then compare on shared prices.
 
 ### 2026-12-25 - The seven missing weeks of matches are filled
 
