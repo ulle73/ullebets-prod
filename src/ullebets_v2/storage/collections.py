@@ -20,6 +20,7 @@ RAW_MATCH_STATISTICS = "raw_match_statistics"
 RAW_INCIDENTS = "raw_incidents"
 RAW_SHOTMAPS = "raw_shotmaps"
 RAW_RESULTS = "raw_results"
+RAW_LINEUPS = "raw_lineups"
 MATCH_RESULTS_CANONICAL = "match_results_canonical"
 MATCH_STATS_CANONICAL = "match_stats_canonical"
 
@@ -35,6 +36,7 @@ RAW_ODDS_KAMBI = "raw_odds_kambi"
 UNIBET_EVENT_LINKS = "unibet_event_links"
 MARKET_OFFERS = "market_offers"
 MARKET_SNAPSHOTS = "market_snapshots"
+LINEUP_PRICES = "lineup_prices"
 MODEL_SNAPSHOTS = "model_snapshots"
 EV_MODEL_SCORES = "ev_model_scores"
 ADAPTIVE_EV_MODELS = "adaptive_ev_models"
@@ -71,6 +73,7 @@ CANONICAL_COLLECTION_NAMES = (
     RAW_INCIDENTS,
     RAW_SHOTMAPS,
     RAW_RESULTS,
+    RAW_LINEUPS,
     MATCH_RESULTS_CANONICAL,
     MATCH_STATS_CANONICAL,
     TEAMPROFILES,
@@ -84,6 +87,7 @@ CANONICAL_COLLECTION_NAMES = (
     UNIBET_EVENT_LINKS,
     MARKET_OFFERS,
     MARKET_SNAPSHOTS,
+    LINEUP_PRICES,
     MODEL_SNAPSHOTS,
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,

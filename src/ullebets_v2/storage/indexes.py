@@ -23,6 +23,7 @@ from ullebets_v2.storage.collections import (
     FORWARD_RESULTS,
     HEALTH_REPORTS,
     JOB_RUNS,
+    LINEUP_PRICES,
     MARKET_BIAS_OBSERVATIONS,
     MARKET_BIAS_PROFILES,
     MARKET_OFFERS,
@@ -38,6 +39,7 @@ from ullebets_v2.storage.collections import (
     PREDICTION_EXPORTS,
     RAW_FIXTURES,
     RAW_INCIDENTS,
+    RAW_LINEUPS,
     RAW_MATCH_STATISTICS,
     RAW_ODDS_KAMBI,
     RAW_RESULTS,
@@ -461,6 +463,20 @@ def build_core_index_plan() -> list[dict[str, Any]]:
                 },
                 {"keys": [("match_key", 1), ("closing_snapshot_time", -1)], "name": "match_key_closing_time"},
                 {"keys": [("offer_key", 1)], "name": "offer_key"},
+            ],
+        },
+        {
+            "collection": RAW_LINEUPS,
+            "indexes": [
+                {"keys": [("lineup_key", 1)], "name": "lineup_key_unique", "unique": True},
+                {"keys": [("match_key", 1)], "name": "match_key"},
+            ],
+        },
+        {
+            "collection": LINEUP_PRICES,
+            "indexes": [
+                {"keys": [("snapshot_key", 1)], "name": "snapshot_key_unique", "unique": True},
+                {"keys": [("match_key", 1)], "name": "match_key"},
             ],
         },
         {

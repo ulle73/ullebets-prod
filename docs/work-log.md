@@ -19,6 +19,36 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-25 - Starting lineup capture before kickoff
+
+Status: code `VERIFIED` locally, hosted operation `NOT STARTED` (not committed
+or deployed), confirmed lineups before kickoff `UNPROVEN`.
+
+- `src/ullebets_v2/lineups.py` runs beside the closing watch from 80 minutes
+  before kickoff. It polls every five minutes until a lineup is confirmed
+  (`confirmed` true and eleven starters per team), stores the raw response and
+  receipt time in `raw_lineups`, and stores one price before and one right after
+  in `lineup_prices`. Models, closing lines and frozen policies read
+  `market_snapshots`, which is untouched. A lineup error cannot stop the watch.
+- Live source check: `sport-api-real-time` and `sofascore` return an explicit
+  confirmation flag. `sportapi7` gave 429 or 403 on the three keys tried, the
+  public API 403, and `sofascore-sport-api` has no flag, so none of them is used.
+- Two finished matches: confirmed, eleven starters. Aston Villa - Leeds
+  (16363733, 26 December): predicted. Western Sydney - Newcastle Jets
+  (16541571): no lineup yet from either source.
+- Quota: 11 of 15 keys work on both sources, 500 requests a month each.
+  395 fixtures in the last 90 days, so the need is far below the quota.
+- In-memory run with real Unibet prices for both fixtures and an injected
+  confirmation: before and after prices saved for corners and shots on goal in
+  both, total shots only in the Premier League match. No database writes.
+- Full suite in four parallel parts: 210 + 215 + 211 + 223 = 859 passed.
+  `watch_closing_window.py --dry-run`: `dry_run`, no matches within four hours.
+- `scripts/forward_v2/report_lineup_coverage.py` measures the plan gate per
+  league, minutes before kickoff and price movement. Now empty, as expected.
+- CodeGraph is not installed on this workstation and was not used.
+- Not done: comparison of odds from more bookmakers.
+- Next: deploy, then read the coverage report after the first matches.
+
 ### 2026-12-25 - Alarm outside GitHub through n8n and Discord
 
 Status: delivery `VERIFIED`, scheduled run and a real GitHub stop `UNPROVEN`.

@@ -391,3 +391,21 @@ def test_slow_scoring_does_not_block_second_capture_or_heartbeat():
     assert report["status"] == "completed" and report["post_capture_runs"] == 2
     assert [time.minute for time in harness.calls] == [25, 50]
     assert leases["events"].count("heartbeat") >= 50
+
+
+def test_failing_lineup_tick_does_not_stop_closing_capture() -> None:
+    start = datetime(2026, 8, 27, 18, tzinfo=UTC)
+    clock, harness, leases, ticks = FakeClock(start - timedelta(minutes=40)), CaptureHarness(start_time=start), _lease_doubles(), []
+
+    def tick(now):
+        ticks.append(now)
+        raise RuntimeError("lineup source down")
+
+    summary = run_watch_session(
+        database={}, owner_id="runner-1", now=clock.now, sleep=clock.sleep, capture=harness.capture,
+        load_plan=harness.load_plan, on_tick=tick, max_session_seconds=3_600,
+        **{key: value for key, value in leases.items() if key != "events"},
+    )
+    assert len(ticks) > 20
+    assert summary["tick_error"] == "RuntimeError"
+    assert summary["t30_captured_matches"] == summary["t10_captured_matches"] == 1

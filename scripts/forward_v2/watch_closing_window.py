@@ -25,13 +25,17 @@ from ullebets_v2.closing.session import (
     heartbeat_watch_session,
     release_watch_session,
 )
-from ullebets_v2.config import V2Config
+from ullebets_v2.config import V2Config, load_dotenv_map
+from ullebets_v2.enrichment.live import EnrichmentSourceConfig
+from ullebets_v2.lineups import BackgroundTick, LineupSource, capture_lineups
 from ullebets_v2.odds.service import load_fixture_targets_from_database
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import (
     CLOSING_WATCH_SESSIONS,
     FIXTURES_CANONICAL,
+    LINEUP_PRICES,
     MARKET_SNAPSHOTS,
+    RAW_LINEUPS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
 from ullebets_v2.storage.mongo import get_database
@@ -210,6 +214,7 @@ def run_watch_session(
     load_plan: PlanLoader = load_database_watch_plan,
     post_capture: PostCapture | None = None,
     executor: Executor | None = None,
+    on_tick: Callable[[datetime], None] | None = None,
     lookahead_hours: float = 4.0,
     max_session_seconds: int = 19_200,
     poll_seconds: int = 60,
@@ -293,6 +298,13 @@ def run_watch_session(
             summary["status"] = "lease_lost"
             _finalize_counts(summary, plan)
             return summary
+
+        # Only the lease holder collects lineups, and never at the watch's expense.
+        if on_tick is not None:
+            try:
+                on_tick(current_time)
+            except Exception as exc:
+                summary["tick_error"] = type(exc).__name__
 
         for future, task in list(running.items()):
             if not future.done():
@@ -414,7 +426,7 @@ def main() -> int:
         session_plan = [
             row
             for row in build_core_index_plan()
-            if row["collection"] == CLOSING_WATCH_SESSIONS
+            if row["collection"] in (CLOSING_WATCH_SESSIONS, RAW_LINEUPS, LINEUP_PRICES)
         ]
         bootstrap_indexes(database, plan=session_plan)
     support_docs = load_support_documents(
@@ -451,19 +463,35 @@ def main() -> int:
         score["derived_refresh"] = derived
         return score
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
+    # GitHub passes unset variables as empty strings, which must not hide defaults.
+    source = LineupSource(EnrichmentSourceConfig.from_env({
+        **load_dotenv_map(config.env_file),
+        **{key: value for key, value in os.environ.items() if value},
+    }))
+    attempts: dict[tuple[str, str], datetime] = {}
+
+    def collect_lineups(_: datetime) -> dict[str, int]:
+        return capture_lineups(
+            database, source=source, support_docs=support_docs,
+            source_workflow=args.source_workflow, attempts=attempts,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor, ThreadPoolExecutor(max_workers=1) as side:
+        lineups = BackgroundTick(side, collect_lineups)
         summary = run_watch_session(
             database=database,
             owner_id=args.owner_id or _default_owner_id(),
             capture=capture,
             post_capture=None if args.dry_run else post_capture,
             executor=executor,
+            on_tick=lineups,
             lookahead_hours=args.lookahead_hours,
             max_session_seconds=args.max_session_minutes * 60,
             poll_seconds=args.poll_seconds,
             lease_seconds=args.lease_seconds,
             dry_run=args.dry_run,
         )
+        summary["lineups"] = lineups.finish()
     print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
     return 2 if summary["status"] == "lease_lost" or summary.get("unfinished_posts") else 0
 

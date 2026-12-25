@@ -1,6 +1,6 @@
 # Ullebets app readiness checklist
 
-Last updated: 2026-12-23
+Last updated: 2026-12-25
 
 Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 
@@ -212,6 +212,8 @@ Overall status: **NOT READY FOR COMPLETE PRODUCTION USE**
 - [x] `VERIFIED` An alarm outside GitHub (n8n) delivers to Discord; provoked
   with an unreachable address (2026-12-25).
 - [ ] `UNPROVEN` The n8n alarm fires on a real stop of the GitHub schedules.
+- [ ] `UNPROVEN` At least 90% of matches in one league have a confirmed lineup
+  and a new price before kickoff. Capture is built and tested, not deployed.
 - [ ] 14 consecutive days where at least 95 % of priced matches have a price
   5-30 minutes before kickoff.
 - [ ] Historical result backlog reconciled. Postponements remain unresolved.
