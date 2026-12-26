@@ -25,7 +25,7 @@ const requested = (fetchMock: ReturnType<typeof renderApp>['fetchMock']) => fetc
 
 describe('bets page', () => {
   it('opens on the bets and shows that a bet is registered before the match', async () => {
-    renderApp('/', { '/api/v1/bets': body({}) });
+    renderApp('/spel', { '/api/v1/bets': body({}) });
     const card = await screen.findByRole('article', { name: 'Över 10,5 skott · Arsenal, Arsenal – Chelsea' });
     expect(card).toHaveTextContent(/Spelat .*20:50/);
     for (const text of ['Vi tror', '11,9', 'Unibet tror', '10,3', '+27,3 %', 'Väntar']) expect(within(card).getByText(text)).toBeInTheDocument();
@@ -142,11 +142,11 @@ describe('bets page', () => {
 
   it('labels bets of 218 that stand a quarter of error, and leaves the others alone', async () => {
     const mine: CountBet = { ...open, model: 'average_218', safeEv: 0.021 };
-    const { unmount } = renderApp('/', { '/api/v1/bets': body({ bets: [mine, { ...mine, id: 'b', matchKey: 'm2', homeTeamName: 'Leeds', safeEv: -0.004 }] }) });
+    const { unmount } = renderApp('/spel', { '/api/v1/bets': body({ bets: [mine, { ...mine, id: 'b', matchKey: 'm2', homeTeamName: 'Leeds', safeEv: -0.004 }] }) });
     expect(await screen.findByRole('article', { name: /Arsenal – Chelsea/ })).toHaveTextContent(/Säkrare \+2,1 % om vi bara har rätt till tre fjärdedelar/);
     expect(screen.getByRole('article', { name: /Leeds – Chelsea/ })).toHaveTextContent(/Svagt −0,4 % om/);
     unmount();
-    renderApp('/', { '/api/v1/bets': body({}) });
+    renderApp('/spel', { '/api/v1/bets': body({}) });
     expect(await screen.findByRole('article')).not.toHaveTextContent(/Säkrare|Svagt/);
   });
 

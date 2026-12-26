@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - A start page: matches, best bets, odds expected to fall and both records
+
+Status: `PARTIAL`. Tested locally with live data read-only. Not published when this was written.
+
+- Objective: one page that says what to play, which matches there are and how it has gone, with the closing model in a column of its own.
+- `/` showed the bets page through a redirect and is now `StartPage`. The bets page is unchanged at `/spel`, and no page was removed.
+  Order on a computer: matches of the day (or the next day with any), best bets of 218, tips of the closing model. On a phone the best bets come first.
+- Best bets: one per match and statistic, the newest, highest expected value first. The number beside a match counts these, not bets of the older model.
+- Two records: 218 (won, result, units, beat the last odds) and the closing model (how many tips beat the last odds and by how much on
+  average, wrong tips included), per statistic, new matches apart from test S1. The page says that beating the last odds is not profit.
+- API: `move` (expected move, already stored) on each closing tip, to sort them. No new writes, nothing changed in what is bet or trained.
+- Why the closing model has no tips: `count_model_v1:2026-12-25` was trained before the closing part existed, so it has no `closing`
+  field, and stored models are never changed. The dry run `51804335962` with the newer code learned it (1,495 matches for corners, 1,405 for
+  shots on goal and 761 for shots). Tips are only made on the first odds of a match, so matches already seen never get one.
+- Looked at 1280 and 375 px, with live data and with pretended closing tips in a local preview. Nothing stored.
+- Tests: 541 + 463 = 1004 Python and 70 + 76 = 146 frontend tests passed; types, lint and build clean.
+- Unproven: the closing model on new matches, 0 tips. Next justified check: that the model trained 2026-12-26 has `closing` and that the
+  next match with first odds gets a tip.
+
 ### 2026-12-26 - Every line 218 finds worth playing, in a list of its own
 
 Status: `PARTIAL`. Tested locally with live data read-only. Not published when this was written.

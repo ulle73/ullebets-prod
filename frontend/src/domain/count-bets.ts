@@ -25,6 +25,8 @@ export interface CountCell extends CountSummary { stat: CountStat; stage: CountS
 
 export interface ClosingTip extends Pick<CountBet, 'id' | 'matchKey' | 'homeTeamName' | 'awayTeamName' | 'startTime' | 'stat' | 'scope' | 'side' | 'line' | 'odds' | 'minutesBefore' | 'closingOdds' | 'profit'> {
   status: 'open' | 'waiting' | 'beat' | 'same' | 'worse' | 'missing';
+  /** How far the bookmaker's count is expected to move, as a logarithm. */
+  move?: number | null;
 }
 
 /** Tips from the closing model: how often our odds were better, equal or worse than the last ones. */

@@ -60,7 +60,7 @@ def _closing_tip(tip, result, now):
         "beat" if pick["odds"] > closing else "worse" if pick["odds"] < closing else "same")
     return {
         "id": tip["_id"], "matchKey": tip["match_key"], "homeTeamName": tip["home_team_name"], "awayTeamName": tip["away_team_name"],
-        "startTime": _iso(start), "stat": tip["stat_key"], "scope": pick["scope"], "side": pick["side"], "line": pick["line"], "odds": pick["odds"],
+        "startTime": _iso(start), "stat": tip["stat_key"], "scope": pick["scope"], "side": pick["side"], "line": pick["line"], "odds": pick["odds"], "move": pick.get("move"),
         "minutesBefore": round((start - _utc(tip["observed_at"])).total_seconds() / 60), "status": status, "closingOdds": closing,
         "profit": graded["profit"] if graded else None,
     }

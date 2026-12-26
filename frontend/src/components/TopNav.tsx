@@ -3,6 +3,7 @@ import { sharedDateSearch } from '../domain/navigation';
 
 interface Route { to: string; label: string; end?: boolean }
 const primaryRoutes: Route[] = [
+  { to: '/', label: 'Start', end: true },
   { to: '/spel', label: 'Spel' },
   { to: '/matcher', label: 'Matcher' },
   { to: '/statistik', label: 'Statistik' },

@@ -13,7 +13,7 @@ export function AppShell({ children }: PropsWithChildren) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileMatchesOpen, setMobileMatchesOpen] = useState(false);
   // These pages are not tied to a day, so the match list is hidden there.
-  const showRail = !['/spel', '/matcher', '/modell', '/statistik', '/lag/', '/liga/'].some((path) => location.pathname.startsWith(path));
+  const showRail = location.pathname !== '/' && !['/spel', '/matcher', '/modell', '/statistik', '/lag/', '/liga/'].some((path) => location.pathname.startsWith(path));
   const requestedDate = searchParams.get('date') || undefined;
   const dashboard = useDashboard(requestedDate, showRail);
   const matches = dashboard.data?.matches ?? [];
@@ -44,7 +44,7 @@ export function AppShell({ children }: PropsWithChildren) {
         <section className="workspace-shell">
             <header className="workspace-header">
               <div className="brand-row">
-                <Link className="brand" to="/spel" aria-label="Ullebets, till spelen"><span className="brand__mark">U</span><span>ULLEBETS</span></Link>
+                <Link className="brand" to="/" aria-label="Ullebets, till startsidan"><span className="brand__mark">U</span><span>ULLEBETS</span></Link>
                 <span className="preview-badge">Live</span>
               </div>
               <TopNav />

@@ -14,6 +14,7 @@ const MatchesPage = lazy(() => import('../pages/MatchesPage').then((module) => (
 const ModelOverviewPage = lazy(() => import('../pages/ModelOverviewPage').then((module) => ({ default: module.ModelOverviewPage })));
 const ModelPage = lazy(() => import('../pages/ModelPage').then((module) => ({ default: module.ModelPage })));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
+const StartPage = lazy(() => import('../pages/StartPage').then((module) => ({ default: module.StartPage })));
 const StatisticsPage = lazy(() => import('../pages/StatisticsPage').then((module) => ({ default: module.StatisticsPage })));
 const SystemStatusPage = lazy(() => import('../pages/SystemStatusPage').then((module) => ({ default: module.SystemStatusPage })));
 const TeamPage = lazy(() => import('../pages/TeamPage').then((module) => ({ default: module.TeamPage })));
@@ -39,7 +40,7 @@ export function App() {
     <AppShell>
       <Suspense fallback={<Skeleton title="Laddar vy" />}>
         <Routes>
-          <Route path="/" element={<Navigate to="/spel" replace />} />
+          <Route path="/" element={<StartPage />} />
           <Route path="/spel" element={<BetsPage />} />
           <Route path="/oversikt" element={<OverviewPage />} />
           <Route path="/auto" element={<AutoPage />} />
