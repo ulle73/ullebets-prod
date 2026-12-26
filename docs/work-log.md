@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Everything unpublished run together against live data: one broken panel found, the old model page made faster
+
+Status: `VERIFIED` locally with the real read API on live data, read only. Not published. No database writes.
+
+- `FAILED`, then fixed: the entry below on the last results on the match page was wrong to call the panel verified. The served match answer
+  had no `context`, so the panel would never have shown. It had been added to `drilldowns.read_match_detail`, while the address uses
+  `service.read_match_detail`, and the preview had filled the field in by hand. It now sits in the served function, and a test asks the
+  address itself. Checked on the local server: five results for each team and one earlier meeting for Aston Villa - Leeds United.
+- `/api/v1/model` (old model page) took 10 s on the site and 22 s locally: `distinct("model_id")` read all 121,240 score documents, 14 s.
+  It now steps through the existing index and reads the rest side by side: 3.3 to 3.8 s, one run 8.1 s. All eight fields equal the site's.
+- The first version of that loop could run for ever on a database that ignores "greater than"; a hanging test part showed it. The loop now
+  stops unless each step goes forward, and the test databases know `$gt` and `$lt`.
+- 29 addresses compared with the site: no field missing in the new answers. Match, team and league answers in the same range as the site's,
+  apart from single first reads of about 3 s.
+- 28 routes at 360 and 1366 px in the browser: no script errors, no overflow, no broken text. Text under 12 px is only crest initials.
+- Checks: Python 354 + 202 + 253 + 295 = 1,104 passed. Frontend 164 passed three times under load, types, lint and build clean. The two
+  failures of the entry below did not come back, cause still unknown.
+- `UNPROVEN`: table places in real answers, since no league table is stored yet.
+- Next justified test: after publishing, the same 29 addresses against the site.
+
 ### 2026-12-26 - How often a lead holds, minute by minute; whether some teams are better at it cannot be told yet
 
 Status: league numbers `VERIFIED` offline, tab seen locally, not published. Team differences `UNPROVEN`. No database writes.

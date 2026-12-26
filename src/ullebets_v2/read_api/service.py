@@ -742,8 +742,9 @@ def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -
 
 
 def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
-    # lineups.py uses this module's readers.
+    # lineups.py and recent.py use this module's readers.
     from ullebets_v2.read_api.lineups import read_lineup, read_referee
+    from ullebets_v2.read_api.recent import read_context
 
     fixture = _fixture_for_match_reference(database, match_key)
     if fixture is None:
@@ -797,6 +798,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         forecasts=lambda: _forecast_history(database, match_key, _as_utc(fixture.get("start_time"))),
         lineup=lambda: read_lineup(database, match_key),
         referee=lambda: read_referee(database, match_key),
+        context=lambda: read_context(database, fixture, upcoming),
     )
     profiles, date_matchups, matchup_source = read["profiles"]
     matchup_rows = [row for row in date_matchups if str(row.get("match_key") or "") == match_key]
@@ -877,6 +879,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "forecastHistory": read["forecasts"],
         "lineup": read["lineup"],
         "referee": read["referee"],
+        "context": read["context"],
         "teamStats": _stat_rows(home_profile, away_profile),
         "result": _result_summary(result),
         "actualStats": [_actual_stat_summary(row) for row in actual_rows],
@@ -1744,21 +1747,36 @@ def read_results(
     }
 
 
+def _indexed_values(collection: Any, field: str) -> list[str]:
+    """Every text value of an indexed field, one index step per value. distinct() read all 121,000 documents, 14 seconds."""
+    values: list[str] = []
+    while True:
+        last = values[-1] if values else ""
+        row = collection.find_one({field: {"$gt": last}}, projection={"_id": 0, field: 1}, sort=[(field, 1)])
+        # Every step must go forward, or a wrong answer would keep the loop going for ever.
+        if not row or row[field] <= last:
+            return values
+        values.append(row[field])
+
+
 def read_model(database: Any) -> dict[str, Any]:
     scores = database[EV_MODEL_SCORES]
-    forward = database[FORWARD_BETS]
-    model_ids = sorted(str(value) for value in scores.distinct("model_id") if value)
-    policy_ids = sorted(str(value) for value in forward.distinct("selection_policy_id") if value)
-    model_statuses = sorted(str(value) for value in forward.distinct("model_status") if value)
-    policy_statuses = sorted(str(value) for value in forward.distinct("selection_policy_status") if value)
-    canonical_forward, _ = canonicalize_forward_bet_docs(_find_rows(database, FORWARD_BETS, {}))
-    canonical_results, _ = canonicalize_forward_bet_docs(_find_rows(database, FORWARD_RESULTS, {}))
+    read = _together(
+        model_ids=lambda: _indexed_values(scores, "model_id"),
+        score_count=lambda: scores.count_documents({}),
+        bets=lambda: _find_rows(database, FORWARD_BETS, {}),
+        results=lambda: _find_rows(database, FORWARD_RESULTS, {}),
+    )
+    policy_ids, model_statuses, policy_statuses = (
+        sorted({str(row[field]) for row in read["bets"] if row.get(field)}) for field in ("selection_policy_id", "model_status", "selection_policy_status"))
+    canonical_forward, _ = canonicalize_forward_bet_docs(read["bets"])
+    canonical_results, _ = canonicalize_forward_bet_docs(read["results"])
     return {
-        "modelIds": model_ids,
+        "modelIds": read["model_ids"],
         "policyIds": policy_ids,
         "modelStatuses": model_statuses,
         "policyStatuses": policy_statuses,
-        "scoreCount": scores.count_documents({}),
+        "scoreCount": read["score_count"],
         "forwardSelectionCount": len(canonical_forward),
         "settledForwardCount": sum(
             1

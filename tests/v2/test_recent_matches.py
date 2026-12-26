@@ -52,3 +52,39 @@ def test_a_team_gets_its_last_results_and_no_place_without_a_table(monkeypatch) 
 
     assert [row["matchKey"] for row in found["recent"]] == ["m6", "m5", "m4", "m3", "m2"]
     assert found["place"] is None
+
+
+def test_the_served_match_and_team_carry_the_context() -> None:
+    """Two functions share the name read_match_detail. What counts is what the address answers."""
+    from tests.v2.test_read_api import FakeCollection, FakeDatabase
+
+    from ullebets_v2.read_api.http import dispatch_get
+
+    coming = {**match(1, "a", "b", (None, None)), "match_key": "next", "start_time": datetime(2099, 1, 1, tzinfo=UTC),
+              "fixture_date_stockholm": "2099-01-01", "league_key": "league"}
+    table = {"league_key": "league", "fetched_at": datetime(2026, 12, 26, tzinfo=UTC), "rows": [
+        {"position": n, "team_key": key, "team_name": key, "played": 1, "won": 0, "drawn": 0, "lost": 0, "scored": 0, "conceded": 0, "points": 9 - n,
+         "expected_scored": None, "expected_conceded": None, "zone": None} for n, key in ((1, "b"), (2, "a"))]}
+    database = FakeDatabase(
+        fixtures_canonical=FakeCollection([coming]), match_results_canonical=FakeCollection([match(5, "a", "x", (2, 1))]),
+        support_teams=FakeCollection([{"team_key": "a", "league_key": "league", "team_name": "a"}]),
+        support_leagues=FakeCollection([{"league_key": "league", "league_name": "League"}]), league_tables=FakeCollection([table]))
+
+    game = dispatch_get(database, "/api/v1/matches/next", {})[1]["context"]
+    team = dispatch_get(database, "/api/v1/teams/a", {})[1]["context"]
+
+    assert [row["matchKey"] for row in game["home"]] == ["m5"]
+    assert game["places"] == {"home": {"position": 2, "points": 7}, "away": {"position": 1, "points": 8}}
+    assert [row["matchKey"] for row in team["recent"]] == ["m5"]
+    assert team["place"] == {"position": 2, "points": 7, "teams": 2}
+
+
+def test_the_model_ids_come_one_step_at_a_time() -> None:
+    from ullebets_v2.read_api.service import _indexed_values
+
+    class Scores:
+        def find_one(self, query, projection, sort):
+            later = sorted(value for value in ("v2", "v1", "v2", "v6") if value > query["model_id"]["$gt"])
+            return {"model_id": later[0]} if later else None
+
+    assert _indexed_values(Scores(), "model_id") == ["v1", "v2", "v6"]

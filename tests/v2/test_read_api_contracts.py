@@ -42,6 +42,10 @@ def _matches_value(actual, expected) -> bool:
             return False
         if operator == '$ne' and actual == value:
             return False
+        if operator == '$gt' and (actual is None or actual <= value):
+            return False
+        if operator == '$lt' and (actual is None or actual >= value):
+            return False
         if operator == '$gte' and (actual is None or actual < value):
             return False
         if operator == '$lte' and (actual is None or actual > value):

@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ullebets_v2.read_api import service
-from ullebets_v2.read_api.recent import read_context, read_team_context
+from ullebets_v2.read_api.recent import read_team_context
 from ullebets_v2.support.tables import read_league_table
 from ullebets_v2.storage.collections import (
     FIXTURES_CANONICAL,
@@ -149,14 +149,10 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
     if payload is None:
         return None
     fixture = database[FIXTURES_CANONICAL].find_one({"match_key": match_key}, projection={"_id": 0}) or {}
-    read = service._together(
-        selections=lambda: service._find_rows(database, FORWARD_BETS, {"match_key": match_key}, sort=[("prediction_created_at", 1)]),
-        results=lambda: service._find_rows(database, FORWARD_RESULTS, {"match_key": match_key}, sort=[("refreshed_at", 1)]),
-        context=lambda: read_context(database, payload["match"], fixture.get("start_time"), service._is_upcoming_fixture(fixture, service.utc_now())),
-    )
+    selections = service._find_rows(database, FORWARD_BETS, {"match_key": match_key}, sort=[("prediction_created_at", 1)])
+    result_rows = service._find_rows(database, FORWARD_RESULTS, {"match_key": match_key}, sort=[("refreshed_at", 1)])
     return {
         **payload,
-        "forwardSelections": [_selection_row(row, fixture) for row in read["selections"]],
-        "forwardResults": [service._result_read_model(row, fixture) for row in read["results"]],
-        "context": read["context"],
+        "forwardSelections": [_selection_row(row, fixture) for row in selections],
+        "forwardResults": [service._result_read_model(row, fixture) for row in result_rows],
     }

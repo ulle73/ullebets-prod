@@ -54,14 +54,14 @@ def read_recent(database: Any, home_key: str, away_key: str, before: datetime) -
             "meetings": [_row(r, home_key, chances) for r in meetings]}
 
 
-def read_context(database: Any, match: dict[str, Any], start: datetime | None, upcoming: bool) -> dict[str, Any] | None:
-    home, away = match.get("homeTeamKey"), match.get("awayTeamKey")
+def read_context(database: Any, fixture: dict[str, Any], upcoming: bool) -> dict[str, Any] | None:
+    home, away, start = fixture.get("home_team_key"), fixture.get("away_team_key"), fixture.get("start_time")
     if not home or not away or start is None:
         return None
     read = service._together(
         recent=lambda: read_recent(database, home, away, start),
         # The table is the one of today, so an older match gets none.
-        table=lambda: read_league_table(database, match["leagueKey"]) if upcoming and match.get("leagueKey") else None,
+        table=lambda: read_league_table(database, fixture["league_key"]) if upcoming and fixture.get("league_key") else None,
     )
     rows = {row["teamKey"]: row for row in (read["table"] or {"rows": []})["rows"]}
     places = {side: {"position": rows[key]["position"], "points": rows[key]["points"]} if key in rows else None for side, key in (("home", home), ("away", away))}
