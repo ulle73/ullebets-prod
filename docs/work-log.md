@@ -19,13 +19,13 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
-### 2026-12-26 - Odds from bet365, Pinnacle, Betfair and unibet.com: built and tried, nothing written
+### 2026-12-26 - Odds from bet365, Pinnacle, Betfair and unibet.com: published, first live run done
 
 **Objective.** Use the odds APIs subscribed to at RapidAPI: compare Unibet with other bookmakers, a copy of 218 that uses their odds, and
 CLV against them. Pinnacle and Betfair have no Swedish licence and are a reference only.
 
-**Status.** Collection, comparison and CLV: VERIFIED in dry-run. Shots and shots on goal: UNPROVEN, no history exists. Corners as a
-closing signal: failed its gate. Better forecasts from the variant: UNPROVEN. No database write, no job started, 218 unchanged.
+**Status.** Published to main as `ef283da`. Collection: VERIFIED live for links and Pinnacle, PARTIAL for Betfair prices, bet365 and CLV (none stored yet). Shots and shots on goal: UNPROVEN, no history exists. Corners as a
+closing signal: failed its gate. Better forecasts from the variant: UNPROVEN. 218 unchanged.
 
 **Sources, live answers on the free plans.**
 
@@ -96,7 +96,16 @@ the quota is renewed, since this work used most of it. Every match in nine leagu
 closing price anywhere, so bet365 is read once more in the last two and a half hours. CLV against Pinnacle or bet365 never approves the variant,
 which is fed with their odds. Betfair takes two calls per league every other day at most, then one call for twelve matches, about seven a day.
 
-**Next.** After publication: the variant against 218 at 300, 600 and 1,000 matches (rule in `collect_other_books.py`), and the closing test
+**First live run.** 26 December 08:55 UTC, run 51924634252, succeeded in 58 seconds. Read back from the database: 4 raw answers, 28 links
+(Premier League only), 21 of them with Betfair's ids, 20 Pinnacle prices, 0 Betfair prices, 0 decisions. The key on GitHub has the subscriptions.
+
+- No Betfair price is stored yet by design: it is read together with an OddsPapi reading, or 10 to 150 minutes before kickoff when there is a bet.
+- OddsPapi has 23 of 250 calls left until 26 January 2027, 10 of them kept in reserve, so at most one a day for 13 days. The list of matches
+  comes first, so Championship and A-League take the next calls. Few readings of bet365 and few decisions before 26 January.
+- Betfair has 227 of 250 left and could afford about seven calls a day, most of which this order leaves unused until then.
+- Matches in a league without a list yet are not collected at all, from Pinnacle either.
+
+**Next.** The variant against 218 at 300, 600 and 1,000 matches (rule in `collect_other_books.py`), and the closing test
 for shots with the same protocol once 100 matches can be judged.
 
 ### 2026-12-26 - Two more leagues, Championship and Eredivisie: built and tried, nothing written
