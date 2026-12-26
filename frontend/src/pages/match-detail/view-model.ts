@@ -257,7 +257,7 @@ export function buildFirstGoalView(data: MatchDetailResponse) {
     side,
     event,
     minute,
-    position: minute === null ? null : Math.min(Math.max(minute / 45, 0), 1),
+    position: minute === null ? null : Math.min(Math.max(minute / 90, 0), 1),
   });
   return {
     home: {

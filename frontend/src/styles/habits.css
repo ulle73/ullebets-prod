@@ -20,6 +20,7 @@
 .habit-table th[scope='row'] { font-weight:500; }
 .habit-table thead th:nth-child(2) { text-align:left; }
 .habit-table__track { width:34%; min-width:150px; }
+.bet-table.habit-table th:first-child { min-width:150px; }
 .habit-track { position:relative; display:block; height:16px; margin:0 8px; }
 .habit-track::before { content:''; position:absolute; top:7px; left:-8px; right:-8px; height:2px; background:var(--color-border-strong); }
 .habit-track__dot { position:absolute; top:1px; left:var(--at); width:14px; height:14px; margin-left:-7px; border:3px solid var(--team-home); border-radius:50%; background:var(--color-panel); }
@@ -28,6 +29,9 @@
 .habit-track__dot--away.is-clear { background:var(--team-away); }
 
 .form-tables, .shooter-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr)); }
+.form-tables .bet-table th:first-child { min-width:130px; }
+.luck-lists { gap:16px; }
+.luck-lists h2 { margin:0; padding:14px 16px 6px; font-size:16px; }
 .shooter-tables { grid-template-columns:repeat(auto-fit,minmax(min(100%,620px),1fr)); }
 .shooter-table a { text-decoration:underline; text-decoration-color:rgba(255,255,255,.25); text-underline-offset:3px; }
 .shooter-table th:first-child { min-width:150px; }
@@ -36,6 +40,10 @@
 .last-ten i { width:7px; border-radius:2px 2px 0 0; background:var(--team-home); }
 .shooter-table--away .last-ten i { background:var(--team-away); }
 .last-ten .is-zero, .shooter-table--away .last-ten .is-zero { background:var(--color-text-muted); }
+
+.card-row { display:inline-flex; gap:3px; }
+.card-row i { width:8px; height:12px; border-radius:2px; background:var(--color-border); }
+.card-row .is-card { background:#f5c542; }
 
 .shooter-table h3 { margin:0; padding:14px 10px 4px; font-size:14px; }
 .shooter-tables .bet-table + .bet-table { border-left:1px solid var(--color-border); }
@@ -46,6 +54,10 @@
 .live-shots__teams { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .live-shots__teams > div { display:grid; gap:14px; align-content:start; padding:16px; }
 .live-shots__teams > div + div { border-left:1px solid var(--color-border); }
+.live-shots__result { display:grid; gap:12px; padding:16px; border-top:1px solid var(--color-border); }
+.live-shots__result .habit-note { padding:0; }
+.live-shots__result dl { align-items:end; }
+.live-shots dt { overflow-wrap:anywhere; }
 .live-shots h3 { margin:0; font-size:15px; }
 .live-shots__inputs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .live-shots__inputs label { display:grid; gap:5px; color:var(--color-text-secondary); font-size:12px; }
@@ -96,7 +108,8 @@
   .bet-select, .shooter-choice, .shooter-choice .bet-choice { flex:1 1 100%; }
   .shooter-tables .bet-table + .bet-table { border-left:0; border-top:1px solid var(--color-border); }
   .form-tables .bet-table th, .form-tables .bet-table td, .team-section .form-tables th { padding:10px 8px; font-size:13px; }
-  .form-tables .bet-table th:first-child { min-width:0; padding-left:14px; }
+  .form-tables .bet-table th { white-space:normal; }
+  .form-tables .bet-table th:first-child { min-width:124px; padding-left:14px; }
 }
 
 .team-section { display:grid; gap:10px; min-width:0; }
@@ -157,6 +170,8 @@
   .habit-grid--few td, .habit-grid--few thead th { padding:9px 5px; }
   .habit-grid--few table th:first-child { min-width:0; padding:9px 4px 9px 12px; }
   .expected-counts table, .upcoming-counts table { min-width:0; }
+  .expected-counts thead th { width:36%; white-space:normal; }
+  .expected-counts thead th:first-child { width:28%; }
   .expected-counts table th:first-child, .upcoming-counts table th:first-child { min-width:0; }
   .habit-grid--few .habit-grid__team { gap:6px; }
   .habit-grid--few thead button { white-space:normal; text-align:right; }

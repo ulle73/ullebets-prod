@@ -156,14 +156,14 @@ describe('match detail view models', () => {
     expect(view.scaleMax).toBe(1.92);
   });
 
-  it('positions all first-goal markers on one exact 0-45 axis', () => {
+  it('positions all first-goal markers on one exact 0-90 axis', () => {
     const view = buildFirstGoalView(detailResponse());
 
     expect(view.markers).toHaveLength(4);
-    expect(view.markers.find((marker) => marker.key === 'home-scored')?.position).toBeCloseTo(28.2 / 45);
-    expect(view.markers.find((marker) => marker.key === 'away-conceded')?.position).toBeCloseTo(28.2 / 45);
-    expect(view.markers.find((marker) => marker.key === 'home-conceded')?.position).toBeCloseTo(24.1 / 45);
-    expect(view.markers.find((marker) => marker.key === 'away-scored')?.position).toBeCloseTo(24.1 / 45);
+    expect(view.markers.find((marker) => marker.key === 'home-scored')?.position).toBeCloseTo(28.2 / 90);
+    expect(view.markers.find((marker) => marker.key === 'away-conceded')?.position).toBeCloseTo(28.2 / 90);
+    expect(view.markers.find((marker) => marker.key === 'home-conceded')?.position).toBeCloseTo(24.1 / 90);
+    expect(view.markers.find((marker) => marker.key === 'away-scored')?.position).toBeCloseTo(24.1 / 90);
   });
 
   it('sets the two teams against each other in the three states of the match', () => {

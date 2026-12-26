@@ -48,6 +48,7 @@ describe('start page', () => {
   it('says plainly that there is nothing yet', async () => {
     renderApp('/', { '/api/v1/bets': body(), '/api/v1/schedule': { matches: [] } });
     expect(await screen.findByText(/Inga spel just nu/)).toBeInTheDocument();
+    expect(document.title).toBe('Start · Ullebets');
     for (const text of [/Inga tips just nu/, '0 rättade', '0 jämförda']) expect(screen.getByText(text)).toBeInTheDocument();
   });
 

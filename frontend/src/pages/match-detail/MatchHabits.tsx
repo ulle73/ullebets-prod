@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { BookedNote, BookedTable } from '../../components/habits/BookedTable';
 import { ExpectedCounts } from '../../components/habits/ExpectedCounts';
 import { FormTable } from '../../components/habits/FormTable';
 import { HabitTable, type HabitSide } from '../../components/habits/HabitTable';
+import { LuckNote, LuckTable } from '../../components/habits/LuckTable';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../../components/habits/ShooterTable';
 import { TeamKeys } from '../../components/habits/TeamKeys';
 import { Choice } from '../../components/Choice';
@@ -37,6 +39,11 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
         <FormTable sides={sides} />
         <p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare. Då syns om formen är lagets egen eller bara lätta matcher.</p>
       </section>
+      {sides.some((side) => side.habits.luck) && <section className="analytics-panel" aria-label="Mål och chanser">
+        <header className="analytics-section-title"><h2>Mål och chanser</h2><span>Senaste 10 matcherna</span></header>
+        <LuckTable sides={sides} />
+        <LuckNote />
+      </section>}
       <section id="skyttar" className="analytics-panel" aria-label="Skyttar">
         <header className="analytics-section-title"><h2>Skyttar</h2><ShooterChoice {...choice} /></header>
         <MissingShots shooters teams={sides} />
@@ -46,6 +53,13 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
         {!all && sides.some((side) => side.habits.shooters.length > 5) && <button type="button" className="builder-more" onClick={() => setAll(true)}>Visa alla skyttar</button>}
         <ShooterNote line={choice.line} />
       </section>
+      {sides.some((side) => side.habits.booked?.length) && <section id="kort" className="analytics-panel" aria-label="Får kort oftare än andra">
+        <header className="analytics-section-title"><h2>Får kort oftare än andra</h2></header>
+        <div className="shooter-tables">
+          {sides.map((side) => <BookedTable key={side.tone} title={side.name} tone={side.tone} most={5} rows={(side.habits.booked ?? []).map((player) => ({ player, ...lineupNote(lineup?.[side.tone], lineup?.confirmed ?? false, player.playerId) }))} />)}
+        </div>
+        <BookedNote />
+      </section>}
     </>
   );
 }

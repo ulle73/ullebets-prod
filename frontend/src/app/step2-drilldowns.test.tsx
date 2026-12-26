@@ -18,7 +18,7 @@ describe('step 2 drilldown pages',()=>{
    contexts:{home:{profileKey:'p',profileDate:'current',generatedAt:'2026-08-12T20:00:00Z',matchType:'home',leagueTeamCount:18,savedAt:null,games:[{matchId:77,matchKey:'past-77',date:'2026-08-10',timestamp:null,opponentName:'Opponent FC',opponentTeamKey:'opp',homeScore:2,awayScore:1}],statistics:{for:statSide(1.3),against:statSide(.8),leagueAverage:{for:statSide(1),against:statSide(1)}},specials:{firstGoal:{scoreFirstPercentage:0.6}},behaviour:null},away:null},matches:[]
   }});
   expect(await main().findByRole('heading',{name:'Home FC'})).toBeInTheDocument();
-  expect(main().getByRole('button',{name:'Hemmaprofil'})).toBeInTheDocument();
+  expect(main().getByRole('button',{name:/^hemma$/i})).toBeInTheDocument();
   const forChart=main().getByRole('region',{name:'Lagets statistik jämfört med ligan'});
   const againstChart=main().getByRole('region',{name:'Motståndarnas statistik mot laget jämfört med ligan'});
   expect(within(forChart).getAllByText('Insparkar')).toHaveLength(3);

@@ -19,6 +19,65 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The chat widget is removed
+
+- The user approved it. The script pointed at a deployment that no longer exists (404); whoever took that address could have run code on the site.
+  Removed from `frontend/index.html` together with its test `chatbot-loader.test.ts`. The search text no longer names a number of leagues.
+
+### 2026-12-26 - The unpublished pages checked against main and the live site
+
+Status: ready to publish, `VERIFIED` locally. Not published.
+
+- 08:55 UTC: main had two new commits (`211a5b2` two leagues, `ef283da` odds from more bookmakers). Only this log overlapped; both texts kept.
+- Tests on top of `ef283da`: Python 1,070 passed (333 + 202 + 248 + 287), tsc, eslint and build clean. Frontend 151 passed (34 files) when run
+  again; the first run right after the Python tests had two team-page tests over the 5 s limit, as before.
+- Live: 170 teams with profiles of 26 December, none with `booked`, `goals` or `luck`, and only the three old counts. The chat script is
+  still loaded and still answers 404.
+- First confirmed lineups captured, stored 07:36 UTC for the 08:40 match (`sofascore:16541571`), and served by the API.
+- `FAILED`, not part of this change: V2 Train Average Model at 01:25 and 01:33 UTC, `Strength model fit failed: ABNORMAL`. Last success 25 Dec 23:19.
+- `UNPROVEN`: the new statistics in Championship and Eredivisie. They were tested on the seven leagues.
+
+### 2026-12-26 - Chance that a player scores in the next match
+
+Status: `REJECTED`. Nothing built.
+
+- `scripts/offline_v2/test_goalscorers.py`, read only, gate written before the only run: xG per match over ten matches had to beat a plain
+  rule on earlier goals (z >= 3 per match), be at most 3 points off in every band, and the top band score three times the mean.
+- 3,936 rows to fit, 17,118 to check in 691 matches from 2026-09-15. z 0.44 `FAILED`, worst band 1.6 points `PASSED`, top band 2.9 times
+  the mean `FAILED`. The limits were not moved.
+- Insight: the chances were right on average, but xG told no more about who scores than earlier goals did. Few rows to fit, because the
+  shot maps from before the split are few: the weights moved clearly when fitted on all matches (0.42 to 0.56 and 1.62 to 1.06).
+- Next justified test: the same gate unchanged, fitted on all matches up to 2026-12-26 and checked on at least 300 matches after it.
+
+### 2026-12-26 - Goals beyond the chances are luck, shown per team
+
+Status: `VERIFIED` offline and on local servers, not published. Value against odds `UNPROVEN`.
+
+- `scripts/offline_v2/test_goal_luck.py`, read only, gate written before the only run: the gap between goals and xG over a team's last ten
+  matches must lose at least half its size in the next match (whole 95 % interval of the slope below 0.5, and both outer fifths).
+- 1,232 team matches from 2026-09-15, 116 teams. Own goals: slope -0.03 [-0.26, 0.16]; the top fifth went from +0.43 to -0.13 a match, the
+  bottom from -0.48 to -0.01. Goals against: slope 0.06 [-0.14, 0.23]; +0.44 to +0.02 and -0.52 to -0.08. Both `PASSED`.
+- Insight: the earlier test only said that goals minus xG does not last as a habit. This one says how much goes away: about all of it.
+- `luck` per team in `teamprofiles/habits.py` (ten matches with shot data, teams still in the league, shot maps up to date). Rebuilt
+  locally: 116 of 146 teams have it. Statistik got "Tur och otur" with teams 2.5 goals or more from their chances over ten matches; that
+  limit was picked for reading, not tested. The match page got "Mål och chanser". Both stay hidden or empty until publishing and a profile run.
+- Fixed on the way: the form table was wider than a phone screen when a team name is long (live today).
+- Looked at 360, 390, 768 and 1366 px. Tests: Python 1,033 passed (296 + 202 + 248 + 287), frontend 151 passed (34 files), tsc, eslint and
+  build clean. In the first full run two team-page tests passed the 5 s limit while the computer was busy; both passed when run again.
+- Next justified test: whether these teams' goal odds are off, once goal odds are stored for enough matches.
+
+### 2026-12-26 - The unpublished pages moved on top of the new start page
+
+Status: `VERIFIED` locally, not published.
+
+- Main had one new commit, `788a79f` (start page). The unpublished work now sits on it. One conflict, in `AppShell.tsx`: kept the link to
+  the start page and hid the "U" mark from screen readers. A comparison with the copy taken before showed no other difference.
+- The start page got a tab name like the other pages (`PageTitle`), with a check in an existing test.
+- Start page at 360, 390, 768 and 1366 px with live data, read only: nothing wider than the screen, nothing cut.
+- Tests: Python 1,032 passed (296 + 202 + 247 + 287), frontend 150 passed (34 files), tsc, eslint and build clean.
+- 2026-12-26 01:02 UTC: the 30 latest scheduled runs all succeeded. No lineups captured yet, the first is possible about 07:20 UTC.
+- Next justified test: lineup coverage and the referee name after the first match, 08:40 UTC.
+
 ### 2026-12-26 - Odds from bet365, Pinnacle, Betfair and unibet.com: published, first live run done
 
 **Objective.** Use the odds APIs subscribed to at RapidAPI: compare Unibet with other bookmakers, a copy of 218 that uses their odds, and
@@ -167,6 +226,132 @@ Status: `PARTIAL`. Tested locally with live data read-only. Not published when t
 - Insight: lines in one match win and lose together, so intervals go by match. Three spans times filters will always show a lucky one.
 - Tests: 541 + 463 = 1004 Python and 140 frontend tests passed; types, lint and build clean. Looked at 810 and 375 px.
 - Unproven: everything about results, 0 graded. Next justified test: our chance against the outcome at about 300 graded lines from many matches.
+
+### 2026-12-26 - Chance of 1X2, over 2.5 and both teams to score before kick-off
+
+Status: `REJECTED`, all three. The live 1X2 chance is now limited to the minutes it was tested in. Not published.
+
+- `scripts/offline_v2/test_goals_before.py`, read only, nothing fitted: the goal count of the live test at minute 0, red cards kept in.
+  Gate written before the only run: z >= 3 against two average teams and at most 5 points off in every fifth, on 691 matches from 2026-09-15.
+- 1X2: z 6.34 but the top fifth said 57.0 and 62.3 came true, 5.3 points off, so it failed on the second part. The limit was not moved.
+  Over 2.5: z 1.19, 7.8 points off. Both teams to score: z 0.09, 10.3 points off. The count tells teams apart, not matches with many goals.
+- The 1X2 matches were already used in the live test, so that part was never fresh evidence.
+- The live panel started at minute 0 and would have shown the chance that failed here. It now shows it from minute 15 to 75 only and says
+  why outside that. Test added to an existing one; frontend 144 passed (33 files), tsc, eslint and build clean. Seen at minute 80 at 390 and 1366 px.
+- Next justified test: 1X2 before kick-off unchanged, on at least 300 matches after 2026-12-26.
+
+### 2026-12-26 - Phone faults on the match and model pages, and a wrong scale for the first goal
+
+Status: `VERIFIED` on local servers, not published. Frontend only.
+
+- Earlier notes that say "no overflow" measured the whole page only, and the page hides what sticks out. Every element's right edge is
+  now compared with the screen. That found faults at 390 px that the old measure missed; three of them are live today.
+- Live today: "Väntat i matchen" pushed the away team off the screen when the names are long (table 408 px in 360). Names now wrap.
+- Live today: the first goal's axis ended at minute 45 although 65 of 571 averages are later, up to 87. It now runs to 90. Three of its
+  four dots had the same colour and it had to be scrolled sideways. Now one row per event, the team's colour, filled for scoring first.
+- Live today: the model tables hid their result columns on phones. They now stack like the bet tables.
+- The page's shortcuts got "Väntat" and "Kort", and all seven fit on one row at 390 and 360 px.
+- Measured at 390 px on 16 addresses and the match page's three tabs, the match page also at 360 px. The only thing still wider than the
+  screen is the table of all teams on Statistik, which scrolls sideways on purpose with the team name fixed.
+- Same check at 768 and 1024 px, now also for text cut off inside its box: long team names were cut in the match header and on Översikt
+  and the league page, and the closing-odds text on Historik. They now wrap. Two tables 11 and 16 px too wide on the match page now fit.
+  All seven league pages rechecked at 390 px after the change: nothing cut off or outside the screen.
+- One full run had two team-page tests over 5 s while the computer was busy; the next run, with nothing beside it, passed in 18 s.
+- Tests: frontend 144 passed (33 files), tsc, eslint and build clean. The scale test was changed from 45 to 90 on purpose. Python is
+  unchanged since 1,032 passed. No database writes.
+
+### 2026-12-26 - Tackles, throw-ins and goal kicks to expect in a match
+
+Status: three counts `VERIFIED` offline and on local servers, not published. Saves `REJECTED`.
+
+- `scripts/offline_v2/test_more_match_counts.py`, read only: the forecast behind "Väntat i matchen" tried on four new statistics. How hard to
+  pull toward the league was chosen on 372 matches before 2026-09-15, checked on 692 to 693 later ones. Gate written before the only
+  run: less squared error than the league mean with z >= 3, and every fifth at most 6 % or two standard errors off.
+- Passed: tackles z 6.15 (10.5 % less squared error), throw-ins 4.52 (6.8 %), goal kicks 6.64 (6.3 %). Lowest and highest fifth,
+  forecast/real: 13.90/14.48 and 18.81/19.32, 16.00/15.85 and 21.85/21.48, 6.51/6.36 and 9.28/9.52.
+- Saves failed on the lowest fifth (2.45 forecast, 2.69 real) although z was 3.59, so they are not shown.
+- `NEXT_COUNTS` in `teamprofiles/habits.py`, `COUNT_NAMES` in `habits.ts`. They show on the match page and under Statistik, "Kommande
+  matcher". The texts say that over and under chances failed for fouls, cards and offsides and are not tested for the new ones.
+- All 146 teams get the three counts when profiles are rebuilt locally. Live only after publishing and a profile run; until then the
+  three choices on Statistik say that there is nothing to show yet.
+- Tests: Python 1,032 passed, frontend 144 passed (33 files), tsc, eslint and build clean. Statistik seen at 1366 and 390 px, the match
+  page at 1366 px, no overflow.
+- `UNPROVEN`: any value against odds, and whether a bookmaker counts tackles the way our source does.
+- Next justified test: rerun all of it unchanged after at least 300 new matches.
+
+### 2026-12-26 - Live chance of 1X2 on the match page
+
+Status: 1X2 `VERIFIED` offline and on local servers, not published. "At least one more goal" `REJECTED`.
+
+- `scripts/offline_v2/test_live_goals.py`, read only, gates written before the only run: each part must beat the same count with two
+  average teams (z >= 3 per match) and be at most 5 points off in every tenth with 150 rows or more. Checked at minute 15, 30, 45, 60, 75.
+- Data: 1,486 matches, 1,206 with a full goal path, 280 with a red card left out. Team strength fitted on 381 matches before
+  2026-09-15 (xG weighs 0.8, trust 6 matches), pace on 308 (more goals late, no effect of leading or trailing). 558 later matches checked.
+- 1X2 passed: z 5.07, worst tenth 4.7 points off. More goals failed: z -1.24, worst 6.3 points off, about 3 points too high at every
+  minute. Its chance is not shown. The late pace was the highest value tried, so the best one may lie above it.
+- Leaving out red cards uses what happened after the clock, so the check covers matches that stay eleven against eleven.
+- `teamprofiles/habits.py`: `goals` per team (`goal_rates`). For the last six matches of each league it gave the same goals before the
+  match as the test, largest gap 0.0002. `live-goals.ts` runs the test's own steps, equal to it within 0.0001 in 36 cases. A shorter
+  closed formula was up to 2.8 points off late in the match and was not used.
+- Match page: "Så slutar matchen" in Räkna live, with chance and break-even odds. Hidden for profiles without the new field, so it
+  appears live only after publishing and a profile run. Seen at 1366 and 390 px, no overflow.
+- Tests: Python 1,032 passed (296 + 202 + 247 + 287), frontend 143 passed (33 files), tsc, eslint and build clean.
+- `UNPROVEN`: any value against live odds, which are not stored. Shots so far are not used in the 1X2 chance.
+- Review of everything unpublished: the panel now says it was tested between minute 15 and 75 (the slider covers 0 to 85), and the card
+  list no longer writes "of 5" for teams with fewer matches. All 146 rebuilt profiles have goal numbers. Frontend rerun: 144 passed.
+- Next justified test: rerun unchanged after at least 300 new matches.
+
+### 2026-12-26 - Page names, screen-reader faults and search text
+
+Status: `VERIFIED` locally. Not published.
+
+- Lighthouse 'mobile' on the live site (match, Statistik, Spel, Modell): accessibility 92 on the match page and 100 on the others,
+  search 82 on all four, best practices 96 on all four. Speed is not part of this measurement.
+- Fixed: every page now names its browser tab (`PageTitle.tsx`; before, all said "Ullebets"), a description in `index.html`,
+  a real `public/robots.txt` that allows everything (the rewrite served the web page there), roles in the team comparison table and
+  on the first-goal markers, the logo's name, the home/away buttons on the team page, and an h1 on the 404 page.
+- Measured again on local servers with rebuilt profiles (match, team, Statistik/Kort): accessibility 100 and search 100 on all three.
+  All eleven tested addresses got their own tab name. After the last measurement one `header` element in the table became a `div`.
+- Best practices stays at 96 for one reason: the chat widget's script answers 404. It is left until the owner decides.
+- Tests: frontend 142 passed (32 files), tsc, eslint and build clean. No Python code changed since the last full run.
+- Speed of the live site, one run each as a phone (4G, CPU slowed four times): largest content after 1.74 s on a match page and 1.19 s
+  on Spel, layout shift 0.00. Data answers in 0.13 to 0.22 s when cached and 0.5 to 1.9 s on the first call. The data calls in the
+  phone runs were cached, so a first visitor waits longer. No change made: both are under the usual 2.5 s limit.
+- Next justified check: the same measurement on the live site after publishing.
+
+### 2026-12-26 - The opponent and the venue do not yet sharpen a shooter's chance
+
+Status: `REJECTED` for now. Read only, no page or profile changed.
+
+- Hypothesis: the chance of a shot in the next match (`NEXT_SHOT`, `NEXT_ON_TARGET`) gets better with home or away and how many shots the
+  opponent gives away. Gate set before the only run: z >= 3 per match on later matches, every tenth of the forecasts within 3 points.
+- `python scripts/offline_v2/test_shooter_opponent.py` on the filled data: 3,414 rows fitted before 2026-09-15, 16,839 checked in 663 matches.
+- Both signs together: shots z 2.76 with one band 4.8 points off, on target z 2.85 with 1.7 points off. Both miss the gate.
+- The opponent alone gave z 5.14 for shots and 2.22 on target, the venue alone 1.13 and 1.76. Choosing the best of three after the look
+  would be a new test on the same matches, so it is not used. Few rows before the split make the weights unsteady.
+- Size if it were true: 4.9 points on average for shots, 2.8 on target.
+- Side check of the published chances on the filled data: at most 3.1 points off for shots and 3.0 on target, a little low at the top.
+  Not a clean check, since their weights were fitted on all matches available on 25 December.
+- Next justified test: fit all weights on matches up to 25 December 2026 and check the opponent alone for shots on at least 300 later
+  matches, same gate.
+
+### 2026-12-26 - Players who get a card more often than others
+
+Status: `VERIFIED` locally on live data read-only. Not published, nothing written to the database.
+
+- Objective: show the player cards that passed their gate (`scripts/offline_v2/test_player_cards.py`, z 5.39 on 708 later matches).
+- `teamprofiles/habits.py`: new `booked` list per team with the formula of the test: matches with a card among the team's last 20, pulled
+  toward the position by 38.5 matches, for players seen in one of the last three. Matches whose cards lack names are left out.
+- Only players from 0.108 and up are listed, where the top fifth of the test starts (that fifth was booked in 15.2 % of later matches,
+  the rest in 8.8 %), and only with two cards or more. The formula reads too low, so no chance or odds is shown, only counts.
+- Pages: `BookedTable.tsx` on Statistik (new choice "Kort", with search and league), the match page (five a team, with the line-up
+  note) and the team page. Older profiles without the list show nothing, or a short text on Statistik.
+- Rebuilt from the live database in memory: 628 players in 145 of 146 teams. Highest: P. I. Ciss, Rayo Vallecano, 10 of 20.
+- Tests on top of `10ef25a`: Python 1,031 passed (296 + 202 + 246 + 287), frontend 142 passed (32 files), tsc, eslint and build clean.
+  Two team-page tests timed out at 5 s once while local servers ran beside them, and passed in the full rerun without them.
+  Statistik and the match page seen at 1366 and 390 px, the team page at 1366 px.
+- `UNPROVEN`: any value against card odds. Absent matches count as no card, so a returning player is ranked too low.
+- Next justified test: rerun unchanged after about 300 new matches, with line-ups so that absence can be told from no card.
 
 ### 2026-12-26 - Pages published, the seven-week hole filled and team profiles rebuilt
 

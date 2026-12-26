@@ -52,18 +52,18 @@ function TeamWing({ team, direction }: { team: StatView['home']; direction: 'hom
 
 export function StatComparison({ rows, homeName, awayName }: { rows: StatView[]; homeName: string | null; awayName: string | null }) {
   return (
-    <section className="stat-comparison" role="table" aria-label="Lagstatistik för och emot">
-      <header className="stat-comparison__legend" role="row">
-        <strong>{homeName ?? 'Hemmalag'}</strong>
-        <span className="stat-legend-items">
+    <div className="stat-comparison" role="table" aria-label="Lagstatistik för och emot">
+      <div className="stat-comparison__legend" role="row">
+        <strong role="columnheader">{homeName ?? 'Hemmalag'}</strong>
+        <span className="stat-legend-items" role="columnheader">
           <span><i className="legend-swatch legend-swatch--for" />För</span>
           <span><i className="legend-swatch legend-swatch--against" />Emot</span>
           <span><i className="legend-tick" />Ligasnitt</span>
           <span><i className="legend-rank">#</i>Rank</span>
         </span>
-        <strong>{awayName ?? 'Bortalag'}</strong>
-      </header>
-      <div className="stat-comparison__body">
+        <strong role="columnheader">{awayName ?? 'Bortalag'}</strong>
+      </div>
+      <div className="stat-comparison__body" role="rowgroup">
         {rows.map((row) => (
           <div className="stat-comparison__row" role="row" key={row.key}>
             <TeamWing team={row.home} direction="home" />
@@ -75,6 +75,6 @@ export function StatComparison({ rows, homeName, awayName }: { rows: StatView[];
           </div>
         ))}
       </div>
-    </section>
+    </div>
   );
 }

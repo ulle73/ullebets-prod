@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { count } from '../../domain/count-bets';
 import { fairOdds, share } from '../../domain/habits';
+import { resultChance, TESTED } from '../../domain/live-goals';
 import { chanceOver, LAST_MINUTE, shotsLeft } from '../../domain/live-shots';
 
 export interface LiveTeam { name: string; tone: 'home' | 'away'; before: number; }
@@ -8,16 +9,19 @@ export interface LiveTeam { name: string; tone: 'home' | 'away'; before: number;
 const whole = (value: string, most: number) => Math.max(0, Math.min(most, Math.round(Number(value) || 0)));
 
 /** Type in the clock, the score and the shots: get the final count, the chance and the break-even odds. */
-export function LiveShots({ teams }: { teams: [LiveTeam, LiveTeam] }) {
+export function LiveShots({ teams, goalsBefore }: { teams: [LiveTeam, LiveTeam]; goalsBefore: [number, number] | null }) {
   const [minute, setMinute] = useState(60);
   const [goals, setGoals] = useState<[number, number]>([0, 0]);
   const [typed, setTyped] = useState<[number | null, number | null]>([null, null]);
   const [lines, setLines] = useState<[number | null, number | null]>([null, null]);
   const change = <T,>(pair: [T, T], index: number, value: T): [T, T] => (index === 0 ? [value, pair[1]] : [pair[0], value]);
 
+  const tested = minute >= TESTED.from && minute <= TESTED.to;
+  const result = goalsBefore && tested ? resultChance({ before: goalsBefore, minute, goals }) : null;
+
   return (
     <section id="live" className="analytics-panel live-shots" aria-label="Räkna live">
-      <header className="analytics-section-title"><h2>Räkna live</h2><span>Lagens skott</span></header>
+      <header className="analytics-section-title"><h2>Räkna live</h2><span>{goalsBefore ? 'Skott och resultat' : 'Lagens skott'}</span></header>
       <div className="live-shots__clock">
         <label htmlFor="live-minute">Minut <strong>{minute}</strong></label>
         <input id="live-minute" type="range" min={0} max={LAST_MINUTE} step={5} value={minute} onChange={(event) => setMinute(Number(event.target.value))} />
@@ -47,7 +51,24 @@ export function LiveShots({ teams }: { teams: [LiveTeam, LiveTeam] }) {
           );
         })}
       </div>
-      <p className="habit-note">Lag som ligger under med ett mål skjuter i snitt 23 % mer resten av matchen, lag som leder 13 % mindre. Testat på 305 matcher som inte användes för att ställa in räkningen: den träffade bättre än prognosen före match. Vi har inte testat den mot liveodds. Gäller inte efter rött kort.</p>
+      {goalsBefore && !result && (
+        <div className="live-shots__result">
+          <h3>Så slutar matchen</h3>
+          <p className="habit-note">Visas mellan minut {TESTED.from} och {TESTED.to}. Utanför det har räkningen inte klarat vårt test eller inte testats.</p>
+        </div>
+      )}
+      {result && (
+        <div className="live-shots__result">
+          <h3>Så slutar matchen</h3>
+          <dl>
+            {([[teams[0].name, result.home], ['Oavgjort', result.draw], [teams[1].name, result.away]] as const).map(([name, chance]) => (
+              <div key={name}><dt>{name}</dt><dd>{share(chance)}<small>rättvist odds {fairOdds(chance)}</small></dd></div>
+            ))}
+          </dl>
+          <p className="habit-note">Räknas på minuten, ställningen och lagens tidigare mål och xG. Skotten hittills påverkar inte. Testat i minut 15 till 75 på 558 matcher som inte användes för att ställa in räkningen: chanserna stämde på högst 5 procentenheter när, så 40 % kan i verkligheten vara 35 till 45. Vi har inte testat den mot liveodds. Gäller inte efter rött kort.</p>
+        </div>
+      )}
+      <p className="habit-note"><strong>Skotten:</strong> Lag som ligger under med ett mål skjuter i snitt 23 % mer resten av matchen, lag som leder 13 % mindre. Testat på 305 matcher som inte användes för att ställa in räkningen: den träffade bättre än prognosen före match. Vi har inte testat den mot liveodds. Gäller inte efter rött kort.</p>
     </section>
   );
 }

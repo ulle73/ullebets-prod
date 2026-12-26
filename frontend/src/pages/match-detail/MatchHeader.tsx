@@ -1,3 +1,4 @@
+import { PageTitle } from '../../components/PageTitle';
 import { ArrowLeft, Clock3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { TeamCrest } from '../../components/TeamCrest';
@@ -65,7 +66,7 @@ export function MatchHeader({
   return (
     <header className="analytics-match-header">
       <Link to="/matcher" className="analytics-back" aria-label="Till matcherna"><ArrowLeft size={18} /></Link>
-      <h1 className="sr-only">{match.homeTeamName} mot {match.awayTeamName}</h1>
+      <PageTitle name={`${match.homeTeamName} mot ${match.awayTeamName}`} /><h1 className="sr-only">{match.homeTeamName} mot {match.awayTeamName}</h1>
       <div className="analytics-match-header__teams">
         <TeamIdentity name={match.homeTeamName} teamKey={match.homeTeamKey} imageUrl={match.homeTeamImageUrl} profile={homeProfile} side="home" />
         <div className="analytics-match-header__center">

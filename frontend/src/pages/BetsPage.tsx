@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BetGroup, BetOdds, StrengthLabel } from '../components/BetRow';
@@ -126,7 +127,7 @@ export function BetsPage() {
   return (
     <div className="page-stack bets-page">
       <header className="bets-header">
-        <h1>Spel</h1>
+        <PageTitle name="Spel" /><h1>Spel</h1>
         <p>Modellen spelar 1 enhet på papper varje gång vi hämtar odds och den tycker att oddset är för högt. Inga riktiga pengar.</p>
       </header>
       <div className="bet-filters">

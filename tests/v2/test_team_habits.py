@@ -70,6 +70,30 @@ class HabitTest(unittest.TestCase):
         self.assertLess(other["drawn"], 0)
         self.assertNotIn("fouls", teams["a"]["nextCounts"])
 
+    def test_goals_to_expect_are_pulled_toward_the_league(self) -> None:
+        results, stats, _, _ = league()
+        for r in results:
+            r["home_score"], r["away_score"] = (3 if r[f"{side}_team_key"] == "a" else 1 for side in ("home", "away"))
+        teams = build_team_habits(results=results, stats=stats, shots_by_match={}, incidents_by_match={})
+        strong, other = teams["a"]["goals"], teams["b"]["goals"]
+        self.assertGreater(strong["scored"], 1.3)
+        self.assertLess(strong["scored"], 3)
+        self.assertGreater(other["given"], strong["given"])
+        self.assertEqual((strong["home"], strong["away"]), (other["home"], other["away"]))
+        self.assertIsNone(build_team_habits(results=results[:4], stats=stats, shots_by_match={}, incidents_by_match={})["a"]["goals"])
+
+    def test_goals_are_set_beside_the_chances_of_the_last_ten_matches(self) -> None:
+        results, _, shots, _ = league(rounds=8)
+        shots = {key: [{**s, "xg": 0.1 if s["isHome"] else 0.2} for s in rows] for key, rows in shots.items()}
+        luck = self.build(results=results, shots=shots)["a"]["luck"]
+        played = [r for r in results if "a" in (r["home_team_key"], r["away_team_key"])][-10:]
+        at_home = lambda r: r["home_team_key"] == "a"  # noqa: E731
+        xg = lambda home: sum(s["xg"] for r in played for s in shots[r["match_key"]] if s["isHome"] is (at_home(r) is home))  # noqa: E731
+        self.assertEqual((luck["matches"], luck["goals"], luck["against"]), (10, sum(map(at_home, played)), 10 - sum(map(at_home, played))))
+        self.assertAlmostEqual(luck["xg"], xg(True), places=2)
+        self.assertAlmostEqual(luck["xgAgainst"], xg(False), places=2)
+        self.assertIsNone(self.build(results=results, shots={key: shots[key] for key in list(shots)[:-12]})["a"]["luck"])
+
     def test_shots_come_from_the_statistics_and_need_no_shot_map(self) -> None:
         with_maps, without = self.build()["a"], self.build(shots={})["a"]
         self.assertEqual(with_maps["traits"]["shots"], without["traits"]["shots"])
@@ -105,6 +129,30 @@ class HabitTest(unittest.TestCase):
         self.assertEqual(team["shotMaps"], {"have": 7, "of": 10})
         self.assertTrue(team["shooters"])
         self.assertTrue(all(s["nextShot"] is None and s["nextOnTarget"] is None for s in team["shooters"]))
+
+    def test_booked_players_are_counted_once_a_match_and_ranked(self) -> None:
+        results, stats, shots, goals = league()
+        mine = [r for r in results if "a" in (r["home_team_key"], r["away_team_key"])]
+        def card(r: dict, player: int, **more) -> dict:
+            return {"incidentType": "card", "incidentClass": "yellow", "isHome": r["home_team_key"] == "a",
+                    "player": {"id": player, "shortName": f"P{player}", "position": "F"}, **more}
+        for r in results:
+            goals[r["match_key"]].append({"incidentType": "substitution", "isHome": True, "playerIn": {"id": 90}, "playerOut": {"id": 91}})
+        for r in mine[:5]:
+            goals[r["match_key"]] += [card(r, 1), card(r, 1, incidentClass="yellowRed")]
+        for r in mine[:4]:
+            goals[r["match_key"]] += [card(r, 2), card(r, 0, rescinded=True)]
+        for r in mine[:2]:  # no more often than others, so not listed
+            goals[r["match_key"]].append(card(r, 0))
+        # Yellow cards in the statistics but no names: nobody knows who, so the match says nothing.
+        stats[mine[5]["match_key"], "yellowCards", "ALL", "home"] = 3.0
+        booked = build_team_habits(results=results, stats=stats, shots_by_match=shots, incidents_by_match=goals)["a"]["booked"]
+        self.assertEqual([(b["playerId"], b["cards"], b["matches"]) for b in booked], [(1, 5, len(mine) - 1), (2, 4, len(mine) - 1)])
+        self.assertEqual(booked[0]["last"][:6], [1, 1, 1, 1, 1, 0])
+        for r in mine[-3:]:
+            shots[r["match_key"]] = [s for s in shots[r["match_key"]] if s["player"]["id"] != 1]
+        booked = build_team_habits(results=results, stats=stats, shots_by_match=shots, incidents_by_match=goals)["a"]["booked"]
+        self.assertEqual([b["playerId"] for b in booked], [2])
 
     def test_a_relegated_team_is_measured_but_not_ranked(self) -> None:
         results, _, shots, _ = league()

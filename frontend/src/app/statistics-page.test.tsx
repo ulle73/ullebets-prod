@@ -51,6 +51,35 @@ describe('statistics page', () => {
     expect(screen.queryByRole('columnheader', { name: 'xG' })).toBeNull();
   });
 
+  it('ranks the players who often get a card and claims no chance', async () => {
+    const booked = (name: string, cards: number, order: number) => ({ playerId: cards, name, position: 'D', matches: 20, cards, last: [...Array<number>(20 - cards).fill(0), ...Array<number>(cards).fill(1)], order });
+    const rows = teams.map((row, index) => ({ ...row, habits: { ...row.habits, booked: index ? [booked('Hård', 7, 0.18)] : [booked('Mild', 3, 0.11)] } }));
+    renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: rows } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Kort' }));
+    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([expect.stringContaining('Hård'), expect.stringContaining('Mild')]);
+    expect(screen.getByRole('cell', { name: '7 av 20' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Kort i 3 av de senaste 10 matcherna' })).toBeInTheDocument();
+    expect(screen.queryByText(/chans/i)).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Sök spelare eller lag' }), { target: { value: 'everton' } });
+    expect(screen.getAllByRole('rowheader')).toHaveLength(1);
+  });
+
+  it('lists the teams whose goals lie far from their chances', async () => {
+    const luck = [{ matches: 10, goals: 18, xg: 12.4, against: 9, xgAgainst: 9.6 }, { matches: 10, goals: 8, xg: 12.1, against: 14, xgAgainst: 10.2 }];
+    renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: teams.map((row, index) => ({ ...row, habits: { ...row.habits, luck: luck[index] } })) } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tur och otur' }));
+    expect(within(screen.getByRole('region', { name: 'Fler mål än chanserna' })).getByRole('row', { name: /Everton 18 12,4 \+5,6/ })).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Färre mål än chanserna' })).getByRole('row', { name: /Arsenal 8 12,1 −4,1/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Insläppta mål' }));
+    expect(within(screen.getByRole('region', { name: 'Fler insläppta än chanserna' })).getByRole('row', { name: /Arsenal 14 10,2 \+3,8/ })).toBeInTheDocument();
+    expect(screen.getByText('Inget lag sticker ut just nu.')).toBeInTheDocument();
+  });
+
+  it('shows no list of cards while the profiles lack it', async () => {
+    renderApp('/statistik?visa=kort', responses);
+    expect(await screen.findByText('Inget att visa just nu')).toBeInTheDocument();
+  });
+
   it('tells only the strongest of the habits that say the same thing', () => {
     const rows = findings('Arsenal', { ...teams[1]!.habits, traits: { shots: trait(17, 13, true, 2), xg: trait(2.1, 1.4, true, 1), corners: trait(7, 5, true, 1) } });
     expect(rows.map((row) => row.key)).toEqual(['xg', 'corners']);

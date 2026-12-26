@@ -44,7 +44,7 @@ export function AppShell({ children }: PropsWithChildren) {
         <section className="workspace-shell">
             <header className="workspace-header">
               <div className="brand-row">
-                <Link className="brand" to="/" aria-label="Ullebets, till startsidan"><span className="brand__mark">U</span><span>ULLEBETS</span></Link>
+                <Link className="brand" to="/" aria-label="Ullebets, till startsidan"><span className="brand__mark" aria-hidden="true">U</span><span>ULLEBETS</span></Link>
                 <span className="preview-badge">Live</span>
               </div>
               <TopNav />

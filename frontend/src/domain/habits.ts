@@ -33,9 +33,30 @@ export interface Shooter {
   nextOnTarget: number | null;
 }
 
-export type CountStat = 'fouls' | 'yellowCards' | 'offsides';
+/** How often a player gets a card (scripts/offline_v2/test_player_cards.py). */
+export interface Booked {
+  playerId: number;
+  name: string;
+  position: string | null;
+  matches: number;
+  /** Matches with a card, yellow or red. */
+  cards: number;
+  last: number[];
+  /** Ranks players with few and many matches fairly. Reads too low to be shown as a chance. */
+  order: number;
+}
+
+export type CountStat = 'fouls' | 'yellowCards' | 'offsides' | 'totalTackle' | 'throwIns' | 'goalKicks';
 /** League means at each venue, the team's own gap to them and the gap it draws from opponents. */
 export interface NextCount { home: number; away: number; own: number; drawn: number; }
+
+/** Mean goals in the league at each venue, and how many times the league's mean the team scores and gives away. */
+export interface GoalRate { home: number; away: number; scored: number; given: number; }
+
+/** Goals and xG, for and against, over the last matches (scripts/offline_v2/test_goal_luck.py). */
+export interface GoalLuck { matches: number; goals: number; xg: number; against: number; xgAgainst: number; }
+/** Goals beyond the chances over ten matches from which a team is told apart. */
+export const CLEAR_LUCK = 2.5;
 
 export interface TeamHabits {
   version: string;
@@ -43,10 +64,16 @@ export interface TeamHabits {
   traits: Partial<Record<TraitKey, Trait>>;
   form: Partial<Record<FormStat, { matches: number; average: number; opponentNormal: number }>>;
   shooters: Shooter[];
+  /** Missing in profiles from before the cards were counted per player. */
+  booked?: Booked[];
   /** How many of the team's last matches have shot data. Missing in older profiles. */
   shotMaps?: { have: number; of: number };
   /** Missing in profiles from before the forecast existed. */
   nextCounts?: Partial<Record<CountStat, NextCount>>;
+  /** Missing in older profiles, null for teams with too few matches. */
+  goals?: GoalRate | null;
+  /** Missing in older profiles, null without enough shot data. */
+  luck?: GoalLuck | null;
 }
 
 export interface HabitTeam { teamKey: string; teamName: string | null; leagueKey: string; profileDate: string; habits: TeamHabits; }
@@ -107,11 +134,11 @@ export function findings(teamName: string, habits: TeamHabits | null | undefined
     .filter((row, index, rows) => !TRAITS[row.key].kin || rows.findIndex((other) => TRAITS[other.key].kin === TRAITS[row.key].kin) === index);
 }
 
-export const COUNT_NAMES: Record<CountStat, string> = { fouls: 'Fouls', yellowCards: 'Gula kort', offsides: 'Offside' };
+export const COUNT_NAMES: Record<CountStat, string> = { fouls: 'Fouls', yellowCards: 'Gula kort', offsides: 'Offside', totalTackle: 'Tacklingar', throwIns: 'Inkast', goalKicks: 'Inspark' };
 
 export interface ExpectedCount { stat: CountStat; home: number; away: number; league: { home: number; away: number }; }
 
-/** What each team should end on in this match (scripts/offline_v2/test_match_counts.py). */
+/** What each team should end on in this match (scripts/offline_v2/test_match_counts.py and test_more_match_counts.py). */
 export function expectedCounts(home: TeamHabits | null | undefined, away: TeamHabits | null | undefined): ExpectedCount[] {
   return (Object.keys(COUNT_NAMES) as CountStat[]).flatMap((stat) => {
     const [h, a] = [home?.nextCounts?.[stat], away?.nextCounts?.[stat]];

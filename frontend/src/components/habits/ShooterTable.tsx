@@ -6,7 +6,7 @@ import { fairOdds, lacksShotData, share, type Shooter, type TeamHabits } from '.
 
 export type ShooterView = 'shot' | 'onTarget';
 export interface ShooterRow { shooter: Shooter; teamName?: string | null; teamKey?: string; note?: string; to?: string; /** Will not play, so no chance is shown. */ out?: boolean; }
-const POSITIONS: Record<string, string> = { F: 'anfallare', M: 'mittfältare', D: 'försvarare', G: 'målvakt' };
+export const POSITIONS: Record<string, string> = { F: 'anfallare', M: 'mittfältare', D: 'försvarare', G: 'målvakt' };
 
 /** How often the player cleared the line: over 0.5 needs one, over 1.5 needs two. */
 const cleared = (shooter: Shooter, view: ShooterView, line: number, matches = Infinity) => (view === 'onTarget' ? shooter.lastOnTarget : shooter.last).slice(-matches).filter((value) => value > line).length;

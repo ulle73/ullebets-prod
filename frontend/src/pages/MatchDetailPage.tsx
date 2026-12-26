@@ -10,6 +10,8 @@ import { formatClv, formatExpectedRoi, formatOdds, formatProbability } from '../
 import { BetBuilder } from './match-detail/BetBuilder';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
 import { ForecastHistory } from './match-detail/ForecastHistory';
+import { expectedCounts } from '../domain/habits';
+import { goalsBefore } from '../domain/live-goals';
 import { LiveShots, type LiveTeam } from './match-detail/LiveShots';
 import { MarketOdds } from './match-detail/MarketOdds';
 import { MatchHabits } from './match-detail/MatchHabits';
@@ -78,8 +80,13 @@ export function MatchDetailPage() {
     return before === null ? null : { tone, before, name: (tone === 'home' ? match.homeTeamName : match.awayTeamName) ?? (tone === 'home' ? homeShort : awayShort) };
   });
 
+  const rates = (['home', 'away'] as const).map((tone) => teamProfiles[tone]?.specials.habits?.goals);
+
   const parts: Section[] = [
-    ...(sides.length ? [['lagen', 'Lagen'], ['skyttar', 'Skyttar']] satisfies Section[] : []),
+    ...(sides.length ? [['lagen', 'Lagen']] satisfies Section[] : []),
+    ...(match.state !== 'finished' && expectedCounts(teamProfiles.home?.specials.habits, teamProfiles.away?.specials.habits).length ? [['vantat', 'Väntat']] satisfies Section[] : []),
+    ...(sides.length ? [['skyttar', 'Skyttar']] satisfies Section[] : []),
+    ...(sides.some((side) => side.habits.booked?.length) ? [['kort', 'Kort']] satisfies Section[] : []),
     ...(live?.[0] && live[1] ? [['live', 'Live']] satisfies Section[] : []),
     ['lagstatistik', 'Statistik'],
     ['stallning', 'Ställning'],
@@ -122,7 +129,7 @@ export function MatchDetailPage() {
           )}
           <MatchLineups lineup={data.lineup} referee={data.referee} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           {sides.length > 0 && <MatchHabits sides={sides} lineup={data.lineup} played={match.state === 'finished'} />}
-          {live?.[0] && live[1] && <LiveShots key={match.matchKey} teams={[live[0], live[1]]} />}
+          {live?.[0] && live[1] && <LiveShots key={match.matchKey} teams={[live[0], live[1]]} goalsBefore={rates[0] && rates[1] ? goalsBefore(rates[0], rates[1]) : null} />}
           <section id="lagstatistik" className="analytics-panel" aria-label="Lagstatistik">
             <header className="analytics-section-title"><h2>Lagstatistik</h2><Choice label="Matchperiod" value={period} onChange={setPeriod} options={PERIODS.map((item) => [item.value, item.label])} /></header>
             {statRows.length ? <StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Välj en annan period." />}

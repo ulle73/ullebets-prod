@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { MatchDetailResponse, TeamStatRow } from '../../domain/types';
@@ -154,6 +154,8 @@ describe('match analytics page', () => {
     expect(screen.getByRole('img', { name: 'Mirassol klubbmärke' }).querySelector('img')).toHaveAttribute('src', '/images/teams/away.png');
 
     const comparison = screen.getByRole('table', { name: 'Lagstatistik för och emot' });
+    expect(document.title).toBe('Cruzeiro mot Mirassol · Ullebets');
+    expect(within(comparison).getAllByRole('columnheader')).toHaveLength(3);
     expect(within(comparison).getByText('För')).toBeInTheDocument();
     expect(within(comparison).getByText('Emot')).toBeInTheDocument();
     expect(within(comparison).getByText('CRU +4,3')).toBeInTheDocument();
@@ -164,8 +166,8 @@ describe('match analytics page', () => {
     expect(screen.getAllByRole('figure', { name: /Skottempo/i })).toHaveLength(3);
     expect(screen.getByRole('figure', { name: 'Cruzeiro skott per 10 minuter' })).toBeInTheDocument();
     expect(screen.getByRole('figure', { name: 'Mirassol skott per 10 minuter' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /Första mål på tidsaxel 0 till 45 minuter/i })).toBeInTheDocument();
-    expect(screen.getByText("28,2'")).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Första målet kommer i snitt/ })).toBeInTheDocument();
+    expect(screen.getAllByText("28,2'")).toHaveLength(2);
 
     const jumps = within(screen.getByRole('navigation', { name: 'Hoppa på sidan' })).getAllByRole('button');
     expect(jumps.map((button) => button.textContent)).toEqual(['Statistik', 'Ställning']);
@@ -192,7 +194,8 @@ describe('match analytics page', () => {
   it('shows habits, shooters and the live count only when the habits are calculated', async () => {
     const trait = (value: number, clear: boolean) => ({ value, leagueAverage: 13, expected: value, matches: 15, clear, rank: 1, teams: 20 });
     const habits = (shots: number, name: string) => ({
-      version: 'habits_v1', matches: 15, traits: { shots: trait(shots, shots > 15), shotsAgainst: trait(13, false) }, form: {},
+      version: 'habits_v1', matches: 15, goals: { home: 1.5, away: 1.2, scored: shots / 14, given: 1 }, nextCounts: { fouls: { home: 11, away: 12, own: 0, drawn: 0 } },
+      booked: [{ playerId: 1, name: `${name} 1`, position: 'F', matches: 3, cards: 1, last: [0, 1, 0], order: 0.12 }], traits: { shots: trait(shots, shots > 15), shotsAgainst: trait(13, false) }, form: {},
       shooters: Array.from({ length: 6 }, (_, index) => ({ playerId: index, name: `${name} ${index + 1}`, position: 'F', matches: 10, shots: 20, onTarget: 9, matchesWithShot: 9, matchesOnTarget: 5, last: [1], lastOnTarget: [1], nextShot: 0.8 - index / 10, nextOnTarget: 0.4 })),
     });
     const { home, away } = detail.teamProfiles;
@@ -206,6 +209,12 @@ describe('match analytics page', () => {
     expect(keys).toHaveTextContent('Cruzeiro skjuter mycket');
     expect(keys).not.toHaveTextContent('Mirassol');
 
+    // Every shortcut leads to a part that is on the page.
+    const jumps = within(screen.getByRole('navigation', { name: 'Hoppa på sidan' })).getAllByRole('button').map((button) => button.textContent);
+    expect(jumps).toEqual(['Lagen', 'Väntat', 'Skyttar', 'Kort', 'Live', 'Statistik', 'Ställning']);
+    for (const id of ['lagen', 'vantat', 'skyttar', 'kort', 'live', 'lagstatistik', 'stallning']) expect(document.getElementById(id)).not.toBeNull();
+    expect(screen.getByRole('region', { name: 'Får kort oftare än andra' })).toHaveTextContent('1 av 3');
+
     const shooters = screen.getByRole('region', { name: 'Skyttar' });
     expect(within(shooters).queryByText('Hemma 6')).not.toBeInTheDocument();
     await user.click(within(shooters).getByRole('button', { name: 'Visa alla skyttar' }));
@@ -218,5 +227,15 @@ describe('match analytics page', () => {
     await user.clear(awayGoals!);
     await user.type(awayGoals!, '1');
     expect(final()).toBeGreaterThan(level);
+
+    const chance = (index: number) => Number.parseInt(within(live).getByText('Så slutar matchen').nextElementSibling!.querySelectorAll('dd')[index]!.textContent, 10);
+    expect(chance(2)).toBeGreaterThan(chance(0));
+    expect(Math.abs(chance(0) + chance(1) + chance(2) - 100)).toBeLessThanOrEqual(1);
+    // Outside the tested minutes no chance is shown.
+    const clock = within(live).getByRole('slider');
+    for (const [minute, shown] of [['10', false], ['15', true], ['75', true], ['80', false]] as const) {
+      fireEvent.change(clock, { target: { value: minute } });
+      expect(within(live).queryByText('Oavgjort') !== null).toBe(shown);
+    }
   }, 15_000);
 });

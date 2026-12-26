@@ -111,9 +111,8 @@
 }
 
 .match-team__copy strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
   font-size: 14px;
   letter-spacing: 0.01em;
 }
@@ -232,6 +231,7 @@
   top: 0;
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 4px;
   padding: 6px 0;
@@ -261,6 +261,20 @@
 
 .analytics-sections > [id] {
   scroll-margin-top: 60px;
+}
+
+/* Seven parts on one row on a phone; two rows on the narrowest screens. */
+@media (max-width: 520px) {
+  .section-nav { gap: 0; }
+  .section-nav button { padding: 0 5px; }
+}
+
+@media (max-width: 380px) {
+  .section-nav button { font-size: 12px; }
+}
+
+@media (max-width: 345px) {
+  .analytics-sections > [id] { scroll-margin-top: 100px; }
 }
 
 .analytics-sections > [id]:focus {
@@ -950,110 +964,76 @@
   font-size: 13px;
 }
 
-.first-goal-timeline {
+.first-goal-times {
   min-width: 0;
   display: grid;
   align-content: center;
-  gap: 24px;
-  padding: 26px 30px 16px;
+  gap: 14px;
+  padding: 16px 24px;
 }
 
-.first-goal-timeline__axis {
+.first-goal-times > p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.first-goal-time,
+.first-goal-times__scale {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+
+.first-goal-time--home {
+  color: var(--analytics-home);
+}
+
+.first-goal-time--away {
+  color: var(--analytics-away);
+}
+
+.first-goal-time > span,
+.first-goal-time > strong {
+  color: var(--color-text);
+}
+
+.first-goal-time > strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.first-goal-time > div {
   position: relative;
-  height: 70px;
-  border-top: 1px solid rgba(255, 255, 255, 0.38);
+  height: 2px;
+  margin-inline: 6px;
+  background: rgba(255, 255, 255, 0.16);
 }
 
-.first-goal-timeline__axis > span {
+.first-goal-time i {
   position: absolute;
-  top: -4px;
-  translate: -50% 0;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  color: #748292;
-  font-size: 11px;
-}
-
-.first-goal-timeline__axis > span i {
-  width: 1px;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.42);
-}
-
-.first-goal-cluster {
-  position: absolute;
-  top: 0;
+  top: 50%;
+  width: 12px;
+  height: 12px;
   translate: -50% -50%;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-
-.first-goal-cluster > strong {
-  position: absolute;
-  bottom: 14px;
-  color: #e8edf1;
-  font-size: 11px;
-}
-
-.first-goal-cluster__dots {
-  display: flex;
-  gap: 3px;
-}
-
-.first-goal-marker {
-  width: 10px;
-  height: 10px;
-  display: block;
-  border-radius: 50%;
-  background: #050a0f;
-  border: 2px solid currentColor;
-}
-
-.first-goal-marker--home-scored {
-  color: var(--analytics-home);
-}
-
-.first-goal-marker--home-conceded,
-.first-goal-marker--away-conceded {
-  color: var(--analytics-away);
-}
-
-.first-goal-marker--away-scored {
-  color: var(--analytics-away);
-}
-
-.first-goal-key {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 18px;
-  font-size: 11px;
-  text-transform: uppercase;
-}
-
-.first-goal-key span::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  display: inline-block;
-  margin-right: 6px;
-  border-radius: 50%;
   background: currentColor;
+  border: 2px solid currentColor;
+  border-radius: 50%;
 }
 
-.first-goal-key__home-scored {
-  color: var(--analytics-home);
+.first-goal-time.is-conceded i {
+  background: #050a0f;
 }
 
-.first-goal-key__home-conceded,
-.first-goal-key__away-conceded {
-  color: var(--analytics-away);
-}
-
-.first-goal-key__away-scored {
-  color: var(--analytics-away);
+.first-goal-times__scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 0;
+  margin: -6px 64px 0 236px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
 }
 
 @media (max-width: 1100px) {
@@ -1210,15 +1190,23 @@
   .first-goal-team:first-child {
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
+}
 
-  .first-goal-timeline {
-    overflow-x: auto;
-    padding-inline: 24px;
+@media (max-width: 640px) {
+  .first-goal-times {
+    padding-inline: 16px;
   }
 
-  .first-goal-timeline__axis,
-  .first-goal-key {
-    min-width: 560px;
+  .first-goal-time {
+    grid-template-columns: minmax(0, 1fr) 48px;
+  }
+
+  .first-goal-time > span {
+    grid-column: 1 / -1;
+  }
+
+  .first-goal-times__scale {
+    margin-left: 0;
   }
 }
 

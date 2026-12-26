@@ -26,6 +26,11 @@ OPPONENT_TRUST = 6
 # share of the last three with any shot, and for shots on target also log(1 + mean shots). A missed match counts as none.
 NEXT_SHOT = (-1.556, -1.01, 1.999, 1.181)
 NEXT_ON_TARGET = (-2.54, -1.409, 1.921, 0.913, 1.056)
+# Share of matches with a card per position, and the matches needed before the player's own share weighs as much.
+# From scripts/offline_v2/test_player_cards.py. It ranks players well but reads too low, so it is never shown as a chance.
+CARD_SHARE = {"G": .025, "D": .101, "M": .087, "F": .060}
+CARD_TRUST, CARD_MATCHES, LEAST_CARDS = 38.5, 20, 2
+OFTEN_BOOKED = .108  # where the top fifth of the test starts; only that group was shown to be booked more often
 
 
 def _in_box(shot: dict[str, Any]) -> bool:
@@ -45,7 +50,11 @@ HABITS: dict[str, tuple[str, int, bool, Callable[[dict[str, Any]], bool]]] = {
 }
 FIRST_GOAL_TRUST = 20
 # statistic -> matches needed before a team's own count, and what it draws from opponents, weigh as much as the league
-NEXT_COUNTS = {"fouls": (7, 14), "offsides": (45, 10), "yellowCards": (30, 20)}
+NEXT_COUNTS = {"fouls": (7, 14), "offsides": (45, 10), "yellowCards": (30, 20),
+               "totalTackle": (14, 7), "throwIns": (45, 10), "goalKicks": (30, 30)}
+# xG weighs four times as much as goals, and six matches as much as the league (scripts/offline_v2/test_live_goals.py)
+GOALS_FROM_XG, GOAL_TRUST = .8, 6
+LUCK_MATCHES = 10  # as in scripts/offline_v2/test_goal_luck.py, where goals beyond xG did not last
 # key -> (statistic, whose count, matches needed before the team weighs as much as the league)
 # The first ten need no shot map; their numbers of matches come from scripts/offline_v2/fit_team_habit_trust.py.
 STAT_HABITS: dict[str, tuple[str, str, int]] = {
@@ -110,7 +119,8 @@ def _rank(teams: dict[str, dict[str, Any]], key: str, active: set[str]) -> None:
 def _next_counts(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float]) -> dict[str, dict[str, Any]]:
     """Parts of the count to expect next match: league mean at the venue + own gap + the gap the opponent draws.
 
-    Tested as team counts in scripts/offline_v2/test_match_counts.py. Its over chances failed, so only the count is given.
+    Tested as team counts in scripts/offline_v2/test_match_counts.py and test_more_match_counts.py. The over chances of the
+    first three failed, so only the count is given. Saves failed as a count too.
     """
     out: dict[str, dict[str, Any]] = defaultdict(dict)
     for stat, (own_trust, drawn_trust) in NEXT_COUNTS.items():
@@ -125,6 +135,50 @@ def _next_counts(results: list[dict[str, Any]], stats: dict[tuple[str, str, str,
                 out[team][stat] = {**mean, "own": sum(x[0] - mean[x[2]] for x in rows) / (len(rows) + own_trust),
                                    "drawn": sum(x[0] - other[x[2]] for x in drawn[team]) / (len(drawn[team]) + drawn_trust)}
     return out
+
+
+def goal_rates(results: list[dict[str, Any]], shots_by_match: dict[str, list[dict[str, Any]]]) -> dict[str, dict[str, float]]:
+    """Goals to expect next match: league mean at the venue * the team's scoring * what the opponent gives away.
+
+    Same steps as in scripts/offline_v2/test_live_goals.py, where the 1X2 chances built on it held on later matches.
+    """
+    level = [1.5 * 20, 1.2 * 20, 20.0]
+    scored: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])
+    given: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])
+    for r in results:
+        real, teams = (r.get("home_score"), r.get("away_score")), (r.get("home_team_key"), r.get("away_team_key"))
+        if None in real or not all(teams):
+            continue
+        shots = [s for s in shots_by_match.get(str(r.get("match_key"))) or [] if s.get("xg") is not None]
+        mean = (level[0] / level[2], level[1] / level[2])
+        for i, home in enumerate((True, False)):
+            value = float(real[i])
+            if len(shots) >= MIN_MATCH_SHOTS:
+                value = (1 - GOALS_FROM_XG) * value + GOALS_FROM_XG * sum(s["xg"] for s in shots if s.get("isHome") is home)
+            for past, team in ((scored, teams[i]), (given, teams[1 - i])):
+                past[str(team)][0] += value / mean[i]
+                past[str(team)][1] += 1
+            level[i] += float(real[i])
+        level[2] += 1
+    ratio = lambda past: round((past[0] + GOAL_TRUST) / (past[1] + GOAL_TRUST), 4)  # noqa: E731
+    return {team: {"home": round(level[0] / level[2], 4), "away": round(level[1] / level[2], 4), "scored": ratio(scored[team]), "given": ratio(given[team])}
+            for team in scored if scored[team][1] >= MIN_MATCHES}
+
+
+def _goal_luck(results: list[dict[str, Any]], shots_by_match: dict[str, list[dict[str, Any]]]) -> dict[str, dict[str, float]]:
+    """Goals beside the chances (xG) over the last matches with a shot map, for the team and against it."""
+    past: dict[str, list[tuple[float, float, float, float]]] = defaultdict(list)
+    for r in results:
+        shots = shots_by_match.get(str(r.get("match_key"))) or []
+        valued = [s for s in shots if s.get("xg") is not None]
+        real = (r.get("home_score"), r.get("away_score"))
+        if None in real or len(valued) < MIN_MATCH_SHOTS or len(valued) < 0.9 * len(shots):
+            continue
+        xg = [sum(s["xg"] for s in valued if s.get("isHome") is home) for home in (True, False)]
+        for i, side in enumerate(("home", "away")):
+            past[str(r.get(f"{side}_team_key") or "")].append((real[i], xg[i], real[1 - i], xg[1 - i]))
+    return {team: dict(zip(("goals", "xg", "against", "xgAgainst"), (round(sum(c), 2) for c in zip(*rows[-LUCK_MATCHES:]))), matches=LUCK_MATCHES)
+            for team, rows in past.items() if len(rows) >= LUCK_MATCHES}
 
 
 def _add_trait(teams: dict[str, dict[str, Any]], key: str, rows: dict[str, list[tuple[float, float, str]]],
@@ -190,6 +244,47 @@ def _shooters(matches: list[dict[str, Any]], current: bool) -> list[dict[str, An
     return rows[:8]
 
 
+def _card_matches(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float],
+                  shots_by_match: dict[str, list[dict[str, Any]]],
+                  incidents_by_match: dict[str, list[dict[str, Any]]]) -> dict[str, list[tuple[dict[Any, dict[str, Any]], set[Any]]]]:
+    """Per team and match: the players seen, and those booked. Matches whose cards lack names are left out."""
+    out: dict[str, list[tuple[dict[Any, dict[str, Any]], set[Any]]]] = defaultdict(list)
+    for r in results:
+        key = str(r.get("match_key") or "")
+        events = incidents_by_match.get(key) or []
+        cards = [i for i in events if i.get("incidentType") == "card" and not i.get("rescinded")
+                 and (i.get("player") or {}).get("id") is not None]
+        yellow = sum(stats.get((key, "yellowCards", "ALL", side)) or 0 for side in ("home", "away"))
+        if yellow and not cards or not any(i.get("incidentType") == "substitution" for i in events):
+            continue
+        for side, home in (("home", True), ("away", False)):
+            seen = {person["id"]: person for event in [*(shots_by_match.get(key) or []), *events] if event.get("isHome") is home
+                    for person in (event.get(role) or {} for role in ("player", "playerIn", "playerOut")) if person.get("id") is not None}
+            out[str(r.get(f"{side}_team_key") or "")].append((seen, {i["player"]["id"] for i in cards if i.get("isHome") is home}))
+    return out
+
+
+def _booked(matches: list[tuple[dict[Any, dict[str, Any]], set[Any]]]) -> list[dict[str, Any]]:
+    """Players who get a card more often than others, among those seen in one of the last three matches."""
+    recent = matches[-CARD_MATCHES:]
+    if len(recent) < MIN_MATCHES:
+        return []
+    people = {pid: person for seen, _ in recent for pid, person in seen.items()}
+    rows = []
+    for pid in {pid for seen, _ in recent[-3:] for pid in seen}:
+        last = [int(pid in booked) for _, booked in recent]
+        person = people[pid]
+        usual = CARD_SHARE.get(person.get("position"), CARD_SHARE["M"])
+        order = (sum(last) + CARD_TRUST * usual) / (len(recent) + CARD_TRUST)
+        if sum(last) < LEAST_CARDS or order < OFTEN_BOOKED:
+            continue
+        rows.append({"playerId": pid, "name": person.get("shortName") or person.get("name"), "position": person.get("position"),
+                     "matches": len(recent), "cards": sum(last), "last": last,
+                     "order": round(order, 4)})
+    rows.sort(key=lambda r: (-r["order"], str(r["name"])))
+    return rows[:8]
+
+
 def _form(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float]) -> dict[str, dict[str, Any]]:
     """The last matches beside what an average team gets from the same opponents at the same venues."""
     out: dict[str, dict[str, Any]] = defaultdict(dict)
@@ -252,6 +347,9 @@ def build_team_habits(
     counts = {key: _stat_rows(results, stats, stat, whose) for key, (stat, whose, _) in STAT_HABITS.items()}
     form = _form(results, stats)
     next_counts = _next_counts(results, stats)
+    goals = goal_rates(results, shots_by_match)
+    luck = _goal_luck(results, shots_by_match)
+    card_matches = _card_matches(results, stats, shots_by_match, incidents_by_match)
     active = _active_teams(results)
     teams: dict[str, dict[str, Any]] = {team: {} for team in {*matches, *form, *(t for rows in counts.values() for t in rows)}}
 
@@ -273,7 +371,10 @@ def build_team_habits(
             "traits": {key: value for key, value in traits.items() if value},
             "form": dict(form.get(team, {})),
             "nextCounts": dict(next_counts.get(team, {})),
+            "goals": goals.get(team),
+            "luck": luck.get(team) if team in active and sum(recent.get(team, [])) >= MOST_MAPS * len(recent.get(team, [])) else None,
             "shotMaps": {"have": sum(recent.get(team, [])), "of": len(recent.get(team, []))},
+            "booked": _booked(card_matches.get(team, [])),
             "shooters": _shooters(matches.get(team, []), sum(recent.get(team, [])) >= MOST_MAPS * len(recent.get(team, []))),
         }
         for team, traits in teams.items()

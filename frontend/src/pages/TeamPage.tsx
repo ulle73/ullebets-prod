@@ -1,9 +1,11 @@
+import { PageTitle } from '../components/PageTitle';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Choice } from '../components/Choice';
 import { EntityLink } from '../components/EntityLink';
 import { FormTable } from '../components/habits/FormTable';
 import { HabitTable, type HabitSide } from '../components/habits/HabitTable';
+import { BookedNote, BookedTable } from '../components/habits/BookedTable';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../components/habits/ShooterTable';
 import { TeamKeys } from '../components/habits/TeamKeys';
 import { Skeleton } from '../components/Skeleton';
@@ -27,7 +29,7 @@ export function TeamPage(){
     <TeamCrest name={team.teamName} imageUrl={team.teamImageUrl} teamId={team.teamId} teamKey={team.teamKey} size="lg" />
     <div className="team-profile-header__copy">
      {league?<EntityLink kind="league" id={league.leagueKey} className="team-profile-header__league">{league.leagueName??'Liga'}</EntityLink>:<span className="team-profile-header__league">Lagprofil</span>}
-     <h1>{team.teamName??team.teamKey}</h1>
+     <PageTitle name={team.teamName??team.teamKey} /><h1>{team.teamName??team.teamKey}</h1>
      <div className="team-profile-header__meta">
       {team.optaRank!==null?<span>Opta-rank <strong>#{team.optaRank}</strong></span>:null}
       {team.optaRating!==null?<span>Rating <strong>{team.optaRating.toLocaleString('sv-SE')}</strong></span>:null}
@@ -37,7 +39,7 @@ export function TeamPage(){
    <div className="team-profile-header__controls">
     <div className="team-profile-header__filter">
      <span>Spelplats</span>
-     <div className="segmented">{(['home','away'] as const).map((key)=><button type="button" key={key} disabled={!contexts[key]} className={activeKey===key?'is-active':''} onClick={()=>setContextKey(key)} aria-label={key==='home'?'Hemmaprofil':'Bortaprofil'}>{key==='home'?'Hemma':'Borta'}</button>)}</div>
+     <div className="segmented">{(['home','away'] as const).map((key)=><button type="button" key={key} disabled={!contexts[key]} className={activeKey===key?'is-active':''} onClick={()=>setContextKey(key)} aria-pressed={activeKey===key}>{key==='home'?'Hemma':'Borta'}</button>)}</div>
     </div>
     {league?<EntityLink kind="league" id={league.leagueKey} className="team-profile-header__league-link">Öppna ligan</EntityLink>:null}
    </div>
@@ -45,6 +47,7 @@ export function TeamPage(){
   {habits&&sides.length?<>
    <section className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
    <section className="team-section"><header><h2>Skyttar</h2><ShooterChoice {...choice}/></header><MissingShots shooters teams={[{name:teamName,habits}]}/><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></section>
+   {habits.booked?.length?<section className="team-section"><h2>Får kort oftare än andra</h2><BookedTable rows={habits.booked.map((player)=>({player}))}/><BookedNote/></section>:null}
    <section className="team-section"><header><h2>Vanor mot ligan</h2>{groups.length>1&&<Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups}/>}</header>{group==='style'&&<MissingShots teams={sides}/>}<HabitTable sides={sides} group={group}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
    <section className="team-section"><h2>Form mot motståndet, senaste 5</h2><FormTable sides={sides}/><p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare.</p></section>
   </>:null}

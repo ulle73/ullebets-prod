@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Choice } from '../components/Choice';
@@ -35,7 +36,7 @@ export function MatchesPage() {
   return (
     <div className="page-stack bets-page">
       <header className="bets-header">
-        <h1>Matcher</h1>
+        <PageTitle name="Matcher" /><h1>Matcher</h1>
         <p>Matcherna vi följer. Klicka på en match för statistik, odds och våra spel.</p>
       </header>
       <div className="bet-filters">

@@ -1,11 +1,11 @@
 import { count } from '../../domain/count-bets';
 import { COUNT_NAMES, type ExpectedCount } from '../../domain/habits';
 
-/** Fouls, cards and offsides to expect from each team, beside the league's normal at the same venue. */
+/** Fouls, cards, tackles and the like to expect from each team, beside the league's normal at the same venue. */
 export function ExpectedCounts({ rows, homeName, awayName }: { rows: ExpectedCount[]; homeName: string; awayName: string }) {
   if (!rows.length) return null;
   return (
-    <section className="analytics-panel" aria-label="Väntat i matchen">
+    <section id="vantat" className="analytics-panel" aria-label="Väntat i matchen">
       <header className="analytics-section-title"><h2>Väntat i matchen</h2><span>Antal per lag</span></header>
       <div className="bet-table expected-counts">
         <table>
@@ -20,7 +20,7 @@ export function ExpectedCounts({ rows, homeName, awayName }: { rows: ExpectedCou
           </tbody>
         </table>
       </div>
-      <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Vi visar ingen chans för över eller under, för den höll inte i vårt test.</p>
+      <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Vi visar ingen chans för över eller under: den höll inte i vårt test av fouls, gula kort och offside, och är inte testad för de andra.</p>
     </section>
   );
 }

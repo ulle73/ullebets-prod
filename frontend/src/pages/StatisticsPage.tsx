@@ -1,8 +1,11 @@
+import { PageTitle } from '../components/PageTitle';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Choice } from '../components/Choice';
 import { EntityLink } from '../components/EntityLink';
+import { BookedNote, BookedTable, sortBooked } from '../components/habits/BookedTable';
+import { LuckLists, LuckNote } from '../components/habits/LuckTable';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, sortShooters, type ShooterView } from '../components/habits/ShooterTable';
 import { UpcomingCounts, upcomingCounts } from '../components/habits/UpcomingCounts';
 import { SearchField } from '../components/SearchField';
@@ -67,7 +70,10 @@ export function StatisticsPage() {
   const schedule = useSchedule();
   const next = useMemo(() => nextMatches(schedule.data?.matches ?? [], now), [schedule.data, now]);
   const players = params.get('visa') === 'skyttar';
+  const cards = params.get('visa') === 'kort';
   const coming = params.get('visa') === 'matcher';
+  const lucky = params.get('visa') === 'tur';
+  const against = params.get('mal') === 'emot';
   const stat = (Object.keys(COUNT_NAMES) as CountStat[]).find((key) => key === params.get('antal')) ?? 'offsides';
   const view: ShooterView = params.get('skott') === 'mal' ? 'onTarget' : 'shot';
   const line = { '1.5': 1.5, '2.5': 2.5 }[params.get('lina') ?? ''] ?? 0.5;
@@ -83,38 +89,51 @@ export function StatisticsPage() {
 
   const all = query.data?.teams ?? [];
   const leagues = (query.data?.leagues ?? []).filter((row) => all.some((team) => team.leagueKey === row.leagueKey));
-  const chosen = players || coming ? league : league || (leagues.find((row) => row.leagueKey === 'premier-league') ?? leagues[0])?.leagueKey || '';
+  const chosen = players || cards || coming || lucky ? league : league || (leagues.find((row) => row.leagueKey === 'premier-league') ?? leagues[0])?.leagueKey || '';
   const teams = all.filter((team) => !chosen || team.leagueKey === chosen);
   const groups = groupsIn(all.map((team) => team.habits));
   const forecasts = coming ? upcomingCounts((schedule.data?.matches ?? []).filter((match) => !chosen || match.leagueKey === chosen), all, stat, now) : [];
   const word = search.trim().toLocaleLowerCase('sv-SE');
+  const named = (...names: (string | null)[]) => names.some((name) => name?.toLocaleLowerCase('sv-SE').includes(word));
+  const booked = cards
+    ? sortBooked(teams.flatMap((team) => (team.habits.booked ?? []).map((player) => ({ player, teamName: team.teamName, teamKey: team.teamKey, ...next.get(team.teamKey) })))
+      .filter((row) => named(row.player.name, row.teamName)))
+    : [];
   const shooters = players
     ? sortShooters(teams.flatMap((team) => team.habits.shooters.map((shooter) => ({ shooter, teamName: team.teamName, teamKey: team.teamKey, ...next.get(team.teamKey) })))
-      .filter((row) => [row.shooter.name, row.teamName].some((name) => name?.toLocaleLowerCase('sv-SE').includes(word))), view, line)
+      .filter((row) => named(row.shooter.name, row.teamName)), view, line)
     : [];
 
   return (
     <div className="page-stack bets-page">
       <header className="bets-header">
-        <h1>Statistik</h1>
-        <p>{coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
+        <PageTitle name="Statistik" /><h1>Statistik</h1>
+        <p>{lucky ? 'Lagen vars mål skiljer sig mest från chanserna de skapat eller släppt till.' : coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : cards ? 'Spelarna som oftast får gult eller rött kort.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
       </header>
       <div className="bet-filters">
-        <Choice label="Lag, skyttar eller matcher" value={coming ? 'matcher' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} options={[['', 'Lag'], ['skyttar', 'Skyttar'], ['matcher', 'Kommande matcher']]} />
+        <Choice label="Lag, skyttar, kort, tur eller matcher" value={lucky ? 'tur' : coming ? 'matcher' : cards ? 'kort' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} options={[['', 'Lag'], ['skyttar', 'Skyttar'], ['kort', 'Kort'], ['tur', 'Tur och otur'], ['matcher', 'Kommande matcher']]} />
         {coming && <Choice label="Vad som räknas" value={stat} onChange={(value) => change('antal', value === 'offsides' ? '' : value)} options={Object.entries(COUNT_NAMES) as [CountStat, string][]} />}
-        {!players && !coming && groups.length > 1 && <Choice label="Vilka vanor" value={group} onChange={(value) => change('vanor', { shots: '', style: 'stil', cards: 'kort' }[value])} options={groups} />}
+        {lucky && <Choice label="Gjorda eller insläppta mål" value={against ? 'emot' : ''} onChange={(value) => change('mal', value)} options={[['', 'Gjorda mål'], ['emot', 'Insläppta mål']]} />}
+        {!players && !cards && !coming && !lucky && groups.length > 1 && <Choice label="Vilka vanor" value={group} onChange={(value) => change('vanor', { shots: '', style: 'stil', cards: 'kort' }[value])} options={groups} />}
         {players && <ShooterChoice view={view} onView={(value) => change('skott', value === 'shot' ? '' : 'mal')} line={line} onLine={(value) => change('lina', value === 0.5 ? '' : String(value))} />}
-        {leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || coming) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
-        {players && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}
+        {leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || cards || coming || lucky) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
+        {(players || cards) && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}
       </div>
       {query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
         : query.isError ? <StateNotice state="failed" title="Statistiken kunde inte hämtas" detail="Försök igen om en stund." />
           : !all.length ? <StateNotice state="empty" title="Siffrorna är inte klara än" detail="De räknas fram varje natt när matcherna är hämtade." />
+            : lucky ? (all.some((team) => team.habits.luck) ? <><LuckLists view={against ? 'against' : 'for'} rows={teams.flatMap((team) => (team.habits.luck ? [{ teamKey: team.teamKey, teamName: team.teamName, luck: team.habits.luck }] : []))} /><LuckNote /></>
+              : <StateNotice state="empty" title="Inget att visa just nu" detail="Siffrorna räknas fram en gång per dygn." />)
             : coming ? (schedule.isLoading ? <Skeleton title="Hämtar matcherna" rows={10} /> : forecasts.length ? <>
               <UpcomingCounts rows={forecasts.slice(0, limit)} stat={stat} />
               {forecasts.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
-              <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Listan är inga speltips: chansen för över eller under höll inte i vårt test.</p>
+              <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Listan är inga speltips: chansen för över eller under höll inte i vårt test av fouls, gula kort och offside, och är inte testad för de andra.</p>
             </> : <StateNotice state="empty" title="Inget att visa just nu" detail="De väntade antalen räknas fram en gång per dygn för matcher som är inlagda. Prova en annan liga eller kom tillbaka senare." />)
+            : cards ? (booked.length ? <>
+              <BookedTable rows={booked.slice(0, limit)} />
+              {booked.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
+              <BookedNote />
+            </> : <StateNotice state="empty" title={word ? 'Ingen träff' : 'Inget att visa just nu'} detail={word ? 'Ändra sökningen eller välj en annan liga.' : 'Korten räknas fram en gång per dygn.'} />)
             : players ? (shooters.length ? <>
               <MissingShots shooters teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />
               <ShooterTable view={view} line={line} rows={shooters.slice(0, limit)} />

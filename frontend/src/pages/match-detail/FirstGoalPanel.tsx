@@ -16,15 +16,6 @@ function Ring({ label, value, rank, tone }: { label: string; value: number | nul
   );
 }
 
-function cluster(markers: FirstGoalView['markers']) {
-  const groups = new Map<number, FirstGoalView['markers']>();
-  for (const marker of markers) {
-    if (marker.minute === null) continue;
-    groups.set(marker.minute, [...(groups.get(marker.minute) ?? []), marker]);
-  }
-  return [...groups.entries()].sort(([left], [right]) => left - right);
-}
-
 function markerLabel(marker: FirstGoalView['markers'][number], homeName: string, awayName: string): string {
   const team = marker.side === 'home' ? homeName : awayName;
   return `${team} ${marker.event === 'scored' ? 'gör först' : 'släpper in först'}`;
@@ -39,21 +30,16 @@ export function FirstGoalPanel({ view, homeName, awayName }: { view: FirstGoalVi
           <div className="first-goal-team"><strong>{homeName}</strong><div><Ring label="Gör först" value={view.home.scoreFirstPercentage} rank={view.home.scoreFirstRank} tone="for" /><Ring label="Släpper in först" value={view.home.concedeFirstPercentage} rank={view.home.concedeFirstRank} tone="against" /></div></div>
           <div className="first-goal-team first-goal-team--away"><strong>{awayName}</strong><div><Ring label="Gör först" value={view.away.scoreFirstPercentage} rank={view.away.scoreFirstRank} tone="for" /><Ring label="Släpper in först" value={view.away.concedeFirstPercentage} rank={view.away.concedeFirstRank} tone="against" /></div></div>
         </div>
-        <div className="first-goal-timeline" role="img" aria-label="Första mål på tidsaxel 0 till 45 minuter">
-          <div className="first-goal-timeline__axis">
-            {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45].map((minute) => <span style={{ left: `${(minute / 45) * 100}%` }} key={minute}><i />{minute}</span>)}
-            {cluster(view.markers).map(([minute, markers]) => (
-              <div className="first-goal-cluster" style={{ left: `${(minute / 45) * 100}%` }} key={minute}>
-                <strong>{minute.toLocaleString('sv-SE', { maximumFractionDigits: 1 })}'</strong>
-                <span className="first-goal-cluster__dots">
-                  {markers.map((marker) => <i className={`first-goal-marker first-goal-marker--${marker.side}-${marker.event}`} aria-label={markerLabel(marker, homeName, awayName)} key={marker.key} />)}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="first-goal-key">
-            {view.markers.map((marker) => <span className={`first-goal-key__${marker.side}-${marker.event}`} key={marker.key}>{markerLabel(marker, homeName, awayName)}</span>)}
-          </div>
+        <div className="first-goal-times" role="group" aria-label="Första målet kommer i snitt, 0 till 90 minuter">
+          <p>Minut i snitt</p>
+          {view.markers.map((marker) => (
+            <div className={`first-goal-time first-goal-time--${marker.side} is-${marker.event}`} key={marker.key}>
+              <span>{markerLabel(marker, homeName, awayName)}</span>
+              <div aria-hidden="true">{marker.position !== null && <i style={{ left: `${marker.position * 100}%` }} />}</div>
+              <strong>{marker.minute === null ? '—' : `${marker.minute.toLocaleString('sv-SE', { maximumFractionDigits: 1 })}'`}</strong>
+            </div>
+          ))}
+          <div className="first-goal-times__scale" aria-hidden="true">{[0, 30, 60, 90].map((minute) => <span key={minute}>{minute}</span>)}</div>
         </div>
       </div>
     </section>

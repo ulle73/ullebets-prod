@@ -91,6 +91,7 @@ def main() -> None:
     top, rest = hit[order[-1]].mean(), hit[np.concatenate(order[:-1])].mean()
     print(f"k {trust:.1f}, {len(each)} later matches, z {z:+.2f}")
     print("fifths: forecast " + " ".join(f"{100 * chance[i].mean():.1f}" for i in order) + " | real " + " ".join(f"{100 * hit[i].mean():.1f}" for i in order))
+    print(f"the top fifth starts at a forecast of {chance[order[-1]].min():.4f}")
     print(f"top fifth {100 * top:.1f} % against {100 * rest:.1f} %, {top / rest:.2f} times")
     print("PASSED" if z >= 3 and max(map(abs, off)) <= 3 and top >= 1.5 * rest else "failed")
     best = sorted((i for i in np.flatnonzero(late)), key=lambda i: -chance[i])[:400]

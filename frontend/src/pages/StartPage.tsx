@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { PageTitle } from '../components/PageTitle';
 import { Skeleton } from '../components/Skeleton';
 import { BestBet, FallingOdds } from '../components/StartPicks';
 import { BetResults, FallingResults } from '../components/StartResults';
@@ -61,7 +62,7 @@ export function StartPage() {
   const falling = (data?.closing.tips ?? []).filter((tip) => tip.status === 'open').sort((a, b) => Math.abs(b.move ?? 0) - Math.abs(a.move ?? 0));
   return (
     <div className="page-stack bets-page start-page">
-      <h1 className="sr-only">Start</h1>
+      <PageTitle name="Start" /><h1 className="sr-only">Start</h1>
       <div className="start-grid">
         <Matches best={best} />
         {!data ? <div className="start-wait">{query.isError ? <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." /> : <Skeleton title="Hämtar spelen" />}</div> : (

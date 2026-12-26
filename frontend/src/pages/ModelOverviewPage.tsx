@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/PageTitle';
 import { Link } from 'react-router-dom';
 import { ClosingCards } from '../components/ClosingRecord';
 import { ModelChoice } from '../components/ModelChoice';
@@ -19,14 +20,14 @@ function Comparison({ data }: { data: CountComparison }) {
     <section className="bet-day">
       <h2>Vilken modell är bäst?</h2>
       <p className="bets-trained">{data.prices ? `Bara odds som båda modellerna har bedömt räknas: ${data.prices} st i ${data.matches} ${data.matches === 1 ? 'match' : 'matcher'}.` : 'Jämförelsen börjar när båda modellerna har bedömt samma odds.'}</p>
-      <div className="bet-table">
+      <div className="bet-table bet-table--stack">
         <table>
           <thead><tr><th scope="col">Modell</th><th scope="col">Spel</th><th scope="col">Rättade</th><th scope="col">Vår EV</th><th scope="col">Faktiskt</th><th scope="col">Enheter</th><th scope="col">Slog sista</th></tr></thead>
           <tbody>{[...data.models].sort((a, b) => modelOrder.indexOf(a.model) - modelOrder.indexOf(b.model)).map((row) => (
             <tr key={row.model}>
-              <th scope="row">{modelNames[row.model]}</th><td>{row.bets}</td><td>{row.settled}</td><td>{percent(row.expectedEv)}</td>
-              <td className={row.roi === null ? undefined : row.roi >= 0 ? 'is-won' : 'is-lost'}>{percent(row.roi)}</td><td>{units(row.profit)}</td>
-              <td>{row.closed ? `${row.beatClose} av ${row.closed}` : '—'}</td>
+              <th scope="row">{modelNames[row.model]}</th><td data-label="Spel">{row.bets}</td><td data-label="Rättade">{row.settled}</td><td data-label="Vår EV">{percent(row.expectedEv)}</td>
+              <td data-label="Faktiskt" className={row.roi === null ? undefined : row.roi >= 0 ? 'is-won' : 'is-lost'}>{percent(row.roi)}</td><td data-label="Enheter">{units(row.profit)}</td>
+              <td data-label="Slog sista">{row.closed ? `${row.beatClose} av ${row.closed}` : '—'}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -41,15 +42,15 @@ function StrengthResults({ data }: { data: Record<Strength, CountSummary> }) {
     <section className="bet-day">
       <h2>Säkrare eller svaga spel?</h2>
       <p className="bets-trained">Varje spel från Modell 218 får en etikett när det läggs. Säkrare betyder att spelet är plus även om bara tre fjärdedelar av skillnaden mellan oss och Unibet är sann. Annars är det svagt.</p>
-      <div className="bet-table">
+      <div className="bet-table bet-table--stack">
         <table>
           <thead><tr><th scope="col">Etikett</th><th scope="col">Spel</th><th scope="col">Rättade</th><th scope="col">Vår EV</th><th scope="col">Faktiskt</th><th scope="col">Enheter</th></tr></thead>
           <tbody>{(['safe', 'weak'] as const).map((name) => {
             const row = data[name];
             return (
               <tr key={name}>
-                <th scope="row"><span className={`bet-strength is-${name}`}>{strengthNames[name]}</span></th><td>{row.bets}</td><td>{row.settled}</td><td>{percent(row.expectedEv)}</td>
-                <td className={row.roi === null ? undefined : row.roi >= 0 ? 'is-won' : 'is-lost'}>{percent(row.roi)}</td><td>{units(row.profit)}</td>
+                <th scope="row"><span className={`bet-strength is-${name}`}>{strengthNames[name]}</span></th><td data-label="Spel">{row.bets}</td><td data-label="Rättade">{row.settled}</td><td data-label="Vår EV">{percent(row.expectedEv)}</td>
+                <td data-label="Faktiskt" className={row.roi === null ? undefined : row.roi >= 0 ? 'is-won' : 'is-lost'}>{percent(row.roi)}</td><td data-label="Enheter">{units(row.profit)}</td>
               </tr>
             );
           })}</tbody>
@@ -67,7 +68,7 @@ export function ModelOverviewPage() {
   return (
     <div className="page-stack bets-page">
       <header className="bets-header">
-        <h1>Modell</h1>
+        <PageTitle name="Modell" /><h1>Modell</h1>
         <p>Modellerna tränas om varje natt på alla färdiga matcher. Här ser du om det vi tror stämmer med det som händer.</p>
       </header>
       {bets.isLoading ? <StateNotice state="loading" title="Hämtar modellen" detail="Det tar bara ett ögonblick." />
