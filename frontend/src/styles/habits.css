@@ -644,3 +644,26 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .page-stack .bet-table:not(.bet-table--stack) :is(th,td):first-child { padding-left:10px; }
   .page-stack .bet-table:not(.bet-table--stack) :is(th,td):last-child { padding-right:10px; }
 }
+
+/* The match in a few seconds. */
+.match-brief__goals { display:grid; gap:10px; padding:16px; }
+.match-brief__goals p { margin:0; font-size:20px; font-weight:700; letter-spacing:-.01em; }
+.match-brief__goals dl { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; margin:0; }
+.match-brief__goals dd { margin:0; font-size:26px; font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.match-brief__goals small { color:var(--color-text-secondary); font-size:12px; }
+.match-brief__bar { display:flex; gap:3px; height:10px; }
+.match-brief__bar i { flex:1 1 0; border-radius:3px; background:var(--team-home); }
+.match-brief__bar i + i { background:var(--team-away); }
+.match-brief__teams { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--color-border); }
+.match-brief__teams > div { padding:14px 0 8px; }
+.match-brief__teams > div + div { border-left:1px solid var(--color-border); }
+.match-brief h3 { margin:0; padding:0 16px; font-size:14px; font-weight:600; }
+.match-brief .habit-keys { padding-block:0; }
+.match-brief .habit-keys li { padding:9px 0; }
+.match-brief__shooter.is-out { opacity:.6; }
+.match-brief__count { margin:0; padding:14px 16px; border-top:1px solid var(--color-border); font-size:14px; line-height:1.45; }
+@media (max-width:640px) {
+  .match-brief__teams { grid-template-columns:minmax(0,1fr); }
+  .match-brief__teams > div + div { border-left:0; border-top:1px solid var(--color-border); }
+  .match-brief .habit-keys li { grid-template-columns:58px minmax(0,1fr); }
+}

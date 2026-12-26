@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - "Matchen i korthet" at the top of every coming match; meetings between two habits cannot be judged yet
+
+- Objective: let a reader understand a match in a few seconds, and test whether a team gets more than its own average when it meets an opponent
+  that lets a lot through.
+- Status: page VERIFIED locally against the live API, NOT published. Commit 33 on `nya-stats`. Read only, no database writes. The test: OPEN.
+- Page: `domain/match-brief.ts` + `match-detail/MatchBrief.tsx`: who is stronger with the expected goals, at most two habits a team, who shoots the
+  most (at least 5 matches, with the lineup's word about them), and the one count that differs 10 % or more from the league. No new numbers: all of
+  it stood further down. The steps are the measured thirds of `measure_match_kinds.py`, run again today: even up to 0.29 goals, clear from 0.69.
+  Habits only among the five highest or lowest in the league (it first said "ninth lowest"). "Det här sticker ut" is now shown only after the match,
+  so that nothing is said twice. `Finding` also carries `place`.
+- Checked: 25 coming matches at 320, 374, 820 and 1140 px: the summary is there, nothing wider than its box; a finished match does not have it.
+  A match being played was not available to look at: UNPROVEN.
+- Test: `scripts/offline_v2/test_meetings.py`, rules written before the only run. Team clearly high meeting an opponent clearly generous (or both low),
+  against the team's own usual. Nine of ten questions have fewer than 40 cases (shots 33 and 9, on target 22 and 9, corners 6 and 15, goals 9 and 12,
+  fouls high 12) -> OPEN. Fouls low: 81 cases, 9.85 against the usual 9.55, z +0.8 -> NOT SHOWN. Nothing of this is on the site.
+- Tests: frontend 209 passed, types, lint and build clean. Python not run again: only the new offline script was added.
+- Next justified test: the same script unchanged when shots high has 40 cases, in the spring.
+
 ### 2026-12-26 - Walk through every page before publishing: model page 20.7 to 1.4 seconds, bet table readable on tablet and laptop
 
 - Objective: find faults in the 31 unpublished commits before they go out.

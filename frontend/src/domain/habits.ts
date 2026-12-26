@@ -130,7 +130,7 @@ export const FORM_NAMES: Record<FormStat, string> = { totalShots: 'Skott', shots
 const text = (value: number, digits: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const traitValue = (key: TraitKey, value: number) => (TRAITS[key].share ? `${text(value * 100, 0)} %` : `${text(value, TRAITS[key].digits ?? 1)}${TRAITS[key].unit ?? ''}`);
 
-export interface Finding { key: TraitKey; teamName: string; phrase: string; value: string; league: string; rank: string; size: number; }
+export interface Finding { key: TraitKey; teamName: string; phrase: string; value: string; league: string; rank: string; /** 1 is the most, or the least, in the league. */ place: number; size: number; }
 
 /** The style of play and the shooters then rest on older matches. The limit is MOST_MAPS in teamprofiles/habits.py. */
 export const lacksShotData = (habits: TeamHabits | null | undefined) => Boolean(habits?.shotMaps && habits.shotMaps.have < 0.8 * habits.shotMaps.of);
@@ -146,7 +146,7 @@ export function findings(teamName: string, habits: TeamHabits | null | undefined
     const high = trait.value > trait.leagueAverage;
     const place = high ? trait.rank : trait.rankLow ?? trait.teams + 1 - trait.rank;
     const rank = place === 1 ? (high ? 'mest i ligan' : 'minst i ligan') : `${place}:e ${high ? 'mest' : 'minst'} i ligan`;
-    return [{ key, teamName, phrase: TRAITS[key][high ? 'high' : 'low'], value: traitValue(key, trait.value), league: traitValue(key, trait.leagueAverage), rank: rank.replace(/^([12]):e/, '$1:a'), size: Math.abs(trait.expected / trait.leagueAverage - 1) }];
+    return [{ key, teamName, phrase: TRAITS[key][high ? 'high' : 'low'], value: traitValue(key, trait.value), league: traitValue(key, trait.leagueAverage), rank: rank.replace(/^([12]):e/, '$1:a'), place, size: Math.abs(trait.expected / trait.leagueAverage - 1) }];
   }).sort((a, b) => b.size - a.size)
     .filter((row, index, rows) => !TRAITS[row.key].kin || rows.findIndex((other) => TRAITS[other.key].kin === TRAITS[row.key].kin) === index);
 }

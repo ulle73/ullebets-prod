@@ -24,13 +24,14 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
   const keys = Array.from({ length: 3 }, (_, index) => perTeam.flatMap((rows) => rows.slice(index, index + 1))).flat();
   return (
     <>
-      <section id="lagen" className="analytics-panel" aria-label="Det här sticker ut">
+      {/* Before the match this is said at the top of the page (MatchBrief). */}
+      {played && <section id="lagen" className="analytics-panel" aria-label="Det här sticker ut">
         <header className="analytics-section-title"><h2>Det här sticker ut</h2></header>
         {keys.length ? <TeamKeys findings={keys} showTeam /> : <p className="habit-note">Inget av lagen skiljer sig tydligt från ligan i det vi mäter.</p>}
-      </section>
+      </section>}
       {/* After the match the habits already contain its result, so it is no longer a forecast. */}
       {!played && <ExpectedCounts rows={expectedCounts(home?.habits, away?.habits)} homeName={home?.name ?? ''} awayName={away?.name ?? ''} favourite={{ home: home?.name, away: away?.name, none: undefined }[clearFavourite(home?.habits.goals, away?.habits.goals)?.side ?? 'none']} />}
-      <section className="analytics-panel" aria-label="Lagens vanor">
+      <section id={played ? undefined : 'lagen'} className="analytics-panel" aria-label="Lagens vanor">
         <header className="analytics-section-title"><h2>Lagens vanor</h2>{groups.length > 1 ? <Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups} /> : <span>Hemma och borta ihop</span>}</header>
         {group === 'style' && <MissingShots teams={sides} />}
         <HabitTable sides={sides} group={group} />

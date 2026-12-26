@@ -219,9 +219,11 @@ describe('match analytics page', () => {
       away: { ...away, specials: { ...away?.specials, habits: habits(12, 'Borta') } },
     } } });
 
-    const keys = await screen.findByRole('region', { name: 'Det här sticker ut' }, { timeout: 15_000 });
-    expect(keys).toHaveTextContent('Cruzeiro skjuter mycket');
-    expect(keys).not.toHaveTextContent('Mirassol');
+    const keys = await screen.findByRole('region', { name: 'Matchen i korthet' }, { timeout: 15_000 });
+    expect(keys).toHaveTextContent('Skjuter mycket');
+    expect(within(keys).getAllByText('Hör inte till det mesta eller minsta i ligan i något vi mäter.')).toHaveLength(1);
+    // The same thing is not said twice on the page.
+    expect(screen.queryByRole('region', { name: 'Det här sticker ut' })).not.toBeInTheDocument();
 
     // Every shortcut leads to a part that is on the page.
     const jumps = within(screen.getByRole('navigation', { name: 'Hoppa på sidan' })).getAllByRole('button').map((button) => button.textContent);
