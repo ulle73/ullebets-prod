@@ -78,6 +78,39 @@ def _team_identity(result_row: dict[str, Any], side: str) -> tuple[str, str | No
     )
 
 
+def _add_comparison(profiles: list[dict[str, Any]], counts: dict[tuple[str, str], dict[tuple[str, str, str], int]], active: set[str]) -> None:
+    """What to compare two teams on: the level at the venue in the league now, plus how far the team lies above it in all its matches.
+
+    On later matches this was closer than the team's own average at the venue for all 19 numbers tried
+    (scripts/offline_v2/test_comparison_matches.py). It lies beside `statistics`, which is input to the trained model.
+    """
+    values = {(str(p["team_key"]), p["match_type"], group, stat, period): float(node["value"])
+              for p in profiles for group in ("for", "against") for stat, periods in p["statistics"][group].items()
+              for period, node in periods.items() if isinstance(node.get("value"), (int, float))}
+    levels: dict[tuple[str, ...], list[float]] = defaultdict(list)
+    for (team, *place), value in values.items():
+        if team in active:
+            levels[tuple(place)].append(value)
+    level = {place: sum(found) / len(found) for place, found in levels.items()}
+    above: dict[tuple[str, ...], dict[str, float]] = defaultdict(dict)
+    for team, group, stat, period in {(team, *what) for team, _, *what in values}:
+        sides = [(values[team, side, group, stat, period] - level[side, group, stat, period], counts[team, side][group, stat, period])
+                 for side in ("home", "away") if (team, side, group, stat, period) in values and (side, group, stat, period) in level]
+        if sides:
+            above[group, stat, period][team] = sum(gap * count for gap, count in sides) / sum(count for _, count in sides)
+    for profile in profiles:
+        team, side = str(profile["team_key"]), profile["match_type"]
+        comparison: dict[str, Any] = {"for": {}, "against": {}}
+        for (group, stat, period), gaps in above.items():
+            if team in gaps and (side, group, stat, period) in level:
+                base = level[side, group, stat, period]
+                node = {"value": max(base + gaps[team], 0.0), "leagueAverage": base}
+                if team in active:
+                    node["rank"] = 1 + sum(other in active and gap > gaps[team] for other, gap in gaps.items())
+                comparison[group].setdefault(stat, {})[period] = node
+        profile["comparison"] = comparison
+
+
 def build_teamprofile_docs(
     *,
     match_stats_canonical: list[dict[str, Any]],
@@ -182,6 +215,7 @@ def build_teamprofile_docs(
                     }
                     state["history"][stat_key][period].append(history_item)
 
+    counts: dict[tuple[str, str], dict[tuple[str, str, str], int]] = defaultdict(dict)
     profile_docs: list[dict[str, Any]] = []
     for (team_key, match_type), state in sorted(profile_states.items()):
         statistics = state["statistics"]
@@ -198,9 +232,11 @@ def build_teamprofile_docs(
                 if for_values:
                     node = _ensure_period_node(statistics, "for", stat_key, period)
                     node["value"] = sum(for_values) / len(for_values)
+                    counts[str(team_key), match_type]["for", stat_key, period] = len(for_values)
                 if against_values:
                     node = _ensure_period_node(statistics, "against", stat_key, period)
                     node["value"] = sum(against_values) / len(against_values)
+                    counts[str(team_key), match_type]["against", stat_key, period] = len(against_values)
                 history_rows = sorted(
                     state["history"][stat_key].get(period, []),
                     key=lambda row: row.get("timestamp") or 0,
@@ -294,6 +330,10 @@ def build_teamprofile_docs(
         specials_league_average = compute_specials_league_average(league_profiles)
         for profile in league_profiles:
             profile["specials"]["leagueAverage"] = specials_league_average
+
+    for league_key, rows in results_by_league.items():
+        in_league = [profile for profile in profile_docs if str(profile.get("league_key")) == league_key]
+        _add_comparison(in_league, counts, set(_active_teams(rows)))
 
     shots_by_match = {key: _arrify_shotmap(payload) for key, payload in shotmaps_by_match.items()}
     goals_by_match = {key: _arrify_incidents(payload) for key, payload in incidents_by_match.items()}

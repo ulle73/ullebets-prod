@@ -553,6 +553,19 @@ def _shown_rank(node: dict[str, Any]) -> Any:
     return node.get("leagueRank", node.get("rank"))
 
 
+def _all_matches(home_profile: dict[str, Any], away_profile: dict[str, Any], stat_key: str, period: str) -> dict[str, Any] | None:
+    """The same numbers from all matches of the teams. None if any is missing, so that a row never mixes two ways to count."""
+    found = {}
+    for side, profile in (("home", home_profile), ("away", away_profile)):
+        for group in ("for", "against"):
+            node = ((profile.get("comparison") or {}).get(group) or {}).get(stat_key, {}).get(period)
+            if not node:
+                return None
+            name = f"{side}{group.capitalize()}"
+            found |= {f"{name}Value": node.get("value"), f"{name}Rank": node.get("rank"), f"{name}LeagueAverage": node.get("leagueAverage")}
+    return found
+
+
 def _stat_rows(home_profile: dict[str, Any] | None, away_profile: dict[str, Any] | None) -> list[dict[str, Any]]:
     if not home_profile or not away_profile:
         return []
@@ -610,6 +623,7 @@ def _stat_rows(home_profile: dict[str, Any] | None, away_profile: dict[str, Any]
                     "homeAgainstLeagueAverage": home_league_against.get("value"),
                     "awayForLeagueAverage": away_league_for.get("value"),
                     "awayAgainstLeagueAverage": away_league_against.get("value"),
+                    "allMatches": _all_matches(home_profile, away_profile, stat_key, period),
                 }
             )
     return rows

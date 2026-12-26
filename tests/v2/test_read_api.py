@@ -557,6 +557,7 @@ def test_match_detail_exposes_complete_teamprofile_presentation_contract() -> No
         "homeAgainstLeagueAverage": 10.0,
         "awayForLeagueAverage": 11.0,
         "awayAgainstLeagueAverage": 10.0,
+        "allMatches": None,
     }
     assert payload["teamProfiles"]["home"]["profileDate"] == historical_date
     assert payload["teamProfiles"]["home"]["sampleSize"] == 6
@@ -878,3 +879,17 @@ def test_the_shown_place_leaves_relegated_teams_out() -> None:
 
     row = _stat_rows(profile({"value": 5.0, "rank": 22, "leagueRank": 19}), profile({"value": 4.0, "rank": 23}))[0]
     assert (row["homeForRank"], row["awayForRank"], row["homeAgainstRank"]) == (19, 23, None)
+
+
+def test_the_comparison_never_mixes_two_ways_to_count() -> None:
+    from ullebets_v2.read_api.service import _stat_rows
+
+    def profile(value: float, groups: tuple[str, ...]) -> dict:
+        nodes = {"cornerKicks": {"ALL": {"value": value, "rank": 3}}}
+        return {"statistics": {"for": nodes, "against": nodes, "leagueAverage": {}},
+                "comparison": {group: {"cornerKicks": {"ALL": {"value": value + 1, "rank": 2, "leagueAverage": 5.0}}} for group in groups}}
+
+    both = ("for", "against")
+    row = _stat_rows(profile(5.0, both), profile(4.0, both))[0]
+    assert (row["homeForValue"], row["allMatches"]["homeForValue"], row["allMatches"]["awayAgainstRank"]) == (5.0, 6.0, 2)
+    assert _stat_rows(profile(5.0, both), profile(4.0, ("for",)))[0]["allMatches"] is None

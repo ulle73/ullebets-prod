@@ -175,6 +175,8 @@ export interface TeamStatRow {
   homeAgainstLeagueAverage: number | null;
   awayForLeagueAverage: number | null;
   awayAgainstLeagueAverage: number | null;
+  /** The same numbers from all matches of the teams. Missing until the profiles are rebuilt. */
+  allMatches?: Record<`${'home' | 'away'}${'For' | 'Against'}${'Value' | 'Rank' | 'LeagueAverage'}`, number | null> | null;
 }
 
 export type NullableNumberMap = Record<string, number | null>;

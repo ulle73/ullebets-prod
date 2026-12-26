@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The match page compares teams on all their matches
+
+Status: `VERIFIED` on later matches that it is closer, and locally with real numbers. Not published. On the live page `UNPROVEN` until the profiles
+are rebuilt; until then the page shows the venue's matches and says so.
+
+- `scripts/offline_v2/test_comparison_matches.py`, rules in the file before its only run. Squared error for a team's number in a match, 684 to 753
+  matches from 2026-09-15 on: all matches of the team plus the level of the venue against the matches at the venue only. Better for all 19 numbers
+  with the whole interval, worse for none. Shots -12.5 % [-15.5, -9.3], shots on target -9.8, corners -10.7, fouls -9.0, cards -7.4, offsides
+  -11.8, xG -10.1, possession -14.9, goals -8.2 [-11.2, -4.9]. Before the split only 71 to 98 matches, not judged. Part of the gain is simply twice
+  as many matches. It says nothing about odds.
+- `_add_comparison` in `teamprofiles/service.py`: a new block `comparison` beside `statistics`, which is input to the trained model and is unchanged.
+  Level and place among teams still in the league, so relegated teams no longer move the league average in the comparison either.
+- `read_api/service.py` sends `allMatches` per row, null if any of the four numbers is missing, so that a row never mixes two ways to count.
+  The match page uses it when it is there and explains it under the table. Team pages still show home and away apart.
+- Read-only build on 249 Premier League matches: 46 profiles, 20 teams with a place, three relegated without. Written nowhere.
+- Checks: Python 365 + 202 + 256 + 295 = 1,118 passed, frontend 176 passed, types, lint and build clean, no sideways scroll at 360 and 920 px.
+- Next justified test: read a live match page after the next profile build and see that `allMatches` is filled.
+
 ### 2026-12-26 - bet365's shots, shots on target and corners without OddsPapi: published, first live run read back
 
 ### 2026-12-26 - Home strength, lunch matches, breaks and top matches

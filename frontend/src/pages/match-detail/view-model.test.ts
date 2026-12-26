@@ -145,6 +145,19 @@ describe('match detail view models', () => {
     expect(row.againstDelta).toEqual({ leader: 'away', value: 0.9 });
   });
 
+  it('compares on all matches of the teams when the profiles have them', () => {
+    const data = detailResponse();
+    expect(buildStatComparison(data, 'ALL')[0]!.allMatches).toBe(false);
+    data.teamStats = data.teamStats.map((row) => ({ ...row, allMatches: {
+      homeForValue: 13, homeForRank: 5, homeForLeagueAverage: 12, homeAgainstValue: 11, homeAgainstRank: 9, homeAgainstLeagueAverage: 10,
+      awayForValue: 11, awayForRank: 8, awayForLeagueAverage: 10, awayAgainstValue: 12, awayAgainstRank: 7, awayAgainstLeagueAverage: 12,
+    } }));
+    const row = buildStatComparison(data, 'ALL')[0]!;
+    expect(row.allMatches).toBe(true);
+    expect([row.home.for.value, row.home.for.rank, row.home.for.leagueAverage]).toEqual([13, 5, 12]);
+    expect(row.forDelta).toEqual({ leader: 'home', value: 2 });
+  });
+
   it('keeps ten-minute intervals ordered and missing windows null', () => {
     const view = buildTenMinuteView(detailResponse());
 

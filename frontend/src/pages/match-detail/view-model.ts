@@ -99,7 +99,9 @@ export function buildStatComparison(data: MatchDetailResponse, period: MatchPeri
   return [...data.teamStats]
     .filter((row) => row.period === period && order.has(row.statKey))
     .sort((left, right) => (order.get(left.statKey) ?? 99) - (order.get(right.statKey) ?? 99))
-    .map((row) => {
+    .map((saved) => {
+      // All matches of a team forecast better than the ones at the venue alone (scripts/offline_v2/test_comparison_matches.py).
+      const row = { ...saved, ...saved.allMatches };
       const scaleValues = [
         row.homeForValue,
         row.homeAgainstValue,
@@ -119,6 +121,7 @@ export function buildStatComparison(data: MatchDetailResponse, period: MatchPeri
         away: statTeam(row, 'away', scaleMax),
         forDelta: roundedDifference(numeric(row.homeForValue), numeric(row.awayForValue)),
         againstDelta: roundedDifference(numeric(row.homeAgainstValue), numeric(row.awayAgainstValue)),
+        allMatches: Boolean(saved.allMatches),
       };
     });
 }

@@ -410,3 +410,24 @@ def test_relegated_teams_do_not_take_a_place_in_the_league(tmp_path: Path) -> No
     corners = {row["team_key"]: row["statistics"]["for"]["cornerKicks"]["ALL"] for row in summary["profile_docs"] if row["match_type"] == "home"}
     assert corners["a-league-men:999"]["rank"] == 1 and "leagueRank" not in corners["a-league-men:999"]
     assert corners["a-league-men:2946"]["rank"] == 2 and corners["a-league-men:2946"]["leagueRank"] == 1
+
+
+def test_the_comparison_uses_all_matches_and_leaves_relegated_teams_out_of_the_level() -> None:
+    from ullebets_v2.teamprofiles.service import _add_comparison
+
+    def profile(team: str, side: str, value: float) -> dict:
+        return {"team_key": team, "match_type": side, "statistics": {"for": {"shots": {"ALL": {"value": value}}}, "against": {}}}
+
+    profiles = [profile("a", "home", 16.0), profile("a", "away", 10.0), profile("b", "home", 12.0), profile("b", "away", 10.0), profile("gone", "home", 40.0)]
+    what = ("for", "shots", "ALL")
+    counts = {("a", "home"): {what: 3}, ("a", "away"): {what: 1}, ("b", "home"): {what: 2}, ("b", "away"): {what: 2}, ("gone", "home"): {what: 5}}
+    before = [dict(row["statistics"]["for"]["shots"]["ALL"]) for row in profiles]
+    _add_comparison(profiles, counts, {"a", "b"})
+    shown = [row["comparison"]["for"]["shots"]["ALL"] for row in profiles]
+    # The level is 14 at home and 10 away. Team a lies 2 above it in three home matches and 0 in one away match: 1.5 in all.
+    assert shown[0] == {"value": 15.5, "leagueAverage": 14.0, "rank": 1}
+    assert shown[1] == {"value": 11.5, "leagueAverage": 10.0, "rank": 1}
+    assert shown[2] == {"value": 13.0, "leagueAverage": 14.0, "rank": 2}
+    assert "rank" not in shown[4]
+    # The numbers the trained model reads are untouched.
+    assert [row["statistics"]["for"]["shots"]["ALL"] for row in profiles] == before
