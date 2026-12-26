@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - A match being played says so, and the shortcuts on the match page land right
+
+Status: `VERIFIED` in a local preview against the live read API, not published. No database writes.
+
+- Read back on the live site during Western Sydney Wanderers - Newcastle Jets (kick-off 08:40 UTC): confirmed lineup 07:36 UTC and referee stored;
+  the 1X2 chance shows at minute 15, 60 and 75 and is hidden at 10 and 80. That rule was `UNPROVEN` live until now.
+- `FAILED` and repaired: an hour after kick-off the match was listed as any coming match. Fixtures are fetched before kick-off and results hours
+  later. New `frontend/src/domain/match-clock.ts`: "Pågår" for two hours after kick-off, then "Väntar på resultat" until the result is in. Used in
+  the match list, the league page, the match header and the day list, whose filter "Pågår" was always empty.
+- It goes by the clock only: a match that starts late is still called "Pågår". Live scores are not fetched.
+- The live calculator starts at the estimated minute of a match being played and says that minute and score must be typed in.
+- `FAILED` and repaired: the first tap on a shortcut on a phone missed ("Live" 841 px and "Lagen" 351 px too low), because parts are drawn on the
+  way and `SectionNav.tsx` aimed only twice. It now aims until the page stands still, at most 30 frames, and a new tap ends the jump before it.
+- Tests: frontend 153 passed (34 files), tsc, eslint and build clean. No overflow at 360 or 1366 px. jsdom has no layout, so the jump is only
+  checked in the browser. No Python change.
+- `UNPROVEN`: `report_lineup_coverage.py` counts no match yet (none had its whole window after the first poll).
+- Next justified test: that report after the matches of 26 December.
+
 ### 2026-12-26 - Goals to expect use the xG of the match where there is no shot map
 
 Status: `VERIFIED` offline, locally only, not published. No database writes. Value against odds `UNPROVEN`.

@@ -25,6 +25,13 @@ describe('matches page', () => {
     expect(screen.queryByText('Betis')).not.toBeInTheDocument();
   });
 
+  it('says when a match is being played', async () => {
+    vi.mocked(Date.now).mockReturnValue(Date.parse('2026-12-26T15:30:00Z'));
+    renderApp('/matcher', { '/api/v1/schedule': { matches: [next, { ...other, startTime: '2026-12-26T13:00:00Z' }] } });
+    expect(await screen.findByRole('link', { name: /Arsenal.*Chelsea/ })).toHaveTextContent('Pågår');
+    expect(screen.getByRole('link', { name: /Betis/ })).toHaveTextContent('Väntar på resultat');
+  });
+
   it('starts loading a match when the user points at it', async () => {
     const { fetchMock } = renderApp('/matcher', { '/api/v1/schedule': { matches: [next] } });
     fireEvent.pointerEnter(await screen.findByRole('link', { name: /Arsenal/ }));

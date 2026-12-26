@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { PageTitle } from '../../components/PageTitle';
 import { ArrowLeft, Clock3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { TeamCrest } from '../../components/TeamCrest';
+import { matchStage, STAGE_NAME } from '../../domain/match-clock';
 import type { MatchSummary, TeamProfileSummary } from '../../domain/types';
 import type { MatchPeriod } from './view-model';
 
@@ -63,6 +65,8 @@ export function MatchHeader({
   onPeriodChange: (period: MatchPeriod) => void;
   showPeriods?: boolean;
 }) {
+  const [now] = useState(() => Date.now());
+  const stage = matchStage(match, now);
   return (
     <header className="analytics-match-header">
       <Link to="/matcher" className="analytics-back" aria-label="Till matcherna"><ArrowLeft size={18} /></Link>
@@ -73,6 +77,7 @@ export function MatchHeader({
           <span className="analytics-league">{match.leagueName ?? 'Liga saknas'}</span>
           <strong className="analytics-score">{match.homeScore !== null && match.awayScore !== null ? `${match.homeScore}–${match.awayScore}` : 'VS'}</strong>
           {kickoff(match.startTime) ? <span className="analytics-kickoff"><Clock3 size={13} />{kickoff(match.startTime)}</span> : null}
+          {stage && <span className={`match-stage match-stage--${stage}`}>{STAGE_NAME[stage]}</span>}
         </div>
         <TeamIdentity name={match.awayTeamName} teamKey={match.awayTeamKey} imageUrl={match.awayTeamImageUrl} profile={awayProfile} side="away" />
       </div>

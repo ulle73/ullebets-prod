@@ -2,6 +2,7 @@ import { CalendarDays, ExternalLink, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { matchPath, useLocation } from 'react-router-dom';
 import { formatKickoff } from '../domain/formatters';
+import { matchStage, STAGE_NAME } from '../domain/match-clock';
 import { publicMatchId } from '../domain/match-route';
 import type { MatchState, MatchSummary } from '../domain/types';
 import { EntityLink } from './EntityLink';
@@ -23,8 +24,11 @@ function matchesStatusFilter(state: MatchState, filter: StatusFilter): boolean {
   return state === filter;
 }
 
+const STATE_NAME: Record<MatchState, string> = { upcoming: 'Inte börjat', live: 'Pågår', finished: 'Slut', postponed: 'Uppskjuten', cancelled: 'Inställd', unknown: 'Okänt läge' };
+
 export function MatchRail({ matches, selectedDate, onDateChange, loading = false, failed = false, compact = false }: MatchRailProps) {
   const [search, setSearch] = useState('');
+  const [now] = useState(() => Date.now());
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const location = useLocation();
   const matchRoute = matchPath('/matcher/:matchId', location.pathname);
@@ -33,13 +37,14 @@ export function MatchRail({ matches, selectedDate, onDateChange, loading = false
   const filteredMatches = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase('sv-SE');
     return matches.filter((match) => {
-      if (!matchesStatusFilter(match.state, statusFilter)) return false;
+      const stage = matchStage(match, now);
+      if (!matchesStatusFilter(stage === 'live' ? 'live' : stage ? 'unknown' : match.state, statusFilter)) return false;
       if (!needle) return true;
       return [match.homeTeamName, match.awayTeamName, match.leagueName]
         .filter((value): value is string => Boolean(value))
         .some((value) => value.toLocaleLowerCase('sv-SE').includes(needle));
     });
-  }, [matches, search, statusFilter]);
+  }, [matches, now, search, statusFilter]);
 
   const grouped = filteredMatches.reduce<Map<string, { leagueKey: string | null; matches: MatchSummary[] }>>((groups, match) => {
     const leagueName = match.leagueName || 'Okänd liga';
@@ -94,6 +99,7 @@ export function MatchRail({ matches, selectedDate, onDateChange, loading = false
             </div>
             <div className="match-list">
               {group.matches.map((match) => {
+                const stage = matchStage(match, now);
                 const matchLabel = `${match.homeTeamName ?? 'Okänt lag'} – ${match.awayTeamName ?? 'Okänt lag'}`;
                 return (
                   <article className={`match-row${activeMatchId === publicMatchId(match.matchKey) ? ' is-active' : ''}`} key={match.matchKey}>
@@ -111,7 +117,7 @@ export function MatchRail({ matches, selectedDate, onDateChange, loading = false
                     {match.state === 'finished' && match.homeScore !== null && match.awayScore !== null ? (
                       <span className="match-row__score" aria-label={`Slutresultat ${match.homeScore}–${match.awayScore}`}>{match.homeScore}–{match.awayScore}</span>
                     ) : (
-                      <span className={`status-dot status-dot--${match.state}`} aria-label={match.state} />
+                      <span className={`status-dot status-dot--${stage === 'live' ? 'live' : stage ? 'unknown' : match.state}`} role="img" aria-label={stage ? STAGE_NAME[stage] : STATE_NAME[match.state]} title={stage ? STAGE_NAME[stage] : STATE_NAME[match.state]} />
                     )}
                     <EntityLink kind="match" id={match.matchKey} className="match-row__open" ariaLabel={`Öppna ${matchLabel}`}>
                       <ExternalLink size={14} aria-hidden="true" />

@@ -12,6 +12,7 @@ import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
 import { ForecastHistory } from './match-detail/ForecastHistory';
 import { expectedCounts } from '../domain/habits';
 import { goalsBefore } from '../domain/live-goals';
+import { minuteNow } from '../domain/match-clock';
 import { LiveShots, type LiveTeam } from './match-detail/LiveShots';
 import { MarketOdds } from './match-detail/MarketOdds';
 import { MatchHabits } from './match-detail/MatchHabits';
@@ -57,6 +58,7 @@ export function MatchDetailPage() {
   const bets = useCountBets({ stat: null, match: matchKey ?? '', model: 'all', limit: 100 }, Boolean(matchKey)).data?.bets ?? [];
   const [period, setPeriod] = useState<MatchPeriod>('ALL');
   const [tab, setTab] = useState<MatchTab>('statistics');
+  const [now] = useState(() => Date.now());
 
   if (detail.isLoading) return <Skeleton title="Läser match" />;
   if (detail.isError || !detail.data) return <StateNotice state="failed" title="Matchen kunde inte läsas" detail="Försök igen om en stund." />;
@@ -129,7 +131,7 @@ export function MatchDetailPage() {
           )}
           <MatchLineups lineup={data.lineup} referee={data.referee} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           {sides.length > 0 && <MatchHabits sides={sides} lineup={data.lineup} played={match.state === 'finished'} />}
-          {live?.[0] && live[1] && <LiveShots key={match.matchKey} teams={[live[0], live[1]]} goalsBefore={rates[0] && rates[1] ? goalsBefore(rates[0], rates[1]) : null} />}
+          {live?.[0] && live[1] && <LiveShots key={match.matchKey} teams={[live[0], live[1]]} goalsBefore={rates[0] && rates[1] ? goalsBefore(rates[0], rates[1]) : null} minuteByClock={minuteNow(match, now)} />}
           <section id="lagstatistik" className="analytics-panel" aria-label="Lagstatistik">
             <header className="analytics-section-title"><h2>Lagstatistik</h2><Choice label="Matchperiod" value={period} onChange={setPeriod} options={PERIODS.map((item) => [item.value, item.label])} /></header>
             {statRows.length ? <StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Välj en annan period." />}

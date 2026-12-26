@@ -9,8 +9,8 @@ export interface LiveTeam { name: string; tone: 'home' | 'away'; before: number;
 const whole = (value: string, most: number) => Math.max(0, Math.min(most, Math.round(Number(value) || 0)));
 
 /** Type in the clock, the score and the shots: get the final count, the chance and the break-even odds. */
-export function LiveShots({ teams, goalsBefore }: { teams: [LiveTeam, LiveTeam]; goalsBefore: [number, number] | null }) {
-  const [minute, setMinute] = useState(60);
+export function LiveShots({ teams, goalsBefore, minuteByClock }: { teams: [LiveTeam, LiveTeam]; goalsBefore: [number, number] | null; minuteByClock: number | null }) {
+  const [minute, setMinute] = useState(minuteByClock === null ? 60 : Math.min(LAST_MINUTE, 5 * Math.round(minuteByClock / 5)));
   const [goals, setGoals] = useState<[number, number]>([0, 0]);
   const [typed, setTyped] = useState<[number | null, number | null]>([null, null]);
   const [lines, setLines] = useState<[number | null, number | null]>([null, null]);
@@ -26,6 +26,7 @@ export function LiveShots({ teams, goalsBefore }: { teams: [LiveTeam, LiveTeam];
         <label htmlFor="live-minute">Minut <strong>{minute}</strong></label>
         <input id="live-minute" type="range" min={0} max={LAST_MINUTE} step={5} value={minute} onChange={(event) => setMinute(Number(event.target.value))} />
       </div>
+      {minuteByClock !== null && <p className="habit-note live-shots__note">Matchen pågår. Minuten är uppskattad från avsparkstiden och målen hämtas inte, så fyll i minut och ställning själv.</p>}
       <div className="live-shots__teams">
         {teams.map((team, index) => {
           // Until the user types a count, assume the team has shot as forecast.
