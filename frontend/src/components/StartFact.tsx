@@ -5,6 +5,7 @@ import { BELIEFS, VERDICTS } from '../domain/beliefs';
 const LISTS = [
   { to: '/statistik?visa=skyttar', label: 'Vilka skjuter mest?' },
   { to: '/statistik?visa=kort', label: 'Vilka får flest kort?' },
+  { to: '/statistik?visa=kort&del=orsaker', label: 'Varför får spelare gult kort?' },
   { to: '/statistik?visa=tur', label: 'Vilka lag har haft tur?' },
   { to: '/statistik?visa=avgift', label: 'Vad tar Unibet på varje spel?' },
   { to: '/statistik?visa=avgift#odds-size', label: 'Är låga odds bättre än höga?' },

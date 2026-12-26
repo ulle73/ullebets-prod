@@ -102,9 +102,19 @@ describe('statistics page', () => {
     expect(await screen.findByText('Inget att visa just nu')).toBeInTheDocument();
   });
 
+  it('says why the cards are shown, and leaves out league and search', async () => {
+    renderApp('/statistik?visa=kort&del=orsaker', responses);
+    const why = within((await screen.findByRole('heading', { name: 'Varför spelarna får gula kort' })).closest('section')!);
+    expect(why.getByRole('row', { name: /Protester.*17\s%.*\+25\s%.*Som vanligt.*−34\s%/ })).toBeInTheDocument();
+    expect(why.getByRole('row', { name: /Maskning.*4\s%.*Nästan inga.*Som vanligt.*\+108\s%/ })).toBeInTheDocument();
+    for (const role of ['searchbox', 'combobox']) expect(screen.queryByRole(role)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Spelare' }));
+    expect(await screen.findByRole('searchbox', { name: 'Sök spelare eller lag' })).toBeInTheDocument();
+  });
+
   it('lists the referees under cards, also when no player is listed', async () => {
     const referee = { country: 'England', games: 1092, redPerGame: 0.13, matches: 1 };
-    renderApp('/statistik?visa=kort', { ...responses, '/api/v1/referees': { referees: [{ ...referee, name: 'Sträng', yellowPerGame: 4.78 }, { ...referee, name: 'Snäll', yellowPerGame: 2.85, redPerGame: null }] } });
+    renderApp('/statistik?visa=kort&del=domare', { ...responses, '/api/v1/referees': { referees: [{ ...referee, name: 'Sträng', yellowPerGame: 4.78 }, { ...referee, name: 'Snäll', yellowPerGame: 2.85, redPerGame: null }] } });
     const table = within((await screen.findByRole('heading', { name: 'Domarna som visar flest kort' })).closest('section')!);
     expect(table.getByRole('row', { name: /Sträng.*England.*4,8.*var 8:e match.*1\s?092/ })).toBeInTheDocument();
     expect(table.getByRole('row', { name: /Snäll.*2,9.*—/ })).toBeInTheDocument();

@@ -1,13 +1,18 @@
 import { useReferees } from '../data/queries';
+import { Skeleton } from './Skeleton';
+import { StateNotice } from './StateNotice';
 import { count } from '../domain/count-bets';
 import { every } from '../domain/lineup';
 
 const COUNTRIES: Record<string, string> = { England: 'England', Spain: 'Spanien', Italy: 'Italien', Germany: 'Tyskland', France: 'Frankrike', Netherlands: 'Nederländerna', Brazil: 'Brasilien', Australia: 'Australien' };
 
-/** How often the referees of our matches show cards, most first. Nothing is shown until there is something to show. */
+/** How often the referees of our matches show cards, most first. */
 export function Referees() {
-  const rows = useReferees().data?.referees ?? [];
-  if (rows.length < 2) return null;
+  const query = useReferees();
+  const rows = query.data?.referees ?? [];
+  if (query.isLoading) return <Skeleton title="Hämtar domarna" rows={10} />;
+  if (query.isError) return <StateNotice state="failed" title="Domarna kunde inte hämtas" detail="Försök igen om en stund." />;
+  if (rows.length < 2) return <StateNotice state="empty" title="Inga domare än" detail="De läggs till när de utses till matcher vi följer." />;
   const most = Math.max(...rows.map((row) => row.yellowPerGame));
   return (
     <section className="added-time referees" aria-labelledby="referees">

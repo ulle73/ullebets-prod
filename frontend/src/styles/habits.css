@@ -710,3 +710,8 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .remind-all .habit-note { margin:0; padding:0; }
 .analytics-match-header__center .follow-team { gap:6px; padding:0 4px; border:0; color:var(--color-brand); font-size:13px; white-space:nowrap; }
 .analytics-match-header__center .follow-team:hover { text-decoration:underline; }
+.card-reasons .is-more { color:#4cc3ce; }
+.card-reasons .is-fewer { color:#eda05a; }
+.card-reasons__same { color:var(--color-text-muted); }
+/* Keeps a short choice from stretching to the height of the grouped one beside it. */
+.bet-filters:has(> .grouped-choice) { align-items:flex-end; }

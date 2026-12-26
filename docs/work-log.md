@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Why the yellow cards are shown: the score changes the reason, not the number
+
+- Objective: a new statistic from a field that was stored but never used, the reason of each card.
+- `scripts/offline_v2/test_card_reasons.py`, rules written before the only run. Cards to coaches left out. 1,212 matches without a red card, 4,629 yellow
+  cards: fouls 77.0 %, arguing 16.8 %, time wasting 4.5 %, no reason 1.7 %. Against what the same team gets in the same minutes, 99.5 % intervals:
+  - VERIFIED: arguing 1.25 [1.06, 1.45] behind (1.34 before 2026-09-15, 1.16 after) and 0.66 [0.53, 0.81] ahead (0.64, 0.69).
+  - VERIFIED: time wasting 2.08 [1.62, 2.58] ahead (2.36, 1.79) and 0.04 [0.00, 0.12] behind, only 3 cards. 155 of 206 went to the team ahead.
+  - No difference passed for fouls in any state, or for arguing and time wasting when level. All cards together 1.00, 1.01 and 0.99, in line with the earlier test.
+- As team habits, 2,238 team matches: cards for fouls last, for the team z 5.0 and against it z 6.0. REJECTED: arguing (z 3.0 and 0.3) and time wasting
+  (z 0.5 and -0.7). No list of teams that argue or waste time is shown. Nothing was added to the profiles or the models.
+- Built: Statistik, Kort has three parts, players, reasons and referees (`del=orsaker`, `del=domare`), since the last two lay under a list of 25 players.
+  `CardReasons.tsx`, `card-reasons.ts`, two new claims, a link on the start page, and messages while the referees load, fail or are missing.
+  A short choice no longer stretches to the height of the grouped one beside it.
+- Tested: frontend 230 passed, types, lint and build clean. Seen at 320, 374 and 900 px, no sideways overflow. No Python in use was changed.
+- Unproven: the value against the odds, which was not tested. The referee list was seen with real data only in its old place, since the live API lacks it
+  until this is published. Here the test covers it.
+
 ### 2026-12-26 - Substitutions per shooter: history shown, forecast rejected, and a warning for the bench
 
 - Objective: a new statistic from data already stored. The site said a zero "can mean that the player rested" while 2,461 matches have the substitutions.
