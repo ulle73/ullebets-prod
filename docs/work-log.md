@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Waiting times on the published site, and showing a stored answer while a newer one is fetched
+
+Status: `VERIFIED` in tests, `UNPROVEN` on Vercel until it is published. Local, not published. Read only against the database.
+
+- Measured once per address on the live site, not in the edge cache / in it: model 21.4 s / 0.13, one match 4.9 / 0.18, league 2.2 / 0.17, system 1.4 / 0.14,
+  dashboard 0.6 / 0.16, team 0.5 / 0.13, schedule 0.3 / 0.13, bets and plus 0.2 / 0.13. Habits was served from the cache both times, 0.24 s.
+- Cause: a match was kept 2.5 minutes, so most visits to a match page waited for the whole answer to be built. The queries behind it are already run side by side.
+  From this computer the same match took 2.2 s with 44 commands; no single query stands out. The model answer is slow because it counts scores (fixed in an earlier local commit).
+- `read_api/http.py`: habits, teams, leagues and model may be served up to a day old while the edge fetches a new answer, matches and prices an hour,
+  schedule, bets and plus 15 minutes, dashboard 10 minutes. System is unchanged at 30 seconds.
+- New `frontend/src/data/freshness.ts`: when the edge says the answer was an old one (`x-vercel-cache: STALE`), the page shows it and asks again after 4 seconds,
+  and once more after 25 if it is still old. Never more than two extra requests in a row.
+- Vercel's documentation (cdn-cache, cache-control-headers, cache-status): the old answer is served while the new one is built, the limit is a year, answers are
+  stored per region and per deployment, and rarely used ones can be thrown out early. The first visitor after a publish, or to a match nobody opened for an hour, still waits.
+- Tests: three new for the page, one for the time limits. Python 1,119 passed, frontend 190 passed, types, lint and build clean.
+- Next justified test: after publishing, open the same match twice ten minutes apart and check that the second answer is quick and is replaced within seconds.
+
 ### 2026-12-26 - Do teams come in types: late scorers, draw teams, second-half teams, giant killers, teams with many goals
 
 Status: four types `REJECTED`, two `VERIFIED` to last. Local, not published. Read only against the database.

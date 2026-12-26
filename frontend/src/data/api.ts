@@ -3,6 +3,7 @@ import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } fr
 import type { CountBetsResponse, CountModel, CountStage, CountStat, OddsSpan, PlusResponse } from '../domain/count-bets';
 import type { MatchPrices } from '../domain/prices';
 import type { AutoResponse, DashboardResponse, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
+import { noteAge } from './freshness';
 
 type QueryValue = string | number | boolean | null | undefined;
 export type ApiQuery = Record<string, QueryValue>;
@@ -12,7 +13,7 @@ export interface FormulaPerformanceQuery extends ApiQuery { limit?:number;offset
 export interface MatchupEvaluationQuery extends ApiQuery { dateFrom?:string;dateTo?:string;league?:string;stat?:string;period?:string;scope?:string; }
 
 export function buildApiUrl(path:string,query:ApiQuery={}):string{const params=new URLSearchParams();for(const[key,value]of Object.entries(query)){if(value===undefined||value===null||value==='')continue;params.set(key,String(value));}const suffix=params.toString();return `/api/v1${path}${suffix?`?${suffix}`:''}`;}
-async function getJson<T>(url:string,signal?:AbortSignal):Promise<T>{const init:RequestInit={method:'GET',headers:{Accept:'application/json'}};if(signal)init.signal=signal;const response=await fetch(url,init);if(!response.ok)throw new Error(`Read API returned ${response.status}`);return response.json() as Promise<T>;}
+async function getJson<T>(url:string,signal?:AbortSignal):Promise<T>{const init:RequestInit={method:'GET',headers:{Accept:'application/json'}};if(signal)init.signal=signal;const response=await fetch(url,init);if(!response.ok)throw new Error(`Read API returned ${response.status}`);const answer=await response.json() as T;noteAge(response,answer);return answer;}
 export function fetchDashboard(date?:string,signal?:AbortSignal):Promise<DashboardResponse>{return getJson(buildApiUrl('/dashboard',{date}),signal);}
 export function fetchMatches(matchKeys:string[],signal?:AbortSignal):Promise<MatchesResponse>{const keys=Array.from(new Set(matchKeys.filter(Boolean))).join(',');return getJson(buildApiUrl('/matches',{keys}),signal);}
 export function fetchMatchDetail(matchKey:string,signal?:AbortSignal):Promise<RichMatchDetailResponse>{return getJson(buildApiUrl(`/matches/${encodeURIComponent(matchKey)}`),signal);}

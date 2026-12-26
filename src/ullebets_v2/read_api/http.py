@@ -141,16 +141,20 @@ class _ResponseCache:
 def _cache_policy(path_with_query: str) -> _CachePolicy | None:
     parsed = urlparse(path_with_query)
     path = parsed.path.rstrip("/") or "/"
+    # The page shows an answer past max_age at once and asks again a few seconds later (frontend/src/data/freshness.ts), so the
+    # second number is how old the first glimpse may be: a day for what is built once a night, an hour at most for odds and bets.
     if path == "/api/v1/dashboard":
-        return _CachePolicy(max_age=30, stale_while_revalidate=300)
+        return _CachePolicy(max_age=30, stale_while_revalidate=600)
     if path == "/api/v1/system":
         return _CachePolicy(max_age=10, stale_while_revalidate=30)
-    if path.startswith(("/api/v1/teams/", "/api/v1/leagues/")) or path == "/api/v1/habits":
-        return _CachePolicy(max_age=300, stale_while_revalidate=3600)
-    if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/plus", "/api/v1/auto", "/api/v1/results", "/api/v1/model", "/api/v1/formula-performance", "/api/v1/matchups/evaluation"}:
-        return _CachePolicy(max_age=30, stale_while_revalidate=120)
+    if path.startswith(("/api/v1/teams/", "/api/v1/leagues/")) or path in {"/api/v1/habits", "/api/v1/model"}:
+        return _CachePolicy(max_age=300, stale_while_revalidate=86400)
+    if path in {"/api/v1/auto", "/api/v1/results", "/api/v1/formula-performance", "/api/v1/matchups/evaluation"}:
+        return _CachePolicy(max_age=30, stale_while_revalidate=3600)
     if path.startswith(("/api/v1/matches/", "/api/v1/prices/")):
-        return _CachePolicy(max_age=30, stale_while_revalidate=120)
+        return _CachePolicy(max_age=30, stale_while_revalidate=3600)
+    if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/plus"}:
+        return _CachePolicy(max_age=30, stale_while_revalidate=900)
     return None
 
 

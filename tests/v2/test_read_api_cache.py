@@ -9,7 +9,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from ullebets_v2.read_api.http import _CachePolicy, build_handler
+from ullebets_v2.read_api.http import _cache_policy, _CachePolicy, build_handler
 
 
 class CountingCursor(list):
@@ -68,7 +68,7 @@ def test_dashboard_reuses_cached_json_and_honors_if_none_match() -> None:
         first_etag = first.headers.get("ETag")
 
         assert first.status == 200
-        assert first.headers.get("Cache-Control") == "private, max-age=30, stale-while-revalidate=300"
+        assert first.headers.get("Cache-Control") == "private, max-age=30, stale-while-revalidate=600"
         assert first_etag
         assert fixtures.find_calls == 1
 
@@ -179,3 +179,14 @@ def test_large_json_response_uses_gzip_when_client_accepts_it() -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+def test_only_what_is_built_at_night_may_be_shown_a_day_old() -> None:
+    day = {"/api/v1/habits", "/api/v1/teams/pl:1", "/api/v1/leagues/pl", "/api/v1/model"}
+    for path in day:
+        assert _cache_policy(path).stale_while_revalidate == 86400
+    for path in ("schedule", "bets?status=pending", "plus", "matches/m1", "prices/m1", "auto", "results", "dashboard"):
+        policy = _cache_policy(f"/api/v1/{path}")
+        assert policy.max_age <= 30 and policy.stale_while_revalidate <= 3600
+    assert _cache_policy("/api/v1/system").stale_while_revalidate == 30
+    assert _cache_policy("/api/v1/health") is None
