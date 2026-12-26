@@ -15,6 +15,7 @@ import { TeamCrest } from '../components/TeamCrest';
 import { Beliefs } from '../components/Beliefs';
 import { Leads } from '../components/Leads';
 import { LEAD_MINUTES } from '../domain/leads';
+import { AddedTime } from '../components/AddedTime';
 import { LeagueTable } from '../components/LeagueTable';
 import { UnibetFees } from '../components/UnibetFees';
 import { useHabits, useSchedule } from '../data/queries';
@@ -134,7 +135,7 @@ export function StatisticsPage() {
       {leads ? <Leads minute={minute} onMinute={(value) => change('minut', value === '45' ? '' : value)} question={params.get('fraga') === 'nasta' ? 'next' : params.get('fraga') === 'kvar' ? 'left' : 'end'} onQuestion={(value) => change('fraga', value === 'next' ? 'nasta' : value === 'left' ? 'kvar' : '')} /> : beliefs ? <Beliefs /> : fees ? <UnibetFees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
         : query.isError ? <StateNotice state="failed" title="Statistiken kunde inte hämtas" detail="Försök igen om en stund." />
           : !all.length ? <StateNotice state="empty" title="Siffrorna är inte klara än" detail="De räknas fram varje natt när matcherna är hämtade." />
-            : compared ? (leagues.some((row) => row.numbers) ? <LeagueTable leagues={leagues} />
+            : compared ? (leagues.some((row) => row.numbers) ? <><LeagueTable leagues={leagues} /><AddedTime /></>
               : <StateNotice state="empty" title="Siffrorna är inte klara än" detail="Ligorna räknas fram varje natt när matcherna är hämtade." />)
             : lucky ? (teams.some((team) => team.habits.luck) ? <><LuckLists view={against ? 'against' : 'for'} rows={teams.flatMap((team) => (team.habits.luck ? [{ teamKey: team.teamKey, teamName: team.teamName, luck: team.habits.luck }] : []))} /><LuckNote /></>
               : <StateNotice state="empty" title="Inget att visa just nu" detail="Vi har inte jämfört mål och chanser för den här ligan än." />)

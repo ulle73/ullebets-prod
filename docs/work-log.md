@@ -85,6 +85,18 @@ Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams'
 
 **Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
 **Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+### 2026-12-26 - Added time per league and three claims on the pages
+
+Status: `VERIFIED` locally in the browser against live answers. Not published.
+
+- "Tilläggstid" under Statistik, Ligor (`AddedTime.tsx`, frozen numbers in `domain/added-time.ts` from `measure_added_time.py`): minutes after 90
+  since 15 September, before that, and before the break, for seven leagues. From 6.0 in Brasileirao to 3.6 in the Bundesliga, which had 5.1 before.
+- Three claims under "Stämmer det?", 18 in all: close matches get more added time (true), a penalty is as good as a goal (partly, 77 %),
+  substitutes shoot more than starters (true, 27 %). What gave no verdict or failed is said as such or left out.
+- Checks: frontend 169 passed, types, lint and build clean. A first run had two timeouts at 5 s on the team page, not touched here; both files
+  passed alone and in the second whole run. No sideways scroll at 330 to 1366 px. The notes were indented 16 px too far, fixed. Python unchanged.
+- Next justified test: the same script in the spring, to see if the shorter added time in the Bundesliga stays.
+
 ### 2026-12-26 - Published to 6d11760, league tables stored, team profiles rebuilt
 
 Status: `VERIFIED` live. A fix for the slow model page is local, not published. Added time, penalties and substitutes are measured, not shown.

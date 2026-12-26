@@ -294,3 +294,18 @@
   .form-tables.goal-shares .bet-table th:first-child { min-width:0; padding-left:14px; }
   .form-tables.goal-shares .bet-table :is(th,td):last-child { padding-right:14px; }
 }
+
+/* Added time under the leagues: a bar for now, two plain numbers beside it. */
+.added-time { margin-top:32px; }
+section.added-time .habit-note { margin-inline:0; padding-inline:0; }
+.added-time h2 { margin:0 0 12px; font-size:18px; }
+.added-time .unibet-fees td { width:16%; text-align:right; }
+.added-time .unibet-fees th:last-child { width:16%; text-align:right; }
+.added-time .unibet-fees :is(th,td):nth-child(2) { width:42%; text-align:left; }
+.added-time .unibet-fees thead th:nth-child(3) { text-align:right; }
+@media (max-width:640px) {
+  .added-time .unibet-fees :is(th,td) { padding-inline:8px; }
+  .added-time .unibet-fees td i { display:none; }
+  .added-time .unibet-fees :is(th,td):nth-child(2) { width:24%; text-align:right; }
+  .added-time .unibet-fees td > div { justify-content:flex-end; }
+}

@@ -40,10 +40,12 @@ describe('statistics page', () => {
     const { unmount } = renderApp('/statistik?visa=ligor', { ...responses, '/api/v1/habits': { leagues, teams: both } });
     expect(await screen.findByRole('cell', { name: '3,68' })).toHaveClass('is-high');
     expect(screen.getByRole('cell', { name: '2,88' })).not.toHaveClass('is-high');
-    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([expect.stringContaining('Eredivisie'), expect.stringContaining('249 matcher sedan')]);
+    const compared = within(screen.getAllByRole('table')[0]!);
+    expect(compared.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([expect.stringContaining('Eredivisie'), expect.stringContaining('249 matcher sedan')]);
     expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Mål' }));
-    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Premier League');
+    expect(compared.getAllByRole('rowheader')[0]).toHaveTextContent('Premier League');
+    expect(within(screen.getByRole('region', { name: 'Tilläggstid' })).getByRole('row', { name: /Bundesliga/ })).toHaveTextContent('Bundesliga3,6 min5,12,7');
     unmount();
     renderApp('/statistik?visa=ligor', responses);
     expect(await screen.findByText('Siffrorna är inte klara än')).toBeInTheDocument();
