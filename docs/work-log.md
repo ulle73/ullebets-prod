@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Which way Unibet's odds go during the last three days
+
+Status: direction `VERIFIED` for shots on target, saves, goals and corners; everything local, not published. Not a profit: `UNPROVEN`.
+
+- Script `scripts/offline_v2/test_odds_moves.py`, read only, rules written before the first numbers. 399 matches with a read at 60-84 and at 2-6 hours,
+  382 with all four reads. Same line all the way. No stored reads between 6 and 30 hours, and the last read is not the closing price.
+- Direction, change in the chance of over: shots on target +1.45 points [+0.90,+2.00] z 5.1 (odds -2.3 %), saves +1.40 z 5.5 (-2.4 %), one team's shots on
+  target +0.99 and +1.25 (-1.4 and -2.0 %), goals +0.60 [+0.33,+0.87] z 4.4 (-1.0 %, under +1.4 %), corners -0.51 [-0.81,-0.22] z -3.4 (+1.2 %, under
+  -0.9 %). None (interval within 0.5 points): 1X2, both teams to score, most corners.
+- A move goes on: 1X2 slope +0.32 [+0.18,+0.46] z 4.4. Corners go back a little, -0.15 z -3.1. Saves: none.
+- Changed after the first run, the rules not: the first try stopped on matches without a start time before any number was printed. Handicaps and bets on
+  players were taken out, since one name holds many lines or players there, and the mean change of the odds was added.
+- Weak spots: shots on target and saves are sold on one side only, so a growing fee cannot be told from a changed opinion there. The matches are the ones
+  that have stored odds at both times. The drift is 1-2 % against a fee of 5.5 % on goals and 8 % on corners.
+- Page: Statistik, "Spela tidigt?" (`visa=tidigt`), `WhenToBet.tsx`, `domain/when-to-bet.ts`, one more claim (29) and a link from the start page.
+- Fault fixed: the grouped menu broke crookedly between 900 and 1140 px. Looked at 360, 925, 1140 and 1160 px, no sideways scroll.
+- Checks: frontend 180 passed (1 new), types, lint and build clean. No Python product code changed; Python tests not rerun since the last entry.
+- Next justified test: the same script in the spring, when shots (total) has 100 matches, and against the closing price where it is stored.
+
 ### 2026-12-26 - The statistics menu in four groups, and all matches on the team page
 
 Status: `VERIFIED` locally. Not published. "Alla" on the team page is `UNPROVEN` live until the profiles are rebuilt; until then the page shows home

@@ -19,6 +19,7 @@ import { AddedTime } from '../components/AddedTime';
 import { LeagueTable } from '../components/LeagueTable';
 import { BetsTogether } from '../components/BetsTogether';
 import { UnibetFees } from '../components/UnibetFees';
+import { WhenToBet } from '../components/WhenToBet';
 import { useHabits, useSchedule } from '../data/queries';
 import { dayName } from '../domain/count-bets';
 import { COUNT_NAMES, groupKeys, groupsIn, TRAITS, traitValue, type CountStat, type HabitTeam, type TraitGroup, type TraitKey } from '../domain/habits';
@@ -72,7 +73,7 @@ const VIEWS: [string, [string, string][]][] = [
   ['Lag', [['', 'Vanor'], ['tur', 'Tur och otur'], ['ligor', 'Ligor']]],
   ['Spelare', [['skyttar', 'Skyttar'], ['kort', 'Kort']]],
   ['Matcher', [['matcher', 'Kommande'], ['ledningar', 'Under matchen']]],
-  ['Spel', [['kombinera', 'Kombinera'], ['avgift', 'Unibets avgift'], ['myter', 'Stämmer det?']]],
+  ['Spel', [['kombinera', 'Kombinera'], ['tidigt', 'Spela tidigt?'], ['avgift', 'Unibets avgift'], ['myter', 'Stämmer det?']]],
 ];
 
 export function StatisticsPage() {
@@ -92,9 +93,10 @@ export function StatisticsPage() {
   const compared = params.get('visa') === 'ligor';
   const leads = params.get('visa') === 'ledningar';
   const pairs = params.get('visa') === 'kombinera';
+  const timing = params.get('visa') === 'tidigt';
   const minute = LEAD_MINUTES.find((value) => value === params.get('minut')) ?? '45';
   // These cover every league at once and need neither league nor search.
-  const measured = fees || beliefs || compared || leads || pairs;
+  const measured = fees || beliefs || compared || leads || pairs || timing;
   const against = params.get('mal') === 'emot';
   const stat = (Object.keys(COUNT_NAMES) as CountStat[]).find((key) => key === params.get('antal')) ?? 'offsides';
   const view: ShooterView = params.get('skott') === 'mal' ? 'onTarget' : 'shot';
@@ -130,10 +132,10 @@ export function StatisticsPage() {
     <div className="page-stack bets-page">
       <header className="bets-header">
         <PageTitle name="Statistik" /><h1>Statistik</h1>
-        <p>{pairs ? 'Vilka spel i samma match går in tillsammans? För dig som kombinerar.' : leads ? 'Så slutar matchen, vem som gör nästa mål och hur mycket som är kvar vid varje tidpunkt.' : compared ? 'Så skiljer sig ligorna åt i mål, hörnor, kort och skott.' : beliefs ? 'Vanliga sanningar om fotboll och spel, prövade mot våra egna matcher.' : fees ? 'Så mycket tar Unibet på varje sorts spel, räknat ur oddsen.' : lucky ? 'Lagen vars mål skiljer sig mest från chanserna de skapat eller släppt till.' : coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : cards ? 'Spelarna som oftast får gult eller rött kort.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
+        <p>{timing ? 'Blir oddset bättre eller sämre om du väntar?' : pairs ? 'Vilka spel i samma match går in tillsammans? För dig som kombinerar.' : leads ? 'Så slutar matchen, vem som gör nästa mål och hur mycket som är kvar vid varje tidpunkt.' : compared ? 'Så skiljer sig ligorna åt i mål, hörnor, kort och skott.' : beliefs ? 'Vanliga sanningar om fotboll och spel, prövade mot våra egna matcher.' : fees ? 'Så mycket tar Unibet på varje sorts spel, räknat ur oddsen.' : lucky ? 'Lagen vars mål skiljer sig mest från chanserna de skapat eller släppt till.' : coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : cards ? 'Spelarna som oftast får gult eller rött kort.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
       </header>
       <div className="bet-filters">
-        <GroupedChoice label="Vad som visas" value={pairs ? 'kombinera' : leads ? 'ledningar' : compared ? 'ligor' : beliefs ? 'myter' : fees ? 'avgift' : lucky ? 'tur' : coming ? 'matcher' : cards ? 'kort' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} groups={VIEWS} />
+        <GroupedChoice label="Vad som visas" value={timing ? 'tidigt' : pairs ? 'kombinera' : leads ? 'ledningar' : compared ? 'ligor' : beliefs ? 'myter' : fees ? 'avgift' : lucky ? 'tur' : coming ? 'matcher' : cards ? 'kort' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} groups={VIEWS} />
         {coming && <Choice label="Vad som räknas" value={stat} onChange={(value) => change('antal', value === 'offsides' ? '' : value)} options={Object.entries(COUNT_NAMES) as [CountStat, string][]} />}
         {lucky && <Choice label="Gjorda eller insläppta mål" value={against ? 'emot' : ''} onChange={(value) => change('mal', value)} options={[['', 'Gjorda mål'], ['emot', 'Insläppta mål']]} />}
         {!players && !cards && !coming && !lucky && !measured && groups.length > 1 && <Choice label="Vilka vanor" value={group} onChange={(value) => change('vanor', { shots: '', style: 'stil', cards: 'kort' }[value])} options={groups} />}
@@ -141,7 +143,7 @@ export function StatisticsPage() {
         {!measured && leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || cards || coming || lucky) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
         {(players || cards) && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}
       </div>
-      {pairs ? <BetsTogether /> : leads ? <Leads minute={minute} onMinute={(value) => change('minut', value === '45' ? '' : value)} question={params.get('fraga') === 'nasta' ? 'next' : params.get('fraga') === 'kvar' ? 'left' : params.get('fraga') === 'tryck' ? 'spell' : 'end'} onQuestion={(value) => change('fraga', value === 'next' ? 'nasta' : value === 'left' ? 'kvar' : value === 'spell' ? 'tryck' : '')} /> : beliefs ? <Beliefs /> : fees ? <UnibetFees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
+      {timing ? <WhenToBet /> : pairs ? <BetsTogether /> : leads ? <Leads minute={minute} onMinute={(value) => change('minut', value === '45' ? '' : value)} question={params.get('fraga') === 'nasta' ? 'next' : params.get('fraga') === 'kvar' ? 'left' : params.get('fraga') === 'tryck' ? 'spell' : 'end'} onQuestion={(value) => change('fraga', value === 'next' ? 'nasta' : value === 'left' ? 'kvar' : value === 'spell' ? 'tryck' : '')} /> : beliefs ? <Beliefs /> : fees ? <UnibetFees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
         : query.isError ? <StateNotice state="failed" title="Statistiken kunde inte hämtas" detail="Försök igen om en stund." />
           : !all.length ? <StateNotice state="empty" title="Siffrorna är inte klara än" detail="De räknas fram varje natt när matcherna är hämtade." />
             : compared ? (leagues.some((row) => row.numbers) ? <><LeagueTable leagues={leagues} /><AddedTime /></>

@@ -6,6 +6,7 @@ import type { HabitTeam, Shooter, Trait } from '../domain/habits';
 import { MatchHabits } from '../pages/match-detail/MatchHabits';
 import { expectedCounts, findings } from '../domain/habits';
 import { renderApp } from '../test/render-app';
+import { ODDS_DRIFT } from '../domain/when-to-bet';
 
 const trait = (value: number, leagueAverage: number, clear: boolean, rank: number): Trait => ({ value, leagueAverage, expected: value, matches: 15, clear, rank, teams: 20 });
 const shooter = (name: string, nextShot: number, nextOnTarget: number): Shooter => ({ playerId: name.length, name, position: 'F', matches: 10, shots: 20, onTarget: 8, matchesWithShot: 9, matchesOnTarget: 5, last: [2, 0, 3], lastOnTarget: [1, 0, 1], nextShot, nextOnTarget });
@@ -185,6 +186,16 @@ describe('statistics page', () => {
     expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Vanor' }));
     expect(await screen.findByRole('cell', { name: '17,0' })).toBeInTheDocument();
+  });
+
+  it('shows which way the odds go before kickoff, in shares that add up', async () => {
+    renderApp('/statistik?visa=tidigt', responses);
+    const falling = (await screen.findByRole('heading', { name: 'Oddset brukar sjunka' })).closest('section')!;
+    expect(within(falling).getByText('Över skott på mål').closest('li')).toHaveTextContent('−2,3 % i snitt364321');
+    expect(within(falling).queryByText('Över hörnor')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Spela tidigt?' })).toHaveAttribute('aria-pressed', 'true');
+    expect(ODDS_DRIFT.every((row) => row.down + row.up < 100 && (row.way === 'none' || (row.way === 'down') === row.change < 0))).toBe(true);
+    expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
   });
 
   it('says that a spell of shots does not lead to a goal, without a minute to choose', async () => {
