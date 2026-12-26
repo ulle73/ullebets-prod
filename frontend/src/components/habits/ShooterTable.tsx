@@ -34,10 +34,22 @@ export function useShooterChoice() {
   return { view, onView, line, onLine };
 }
 
-function LastTen({ values, line }: { values: number[]; line: number }) {
+/** What happened, not what will: how often a player comes on or goes off did not hold as a forecast. The last minutes are left out, for they cost few shots. */
+const OFTEN = { on: 4, off: 5, late: 85 };
+export function playingTime({ cameOn = [], wentOff = [], changesKnown = 0 }: Shooter): string | null {
+  const on = cameOn.filter(Boolean).length;
+  const off = wentOff.filter((minute) => minute > 0 && minute < OFTEN.late).length;
+  if (on >= OFTEN.on) return `inhoppare i ${on} av ${changesKnown}`;
+  return off >= OFTEN.off ? `utbytt i ${off} av ${changesKnown}` : null;
+}
+
+const change = (on = 0, off = 0) => `${on ? `, kom in i minut ${on}` : ''}${off ? `, byttes ut i minut ${off}` : ''}`;
+
+function LastTen({ values, line, shooter }: { values: number[]; line: number; shooter: Shooter }) {
+  const texts = values.map((value, index) => `${value}${change(shooter.cameOn?.[index], shooter.wentOff?.[index])}`);
   return (
-    <span className="last-ten" role="img" aria-label={`Senaste matcherna, äldst först: ${values.join(', ')}`}>
-      {values.map((value, index) => <i key={index} className={value > line ? undefined : value ? 'is-short' : 'is-zero'} style={{ height: `${value ? Math.min(value, 6) * 4 + 3 : 2}px` }} title={`${value}`} />)}
+    <span className="last-ten" role="img" aria-label={`Senaste matcherna, äldst först: ${texts.join('; ')}`}>
+      {values.map((value, index) => <i key={index} className={`${value > line ? '' : value ? 'is-short' : 'is-zero'}${shooter.cameOn?.[index] ? ' is-sub' : ''}`.trim() || undefined} style={{ height: `${value ? Math.min(value, 6) * 4 + 3 : 2}px` }} title={texts[index]} />)}
     </span>
   );
 }
@@ -54,10 +66,11 @@ export function ShooterTable({ rows, view, line, title, tone, most }: { most?: n
           {sortShooters(rows, view, line).slice(0, most).map((row) => {
             const { shooter, teamName, teamKey, note, to, out } = row;
             const chance = target ? shooter.nextOnTarget : shooter.nextShot;
+            const time = playingTime(shooter);
             return (
               <tr key={`${teamKey ?? ''}:${shooter.playerId}`} className={out ? 'is-out' : undefined}>
-                <th scope="row">{shooter.name}<span>{teamKey ? <Link to={`/lag/${encodeURIComponent(teamKey)}`}>{teamName}</Link> : POSITIONS[shooter.position ?? ''] ?? ''}{note && (to ? <> · <Link to={to}>{note}</Link></> : ` · ${note}`)}</span></th>
-                <td className="shooter-table__last"><LastTen values={target ? shooter.lastOnTarget : shooter.last} line={line} /></td>
+                <th scope="row">{shooter.name}<span>{teamKey ? <Link to={`/lag/${encodeURIComponent(teamKey)}`}>{teamName}</Link> : POSITIONS[shooter.position ?? ''] ?? ''}{note && (to ? <> · <Link to={to}>{note}</Link></> : ` · ${note}`)}{time && <em className="playing-time">{time}</em>}</span></th>
+                <td className="shooter-table__last"><LastTen values={target ? shooter.lastOnTarget : shooter.last} line={line} shooter={shooter} /></td>
                 <td data-label="Per match">{count((target ? shooter.onTarget : shooter.shots) / shooter.matches)}</td>
                 <td data-label={over}>{cleared(shooter, view, line)} av {shooter.matches}</td>
                 {line < 1
@@ -89,10 +102,12 @@ export function MissingShots({ teams, shooters = false }: { teams: { name: strin
   );
 }
 
-export function ShooterNote({ line }: { line: number }) {
+/** bench: a listed player is a substitute. Even those who came on had a shot less often than the chance says (test_playing_time.py). */
+export function ShooterNote({ line, shooters, bench = false }: { line: number; shooters: Shooter[]; bench?: boolean }) {
   return (
     <p className="habit-note">
-      Noll kan betyda att spelaren vilade eller var skadad.{' '}
+      Noll kan betyda att spelaren vilade eller var skadad.{shooters.some((shooter) => shooter.cameOn?.some(Boolean)) && ' En prick under stapeln betyder att spelaren hoppade in. Utbytt räknas före minut 85.'}{' '}
+      {bench && line < 1 && <><strong>Räkna med lägre chans för den som sitter på bänken.</strong>{' '}</>}
       {line < 1
         ? <><strong>Högre odds hos Unibet än vårt är inget speltips.</strong> Vi testade det på höstens matcher och hittade ingen säker vinst. Spelarna klarade linan mer sällan än vi trodde, bland annat för att alla inte spelade. Kolla startelvan först.</>
         : <><strong>De höga linorna är dyra.</strong> Den som spelat på alla hos Unibet sedan i somras hade förlorat en stor del av insatserna.</>}

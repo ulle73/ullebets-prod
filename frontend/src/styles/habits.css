@@ -36,8 +36,8 @@
 .shooter-table a { text-decoration:underline; text-decoration-color:rgba(255,255,255,.25); text-underline-offset:3px; }
 .shooter-table th:first-child { min-width:150px; }
 .shooter-tables .bet-table th, .shooter-tables .bet-table td { padding:10px 9px; }
-.last-ten { display:inline-flex; align-items:flex-end; gap:2px; height:28px; }
-.last-ten i { width:7px; border-radius:2px 2px 0 0; background:var(--team-home); }
+.last-ten { display:inline-flex; align-items:flex-end; gap:2px; height:33px; padding-bottom:5px; }
+.last-ten i { position:relative; width:7px; border-radius:2px 2px 0 0; background:var(--team-home); }
 .shooter-table--away .last-ten i { background:var(--team-away); }
 .last-ten .is-zero, .shooter-table--away .last-ten .is-zero { background:var(--color-text-muted); }
 
@@ -163,7 +163,11 @@
 }
 .match-rail .segmented { flex-wrap:wrap; }
 .shooter-choice { display:flex; flex-wrap:wrap; gap:8px; }
-.last-ten .is-short { opacity:.4; }
+.last-ten .is-short { background:color-mix(in srgb, var(--team-home) 40%, transparent); }
+.shooter-table--away .last-ten .is-short { background:color-mix(in srgb, var(--team-away) 40%, transparent); }
+/* Came on as a substitute. */
+.last-ten .is-sub::after { position:absolute; bottom:-5px; left:2px; width:3px; height:3px; border-radius:50%; background:var(--color-text-secondary); content:""; }
+.shooter-table th span .playing-time { display:block; font-style:normal; }
 .expected-counts td strong { font-size:18px; }
 .expected-counts td small { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
 .upcoming-counts th[scope='row'] a { color:inherit; font-weight:600; text-decoration:none; }

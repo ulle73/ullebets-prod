@@ -240,12 +240,22 @@ def _chance(rule: tuple[float, ...], *signs: float) -> float:
     return round(1 / (1 + exp(-rule[0] - sum(weight * sign for weight, sign in zip(rule[1:], signs, strict=True)))), 3)
 
 
+def _changes(incidents: list[dict[str, Any]], home: bool) -> dict[str, dict[Any, int]] | None:
+    """The minute each player came on and went off. None when the match has no substitutions at all: then the events are missing."""
+    subs = [i for i in incidents if i.get("incidentType") == "substitution" and i.get("time")]
+    if not subs:
+        return None
+    return {key: {i[role]["id"]: i["time"] for i in subs if i.get("isHome") is home and (i.get(role) or {}).get("id") is not None}
+            for key, role in (("on", "playerIn"), ("off", "playerOut"))}
+
+
 def _shooters(matches: list[dict[str, Any]], current: bool) -> list[dict[str, Any]]:
     """No chance is given when `current` is false: the shot maps are then older than the matches the chance was tested on."""
     recent = matches[-SHOOTER_MATCHES:]
     if len(recent) < MIN_MATCHES:
         return []
     names: dict[Any, dict[str, Any]] = {}
+    changes = [match.get("changes") for match in recent]
     shots = [Counter() for _ in recent]
     target = [Counter() for _ in recent]
     for index, match in enumerate(recent):
@@ -268,6 +278,9 @@ def _shooters(matches: list[dict[str, Any]], current: bool) -> list[dict[str, An
             "matches": len(recent), "shots": sum(c[pid] for c in shots), "onTarget": sum(c[pid] for c in target),
             "matchesWithShot": hit, "matchesOnTarget": hit_target, "last": [c[pid] for c in shots],
             "lastOnTarget": [c[pid] for c in target],
+            # What has happened, never a forecast: scripts/offline_v2/test_playing_time.py. Zero is no change, or a match without events.
+            "cameOn": [(c or {}).get("on", {}).get(pid, 0) for c in changes], "wentOff": [(c or {}).get("off", {}).get(pid, 0) for c in changes],
+            "changesKnown": sum(c is not None for c in changes),
             "nextShot": _chance(NEXT_SHOT, hit / len(recent), volume, fresh) if current else None,
             "nextOnTarget": _chance(NEXT_ON_TARGET, hit_target / len(recent), volume_target, fresh, volume) if current else None,
         })
@@ -402,6 +415,7 @@ def build_team_habits(
             open_play = [s for s in shots if s.get("situation") != "penalty"]
             matches[str(r.get(f"{side}_team_key") or "")].append({
                 "side": side, "own": own, "first": None if first is None else first is home,
+                "changes": _changes(incidents_by_match.get(key) or [], home),
                 "for": [s for s in open_play if s.get("isHome") is home],
                 "against": [s for s in open_play if s.get("isHome") is not home],
             })

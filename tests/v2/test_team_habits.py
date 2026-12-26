@@ -44,7 +44,8 @@ def league(rounds: int = 6) -> tuple[list[dict], dict, dict, dict]:
 class HabitTest(unittest.TestCase):
     def build(self, **change):
         results, stats, shots, goals = league()
-        return build_team_habits(results=change.get("results", results), stats=stats, shots_by_match=change.get("shots", shots), incidents_by_match=goals)
+        return build_team_habits(results=change.get("results", results), stats=stats, shots_by_match=change.get("shots", shots),
+                                 incidents_by_match=change.get("incidents", goals))
 
     def test_a_real_habit_stands_out_and_is_pulled_toward_the_league(self) -> None:
         teams = self.build()
@@ -174,6 +175,19 @@ class HabitTest(unittest.TestCase):
         self.assertEqual(shooters[2]["last"][-1], 0)
         self.assertEqual(shooters[2]["matchesWithShot"], shooters[2]["matches"] - 1)
         self.assertLess(shooters[2]["nextShot"], shooters[2]["matchesWithShot"] / shooters[2]["matches"])
+
+    def test_shooters_say_when_they_came_on_or_went_off(self) -> None:
+        results, _, _, events = league()
+        *_, before, last = [r for r in results if "a" in (r["home_team_key"], r["away_team_key"])]
+        for r, change in ((before, {"playerIn": {"id": 1}, "playerOut": {"id": 2}, "time": 61}), (last, {"playerIn": {"id": 9}, "playerOut": {"id": 1}, "time": 78})):
+            home = r["home_team_key"] == "a"
+            # The other team's change of a player with the same number must not count.
+            events[r["match_key"]] = [*events[r["match_key"]], {"incidentType": "substitution", "isHome": home, **change},
+                                      {"incidentType": "substitution", "isHome": not home, "playerIn": {"id": 0}, "playerOut": {"id": 2}, "time": 50}]
+        shooters = {s["playerId"]: s for s in self.build(incidents=events)["a"]["shooters"]}
+        self.assertEqual((shooters[1]["cameOn"][-3:], shooters[1]["wentOff"][-3:]), ([0, 61, 0], [0, 0, 78]))
+        self.assertEqual((shooters[2]["wentOff"][-3:], shooters[0]["cameOn"][-3:]), ([0, 61, 0], [0, 0, 0]))
+        self.assertEqual(shooters[1]["changesKnown"], 2)
 
     def test_takers_of_free_kicks_and_penalties_still_play(self) -> None:
         results, _, shots, _ = league()

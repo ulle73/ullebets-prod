@@ -170,7 +170,7 @@ export function StatisticsPage() {
               <MissingShots shooters teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />
               <ShooterTable view={view} line={line} rows={shooters.slice(0, limit)} />
               {shooters.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
-              <ShooterNote line={line} />
+              <ShooterNote line={line} shooters={shooters.map((row) => row.shooter)} />
             </> : word ? <StateNotice state="empty" title="Ingen träff" detail="Ändra sökningen eller välj en annan liga." /> : <StateNotice state="empty" title="Inget att visa just nu" detail="Skotten är inte hämtade för den här ligan än. Välj en annan liga." />)
               : <>{group === 'style' && <MissingShots teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />}<TeamTable key={group} teams={teams} group={group} /><p className="habit-note">Färgad siffra: tydligt högre (<span className="habit-key is-high">blå</span>) eller lägre (<span className="habit-key is-low">orange</span>) än ligan. Övriga skillnader kan vara slump. Tryck på en rubrik för att sortera.</p></>}
     </div>

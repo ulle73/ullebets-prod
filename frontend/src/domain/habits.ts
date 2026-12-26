@@ -30,6 +30,11 @@ export interface Shooter {
   matchesOnTarget: number;
   last: number[];
   lastOnTarget: number[];
+  /** The minute the player came on or went off in each of the last matches, zero for neither. Missing in profiles from before 27 December. */
+  cameOn?: number[];
+  wentOff?: number[];
+  /** How many of the matches have substitutions saved. */
+  changesKnown?: number;
   /** Null when too many of the team's last matches lack shot data. */
   nextShot: number | null;
   nextOnTarget: number | null;

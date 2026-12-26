@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Substitutions per shooter: history shown, forecast rejected, and a warning for the bench
+
+- Objective: a new statistic from data already stored. The site said a zero "can mean that the player rested" while 2,461 matches have the substitutions.
+- `scripts/offline_v2/test_playing_time.py`, rules written before the run, 2,192 player matches before 2026-09-15 and 10,412 after. As forecasts all three are
+  REJECTED, for the limits had to hold in both parts:
+  - Came on in 4 of 10: again next match 38.2 % [35.4, 40.8] against 9.2 % for the others after the split, 30.4 % [24.0, 36.0] against 12.2 before. The
+    limit was a third at the lower end.
+  - Taken off before minute 85 in 5 of 10: 41.8 % [38.7, 44.6] against 20.4 after, 37.0 % [31.9, 41.8] against 20.9 before.
+  - The minute: a player's usual minute is no better than that of the position (8.65 against 8.46 minutes of error).
+- Shown as what has happened, never as what will: "inhoppare i 7 av 10", "utbytt i 5 av 10", a dot under the bar when the player came on, the minute in
+  the label. Of 1,167 listed shooters 233 often came on and 239 often went off. `cameOn`, `wentOff`, `changesKnown` in `habits.shooters`, no model input.
+- The bench (rule added after the first run, before its own): the match page gives the full chance to a substitute. Among players who came on the chance of a
+  shot was 3.8 points too high [1.6, 5.9] after and 6.9 [3.0, 10.8] before, on target 6.5 and 4.8. Under the limit of 10, so the chance stays. The page
+  now says "Räkna med lägre chans för den som sitter på bänken" when a listed shooter is a substitute.
+- Also seen, no fault by the rule: after the split the chance is 3.6 points too low for players who neither often come on nor go off (z 6.0), 2.4 too high before.
+- Tested: Python 374 + 204 + 258 + 295 = 1,131 passed, frontend 229 passed, types, lint and build clean. Seen at 320, 374 and 900 px on live pages with
+  the new numbers put in locally.
+- Unproven: on the live site, until published and the team profiles are rebuilt. Old profiles show the pages as before.
+- Next justified test: the bench with real lineups, when a few hundred matches have them (50 stored lineups now).
+
 ### 2026-12-26 - Health check of the stored data, and the start page says when the odds were fetched
 
 - Objective: look for gaps behind the pages (results, statistics, odds, ungraded bets) after the late Championship results.
