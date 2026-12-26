@@ -1,16 +1,19 @@
-import { AFTER_SPELL, ENDINGS, FEWEST, LEAD_NAMES, LEADS, LEFT, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
+import { AFTER_SPELL, DOUBLE_CHANGE, ENDINGS, FEWEST, LEAD_NAMES, LEADS, LEFT, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
 import { Choice, ChoiceOrList } from './Choice';
 import { HalfCarryTable } from './HalfCarryTable';
 
 const MINUTES: [LeadMinute, string][] = [['15', '15 min'], ['30', '30 min'], ['45', 'Halvtid'], ['60', '60 min'], ['75', '75 min']];
-export type Question = 'end' | 'next' | 'left' | 'half' | 'spell';
-const QUESTIONS: [Question, string][] = [['end', 'Så slutar matchen'], ['next', 'Nästa mål'], ['left', 'Kvar av matchen'], ['half', 'Efter paus'], ['spell', 'Efter tryck']];
+export type Question = 'end' | 'next' | 'left' | 'half' | 'spell' | 'change';
+const QUESTIONS: [Question, string][] = [['end', 'Så slutar matchen'], ['next', 'Nästa mål'], ['left', 'Kvar av matchen'], ['half', 'Efter paus'], ['spell', 'Efter tryck'], ['change', 'Efter dubbelbyte']];
 const SIDES = ['home', 'draw', 'away'] as const;
 const ANSWERS = {
   end: { counts: ENDINGS, names: ['Hemmaseger', 'Oavgjort', 'Bortaseger'], label: 'Så slutar matcherna' },
   next: { counts: NEXT_GOAL, names: ['Hemmalaget', 'Inget mer mål', 'Bortalaget'], label: 'Vem som gör nästa mål' },
 } as const;
 const share = (part: number) => (part > 0 && part < 0.01 ? 'under 1 %' : `${Math.round(100 * part)} %`);
+
+/** The questions whose answer is the same at every minute. */
+const NO_MINUTE: Question[] = ['half', 'spell', 'change'];
 
 const decimals = (value: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -60,16 +63,44 @@ function AfterSpell() {
   );
 }
 
+/** Whether a team plays better after two or more changes at once. */
+function AfterChange() {
+  const text = (value: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (
+    <>
+      <p className="habit-note leads-answer"><strong>Efter ett dubbelbyte blir det fler skott, men inte fler mål.</strong> Tränaren byter ofta när laget är pressat. Efteråt skjuter laget 8&nbsp;% mer än väntat och släpper till 7&nbsp;% färre skott.</p>
+      <div className="bet-table bet-table--stack after-spell">
+        <table>
+          <thead><tr><th scope="col">Snitt per lag</th><th scope="col">15 min före bytet</th><th scope="col">15 min efter bytet</th></tr></thead>
+          <tbody>
+            {DOUBLE_CHANGE.map((row) => (
+              <tr key={row.name}>
+                <th scope="row">{row.name}</th>
+                <td data-label="15 min före bytet"><strong>{text(row.before)}</strong><small>väntat {text(row.beforeExpected)}</small></td>
+                <td data-label="15 min efter bytet"><strong>{text(row.after)}</strong><small>väntat {text(row.afterExpected)}</small></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="habit-note">Skillnaden är liten: ungefär ett extra skott på vart femte dubbelbyte. Målen blev som väntat åt båda håll.</p>
+      <p className="habit-note">”Väntat” räknas på minuten, ställningen och hur bra lagen är. Efter bytet räknas även skotten tidigare i matchen, så att ett lag inte ser bättre ut bara för att det värsta trycket ändå hade gått över. Vi kan inte bevisa att det är själva bytet som gör skillnaden.</p>
+      <p className="habit-note">Räknat den 26 december 2026 på 1&nbsp;140 tillfällen då ett lag för första gången bytte minst två spelare samtidigt, från paus till minut 75, i 866 matcher utan rött kort i sju ligor. Byten på grund av skada räknas inte. Vi har inte sparat Unibets liveodds.</p>
+    </>
+  );
+}
+
 /** How matches end and who scores next from the score at a minute, all teams together. */
 export function Leads({ minute, onMinute, question, onQuestion }: { minute: LeadMinute; onMinute: (value: LeadMinute) => void; question: Question; onQuestion: (value: Question) => void }) {
   const choices = (
     <>
       <ChoiceOrList label="Vad du vill veta" value={question} onChange={onQuestion} options={QUESTIONS} />
-      {question !== 'spell' && question !== 'half' && <Choice label={question === 'left' ? 'Kvar vid' : 'Ställningen vid'} value={minute} onChange={onMinute} options={MINUTES} />}
+      {!NO_MINUTE.includes(question) && <Choice label={question === 'left' ? 'Kvar vid' : 'Ställningen vid'} value={minute} onChange={onMinute} options={MINUTES} />}
     </>
   );
   if (question === 'left') return <>{choices}<WhatIsLeft minute={minute} /></>;
   if (question === 'half') return <>{choices}<HalfCarryTable /></>;
+  if (question === 'change') return <>{choices}<AfterChange /></>;
   if (question === 'spell') return <>{choices}<AfterSpell /></>;
   const { counts, names, label } = ANSWERS[question];
   const rows = LEADS.map((lead) => ({ lead, endings: counts[minute][lead], matches: matchesIn(counts[minute][lead]) }));

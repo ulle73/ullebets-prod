@@ -69,7 +69,7 @@ function TeamTable({ teams, group }: { teams: HabitTeam[]; group: TraitGroup }) 
   );
 }
 
-const QUESTION_IN: Record<string, Question> = { nasta: 'next', kvar: 'left', halvtid: 'half', tryck: 'spell' };
+const QUESTION_IN: Record<string, Question> = { nasta: 'next', kvar: 'left', halvtid: 'half', tryck: 'spell', byte: 'change' };
 
 const VIEWS: [string, [string, string][]][] = [
   ['Lag', [['', 'Vanor'], ['tur', 'Tur och otur'], ['ligor', 'Ligor']]],

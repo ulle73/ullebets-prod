@@ -1,4 +1,4 @@
-import { ENDINGS, LEADS, matchesIn, NEXT_GOAL, nextGoalPath, type LeadMinute } from '../domain/leads';
+import { DOUBLE_CHANGE, ENDINGS, LEADS, matchesIn, NEXT_GOAL, nextGoalPath, type LeadMinute } from '../domain/leads';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -219,6 +219,15 @@ describe('statistics page', () => {
     expect(screen.queryByRole('button', { name: 'Halvtid' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Kvar av matchen' }));
     expect(await screen.findByRole('button', { name: 'Halvtid' })).toBeInTheDocument();
+  });
+
+  it('shows that a double change gives more shots but no more goals', async () => {
+    renderApp('/statistik?visa=ledningar&fraga=byte', responses);
+    expect(await screen.findByText('Efter ett dubbelbyte blir det fler skott, men inte fler mål.')).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Egna skott' }).closest('tr')).toHaveTextContent('Egna skott2,11väntat 2,472,41väntat 2,23');
+    expect(screen.queryByRole('button', { name: 'Halvtid' })).toBeNull();
+    const [own, against] = DOUBLE_CHANGE.map((row) => row.after / row.afterExpected);
+    expect([Math.round(100 * own!), Math.round(100 * against!)]).toEqual([108, 93]);
   });
 
   it('says that an unusual first half is not repeated, and has it both ways', async () => {

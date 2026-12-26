@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - After a double change there are more shots, but no more goals
+
+Status: `VERIFIED` as description, cause and betting value `UNPROVEN`. Local, not published. Read only against the database.
+
+- `scripts/offline_v2/measure_substitutions.py`, rules written before the only run: a team's first change of two players or more in the same minute,
+  from the break to minute 75, injuries left out. 1,140 changes in 866 matches without a red card, seven leagues. The 15 minutes after, against what
+  the minute, the score, both teams' strength, the shots in the 15 minutes before and earlier in the match, and the other team's change say.
+- Own shots 2.41 against 2.23, x1.081 [1.037, 1.126] z 3.7. Shots against 2.12 against 2.28, x0.929 [0.889, 0.970] z -3.3. Both the same way before and
+  after 15 September. Goals x1.02 [0.90, 1.15] and goals against x1.00 [0.89, 1.13]: no, by the rule written first.
+- The check before the change: own shots x0.86, shots against x1.17. Coaches change when the team is under pressure, so without the shots before in
+  the count the effect would have been mistaken. What a coach sees beyond shots is not in the numbers, hence no claim about cause.
+- Page: "Efter dubbelbyte" under Statistik, Under matchen (`?visa=ledningar&fraga=byte`), and one new claim, 37 in all.
+- Checks: frontend 194 passed (one new), types, lint and build clean. Looked at 340 and 1170 px. No Python product code changed.
+- Next justified test: whether live shot odds move after a double change, if live odds are ever saved.
+
 ### 2026-12-26 - The waiting changes reviewed on real data; teams with the same number share the place
 
 Status: `VERIFIED` offline on the real rows, nothing written. Local, not published.

@@ -65,3 +65,13 @@ export const AFTER_SPELL = [
   { shots: '2 skott', times: 1414, scored: 15.6, scoredExpected: 16.2, next: 1.67, nextExpected: 1.53 },
   { shots: '3 skott eller fler', times: 1308, scored: 17.0, scoredExpected: 17.3, next: 1.78, nextExpected: 1.6 },
 ];
+
+/**
+ * Shots in the 15 minutes before and after a team changed two players or more at once, from the break to minute 75, beside what the minute, the score,
+ * the teams' strength and the shots so far say. Measured 2026-12-26 with scripts/offline_v2/measure_substitutions.py: 1,140 changes in 866 matches.
+ * After: own shots x1.08 (z 3.7), shots against x0.93 (z -3.3), both in the matches before and after 15 September. Goals x1.02 and x1.00.
+ */
+export const DOUBLE_CHANGE = [
+  { name: 'Egna skott', before: 2.11, beforeExpected: 2.47, after: 2.41, afterExpected: 2.23 },
+  { name: 'Skott emot', before: 2.75, beforeExpected: 2.35, after: 2.12, afterExpected: 2.28 },
+];
