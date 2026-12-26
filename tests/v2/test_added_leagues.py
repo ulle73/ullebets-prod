@@ -105,3 +105,27 @@ def test_the_old_formulas_skip_the_added_leagues(monkeypatch):
     assert len(calls) == 2 and all("a" not in command for command in calls)
     assert watch.score_captured_matches(repo_root=watch.ROOT, capture_summary=captured, skip=frozenset({"a", "c"}))["status"] == "skipped"
     assert len(calls) == 2
+
+
+def test_the_nightly_check_knows_the_goal_odds_of_two_unknown_teams(tmp_path, monkeypatch):
+    """146 reads their odds, the odds tables of the chain leave the match out. The check once compared with odds against without (26 December)."""
+    pd = pytest.importorskip("pandas")
+    train = pytest.importorskip("scripts.forward_v2.train_average_model")
+    np = train.np
+    (tmp_path / "forecasts").mkdir()
+    goals = dict(known=(1.6, 1.1), unknown=(2., .8))
+    relation = dict(none=[10., 9.], early=[[2.3, .5, -.1], [2.2, -.1, .5]], late=[[2.3, .5, -.1], [2.2, -.1, .5]])
+    counts = {k: train.expected_counts(relation, g, 48.) for k, g in goals.items()}
+    f = pd.DataFrame([dict(match_key=k, day=5., stat="totalShots", h=c["home"], a=c["away"]) for k, c in counts.items()])
+    for number in train.e218.CHOSEN:
+        f.to_parquet(tmp_path / f"forecasts/{train.e218.F[number]}.parquet")
+    pd.DataFrame([dict(match_key=k, day=d, gh=g[0], ga=g[1], kind="kambi") for k, g in goals.items() for d in (4., 5.)]).to_parquet(tmp_path / "goals_jobs.parquet")
+    table = pd.DataFrame([dict(match_key="known", day=5., h_now=np.log(1.6), a_now=np.log(1.1), lead=30., kind="kambi")])
+    monkeypatch.setattr(train.bench, "DATA", tmp_path)
+    monkeypatch.setattr(train.bench, "load", lambda name: pd.read_parquet(tmp_path / f"{name}.parquet"))
+    monkeypatch.setattr(train.od, "tables", lambda: (None, table, None))
+    matches = {k: dict(totalShots=relation) for k in goals}
+    assert train.goals_known(5.).index.tolist() == ["known", "unknown"]
+    assert train.same_as_research(matches, 5.) < 1e-9
+    matches["unknown"] = dict(totalShots=dict(relation, early=[[2.4, .5, -.1], [2.2, -.1, .5]]))
+    assert train.same_as_research(matches, 5.) > .05  # a relation that is really wrong still stops the night

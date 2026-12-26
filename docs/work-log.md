@@ -19,6 +19,31 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Training repair published, and a second stop in the nightly check of 218
+
+**Objective.** Get 218 trained again, with the Championship matches in it.
+
+**Status.** Rounding repair: published (`cfb09e0`). Training of 218: `FAILED`, no model since `average_218:2026-12-25`. Second repair: VERIFIED on
+local data, not published when this was written.
+
+**What happened.** Runs 51926013859 (schedule, without the repair) and 51926220906 (with it) both passed the fits and stopped in
+`same_as_research`: "The stored forecasts differ from the research chain by 5.4e-02". No model was stored, as intended.
+
+**Cause.** The check, not the model. Goal odds for Championship matches between two teams outside the team list had arrived for the first time. 146 reads
+them, the odds tables of the chain leave such matches out, so the check compared a forecast with goal odds against the stored relation
+without. A dry run on the same day: 7 of 91 matches differ (21 of 273 rows, 0.4 to 5.4 %), all of that kind, the rest at 1e-10.
+
+**Changed.** `scripts/forward_v2/train_average_model.py`: `goals_known()` gives the check, and the goals shown before the first capture, the odds of those
+matches too. The limit 1e-3, the forecasts and the bet rule are unchanged. One new test in `tests/v2/test_added_leagues.py`, which also
+shows that a relation that is really wrong still stops the night.
+
+**Verified.** On the tables of the dry run the largest difference is 1.8e-10 over all 91 matches. `tests/v2`: 1,053 passed (496 + 557).
+
+**Not proven.** A complete run on GitHub with the second repair. 218 has not placed a bet in the Championship. The seven bets stored there
+belong to `count_model_v1`. A model of 218 is valid for three days, so without a new one it stops betting in every league about 28 December.
+
+**Next.** Publish, start `train-average-model.yml`, read back `average_218:2026-12-26` and its Championship matches.
+
 ### 2026-12-26 - The chat widget is removed
 
 - The user approved it. The script pointed at a deployment that no longer exists (404); whoever took that address could have run code on the site.

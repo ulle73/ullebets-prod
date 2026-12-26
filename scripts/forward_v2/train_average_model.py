@@ -230,11 +230,22 @@ def price_models(today) -> dict:
     return out
 
 
+def goals_known(today) -> pd.DataFrame:
+    """match -> h_now, a_now (log expected goals), lead and kind: the goal odds every forecast of the day has seen.
+
+    The odds tables of the chain leave out matches between two teams outside the team list, but 146 reads their odds. 138 and 151 use the
+    stand-in there whatever the odds say, so the hours left do not matter and are set to 48.
+    """
+    now = od.tables()[1].query("day == @today").set_index("match_key")[["h_now", "a_now", "lead", "kind"]]
+    rest = bench.load("goals_jobs").query("day == @today and match_key not in @now.index").set_index("match_key")
+    return pd.concat([now, pd.DataFrame(dict(h_now=np.log(rest.gh), a_now=np.log(rest.ga), lead=48., kind=rest.kind))])
+
+
 def same_as_research(matches, today) -> float:
     """The stored relation at the goal odds known now must give the forecasts of the research chain. Largest relative difference."""
     f = [pd.read_parquet(bench.DATA / f"forecasts/{e218.F[n]}.parquet").set_index(bench.KEYS)[["h", "a"]] for n in e218.CHOSEN]
     f = np.exp(sum(np.log(x) for x in f) / len(f)).reset_index().query("day == @today and match_key in @matches")
-    now = od.tables()[1].query("day == @today").set_index("match_key")
+    now = goals_known(today)
     worst = 0.
     for r in f.itertuples():
         goals, lead = None, 0.
@@ -255,7 +266,7 @@ def fit(today) -> dict:
     with ProcessPoolExecutor(3) as pool:
         parts = list(pool.map(made, (by_138, by_146, by_151), [today] * 3, [keys] * 3))
     matches = relations([with_unknown(part, number, today, keys) for part, number in zip(parts, e218.CHOSEN)])
-    now = od.tables()[1].query("day == @today and kind == 'kambi'").set_index("match_key")
+    now = goals_known(today).query("kind == 'kambi'")
     for match, saved in matches.items():  # for the page, until a capture has been read
         saved["goals"] = [float(np.exp(now.h_now[match])), float(np.exp(now.a_now[match]))] if match in now.index else None
     stats = price_models(today)
