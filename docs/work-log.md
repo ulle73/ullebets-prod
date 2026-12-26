@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Published: 21 commits, statistics per player fetched, team profiles rebuilt
+
+Status: `VERIFIED` on the live site. The user approved the publishing, about 1,540 requests, the writes and the profiles.
+
+- `main` went from `c5c3cf7` to `dd3c870`. No one else had pushed in between.
+- Run 52008379936 of `update-teamstats-and-teamprofiles.yml` (`player_matches` 1540, `player_days` 0): success in 39 minutes. Asked 1,540, usable and stored 1,534,
+  errors 0, not stopped by the quota. Rejected: sofascore 15238001, 16421065, 16416337, 16416335, 15235439, 16310935. 376 profiles built, nine league tables stored.
+- Data check, sums per player against the team's own number in `match_stats_canonical`, 3,068 team matches: fouls equal in 100 %; tackles equal in 95.9 %, within
+  one in 98.4 %, mean -0.01, most 6 off. 340 stored profiles hold players.
+- Live: ten match pages nobody had opened answered in 0.49 to 0.63 s, again in 0.17 to 0.26 s, odds in 0.19 to 0.23 s. `/api/v1/referees` 200. 13 routes, all nine league
+  pages and two team pages opened at 374 px without error or overflow. Odds tab with model history at 320, 374 and 900 px; fouls on match, team and statistics pages.
+- `UNPROVEN`: Championship results the same evening, the calendar file on a phone, and whether fouls and tackles last from match to match. No chance is shown for them.
+- Next justified test: whether a player's fouls, fouls won and tackles last, rules written first, before any chance or price is shown.
+
 ### 2026-12-26 - The odds tab of a match: Unibet's odds first, shortcuts, and the older bets in plain words
 
 Status: `VERIFIED` locally. Not published. Display only: no chance, model or stored row changed.
