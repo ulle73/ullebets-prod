@@ -46,13 +46,14 @@ def test_a_team_gets_its_last_results_and_no_place_without_a_table(monkeypatch) 
     monkeypatch.setattr(recent, "read_league_table", lambda database, league: None)
     monkeypatch.setattr(recent, "read_season_goals", lambda *rest: None)
     database = {"match_results_canonical": Collection([match(day, "a", "x", (1, 0)) for day in range(1, 8)]), "fixtures_canonical": Collection([]),
-                "match_stats_canonical": Collection([])}
+                "match_stats_canonical": Collection([]), "raw_shotmaps": Collection([])}
     monkeypatch.setattr(recent.service, "utc_now", lambda: datetime(2026, 12, 7, tzinfo=UTC))
 
     found = recent.read_team_context(database, "a", "league")
 
     assert [row["matchKey"] for row in found["recent"]] == ["m6", "m5", "m4", "m3", "m2"]
     assert found["place"] is None
+    assert found["shots"] is None
 
 
 def test_goals_of_the_season_leave_out_other_seasons_later_and_stopped_matches() -> None:

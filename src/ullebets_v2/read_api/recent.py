@@ -5,10 +5,12 @@ from datetime import datetime
 from typing import Any
 
 from ullebets_v2.read_api import service
+from ullebets_v2.read_api.match_shots import read_team_shots
 from ullebets_v2.storage.collections import FIXTURES_CANONICAL, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL
 from ullebets_v2.support.tables import read_league_table
 
 LAST = 5
+SHOT_MATCHES = 10
 STOPPED = ["canceled", "cancelled", "abandoned"]
 FEWEST = 5
 
@@ -105,11 +107,12 @@ def read_context(database: Any, fixture: dict[str, Any], upcoming: bool) -> dict
 
 def read_team_context(database: Any, team_key: str, league_key: str | None) -> dict[str, Any]:
     read = service._together(
-        results=lambda: _results(database, [team_key], service.utc_now())[:LAST],
+        results=lambda: _results(database, [team_key], service.utc_now()),
         table=lambda: read_league_table(database, league_key) if league_key else None,
         goals=lambda: read_season_goals(database, league_key, {"team": team_key}, service.utc_now()),
     )
-    chances = _chances(database, read["results"])
+    latest = read["results"][:LAST]
+    more = service._together(chances=lambda: _chances(database, latest), shots=lambda: read_team_shots(database, read["results"][:SHOT_MATCHES], team_key))
     rows = (read["table"] or {"rows": []})["rows"]
     place = next(({"position": row["position"], "points": row["points"], "teams": len(rows)} for row in rows if row["teamKey"] == team_key), None)
-    return service._iso({"recent": [_row(r, team_key, chances) for r in read["results"]], "place": place, "goals": read["goals"]})
+    return service._iso({"recent": [_row(r, team_key, more["chances"]) for r in latest], "place": place, "goals": read["goals"], "shots": more["shots"]})

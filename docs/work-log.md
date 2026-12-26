@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Where a team shoots from
+
+Status: `VERIFIED` locally. Not published. Nothing written to the database.
+
+- `scripts/offline_v2/test_shot_places.py`, same gate as the other team habits (z 3 or more and the right sign before and after 2026-09-15), 2,251 team
+  matches in seven leagues. A team's own shots: left z 4.2, right 4.9, close to goal 3.6, 22 m or further 5.1, distance 6.5, all `VERIFIED`; slope 0.20-0.35,
+  so about a quarter of the difference to the league shows in the next match. Shots given away: far 3.9 and distance 3.8 hold; left 0.0, right 1.4 and
+  close 1.0 are `REJECTED`. "Weak on one flank" is therefore not a tip.
+- Team page: "Varifrån skotten kommer", the shots of the last ten matches on half a pitch, own or given away, with shares against the league
+  (constants per league in `domain/team-shots.ts`). The side of shots given away is seen in the picture but never given as a number.
+  Files: `read_team_shots` in `read_api/match_shots.py`, `read_api/recent.py`, `components/TeamShotMap.tsx`. At least five whole maps are needed.
+- New belief: "Laget är svagt på ena kanten", no. 41 in all.
+- Reads: the context of the team page took 0.2-0.5 s with ten matches of shots, about 13-16 kB more before packing.
+- Checks: Python 1,126 passed, frontend 201 passed, types, lint and build clean. Looked at with the local API at 320, 800 and 1140 px, the belief at 374 px.
+- Not proven: that Unibet's odds miss any of this. Not tested, no claim on the site.
+
 ### 2026-12-26 - How a played match went, shot by shot
 
 Status: `VERIFIED` locally. Not published. Nothing written to the database.

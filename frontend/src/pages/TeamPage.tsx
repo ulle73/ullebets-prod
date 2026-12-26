@@ -11,6 +11,7 @@ import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoic
 import { TeamKeys } from '../components/habits/TeamKeys';
 import { GoalShares } from '../components/GoalShares';
 import { PastGames } from '../components/PastGames';
+import { TeamShotMap } from '../components/TeamShotMap';
 import { TeamMatches } from '../components/TeamMatches';
 import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
@@ -33,7 +34,7 @@ export function TeamPage(){
  const habits=(contexts.home??contexts.away)?.specials?.habits;const teamName=team.teamName??team.teamKey;const sides:HabitSide[]=habits&&Object.keys(habits.traits).length?[{tone:'home',name:teamName,habits}]:[];const keys=findings(teamName,habits);const groups=groupsIn(sides.map((side)=>side.habits));
  const venues:ProfileContextKey[]=contexts.all?['all','home','away']:['home','away'];
  const hasHabits=Boolean(habits&&sides.length);
- const parts:Section[]=[...(data.context?.goals?.team?[['mal','Mål']] satisfies Section[]:[]),...(hasHabits?[['sticker-ut','Sticker ut'],['skyttar','Skyttar']] satisfies Section[]:[]),...(hasHabits&&habits?.booked?.length?[['kort','Kort']] satisfies Section[]:[]),...(hasHabits?[['vanor','Vanor'],['form','Form']] satisfies Section[]:[]),...(availableContext?[['nyckeltal','Nyckeltal']] satisfies Section[]:[])];
+ const parts:Section[]=[...(data.context?.goals?.team?[['mal','Mål']] satisfies Section[]:[]),...(hasHabits?[['sticker-ut','Sticker ut'],['skyttar','Skyttar']] satisfies Section[]:[]),...(hasHabits&&data.context?.shots?[['skottplatser','Skottplatser']] satisfies Section[]:[]),...(hasHabits&&habits?.booked?.length?[['kort','Kort']] satisfies Section[]:[]),...(hasHabits?[['vanor','Vanor'],['form','Form']] satisfies Section[]:[]),...(availableContext?[['nyckeltal','Nyckeltal']] satisfies Section[]:[])];
  return <div className="page-stack team-profile-page">
   <header className="team-profile-header">
    <div className="team-profile-header__identity">
@@ -62,6 +63,7 @@ export function TeamPage(){
   {habits&&sides.length?<>
    <section id="sticker-ut" className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
    <section id="skyttar" className="team-section"><header><h2>Skyttar</h2>{habits.shooters.length>0&&<ShooterChoice {...choice}/>}</header><MissingShots shooters teams={[{name:teamName,habits}]}/>{habits.shooters.length>0&&<><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/><SetTakers sides={[{name:teamName,tone:'home',habits}]}/></>}</section>
+   {data.context?.shots&&<TeamShotMap data={data.context.shots} league={league?.leagueKey} name={teamName}/>}
    {habits.booked?.length?<section id="kort" className="team-section"><h2>Får kort oftare än andra</h2><BookedTable rows={habits.booked.map((player)=>({player}))}/><BookedNote/></section>:null}
    <section id="vanor" className="team-section"><header><h2>Vanor mot ligan</h2>{groups.length>1&&<Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups}/>}</header>{group==='style'&&<MissingShots teams={sides}/>}<HabitTable sides={sides} group={group}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
    <section id="form" className="team-section"><h2>Form mot motståndet, senaste 5</h2><FormTable sides={sides}/><p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare.</p></section>

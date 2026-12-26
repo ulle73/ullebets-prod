@@ -1,3 +1,4 @@
+import type { TeamShots } from './team-shots';
 export interface RecentMatch {
   matchKey: string; startTime: string; atHome: boolean;
   opponentKey: string; opponentName: string | null;
@@ -15,7 +16,7 @@ export interface MatchContext { home: RecentMatch[]; away: RecentMatch[]; meetin
 /** 1:a, 2:a, 3:e, 11:e, 21:a */
 export const ordinal = (n: number) => `${n}:${[1, 2].includes(n % 10) && ![11, 12].includes(n % 100) ? 'a' : 'e'}`;
 
-export interface TeamContext { recent: RecentMatch[]; place: (Place & { teams: number }) | null; goals?: { team: TeamGoals | null; league: GoalCounts } | null }
+export interface TeamContext { recent: RecentMatch[]; place: (Place & { teams: number }) | null; goals?: { team: TeamGoals | null; league: GoalCounts } | null; shots?: TeamShots | null }
 
 export const one = (value: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 

@@ -558,3 +558,18 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .match-shots__best th span { margin-left:8px; color:var(--color-text-secondary); font-weight:400; }
 @media (max-width:700px) { .xg-race__plot { height:150px; } .match-shots__grid { grid-template-columns:minmax(0,1fr); padding-inline:14px; } .shot-half svg { max-height:none; } .match-shots__best { width:calc(100% - 28px); margin-inline:14px; } }
 @media (max-width:620px) { .match-shots__picked { min-height:42px; } .match-shots__best th span { display:block; margin-left:16px; } }
+/* Where a team shoots from. */
+.team-shots { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:12px 32px; align-items:start; }
+.team-shots .shot-half svg { cursor:default; }
+.team-shots__zones + .habit-note { margin-top:10px; }
+.team-shots .shot-half circle { stroke-width:.25; fill:var(--tone); fill-opacity:.22; }
+.team-shots .shot-half circle.is-goal { fill-opacity:1; stroke-width:.3; }
+.team-shots .team-shots__side { stroke:rgba(255,255,255,.14); stroke-dasharray:.8 .8; }
+.team-shots__zones { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.team-shots__zones :is(th,td) { padding:10px 0; border-bottom:1px solid var(--color-border); font-size:14px; text-align:right; }
+.team-shots__zones th[scope=row] { font-weight:600; text-align:left; }
+.team-shots__zones th span:not(.sr-only) { display:block; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
+.team-shots__zones thead th { padding-top:0; color:var(--color-text-secondary); font-size:12px; font-weight:500; }
+.team-shots__zones td { width:22%; font-weight:700; }
+.team-shots__zones td:nth-child(3) { color:var(--color-text-secondary); font-weight:500; }
+@media (max-width:700px) { .team-shots { grid-template-columns:minmax(0,1fr); } }

@@ -1,6 +1,6 @@
 from tests.v2.test_read_api import FakeCollection, FakeDatabase
 
-from ullebets_v2.read_api.match_shots import complete, read_match_shots
+from ullebets_v2.read_api.match_shots import complete, read_match_shots, read_team_shots
 
 
 def shot(home: bool, minute: int, kind: str = "miss", **more) -> dict:
@@ -37,3 +37,21 @@ def test_a_shot_without_a_place_and_a_card_outside_playing_time_are_left_out():
         card, {**card, "time": -5}, {**card, "rescinded": True}, {**card, "incidentClass": "yellow"}, {**card, "incidentClass": "yellowRed", "time": 80}])
     assert len(found["shots"]) == 1
     assert [(c["minute"], c["player"], c["home"]) for c in found["redCards"]] == [(55, "Röd", False), (80, "Röd", False)]
+
+
+def test_a_team_gets_its_own_and_given_away_shots_from_whole_maps_only():
+    def result(number: int, **more) -> dict:
+        return {"match_key": f"m{number}", "home_team_key": "a" if number % 2 else "b", "away_team_key": "b" if number % 2 else "a",
+                "home_score": 1, "away_score": 0, **more}
+
+    shots = [shot(True, 7, "goal", playerCoordinates={"x": 5, "y": 20}), shot(False, 9), shot(False, 20, situation="penalty")]
+    database = FakeDatabase(raw_shotmaps=FakeCollection(
+        [{"match_key": f"m{n}", "payload": shots} for n in range(1, 7)] + [{"match_key": "m1", "payload": shots[:1]}]))
+    results = [result(n) for n in range(1, 7)]
+    found = read_team_shots(database, results, "a")
+    assert (found["matches"], len(found["own"]), len(found["against"])) == (6, 6, 6)
+    assert sum(s["kind"] == "goal" for s in found["own"]) == 3
+    assert found["own"][0] == {"x": 5, "y": 20, "kind": "goal", "xg": 0.12}
+    assert read_team_shots(database, [*results[:5], result(6, home_score=2)], "a")["matches"] == 5
+    assert read_team_shots(database, results[:4], "a") is None
+    assert read_team_shots(database, [], "a") is None
