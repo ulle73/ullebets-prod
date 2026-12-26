@@ -4,7 +4,7 @@ import pytest
 
 from ullebets_v2.enrichment.backfill import build_canonical_match_enrichment_from_raw
 from ullebets_v2.matchup_evaluation.results import build_matchup_result_docs
-from ullebets_v2.settlement.cards import CARD_RULE_FROM, attach_booked_cards, bookmaker_stats, count_cards
+from ullebets_v2.settlement.cards import CARD_RULE_FROM, add_zero_stats, attach_booked_cards, bookmaker_stats, count_cards
 from ullebets_v2.settlement.service import run_forward_bet_settlement, run_model_snapshot_settlement
 
 NOW = datetime(2026, 12, 27, tzinfo=UTC)
@@ -98,6 +98,40 @@ def test_latest_incidents_win_and_other_statistics_pass_through():
     assert stats[2]["booked_cards"] == 4
     corner = {"match_key": "m", "stat_key": "cornerKicks", "source_date": CARD_RULE_FROM, "actual_value": 9}
     assert bookmaker_stats([corner]) == [corner]
+
+
+def other_stats(source_date=CARD_RULE_FROM, stats=("cornerKicks", "fouls")):
+    return [{**row, "stat_key": stat, "actual_value": 5} for stat in stats for row in rows(source_date)]
+
+
+def zeros(stats, payload):
+    raw = [{"match_key": "m", "payload": payload}]
+    add_zero_stats(stats, raw)
+    attach_booked_cards(stats, raw)
+    return {(row["stat_key"], row["scope"]): row.get("booked_cards", row["actual_value"]) for row in stats if row.get("zero_from_absence")}
+
+
+def test_a_match_without_a_yellow_card_is_settled():
+    stats = other_stats()
+    found = zeros(stats, [{"incidentType": "period", "text": "FT"}])
+    assert found == {(stat, scope): 0 for stat in ("yellowCards", "offsides") for scope in ("home", "away", "all")}
+    assert (graded(stats)["actual_value"], graded(stats)["settlement_result"]) == (0, "loss")
+
+
+def test_a_straight_red_still_counts_when_nobody_got_a_yellow():
+    assert zeros(other_stats(), [card("red")])["yellowCards", "all"] == 2
+
+
+@pytest.mark.parametrize(("stats", "payload", "expected"), [
+    (other_stats(), [card("yellow")], {"offsides"}),  # the card statistic is missing, not zero
+    (other_stats(), None, {"offsides"}),
+    (other_stats(), [], {"offsides"}),
+    (other_stats(stats=("cornerKicks",)), [card("red")], set()),  # half the statistics are missing
+    (other_stats(BEFORE), [card("red")], set()),
+    ([*other_stats(), *rows()], [card("red")], {"offsides"}),
+])
+def test_zero_is_only_added_when_it_is_known(stats, payload, expected):
+    assert {stat for stat, _ in zeros(stats, payload)} == expected
 
 
 def test_rebuild_from_raw_stores_the_count_beside_the_statistic():

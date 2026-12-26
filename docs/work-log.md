@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Bets on cards and offsides are settled when neither team had any
+
+Status: `VERIFIED` locally on stored matches, not published. No database writes. Effect on a real bet `UNPROVEN`, no such bet exists yet.
+
+- Fault: with no row for the statistic, `settle` gives `missing_actual` and the bet stays open for ever. Such matches are nearly always unders
+  that won, so the record would lean against unders. It is the settlement half of the fault in the entry below.
+- `settlement/cards.py` `add_zero_stats`, called from `enrichment/replay.py` and `enrichment/backfill.py` before the card count. Adds rows
+  with 0 for the full match when corners and fouls are there. For cards the incidents must also show that no player got a yellow. The rows
+  carry `zero_from_absence`. Only matches from 2026-12-26, the same date as the card rule, so stored outcomes are not touched.
+- Tried read only on all 1,929 played matches with the date limit off: 38 of 55 matches without a card row get a count, 17 have no incidents
+  and stay open. In 3 of the 38 there was a straight red, which Unibet counts as 2, so a plain zero would have been wrong. Offsides: 100.
+- Offsides cannot be checked against incidents. Support for zero: no stored total is 0, and the spread of the other matches gives about 80.
+- Model input: the ratings code already reads a missing card or offside as zero (`ratings.py`, `ZERO`), so new rows say the same.
+- 35 stored forward bets are on cards or offsides, none on a match without a row.
+- Also looked at: shots by score state. The team's own reaction and the adjusted history are already `REJECTED` (test_state_habits, 086) and
+  the expected shots by state are on the match page, so nothing new was run.
+- Checks: Python 343 + 202 + 252 + 295 = 1,092 passed. Frontend unchanged since 160 passed.
+- Next justified test: that the first match without a yellow card after publishing gets a card row and settles its bets.
+
 ### 2026-12-26 - The leagues side by side, and matches without a card counted as zero
 
 Status: league table and zero fix `VERIFIED` locally, not published. The live site shows neither until the team profiles are rebuilt. No database writes.

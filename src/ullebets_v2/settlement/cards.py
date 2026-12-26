@@ -59,13 +59,42 @@ def count_cards(payload: Any) -> dict[str, dict[str, int | None]] | None:
             "yellows": yellows}
 
 
+def _latest_incidents(raw_incidents: list[dict[str, Any]], wanted: set[Any]) -> dict[Any, Any]:
+    rows = [raw for raw in raw_incidents if raw["match_key"] in wanted]
+    return {raw["match_key"]: raw.get("payload") for raw in sorted(rows, key=lambda raw: str(raw.get("fetched_at") or ""))}
+
+
+def add_zero_stats(stat_rows: list[dict[str, Any]], raw_incidents: list[dict[str, Any]]) -> None:
+    """Add the zeros the source leaves out when neither team had a yellow card or an offside.
+
+    Without them a bet on such a match is never settled, and those are nearly always unders that won. The rest of the
+    statistics must be there, and for cards the incidents must agree that no player got a yellow.
+    """
+    found: dict[Any, dict[Any, dict[str, Any]]] = defaultdict(dict)
+    named: dict[Any, set[Any]] = defaultdict(set)
+    for row in stat_rows:
+        if str(row.get("source_date") or "") >= CARD_RULE_FROM:
+            named[row["match_key"]].add(row["stat_key"])
+            if row["period"] == "ALL":
+                found[row["match_key"]][row["stat_key"], row["scope"]] = row
+    complete = {key for key, rows in found.items() if all((stat, scope) in rows for stat in ("cornerKicks", "fouls") for scope in ("home", "away", "all"))}
+    payloads = _latest_incidents(raw_incidents, {key for key in complete if CARD_STAT not in named[key]})
+    for key in complete:
+        for stat in (CARD_STAT, "offsides"):
+            if stat in named[key]:
+                continue
+            if stat == CARD_STAT:
+                cards = count_cards(payloads.get(key))
+                if not payloads.get(key) or cards is None or any(cards["yellows"].values()):
+                    continue
+            stat_rows.extend({**found[key]["cornerKicks", scope], "stat_key": stat, "actual_value": 0, "zero_from_absence": True}
+                             for scope in ("home", "away", "all"))
+
+
 def attach_booked_cards(stat_rows: Iterable[dict[str, Any]], raw_incidents: list[dict[str, Any]]) -> None:
     """Add ``booked_cards`` where the incidents explain the yellow card statistic."""
     rows = [row for row in stat_rows if uses_card_rule(row) and row.get("period") == "ALL"]
-    wanted, payloads = {row["match_key"] for row in rows}, {}
-    for raw in sorted(raw_incidents, key=lambda raw: str(raw.get("fetched_at") or "")):
-        if raw["match_key"] in wanted:
-            payloads[raw["match_key"]] = raw.get("payload")
+    payloads = _latest_incidents(raw_incidents, {row["match_key"] for row in rows})
     counts = {key: count_cards(payload) for key, payload in payloads.items()}
     for row in rows:
         count = counts.get(row["match_key"])

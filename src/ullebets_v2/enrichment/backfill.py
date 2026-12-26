@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from ullebets_v2.enrichment.replay import iter_stat_rows_from_statistics_payload
-from ullebets_v2.settlement.cards import attach_booked_cards
+from ullebets_v2.settlement.cards import add_zero_stats, attach_booked_cards
 
 
 def _date_query(dates: list[str] | None) -> dict[str, Any]:
@@ -159,6 +159,7 @@ def build_canonical_match_enrichment_from_raw(
     match_results = list(match_results_by_key.values())
     match_results.sort(key=lambda row: (row["source_date"], row["match_key"]))
     match_stats_canonical = list(match_stats_by_key.values())
+    add_zero_stats(match_stats_canonical, raw_incidents)
     attach_booked_cards(match_stats_canonical, raw_incidents)
     match_stats_canonical.sort(
         key=lambda row: (row["match_key"], row["stat_key"], row["period"], row["scope"])
