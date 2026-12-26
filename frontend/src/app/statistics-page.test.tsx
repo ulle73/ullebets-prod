@@ -183,7 +183,7 @@ describe('statistics page', () => {
     const kept = screen.getAllByRole('cell').map((cell) => Number.parseFloat(cell.textContent.replace(',', '.')));
     expect(kept).toEqual([...kept].sort((a, b) => a - b));
     expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Lag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Vanor' }));
     expect(await screen.findByRole('cell', { name: '17,0' })).toBeInTheDocument();
   });
 

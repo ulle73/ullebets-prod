@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The statistics menu in four groups, and all matches on the team page
+
+Status: `VERIFIED` locally. Not published. "Alla" on the team page is `UNPROVEN` live until the profiles are rebuilt; until then the page shows home
+and away as before.
+
+- Statistics: ten views in one block are now four named groups (Lag, Spelare, Matcher, Spel), all in sight. Three views have shorter or clearer
+  names: Lag is Vanor, Kommande matcher is Kommande and Ledningar is Under matchen. The addresses are the same. `GroupedChoice` in `Choice.tsx`.
+- Team page: "Alla" beside Hemma and Borta, chosen from the start when the profiles have it. The mean of the two venues, each from all matches of
+  the team (`allMatchesContext`), against the teams in the league now. The match list below holds both. `read_team` sends `comparison`.
+- Looked at with real Premier League numbers at 360, 560, 768 and 1300 px, no sideways scroll.
+- Left as is: the standing 30-bar charts with slanted labels on wide screens, chosen by the owner on 2026-08-30. The labels still collide there.
+- Checks: frontend 179 passed (2 new), types, lint and build clean. Python 365 + 202 + 256 + 295 = 1,118 passed.
+- Next justified test: open a team page live after the next profile build and see that "Alla" is there.
+
 ### 2026-12-26 - A spell of shots does not lead to more goals
 
 Status: `REJECTED` as a live signal for goals and for shots. Shown as a fact, not published. Against live odds `UNPROVEN`, they are not saved.

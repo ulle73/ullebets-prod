@@ -1030,13 +1030,14 @@ def read_team(database: Any, team_key: str, *, match_limit: int = 40) -> dict[st
     )
     match_keys = [str(row.get("match_key")) for row in fixtures if row.get("match_key")]
     results = _latest_results(database, match_keys)
+    contexts = {side: _profile_summary(current_by_type.get(side)) for side in ("home", "away")}
+    for side, summary in contexts.items():
+        if summary is not None:
+            summary["comparison"] = current_by_type[side].get("comparison")
     return {
         "team": _team_summary(team),
         "league": _league_summary(league) if league else None,
-        "contexts": {
-            "home": _profile_summary(current_by_type.get("home")),
-            "away": _profile_summary(current_by_type.get("away")),
-        },
+        "contexts": contexts,
         "matches": [_match_summary(row, results.get(str(row.get("match_key")))) for row in fixtures],
     }
 

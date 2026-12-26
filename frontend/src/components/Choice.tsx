@@ -8,6 +8,20 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
   );
 }
 
+/** Many choices that are easier to find by what they are about. All of them are always in sight. */
+export function GroupedChoice<T extends string>({ label, value, groups, onChange }: { label: string; value: T; groups: [string, [T, string][]][]; onChange: (value: T) => void }) {
+  return (
+    <div className="grouped-choice" role="group" aria-label={label}>
+      {groups.map(([name, options]) => (
+        <div key={name} role="group" aria-label={name}>
+          <span aria-hidden="true">{name}</span>
+          <div>{options.map(([key, text]) => <button type="button" key={key} aria-pressed={key === value} onClick={() => onChange(key)}>{text}</button>)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const NARROW = '(max-width:640px)';
 const watch = (changed: () => void) => {
   const media = window.matchMedia?.(NARROW);

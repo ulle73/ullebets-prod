@@ -2,7 +2,7 @@ import { PageTitle } from '../components/PageTitle';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Choice } from '../components/Choice';
+import { Choice, GroupedChoice } from '../components/Choice';
 import { EntityLink } from '../components/EntityLink';
 import { BookedNote, BookedTable, sortBooked } from '../components/habits/BookedTable';
 import { LuckLists, LuckNote } from '../components/habits/LuckTable';
@@ -68,6 +68,13 @@ function TeamTable({ teams, group }: { teams: HabitTeam[]; group: TraitGroup }) 
   );
 }
 
+const VIEWS: [string, [string, string][]][] = [
+  ['Lag', [['', 'Vanor'], ['tur', 'Tur och otur'], ['ligor', 'Ligor']]],
+  ['Spelare', [['skyttar', 'Skyttar'], ['kort', 'Kort']]],
+  ['Matcher', [['matcher', 'Kommande'], ['ledningar', 'Under matchen']]],
+  ['Spel', [['kombinera', 'Kombinera'], ['avgift', 'Unibets avgift'], ['myter', 'Stämmer det?']]],
+];
+
 export function StatisticsPage() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
@@ -126,7 +133,7 @@ export function StatisticsPage() {
         <p>{pairs ? 'Vilka spel i samma match går in tillsammans? För dig som kombinerar.' : leads ? 'Så slutar matchen, vem som gör nästa mål och hur mycket som är kvar vid varje tidpunkt.' : compared ? 'Så skiljer sig ligorna åt i mål, hörnor, kort och skott.' : beliefs ? 'Vanliga sanningar om fotboll och spel, prövade mot våra egna matcher.' : fees ? 'Så mycket tar Unibet på varje sorts spel, räknat ur oddsen.' : lucky ? 'Lagen vars mål skiljer sig mest från chanserna de skapat eller släppt till.' : coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : cards ? 'Spelarna som oftast får gult eller rött kort.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
       </header>
       <div className="bet-filters">
-        <Choice label="Vad som visas" value={pairs ? 'kombinera' : leads ? 'ledningar' : compared ? 'ligor' : beliefs ? 'myter' : fees ? 'avgift' : lucky ? 'tur' : coming ? 'matcher' : cards ? 'kort' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} options={[['', 'Lag'], ['ligor', 'Ligor'], ['skyttar', 'Skyttar'], ['kort', 'Kort'], ['tur', 'Tur och otur'], ['matcher', 'Kommande matcher'], ['ledningar', 'Ledningar'], ['kombinera', 'Kombinera spel'], ['avgift', 'Unibets avgift'], ['myter', 'Stämmer det?']]} />
+        <GroupedChoice label="Vad som visas" value={pairs ? 'kombinera' : leads ? 'ledningar' : compared ? 'ligor' : beliefs ? 'myter' : fees ? 'avgift' : lucky ? 'tur' : coming ? 'matcher' : cards ? 'kort' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} groups={VIEWS} />
         {coming && <Choice label="Vad som räknas" value={stat} onChange={(value) => change('antal', value === 'offsides' ? '' : value)} options={Object.entries(COUNT_NAMES) as [CountStat, string][]} />}
         {lucky && <Choice label="Gjorda eller insläppta mål" value={against ? 'emot' : ''} onChange={(value) => change('mal', value)} options={[['', 'Gjorda mål'], ['emot', 'Insläppta mål']]} />}
         {!players && !cards && !coming && !lucky && !measured && groups.length > 1 && <Choice label="Vilka vanor" value={group} onChange={(value) => change('vanor', { shots: '', style: 'stil', cards: 'kort' }[value])} options={groups} />}

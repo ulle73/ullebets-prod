@@ -1,7 +1,7 @@
 import type { RichTeamProfileContext, RichTeamResponse } from './drilldown-types';
 import type { TeamProfileStatNode } from './types';
 
-export type ProfileContextKey='home'|'away';
+export type ProfileContextKey='all'|'home'|'away';
 export type Orientation='for'|'against';
 export interface TeamStatInsight{context:ProfileContextKey;orientation:Orientation;statKey:string;period:string;value:number;rank:number|null;leagueAverage:number|null;deviationPct:number|null;}
 
@@ -25,6 +25,18 @@ export const TEAM_PROFILE_PERIODS = [
 ] as const;
 
 export interface TeamStatChartRow{rowKey:string;statKey:string;label:string;period:string;periodLabel:string;value:number|null;leagueAverage:number|null;deviationPct:number|null;deviationLabel:string;valueLabel:string;}
+
+/** Home and away together: the mean of the two venues, each from all matches of the team, so that a run of home matches does not decide. */
+export function allMatchesContext(contexts:RichTeamResponse['contexts']):RichTeamProfileContext|null{
+ const{home,away}=contexts;
+ if(!home?.comparison||!away?.comparison)return null;
+ const mean=(orientation:Orientation,field:'value'|'leagueAverage')=>Object.fromEntries(Object.entries(home.comparison?.[orientation]??{}).map(([statKey,periods])=>[statKey,Object.fromEntries(Object.entries(periods).flatMap(([period,node])=>{
+  const other=away.comparison?.[orientation]?.[statKey]?.[period];
+  return other?[[period,{value:(node[field]+other[field])/2,...(field==='value'&&node.rank!==undefined?{rank:node.rank}:{})}]]:[];
+ }))]));
+ const games=[...home.games,...away.games].sort((left,right)=>(right.date??'').localeCompare(left.date??''));
+ return{...home,games,statistics:{for:mean('for','value'),against:mean('against','value'),leagueAverage:{for:mean('for','leagueAverage'),against:mean('against','leagueAverage')}}};
+}
 
 function nodeValue(node:TeamProfileStatNode|undefined):number|null{return typeof node?.value==='number'?node.value:null;}
 export function deviationPct(value:number,average:number|null):number|null{return average===null||average===0?null:((value-average)/average)*100;}

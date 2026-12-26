@@ -359,7 +359,11 @@ export interface TeamProfileGame {
   opponentTeamKey: string | null;
 }
 
+export type ComparisonStats = Record<string, Record<string, { value: number; leagueAverage: number; rank?: number }>>;
+
 export interface TeamProfileContext {
+  /** From all matches of the team, at the level of this venue. Missing until the profiles are rebuilt. */
+  comparison?: { for?: ComparisonStats; against?: ComparisonStats } | null;
   profileKey: string | null;
   profileDate: string | null;
   generatedAt: string | null;
