@@ -1,3 +1,4 @@
+import { ENDINGS, LEADS, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -191,6 +192,16 @@ describe('statistics page', () => {
     fireEvent.click(screen.getByRole('button', { name: '15 min' }));
     expect(await endings()).toHaveLength(3);
     expect(screen.getByText(/för få matcher: hemmalaget leder med två eller fler, bortalaget leder med två eller fler/)).toBeInTheDocument();
+  });
+
+  it('shows who scores the next goal from the same matches as the endings', async () => {
+    for (const minute of Object.keys(ENDINGS) as LeadMinute[]) for (const lead of LEADS) expect(matchesIn(NEXT_GOAL[minute][lead])).toBe(matchesIn(ENDINGS[minute][lead]));
+    renderApp('/statistik?visa=ledningar', responses);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nästa mål' }));
+    const rows = () => within(screen.getByRole('list', { name: 'Vem som gör nästa mål' })).getAllByRole('listitem');
+    expect(rows()[2]).toHaveTextContent('Lika594 matcherHemmalaget43 %Inget mer mål20 %Bortalaget37 %');
+    fireEvent.click(screen.getByRole('button', { name: '75 min' }));
+    expect(rows()[2]).toHaveTextContent('Lika406 matcherHemmalaget26 %Inget mer mål50 %Bortalaget24 %');
   });
 
   it('answers common beliefs with a verdict, a number and what it rests on', async () => {

@@ -246,7 +246,7 @@
 }
 
 /* How matches end from a score: one bar per score, home on the left and away on the right as on a match page. */
-.bet-choice:has(+ .leads) { justify-self:start; }
+.bet-choice:has(~ .leads) { justify-self:start; }
 .leads { display:grid; gap:0; margin:0; padding:0; list-style:none; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); }
 .leads li { padding:16px 20px 18px; }
 .leads li + li { border-top:1px solid var(--color-border); }

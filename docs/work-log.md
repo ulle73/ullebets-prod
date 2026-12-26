@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Who scores the next goal, from each score and minute
+
+Status: the shares `VERIFIED` as stable between earlier and later matches, and the view locally in the browser. Not published. Read only.
+
+- `scripts/offline_v2/measure_next_goal.py`, 1,486 matches in seven leagues, all teams together, red cards included. Gate written before
+  the only run: shares before and after 15 September, cells with at least 80 matches on both sides, at most one in ten over two standard
+  errors and none over three. `PASSED`: 54 shares, none over two, largest 1.91 (75 minutes, level, away team).
+- Level at half time: home 43 %, no more goal 20 %, away 37 % of 594. Level at minute 75: 26 / 50 / 24 % of 406.
+- At half time no more goal is 19 to 22 % whatever the score. Two up scores next more often than the team behind: 51 against 29 % at home,
+  43 against 35 % away. Stronger teams lead more often, so this does not say that a lead helps.
+- Statistics page, tab "Ledningar": a choice between "Så slutar matchen" and "Nästa mål" (`leads.ts`, `Leads.tsx`). Scores with fewer
+  than 80 matches are left out as before. In 26 of 7,430 cases both teams scored in the same minute and the order is unclear.
+- Checked before building: corners after the break by half-time score are already on the match page, so not built again.
+- Checks: frontend 166 passed, types and lint clean. Seen at 360 and 1366 px, no overflow. Python tests not rerun, only a script is new.
+- `UNPROVEN`: any value against live odds. None are stored.
+- Next justified test: whether the live calculator's own goal rates give the same shares for the next goal.
+
 ### 2026-12-26 - A jump menu on the team page, and whole words in its charts on a phone
 
 Status: `VERIFIED` locally in the browser and by tests. Not published. No data or model change.

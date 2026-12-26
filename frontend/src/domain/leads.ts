@@ -21,4 +21,16 @@ export const ENDINGS: Record<LeadMinute, Record<Lead, Endings>> = {
   75: { 2: [304, 3, 0], 1: [271, 52, 11], 0: [100, 225, 81], '-1': [14, 59, 197], '-2': [0, 7, 162] },
 };
 
+/**
+ * Who scored next from the same scores and minutes: home team, no more goal, away team. Measured 2026-12-26 on the same matches with
+ * scripts/offline_v2/measure_next_goal.py, where the shares also had to be the same before and after 15 September.
+ */
+export const NEXT_GOAL: Record<LeadMinute, Record<Lead, Endings>> = {
+  15: { 2: [15, 0, 11], 1: [117, 15, 95], 0: [533, 96, 420], '-1': [72, 15, 81], '-2': [9, 4, 3] },
+  30: { 2: [45, 8, 28], 1: [177, 35, 126], 0: [366, 99, 313], '-1': [120, 28, 92], '-2': [20, 8, 21] },
+  45: { 2: [86, 34, 50], 1: [170, 69, 121], 0: [258, 116, 220], '-1': [117, 54, 96], '-2': [33, 21, 41] },
+  60: { 2: [98, 89, 73], 1: [122, 96, 97], 0: [196, 152, 147], '-1': [102, 92, 80], '-2': [49, 36, 57] },
+  75: { 2: [81, 160, 66], 1: [94, 167, 73], 0: [105, 205, 96], '-1': [74, 133, 63], '-2': [38, 71, 60] },
+};
+
 export const matchesIn = (endings: Endings) => endings[0] + endings[1] + endings[2];
