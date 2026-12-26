@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Skeleton } from '../../components/Skeleton';
+import { StateNotice } from '../../components/StateNotice';
+import { useForecasts } from '../../data/queries';
 import { formatClv, formatExpectedRoi, formatOdds, formatPeriod, formatProbability, formatScope, formatStat } from '../../domain/formatters';
 import type { ForecastPoint } from '../../domain/types';
 import type { MatchPeriod } from './view-model';
@@ -18,6 +21,13 @@ function marketKey(p: ForecastPoint) {
 function marketName(p: ForecastPoint) {
   const side = p.direction === 'over' ? 'över' : 'under';
   return `${formatStat(p.statKey)} · ${formatScope(p.scope)} · ${side} ${p.line.toLocaleString('sv-SE')}`;
+}
+
+export function MatchForecasts({ matchKey, period }: { matchKey: string; period: MatchPeriod }) {
+  const query = useForecasts(matchKey);
+  if (query.isLoading) return <Skeleton title="Hämtar modellhistorik" />;
+  if (query.isError) return <StateNotice state="failed" title="Modellhistoriken kunde inte hämtas" detail="Försök igen om en stund." />;
+  return <ForecastHistory points={query.data?.points ?? []} period={period} />;
 }
 
 export function ForecastHistory({ points, period }: { points: ForecastPoint[]; period: MatchPeriod }) {

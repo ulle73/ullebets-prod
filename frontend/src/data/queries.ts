@@ -8,6 +8,7 @@ import {
   fetchFormulaPerformance,
   fetchHabits,
   fetchMatchDetail,
+  fetchForecasts,
   fetchMatchPrices,
   fetchMatchupEvaluation,
   fetchMatches,
@@ -125,6 +126,11 @@ export function useHabits() {
 }
 
 /** Odds history, Unibet links and earlier matches. Only fetched when something on the page needs it. */
+/** The older models' forecasts. Many rows and slow the first time, so they are only asked for where they are shown. */
+export function useForecasts(matchKey: string) {
+  return useQuery({ queryKey: ['forecasts', matchKey], queryFn: ({ signal }) => fetchForecasts(matchKey, signal), staleTime: 5 * 60_000 });
+}
+
 export function useMatchPrices(matchKey: string | undefined, enabled = true) {
   return useQuery({
     enabled: enabled && Boolean(matchKey),

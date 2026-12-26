@@ -766,6 +766,15 @@ def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -
     return _iso(sorted(history, key=lambda point: point["capturedAt"]))
 
 
+def read_forecasts(database: Any, match_key: str) -> dict[str, Any] | None:
+    """The older models' forecasts for one match. Up to 1,500 rows and slow the first time, so only the odds tab asks for them."""
+    fixture = _fixture_for_match_reference(database, match_key)
+    if fixture is None or not fixture.get("match_key"):
+        return None
+    key = str(fixture["match_key"])
+    return {"matchKey": key, "points": _forecast_history(database, key, _as_utc(fixture.get("start_time")))}
+
+
 def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
     # These use this module's readers.
     from ullebets_v2.read_api.lineups import read_lineup, read_referee
@@ -823,7 +832,6 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
             projection={"_id": 0, "team_key": 1, "team_image_url": 1}),
         bets=lambda: _find_rows(database, FORWARD_BETS, {"match_key": match_key}),
         bet_results=lambda: _find_rows(database, FORWARD_RESULTS, {"match_key": match_key}),
-        forecasts=lambda: _forecast_history(database, match_key, _as_utc(fixture.get("start_time"))),
         lineup=lambda: read_lineup(database, match_key),
         referee=lambda: read_referee(database, match_key),
         context=lambda: read_context(database, fixture, upcoming),
@@ -905,7 +913,6 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "matchupSource": matchup_source,
         "leagueAverageMatchups": [_iso(row) for row in league_avg_rows],
         "checkpoints": list(checkpoints.values()),
-        "forecastHistory": read["forecasts"],
         "lineup": read["lineup"],
         "referee": read["referee"],
         "context": read["context"],

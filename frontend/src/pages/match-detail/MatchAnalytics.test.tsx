@@ -186,7 +186,9 @@ describe('match analytics page', () => {
     // The only other request is our own bets on this match.
     expect(requested.filter((url) => !url.startsWith('/api/v1/matches/')).every((url) => url.startsWith('/api/v1/bets?'))).toBe(true);
 
+    // The older models' forecasts are slow. Nothing asked for them above, only the tab that shows them does.
     await user.click(screen.getByRole('tab', { name: 'Odds' }));
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/forecasts/'), expect.anything());
     expect(screen.getByText('Inga odds hämtade än')).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Backtest' }));

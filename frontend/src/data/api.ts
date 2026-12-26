@@ -2,7 +2,7 @@ import type { HabitsResponse } from '../domain/habits';
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
 import type { CountBetsResponse, CountModel, CountStage, CountStat, OddsSpan, PlusResponse } from '../domain/count-bets';
 import type { MatchPrices } from '../domain/prices';
-import type { AutoResponse, DashboardResponse, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
+import type { AutoResponse, DashboardResponse, ForecastPoint, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
 import { noteAge } from './freshness';
 
 type QueryValue = string | number | boolean | null | undefined;
@@ -17,6 +17,7 @@ async function getJson<T>(url:string,signal?:AbortSignal):Promise<T>{const init:
 export function fetchDashboard(date?:string,signal?:AbortSignal):Promise<DashboardResponse>{return getJson(buildApiUrl('/dashboard',{date}),signal);}
 export function fetchMatches(matchKeys:string[],signal?:AbortSignal):Promise<MatchesResponse>{const keys=Array.from(new Set(matchKeys.filter(Boolean))).join(',');return getJson(buildApiUrl('/matches',{keys}),signal);}
 export function fetchMatchDetail(matchKey:string,signal?:AbortSignal):Promise<RichMatchDetailResponse>{return getJson(buildApiUrl(`/matches/${encodeURIComponent(matchKey)}`),signal);}
+export function fetchForecasts(matchKey:string,signal?:AbortSignal):Promise<{matchKey:string;points:ForecastPoint[]}>{return getJson(buildApiUrl(`/forecasts/${encodeURIComponent(matchKey)}`),signal);}
 export function fetchMatchPrices(matchKey:string,signal?:AbortSignal):Promise<MatchPrices>{return getJson(buildApiUrl(`/prices/${encodeURIComponent(matchKey)}`),signal);}
 export function fetchLeague(leagueKey:string,signal?:AbortSignal):Promise<RichLeagueResponse>{return getJson(buildApiUrl(`/leagues/${encodeURIComponent(leagueKey)}`),signal);}
 export function fetchAuto(query:AutoQuery={},signal?:AbortSignal):Promise<AutoResponse>{return getJson(buildApiUrl('/auto',query),signal);}

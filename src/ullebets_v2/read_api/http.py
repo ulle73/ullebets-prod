@@ -16,6 +16,7 @@ from ullebets_v2.read_api.service import (
     DEFAULT_PAGE_LIMIT,
     read_auto,
     read_dashboard,
+    read_forecasts,
     read_match_detail,
     read_matchup_evaluation,
     read_matches,
@@ -151,7 +152,7 @@ def _cache_policy(path_with_query: str) -> _CachePolicy | None:
         return _CachePolicy(max_age=300, stale_while_revalidate=86400)
     if path in {"/api/v1/auto", "/api/v1/results", "/api/v1/formula-performance", "/api/v1/matchups/evaluation"}:
         return _CachePolicy(max_age=30, stale_while_revalidate=3600)
-    if path.startswith(("/api/v1/matches/", "/api/v1/prices/")):
+    if path.startswith(("/api/v1/matches/", "/api/v1/prices/", "/api/v1/forecasts/")):
         return _CachePolicy(max_age=30, stale_while_revalidate=3600)
     if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/plus"}:
         return _CachePolicy(max_age=30, stale_while_revalidate=900)
@@ -264,6 +265,9 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
     # Vercel only routes paths with at most two segments after /api/v1.
     if normalized_path.startswith("/api/v1/prices/"):
         payload = read_prices(database, unquote(normalized_path.removeprefix("/api/v1/prices/")))
+        return (HTTPStatus.OK, payload) if payload is not None else (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})
+    if normalized_path.startswith("/api/v1/forecasts/"):
+        payload = read_forecasts(database, unquote(normalized_path.removeprefix("/api/v1/forecasts/")))
         return (HTTPStatus.OK, payload) if payload is not None else (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})
     if normalized_path.startswith("/api/v1/matches/"):
         payload = read_match_detail(database, unquote(normalized_path.removeprefix("/api/v1/matches/")))

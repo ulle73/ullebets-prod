@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import ullebets_v2.read_api.service as read_service
+from ullebets_v2.read_api.http import dispatch_get
 from ullebets_v2.read_api.service import read_auto, read_dashboard, read_match_detail, read_results
 
 
@@ -135,7 +136,12 @@ def test_match_forecasts_join_only_exact_prematch_observations_and_causal_close(
         ]),
         formula_results=FakeCollection([grade, {**grade, **last}]),
     )
-    first, closing = read_match_detail(database, fixture["match_key"])["forecastHistory"]
+    # The match page does not wait for them, they have an address of their own.
+    assert "forecastHistory" not in read_match_detail(database, fixture["match_key"])
+    assert read_service.read_forecasts(database, "sofascore:404") is None
+    status, answer = dispatch_get(database, f"/api/v1/forecasts/{fixture['match_key']}", {})
+    assert status == 200 and answer["matchKey"] == fixture["match_key"]
+    first, closing = answer["points"]
     assert first["ev"] == -0.1 and first["result"] == "loss" and first["actual"] == 0
     assert first["clvPct"] == 0.0 and first["closingOdds"] == 1.8
     assert closing["clvPct"] is None and closing["closingOdds"] is None

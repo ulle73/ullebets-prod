@@ -10,7 +10,7 @@ import { betCount } from '../domain/count-bets';
 import { formatClv, formatExpectedRoi, formatOdds, formatProbability } from '../domain/formatters';
 import { BetBuilder } from './match-detail/BetBuilder';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
-import { ForecastHistory } from './match-detail/ForecastHistory';
+import { MatchForecasts } from './match-detail/ForecastHistory';
 import { expectedCounts } from '../domain/habits';
 import { goalsBefore } from '../domain/live-goals';
 import { minuteNow } from '../domain/match-clock';
@@ -166,7 +166,7 @@ export function MatchDetailPage() {
       {tab === 'odds' ? (
         <div className="analytics-sections" role="tabpanel" aria-label="Odds">
           <MarketOdds matchKey={match.matchKey} offers={data.marketOffers} period={period} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
-          <ForecastHistory key={match.matchKey} points={data.forecastHistory ?? []} period={period} />
+          <MatchForecasts key={match.matchKey} matchKey={match.matchKey} period={period} />
           <section className="analytics-panel analytics-panel--padded">
             <header className="analytics-section-title"><h2>Oddshämtningar</h2><span>Svensk tid</span></header>
             {data.checkpoints.length ? <CheckpointTimeline checkpoints={data.checkpoints} /> : <StateNotice state="empty" title="Inga odds hämtade än" detail="De hämtas flera gånger fram till avspark." />}

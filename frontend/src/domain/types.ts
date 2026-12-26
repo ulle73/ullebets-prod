@@ -275,7 +275,6 @@ export interface ForecastPoint {
 }
 
 export interface MatchDetailResponse {
-  forecastHistory?: ForecastPoint[];
   lineup?: Lineup | null;
   referee?: Referee | null;
   /** Only for a finished match with a whole shot map. */
