@@ -124,8 +124,8 @@ export function StatisticsPage() {
       {fees ? <UnibetFees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
         : query.isError ? <StateNotice state="failed" title="Statistiken kunde inte hämtas" detail="Försök igen om en stund." />
           : !all.length ? <StateNotice state="empty" title="Siffrorna är inte klara än" detail="De räknas fram varje natt när matcherna är hämtade." />
-            : lucky ? (all.some((team) => team.habits.luck) ? <><LuckLists view={against ? 'against' : 'for'} rows={teams.flatMap((team) => (team.habits.luck ? [{ teamKey: team.teamKey, teamName: team.teamName, luck: team.habits.luck }] : []))} /><LuckNote /></>
-              : <StateNotice state="empty" title="Inget att visa just nu" detail="Siffrorna räknas fram en gång per dygn." />)
+            : lucky ? (teams.some((team) => team.habits.luck) ? <><LuckLists view={against ? 'against' : 'for'} rows={teams.flatMap((team) => (team.habits.luck ? [{ teamKey: team.teamKey, teamName: team.teamName, luck: team.habits.luck }] : []))} /><LuckNote /></>
+              : <StateNotice state="empty" title="Inget att visa just nu" detail="Vi har inte jämfört mål och chanser för den här ligan än." />)
             : coming ? (schedule.isLoading ? <Skeleton title="Hämtar matcherna" rows={10} /> : forecasts.length ? <>
               <UpcomingCounts rows={forecasts.slice(0, limit)} stat={stat} />
               {forecasts.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
@@ -135,13 +135,13 @@ export function StatisticsPage() {
               <BookedTable rows={booked.slice(0, limit)} />
               {booked.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
               <BookedNote />
-            </> : <StateNotice state="empty" title={word ? 'Ingen träff' : 'Inget att visa just nu'} detail={word ? 'Ändra sökningen eller välj en annan liga.' : 'Korten räknas fram en gång per dygn.'} />)
+            </> : <StateNotice state="empty" title={word ? 'Ingen träff' : 'Inget att visa just nu'} detail={word ? 'Ändra sökningen eller välj en annan liga.' : 'Korten räknas fram en gång per dygn. För en ny liga kan de saknas helt.'} />)
             : players ? (shooters.length ? <>
               <MissingShots shooters teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />
               <ShooterTable view={view} line={line} rows={shooters.slice(0, limit)} />
               {shooters.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
               <ShooterNote line={line} />
-            </> : <StateNotice state="empty" title="Ingen träff" detail="Ändra sökningen eller välj en annan liga." />)
+            </> : word ? <StateNotice state="empty" title="Ingen träff" detail="Ändra sökningen eller välj en annan liga." /> : <StateNotice state="empty" title="Inget att visa just nu" detail="Skotten är inte hämtade för den här ligan än. Välj en annan liga." />)
               : <>{group === 'style' && <MissingShots teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />}<TeamTable key={group} teams={teams} group={group} /><p className="habit-note">Färgad siffra: tydligt högre (<span className="habit-key is-high">blå</span>) eller lägre (<span className="habit-key is-low">orange</span>) än ligan. Övriga skillnader kan vara slump. Tryck på en rubrik för att sortera.</p></>}
     </div>
   );

@@ -71,6 +71,13 @@ export function MatchDetailPage() {
   const forwardResults = data.forwardResults ?? [];
   const corners = buildHalfTimeCorners(analyticsData);
   const statRows = buildStatComparison(analyticsData, period);
+  // Panels that would hold nothing but dashes are left out. A league that was just added has no shots or goal times stored.
+  const tempo = buildShotTempoView(analyticsData);
+  const tenMinutes = buildTenMinuteView(analyticsData);
+  const firstGoal = buildFirstGoalView(analyticsData);
+  const hasTempo = tempo.some((state) => state.home.value !== null || state.away.value !== null);
+  const hasTenMinutes = [tenMinutes.home, tenMinutes.away].some((team) => [...team.forValues, ...team.againstValues].some((value) => value !== null));
+  const hasFirstGoal = [firstGoal.home, firstGoal.away].some((team) => team.scoreFirstPercentage !== null || team.concedeFirstPercentage !== null);
   const homeShort = abbreviation(match.homeTeamName, 'HEM');
   const awayShort = abbreviation(match.awayTeamName, 'BOR');
   const sides: HabitSide[] = (['home', 'away'] as const).flatMap((tone) => {
@@ -87,11 +94,11 @@ export function MatchDetailPage() {
   const parts: Section[] = [
     ...(sides.length ? [['lagen', 'Lagen']] satisfies Section[] : []),
     ...(match.state !== 'finished' && expectedCounts(teamProfiles.home?.specials.habits, teamProfiles.away?.specials.habits).length ? [['vantat', 'Väntat']] satisfies Section[] : []),
-    ...(sides.length ? [['skyttar', 'Skyttar']] satisfies Section[] : []),
+    ...(sides.some((side) => side.habits.shooters.length) ? [['skyttar', 'Skyttar']] satisfies Section[] : []),
     ...(sides.some((side) => side.habits.booked?.length) ? [['kort', 'Kort']] satisfies Section[] : []),
     ...(live?.[0] && live[1] ? [['live', 'Live']] satisfies Section[] : []),
     ['lagstatistik', 'Statistik'],
-    ['stallning', 'Ställning'],
+    ...(corners || hasTempo ? [['stallning', 'Ställning']] satisfies Section[] : []),
   ];
 
   return (
@@ -137,10 +144,11 @@ export function MatchDetailPage() {
             {statRows.length ? <StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Välj en annan period." />}
           </section>
           {corners && <HalfTimeCorners states={corners} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} homeLabel={homeShort} awayLabel={awayShort} />}
-          <MissingShots teams={sides} />
-          <ShotTempo id={corners ? undefined : 'stallning'} states={buildShotTempoView(analyticsData)} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} homeLabel={homeShort} awayLabel={awayShort} />
-          <TenMinuteChart view={buildTenMinuteView(analyticsData)} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
-          <FirstGoalPanel view={buildFirstGoalView(analyticsData)} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
+          {hasTempo || hasTenMinutes || hasFirstGoal ? <MissingShots teams={sides} />
+            : <p className="missing-shots" role="status"><strong>Allt är inte hämtat än.</strong> Skyttar, skott beroende på ställningen, skott per 10 minuter och första målet saknas för de här lagen.</p>}
+          {hasTempo && <ShotTempo id={corners ? undefined : 'stallning'} states={tempo} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} homeLabel={homeShort} awayLabel={awayShort} />}
+          {hasTenMinutes && <TenMinuteChart view={tenMinutes} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
+          {hasFirstGoal && <FirstGoalPanel view={firstGoal} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
         </div>
       ) : null}
 

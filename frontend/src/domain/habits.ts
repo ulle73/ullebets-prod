@@ -121,6 +121,9 @@ export interface Finding { key: TraitKey; teamName: string; phrase: string; valu
 /** The style of play and the shooters then rest on older matches. The limit is MOST_MAPS in teamprofiles/habits.py. */
 export const lacksShotData = (habits: TeamHabits | null | undefined) => Boolean(habits?.shotMaps && habits.shotMaps.have < 0.8 * habits.shotMaps.of);
 
+/** No shots stored for any match: not old numbers, but none. Leagues that were just added are like this. */
+export const hasNoShots = (habits: TeamHabits | null | undefined) => habits?.shotMaps?.have === 0 && !habits.shooters.length;
+
 /** What stands out, furthest from the league first. Says nothing about habits that could be luck. */
 export function findings(teamName: string, habits: TeamHabits | null | undefined): Finding[] {
   return TRAIT_KEYS.flatMap((key) => {

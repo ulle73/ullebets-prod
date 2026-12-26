@@ -191,6 +191,17 @@ describe('match analytics page', () => {
     expect(screen.getByText('Ingen matchup-ranking')).toBeInTheDocument();
   }, 15_000);
 
+  it('leaves out the panels that would be empty in a league without stored shots, and says why', async () => {
+    const habits = { version: 'habits_v1', matches: 15, shotMaps: { have: 0, of: 10 }, traits: { fouls: { value: 9, leagueAverage: 11, expected: 9, matches: 15, clear: true, rank: 20, teams: 20 } }, form: {}, shooters: [] };
+    const bare = { profileDate: 'current', generatedAt: '2026-08-09T12:00:00Z', sampleSize: 10, specials: { habits } };
+    renderApp('/matcher/sofascore%3A123', { '/api/v1/matches/match-123': { ...detail, teamProfiles: { home: bare, away: bare } } });
+
+    expect(await screen.findByText('Allt är inte hämtat än.', undefined, { timeout: 15_000 })).toBeInTheDocument();
+    for (const name of ['Skyttar', 'Skott beroende på ställningen', 'Skott per 10 min', 'Första målet']) expect(screen.queryByRole('heading', { name })).toBeNull();
+    const jumps = within(screen.getByRole('navigation', { name: 'Hoppa på sidan' })).getAllByRole('button').map((button) => button.textContent);
+    expect(jumps).toEqual(['Lagen', 'Statistik']);
+  }, 20_000);
+
   it('shows habits, shooters and the live count only when the habits are calculated', async () => {
     const trait = (value: number, clear: boolean) => ({ value, leagueAverage: 13, expected: value, matches: 15, clear, rank: 1, teams: 20 });
     const habits = (shots: number, name: string) => ({

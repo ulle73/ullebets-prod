@@ -44,15 +44,15 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
         <LuckTable sides={sides} />
         <LuckNote />
       </section>}
-      <section id="skyttar" className="analytics-panel" aria-label="Skyttar">
+      {sides.some((side) => side.habits.shooters.length) && <section id="skyttar" className="analytics-panel" aria-label="Skyttar">
         <header className="analytics-section-title"><h2>Skyttar</h2><ShooterChoice {...choice} /></header>
         <MissingShots shooters teams={sides} />
         <div className="shooter-tables">
-          {sides.map((side) => <ShooterTable key={side.tone} title={side.name} tone={side.tone} view={choice.view} line={choice.line} most={all ? undefined : 5} rows={side.habits.shooters.map((shooter) => ({ shooter, ...lineupNote(lineup?.[side.tone], lineup?.confirmed ?? false, shooter.playerId) }))} />)}
+          {sides.filter((side) => side.habits.shooters.length).map((side) => <ShooterTable key={side.tone} title={side.name} tone={side.tone} view={choice.view} line={choice.line} most={all ? undefined : 5} rows={side.habits.shooters.map((shooter) => ({ shooter, ...lineupNote(lineup?.[side.tone], lineup?.confirmed ?? false, shooter.playerId) }))} />)}
         </div>
         {!all && sides.some((side) => side.habits.shooters.length > 5) && <button type="button" className="builder-more" onClick={() => setAll(true)}>Visa alla skyttar</button>}
         <ShooterNote line={choice.line} />
-      </section>
+      </section>}
       {sides.some((side) => side.habits.booked?.length) && <section id="kort" className="analytics-panel" aria-label="Får kort oftare än andra">
         <header className="analytics-section-title"><h2>Får kort oftare än andra</h2></header>
         <div className="shooter-tables">

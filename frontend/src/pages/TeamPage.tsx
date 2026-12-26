@@ -46,7 +46,7 @@ export function TeamPage(){
   </header>
   {habits&&sides.length?<>
    <section className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
-   <section className="team-section"><header><h2>Skyttar</h2><ShooterChoice {...choice}/></header><MissingShots shooters teams={[{name:teamName,habits}]}/><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></section>
+   <section className="team-section"><header><h2>Skyttar</h2>{habits.shooters.length>0&&<ShooterChoice {...choice}/>}</header><MissingShots shooters teams={[{name:teamName,habits}]}/>{habits.shooters.length>0&&<><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></>}</section>
    {habits.booked?.length?<section className="team-section"><h2>Får kort oftare än andra</h2><BookedTable rows={habits.booked.map((player)=>({player}))}/><BookedNote/></section>:null}
    <section className="team-section"><header><h2>Vanor mot ligan</h2>{groups.length>1&&<Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups}/>}</header>{group==='style'&&<MissingShots teams={sides}/>}<HabitTable sides={sides} group={group}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
    <section className="team-section"><h2>Form mot motståndet, senaste 5</h2><FormTable sides={sides}/><p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare.</p></section>

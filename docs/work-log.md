@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Championship and Eredivisie lack every goal, card and shot; empty panels removed
+
+Status: the gap `VERIFIED`, the filling `NOT STARTED` (writes to the database, needs a yes). Page fix `VERIFIED` locally, not published.
+
+- Read only: `raw_incidents` and `raw_shotmaps` hold 0 of 257 Championship and 0 of 147 Eredivisie matches. The seven other leagues are at
+  1,542 of 1,542 and 1,536 of 1,542. Statistics are complete everywhere. So shooters, cards, first goal, shots by score and shots per ten
+  minutes are missing in the two leagues, and the live 1X2 rule cannot be tested there.
+- Cause: the history of 26 December brought results and statistics only. The daily jobs have no league filter and take new matches, but never
+  look back, so the 404 old matches will not fill by themselves.
+- No stored odds there before 26 December is expected: the leagues were added that night. This answers the open point in the entry on fees.
+- Dry run `scripts/forward_v2/fill_match_events.py --limit 8`, without `--write`: 16 of 16 answers usable, none rejected or absent. All 404
+  need about 808 requests. Side effect of a real run: model 218 gets half-time scores for those matches at its next training.
+- Page: panels that would hold only dashes are left out on the match page, together with their shortcuts, and one line says what is missing.
+  The old text claimed that the numbers came from older matches, which do not exist. Same correction on the team page and `/statistik`, where
+  the luck list said that no team stood out in a league that was never measured.
+- Checks: 157 frontend tests passed (one new), tsc, eslint and build clean. Queens Park Rangers - Bristol City went from three panels of dashes
+  to none; Aston Villa - Leeds United keeps all 13 parts. No overflow at 360 px on nine views.
+- Next justified test: after filling, the live 1X2 gate and the shots by score on the two leagues.
+
 ### 2026-12-26 - Which team gets the most, and what Unibet keeps on each kind of bet
 
 Status: most counts `REJECTED`. Fee per kind of bet `VERIFIED` locally, not published. No database writes.

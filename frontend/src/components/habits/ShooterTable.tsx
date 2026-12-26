@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { count } from '../../domain/count-bets';
 import { Choice } from '../Choice';
-import { fairOdds, lacksShotData, share, type Shooter, type TeamHabits } from '../../domain/habits';
+import { fairOdds, hasNoShots, lacksShotData, share, type Shooter, type TeamHabits } from '../../domain/habits';
 
 export type ShooterView = 'shot' | 'onTarget';
 export interface ShooterRow { shooter: Shooter; teamName?: string | null; teamKey?: string; note?: string; to?: string; /** Will not play, so no chance is shown. */ out?: boolean; }
@@ -76,6 +76,9 @@ export function ShooterTable({ rows, view, line, title, tone, most }: { most?: n
 export function MissingShots({ teams, shooters = false }: { teams: { name: string; habits: TeamHabits }[]; shooters?: boolean }) {
   const old = teams.filter(({ habits }) => lacksShotData(habits));
   if (!old.length) return null;
+  if (teams.every(({ habits }) => hasNoShots(habits))) {
+    return <p className="missing-shots" role="status"><strong>Skottdata saknas.</strong> Vi har inte hämtat skotten från {teams.length > 2 ? 'den här ligans' : teams.length > 1 ? 'de här lagens' : 'lagets'} matcher än. {shooters ? 'Därför kan vi inte visa några skyttar.' : 'Därför saknas en del av siffrorna.'}</p>;
+  }
   return (
     <p className="missing-shots" role="status">
       <strong>Skottdata saknas.</strong>{' '}
