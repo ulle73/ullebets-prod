@@ -3,6 +3,8 @@ import { PageTitle } from '../../components/PageTitle';
 import { ArrowLeft, Clock3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { TeamCrest } from '../../components/TeamCrest';
+import { AddToCalendar } from '../../components/AddToCalendar';
+import { canRemind } from '../../domain/calendar';
 import { matchStage, STAGE_NAME } from '../../domain/match-clock';
 import type { MatchSummary, TeamProfileSummary } from '../../domain/types';
 import { ordinal, type MatchContext, type Place } from '../../domain/recent';
@@ -83,6 +85,7 @@ export function MatchHeader({
           <strong className="analytics-score">{match.homeScore !== null && match.awayScore !== null ? `${match.homeScore}–${match.awayScore}` : 'VS'}</strong>
           {kickoff(match.startTime) ? <span className="analytics-kickoff"><Clock3 size={13} />{kickoff(match.startTime)}</span> : null}
           {stage && <span className={`match-stage match-stage--${stage}`}>{STAGE_NAME[stage]}</span>}
+          {canRemind(match, now) && <AddToCalendar matches={[match]} label="Påminn mig" name={`match-${match.matchKey.replace(/^\D+/, '')}`} />}
         </div>
         <TeamIdentity name={match.awayTeamName} teamKey={match.awayTeamKey} imageUrl={match.awayTeamImageUrl} profile={awayProfile} place={places?.away} side="away" />
       </div>

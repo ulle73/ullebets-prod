@@ -33,6 +33,7 @@ describe('teams the visitor follows', () => {
     renderApp('/matcher?spel=mina', { '/api/v1/schedule': { matches } });
     expect(await screen.findByRole('link', { name: /Leeds.*Arsenal/ })).toBeInTheDocument();
     expect(screen.queryByText('Fulham')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lägg 2 matcher i kalendern' })).toBeInTheDocument();
   });
 
   it('puts the next match of each team first on the start page', async () => {

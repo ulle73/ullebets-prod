@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - A reminder before the match, in the visitor's own calendar
+
+- Objective: close part of the alert gap without any personal data.
+- Status: built and VERIFIED locally, not published. Opening the file in Google, Apple and Outlook calendars is UNPROVEN: only the file itself was read.
+  Alerts about new bets sent out to visitors remain NOT STARTED and need the owner's decision.
+- Changed: `domain/calendar.ts` (RFC 5545 file, reminder one hour before kickoff, link to the match), `AddToCalendar.tsx`, "Påminn mig" in
+  `MatchHeader.tsx`, all coming matches of the followed teams in `MatchesPage.tsx`, `habits.css`, `docs/basta-sidan.md`.
+- Rules: only before kickoff; nothing is sent to us. The page says that a moved match does not change the calendar by itself.
+- Tested: frontend 224 passed (2 new), types, lint and build clean, build again after the last style edit. Python not touched. In the browser on
+  production data (read only): one match and five matches gave the right times in UTC. Seen at 320, 374, 600 and 900 px, nothing wider than the screen.
+- Found by looking and fixed: the button touched the points of the away team at 320 px.
+- Next justified test: open the file on a phone with Google Calendar and one with Apple Calendar after publishing.
+
 ### 2026-12-26 - Referees: list of those who show most cards, and each match's referee beside others from the same country
 
 - Objective: use the referee data that is already saved. Earlier entries called referees `BLOCKED`; that still holds for the effect on cards, not for showing them.

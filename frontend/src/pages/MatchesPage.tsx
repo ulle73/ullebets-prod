@@ -7,6 +7,8 @@ import { MatchLine } from '../components/MatchLine';
 import { SearchField } from '../components/SearchField';
 import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
+import { AddToCalendar } from '../components/AddToCalendar';
+import { canRemind } from '../domain/calendar';
 import { hasTeam, useMyTeams } from '../data/my-teams';
 import { useSchedule } from '../data/queries';
 import { dayName, groupBy } from '../domain/count-bets';
@@ -34,6 +36,7 @@ export function MatchesPage() {
   const matches = (schedule.data?.matches ?? []).filter((match) => match.startTime && isPlayed(match) === played && (which !== 'ja' || match.bets > 0) && (which !== 'mina' || hasTeam(match, mine))
     && [match.homeTeamName, match.awayTeamName, match.leagueName].some((name) => name?.toLocaleLowerCase('sv-SE').includes(word)));
   if (played) matches.reverse();
+  const remind = matches.filter((match) => canRemind(match, now));
 
   return (
     <div className="page-stack bets-page">
@@ -50,7 +53,8 @@ export function MatchesPage() {
         : schedule.isError ? <StateNotice state="failed" title="Matcherna kunde inte hämtas" detail="Försök igen om en stund." />
           : which === 'mina' && !mine.length ? <StateNotice state="empty" title="Du följer inga lag än" detail="Öppna ett lag och tryck på Följ laget, så samlas lagets matcher här. Det sparas bara i den här webbläsaren." />
           : !matches.length ? <StateNotice state="empty" title="Inga matcher här" detail={word || which ? 'Ändra sökningen eller visa alla matcher.' : 'Nya matcher dyker upp när de är hämtade.'} />
-            : groupBy(matches, (match) => dayName(match.startTime!)).map(([day, rows]) => (
+            : <>{which === 'mina' && remind.length > 0 && <div className="remind-all"><AddToCalendar matches={remind} label={remind.length === 1 ? 'Lägg matchen i kalendern' : `Lägg ${remind.length} matcher i kalendern`} name="mina-lag" /><p className="habit-note">Du får en påminnelse en timme före avspark, när startelvorna brukar vara klara. Flyttas en match ändras inte kalendern av sig själv.</p></div>}
+            {groupBy(matches, (match) => dayName(match.startTime!)).map(([day, rows]) => (
               <section className="bet-day" key={day}>
                 <h2>{day}</h2>
                 <div className="match-leagues">
@@ -62,7 +66,7 @@ export function MatchesPage() {
                   ))}
                 </div>
               </section>
-            ))}
+            ))}</>}
     </div>
   );
 }

@@ -700,3 +700,9 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .book-comparison td.is-best { color:var(--color-over); font-weight:700; }
 @media (max-width:420px) { .book-comparison :is(th,td) { padding-inline:10px; } }
 @media (max-width:420px) { .referees .unibet-fees td:nth-child(3) { white-space:normal; } }
+
+/* A reminder in the visitor's own calendar. */
+.remind-all { display:grid; justify-items:start; gap:8px; }
+.remind-all .habit-note { margin:0; padding:0; }
+.analytics-match-header__center .follow-team { gap:6px; padding:0 4px; border:0; color:var(--color-brand); font-size:13px; white-space:nowrap; }
+.analytics-match-header__center .follow-team:hover { text-decoration:underline; }
