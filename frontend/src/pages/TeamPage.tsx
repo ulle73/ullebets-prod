@@ -8,6 +8,7 @@ import { HabitTable, type HabitSide } from '../components/habits/HabitTable';
 import { BookedNote, BookedTable } from '../components/habits/BookedTable';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../components/habits/ShooterTable';
 import { TeamKeys } from '../components/habits/TeamKeys';
+import { GoalShares } from '../components/GoalShares';
 import { TeamMatches } from '../components/TeamMatches';
 import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
@@ -27,7 +28,7 @@ export function TeamPage(){
  const forRows=buildTeamStatChartRows(availableContext,activeKey,'for');const againstRows=buildTeamStatChartRows(availableContext,activeKey,'against');
  const habits=(contexts.home??contexts.away)?.specials?.habits;const teamName=team.teamName??team.teamKey;const sides:HabitSide[]=habits&&Object.keys(habits.traits).length?[{tone:'home',name:teamName,habits}]:[];const keys=findings(teamName,habits);const groups=groupsIn(sides.map((side)=>side.habits));
  const hasHabits=Boolean(habits&&sides.length);
- const parts:Section[]=[...(hasHabits?[['sticker-ut','Sticker ut'],['skyttar','Skyttar']] satisfies Section[]:[]),...(hasHabits&&habits?.booked?.length?[['kort','Kort']] satisfies Section[]:[]),...(hasHabits?[['vanor','Vanor'],['form','Form']] satisfies Section[]:[]),...(availableContext?[['nyckeltal','Nyckeltal']] satisfies Section[]:[])];
+ const parts:Section[]=[...(data.context?.goals?.team?[['mal','Mål']] satisfies Section[]:[]),...(hasHabits?[['sticker-ut','Sticker ut'],['skyttar','Skyttar']] satisfies Section[]:[]),...(hasHabits&&habits?.booked?.length?[['kort','Kort']] satisfies Section[]:[]),...(hasHabits?[['vanor','Vanor'],['form','Form']] satisfies Section[]:[]),...(availableContext?[['nyckeltal','Nyckeltal']] satisfies Section[]:[])];
  return <div className="page-stack team-profile-page">
   <header className="team-profile-header">
    <div className="team-profile-header__identity">
@@ -52,6 +53,7 @@ export function TeamPage(){
   </header>
   <TeamMatches teamKey={team.teamKey} matches={data.matches} recent={data.context?.recent??[]}/>
   {parts.length>2&&<SectionNav sections={parts}/>}
+  {data.context?.goals?.team&&<section id="mal" className="team-section"><h2>Mål i matcherna</h2><GoalShares teams={[{name:teamName,tone:'home',goals:data.context.goals.team}]} league={data.context.goals.league}/></section>}
   {habits&&sides.length?<>
    <section id="sticker-ut" className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
    <section id="skyttar" className="team-section"><header><h2>Skyttar</h2>{habits.shooters.length>0&&<ShooterChoice {...choice}/>}</header><MissingShots shooters teams={[{name:teamName,habits}]}/>{habits.shooters.length>0&&<><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></>}</section>

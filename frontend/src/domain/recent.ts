@@ -6,13 +6,16 @@ export interface RecentMatch {
   expectedScored: number | null; expectedConceded: number | null;
 }
 export interface Place { position: number; points: number }
+/** Matches this season with more goals than the line, goals at both ends, a clean sheet and no goal for the team. */
+export interface GoalCounts { matches: number; over15: number; over25: number; over35: number; both: number; clean: number; blank: number }
+export interface TeamGoals { all: GoalCounts; home: GoalCounts; away: GoalCounts }
 /** `meetings` are seen from the home team. */
-export interface MatchContext { home: RecentMatch[]; away: RecentMatch[]; meetings: RecentMatch[]; places: { home: Place | null; away: Place | null } }
+export interface MatchContext { home: RecentMatch[]; away: RecentMatch[]; meetings: RecentMatch[]; places: { home: Place | null; away: Place | null }; goals?: { home: TeamGoals | null; away: TeamGoals | null; league: GoalCounts } | null }
 
 /** 1:a, 2:a, 3:e, 11:e, 21:a */
 export const ordinal = (n: number) => `${n}:${[1, 2].includes(n % 10) && ![11, 12].includes(n % 100) ? 'a' : 'e'}`;
 
-export interface TeamContext { recent: RecentMatch[]; place: (Place & { teams: number }) | null }
+export interface TeamContext { recent: RecentMatch[]; place: (Place & { teams: number }) | null; goals?: { team: TeamGoals | null; league: GoalCounts } | null }
 
 export const one = (value: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 

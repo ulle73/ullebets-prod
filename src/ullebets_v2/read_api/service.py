@@ -695,18 +695,21 @@ def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -
         "match_start_time": kickoff,
     }
     identity = {"_id": 0, "observation_key": 1, "observation_fingerprint_sha256": 1}
-    read = _together(observations=lambda: _find_rows(database, FORMULA_OBSERVATIONS, query, projection={
+    observations = _find_rows(database, FORMULA_OBSERVATIONS, query, projection={
         **identity, "snapshot_key": 1, "formula_id": 1, "formula_label": 1, "stat_key": 1, "scope": 1,
         "period": 1, "direction": 1, "line_value": 1, "snapshot_label": 1,
         "odds_snapshot_time": 1, "prediction_created_at": 1, "offered_odds": 1,
         "predicted_win_probability": 1, "expected_roi_units": 1,
-    }), grades=lambda: _find_rows(database, FORMULA_RESULTS, query, projection={
-        **identity, "settlement_status": 1, "settlement_result": 1, "actual_value": 1,
+    })
+    # By key: asking for the match made the database read some 7,000 rows of every formula for these 400, up to 7 seconds the first time.
+    grades = _find_rows(database, FORMULA_RESULTS, {"observation_key": {"$in": [row["observation_key"] for row in observations]}}, projection={
+        **identity, **dict.fromkeys(query, 1), "settlement_status": 1, "settlement_result": 1, "actual_value": 1,
         "official_clv": 1, "closing_snapshot_time": 1, "closing_snapshot_label": 1,
         "closing_quality": 1, "clv_pct": 1, "closing_odds": 1,
-    }) if graded else [])
-    observations = read["observations"]
-    by_key = {grade["observation_key"]: grade for grade in read["grades"]}
+    }) if graded and observations else []
+    by_key = {grade["observation_key"]: grade for grade in grades if grade.get("match_key") == match_key
+              and grade.get("valid_for_comparison") is True and grade.get("domain_status") == "in_domain"
+              and _as_utc(grade.get("match_start_time")) == kickoff}
     history = []
     for row in observations:
         captured = _as_utc(row.get("odds_snapshot_time"))
@@ -785,7 +788,9 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         profiles=profiles_and_matchups,
         league_average=lambda: _find_rows(
             database, MATCHUPS_LEAGUE_AVG, {"match_key": match_key, "snapshot_date": fixture_date}) if fixture_date else [],
-        snapshots=lambda: _find_rows(database, MARKET_SNAPSHOTS, {"match_key": match_key}, sort=[("snapshot_time", 1)]),
+        snapshots=lambda: _find_rows(database, MARKET_SNAPSHOTS, {"match_key": match_key}, sort=[("snapshot_time", 1)], projection={
+            "_id": 0, **dict.fromkeys(("snapshot_key", "offer_key", "raw_payload_hash", "snapshot_label", "snapshot_type", "snapshot_time",
+                                       "captured_at", "minutes_to_kickoff", "invalid_for_model"), 1)}),
         result=lambda: _find_rows(database, MATCH_RESULTS_CANONICAL, {"match_key": match_key}, sort=[("fetched_at", -1)], limit=1),
         actual=lambda: _find_rows(
             database, MATCH_STATS_CANONICAL, {"match_key": match_key}, sort=[("stat_key", 1), ("period", 1), ("scope", 1)]),

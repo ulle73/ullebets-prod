@@ -19,6 +19,32 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Goal shares per team, a comparison with competitors, and a faster match page
+
+Status: goal shares as a forecast `REJECTED`; shown as what has happened, `VERIFIED` locally against live data. Read speed `VERIFIED` locally,
+`UNPROVEN` on Vercel. Competitor comparison `PARTIAL`. Not published. Read only.
+
+- `scripts/offline_v2/test_goal_shares.py`, rule written before the only run (z at least 3 against the league share), 1,891 matches, 969 of them
+  after 15 September. All failed: over 1.5 z -0.88, over 2.5 z 1.80, over 3.5 z 1.54, both teams score z -1.30, clean sheet home z 2.31, away
+  z 1.58. Where earlier matches spoke for 69 % both teams scoring it became 61 %, where they spoke for 48 % it became 57 %.
+- `read_season_goals` in `read_api/recent.py`: over 1.5, 2.5 and 3.5, both score, clean sheet and no goal, for all, home and away matches of the
+  season (`season_id`), beside the league. Stopped matches are left out, fewer than five matches give nothing. Takes 0.06 to 0.16 s.
+- Pages: "Mål i matcherna" on the match and team page (`GoalShares.tsx`) with the test result in plain words, "Mål" in the team menu, claim 15
+  under "Stämmer det?". Match and team page gave the same numbers in five of six leagues; the sixth differed only by the match itself, played today.
+- Found while timing: the first read of a match with forecasts was slow, one took 19.3 s locally (limit on Vercel 30 s), 0.9 s when read again.
+  One cause: `formula_results` was asked by match and read some 7,000 to 9,600 rows for 400 to 550. Now asked by `observation_key`. On seven matches
+  not read before: by match first 1.75 and 3.51 s and once 0.14, by key first 0.53 to 1.1 s. Same rows in all seven. `market_snapshots` now
+  fetches the nine fields used.
+- The whole answer compared with the version before on five matches: equal in every field. Against live: 12 matches, forecasts equal, odds equal
+  up to rounding in the fifteenth decimal. The rest of the 19 s is not explained, so a cold read can still be slow.
+- Competitors whose pages could be read: FootyMetrics, Football Stat Sheets, StatPair, Corner-Stats. Refused: StatsBet, BettingStats, OddAlerts and
+  earlier FootyStats, WhoScored, SoccerSTATS, FBref, WinDrawWin. We lack referee averages (`BLOCKED`, few names stored), fouls and tackles per
+  player (not finished), odds from many bookmakers and alerts. Not stated on the pages read: statistics by score, a published record with
+  closing line value, tests of what foretells. "Not stated" is not "missing"; nothing shows that this site is the best.
+- Checks: Python 355 + 202 + 253 + 295 = 1,105 passed, frontend 169 passed, types, lint and build clean. Seen at 360 and 1366 px, no sideways scroll
+  or cut table at 330 to 1366. The table was cut on a phone at first, fixed; so was a team menu in two uneven rows at 340.
+- Next justified test: time cold match pages on Vercel after publishing.
+
 ### 2026-12-26 - Cards by score and by time, and what is left of a match
 
 Status: descriptions `VERIFIED` on stored matches, the views locally in the browser. Not published. Read only. Value against live odds

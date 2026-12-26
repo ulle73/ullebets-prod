@@ -14,7 +14,7 @@
 .habit-keys b { font-weight:700; }
 .habit-keys small { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:12px; }
 
-.habit-table td small { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
+.habit-table td small, .goal-shares td small { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
 .habit-table td { color:var(--color-text-secondary); }
 .habit-table td.is-clear { color:var(--color-text); font-weight:700; }
 .habit-table th[scope='row'] { font-weight:500; }
@@ -287,3 +287,10 @@
 .shot-worth dt { color:var(--color-text-secondary); font-size:13px; }
 .shot-worth dd { margin:1px 0 0; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
 .shot-worth p { margin:0; max-width:880px; color:var(--color-text-secondary); font-size:13px; line-height:1.5; }
+
+/* Goals in the season's matches: five columns fit on a phone. */
+@media (max-width:640px) {
+  .form-tables.goal-shares .bet-table :is(th,td) { padding:9px 5px; }
+  .form-tables.goal-shares .bet-table th:first-child { min-width:0; padding-left:14px; }
+  .form-tables.goal-shares .bet-table :is(th,td):last-child { padding-right:14px; }
+}

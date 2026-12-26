@@ -44,6 +44,7 @@ def test_newest_first_from_the_teams_own_side_without_later_or_stopped_matches()
 
 def test_a_team_gets_its_last_results_and_no_place_without_a_table(monkeypatch) -> None:
     monkeypatch.setattr(recent, "read_league_table", lambda database, league: None)
+    monkeypatch.setattr(recent, "read_season_goals", lambda *rest: None)
     database = {"match_results_canonical": Collection([match(day, "a", "x", (1, 0)) for day in range(1, 8)]), "fixtures_canonical": Collection([]),
                 "match_stats_canonical": Collection([])}
     monkeypatch.setattr(recent.service, "utc_now", lambda: datetime(2026, 12, 7, tzinfo=UTC))
@@ -52,6 +53,25 @@ def test_a_team_gets_its_last_results_and_no_place_without_a_table(monkeypatch) 
 
     assert [row["matchKey"] for row in found["recent"]] == ["m6", "m5", "m4", "m3", "m2"]
     assert found["place"] is None
+
+
+def test_goals_of_the_season_leave_out_other_seasons_later_and_stopped_matches() -> None:
+    from tests.v2.test_read_api import FakeCollection, FakeDatabase
+
+    scores = {1: (2, 1), 2: (0, 0), 3: (3, 1), 4: (1, 0), 5: (2, 2), 6: (9, 9), 7: (9, 9), 25: (9, 9)}
+    results = [match(day, *(("a", "x") if day % 2 else ("x", "a")), score) for day, score in scores.items()]
+    fixtures = [{"match_key": r["match_key"], "league_key": "league", "start_time": r["start_time"], "season_id": 1 if r["match_key"] == "m6" else 2,
+                 "status_type": "abandoned" if r["match_key"] == "m7" else "finished"} for r in results]
+    database = FakeDatabase(fixtures_canonical=FakeCollection(fixtures), match_results_canonical=FakeCollection(results))
+
+    found = recent.read_season_goals(database, "league", {"team": "a", "new": "y"}, datetime(2026, 12, 20, tzinfo=UTC), 2)
+
+    assert found["team"]["all"] == {"matches": 5, "over15": 3, "over25": 3, "over35": 2, "both": 3, "clean": 1, "blank": 2}
+    assert found["team"]["away"] == {"matches": 2, "over15": 0, "over25": 0, "over35": 0, "both": 0, "clean": 1, "blank": 2}
+    assert found["new"] is None  # too few matches
+    assert (found["league"]["matches"], found["league"]["over25"], found["league"]["clean"]) == (10, 6, 3)
+    assert recent.read_season_goals(database, "league", {"team": "a"}, datetime(2026, 12, 20, tzinfo=UTC))["team"] == found["team"]
+    assert recent.read_season_goals(database, None, {"team": "a"}, datetime(2026, 12, 20, tzinfo=UTC)) is None
 
 
 def test_the_served_match_and_team_carry_the_context() -> None:

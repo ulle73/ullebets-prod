@@ -279,6 +279,10 @@
   .match-analytics-page:has(.section-nav > :nth-child(8)) .analytics-sections > [id] { scroll-margin-top: 104px; }
 }
 
+@media (max-width: 355px) {
+  .section-nav:has(> :nth-child(7):last-child) button { padding: 0 3px; }
+}
+
 @media (max-width: 329px) {
   .analytics-sections > [id],
   .team-profile-page > [id] { scroll-margin-top: 104px; }

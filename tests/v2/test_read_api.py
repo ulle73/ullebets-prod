@@ -150,7 +150,7 @@ def test_match_forecasts_join_only_exact_prematch_observations_and_causal_close(
 
 def test_results_of_forecasts_are_not_read_before_the_match(monkeypatch) -> None:
     read = []
-    monkeypatch.setattr(read_service, "_find_rows", lambda database, name, *args, **kwargs: read.append(name) or [])
+    monkeypatch.setattr(read_service, "_find_rows", lambda database, name, *args, **kwargs: read.append(name) or [{"observation_key": "one"}])
     now = datetime.now(UTC)
     for minutes, names in ((60, ["formula_observations"]), (5, ["formula_observations", "formula_results"]), (-60, ["formula_observations", "formula_results"])):
         read.clear()

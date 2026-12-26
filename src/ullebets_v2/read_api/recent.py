@@ -1,4 +1,4 @@
-"""The last results of both teams with what the chances were worth, their earlier meetings and their places in the table."""
+"""The last results of both teams with what the chances were worth, their earlier meetings, their places in the table and the goals of the season."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -10,6 +10,7 @@ from ullebets_v2.support.tables import read_league_table
 
 LAST = 5
 STOPPED = ["canceled", "cancelled", "abandoned"]
+FEWEST = 5
 
 
 def _row(result: dict[str, Any], team_key: str, chances: dict[tuple[str, str], float]) -> dict[str, Any]:
@@ -54,26 +55,61 @@ def read_recent(database: Any, home_key: str, away_key: str, before: datetime) -
             "meetings": [_row(r, home_key, chances) for r in meetings]}
 
 
+def _goal_counts(scores: list[tuple[int, int]]) -> dict[str, int]:
+    """How many matches had this. The team's own goals stand first."""
+    totals = [mine + other for mine, other in scores]
+    return {"matches": len(scores), **{f"over{line}5": sum(total > line for total in totals) for line in (1, 2, 3)},
+            "both": sum(mine > 0 and other > 0 for mine, other in scores),
+            "clean": sum(other == 0 for _, other in scores), "blank": sum(mine == 0 for mine, _ in scores)}
+
+
+def read_season_goals(database: Any, league_key: str | None, teams: dict[str, str], before: datetime, season: Any = None) -> dict[str, Any] | None:
+    """How often the teams' matches this season had many goals, goals at both ends and a clean sheet, beside the league.
+
+    What has happened, not a forecast: scripts/offline_v2/test_goal_shares.py found no share that foretells the next match."""
+    if league_key and season is None:
+        latest = database[FIXTURES_CANONICAL].find_one({"league_key": league_key, "season_id": {"$ne": None}, "start_time": {"$lt": before}},
+                                                       {"_id": 0, "season_id": 1}, sort=[("start_time", -1)])
+        season = (latest or {}).get("season_id")
+    if not league_key or season is None:
+        return None
+    keys = [f["match_key"] for f in database[FIXTURES_CANONICAL].find({"league_key": league_key, "season_id": season}, {"_id": 0, "match_key": 1, "status_type": 1})
+            if f.get("status_type") not in STOPPED]
+    played = [r for r in database[MATCH_RESULTS_CANONICAL].find(
+        {"match_key": {"$in": keys}}, {"_id": 0, "start_time": 1, "home_team_key": 1, "away_team_key": 1, "home_score": 1, "away_score": 1})
+        if r.get("home_score") is not None and r.get("away_score") is not None and r["start_time"] < before]
+    out: dict[str, Any] = {}
+    for name, team in teams.items():
+        home = [(r["home_score"], r["away_score"]) for r in played if r["home_team_key"] == team]
+        away = [(r["away_score"], r["home_score"]) for r in played if r["away_team_key"] == team]
+        out[name] = {"all": _goal_counts(home + away), "home": _goal_counts(home), "away": _goal_counts(away)} if len(home + away) >= FEWEST else None
+    # Each match counts once from either side, so that a clean sheet is per team here too.
+    league = _goal_counts([pair for r in played for pair in ((r["home_score"], r["away_score"]), (r["away_score"], r["home_score"]))])
+    return {**out, "league": league} if any(out.values()) else None
+
+
 def read_context(database: Any, fixture: dict[str, Any], upcoming: bool) -> dict[str, Any] | None:
     home, away, start = fixture.get("home_team_key"), fixture.get("away_team_key"), fixture.get("start_time")
     if not home or not away or start is None:
         return None
     read = service._together(
         recent=lambda: read_recent(database, home, away, start),
+        goals=lambda: read_season_goals(database, fixture.get("league_key"), {"home": home, "away": away}, start, fixture.get("season_id")),
         # The table is the one of today, so an older match gets none.
         table=lambda: read_league_table(database, fixture["league_key"]) if upcoming and fixture.get("league_key") else None,
     )
     rows = {row["teamKey"]: row for row in (read["table"] or {"rows": []})["rows"]}
     places = {side: {"position": rows[key]["position"], "points": rows[key]["points"]} if key in rows else None for side, key in (("home", home), ("away", away))}
-    return service._iso({**read["recent"], "places": places})
+    return service._iso({**read["recent"], "places": places, "goals": read["goals"]})
 
 
 def read_team_context(database: Any, team_key: str, league_key: str | None) -> dict[str, Any]:
     read = service._together(
         results=lambda: _results(database, [team_key], service.utc_now())[:LAST],
         table=lambda: read_league_table(database, league_key) if league_key else None,
+        goals=lambda: read_season_goals(database, league_key, {"team": team_key}, service.utc_now()),
     )
     chances = _chances(database, read["results"])
     rows = (read["table"] or {"rows": []})["rows"]
     place = next(({"position": row["position"], "points": row["points"], "teams": len(rows)} for row in rows if row["teamKey"] == team_key), None)
-    return service._iso({"recent": [_row(r, team_key, chances) for r in read["results"]], "place": place})
+    return service._iso({"recent": [_row(r, team_key, chances) for r in read["results"]], "place": place, "goals": read["goals"]})

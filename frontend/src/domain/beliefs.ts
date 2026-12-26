@@ -25,6 +25,8 @@ export const BELIEFS: Belief[] = [
   { claim: 'Laget med flest hörnor vinner oftast', verdict: 'no', figure: '40\u00a0%', measure: 'vinner', text: 'Laget med flest hörnor vinner 40\u00a0% och förlorar 37\u00a0%. Så liten skillnad kan vara slump.', basis: '1\u00a0347 matcher' },
   // scripts/offline_v2/test_team_lines.py
   { claim: 'Gick det över förra gångerna går det över igen', verdict: 'no', figure: '1 av 5', measure: 'sorters spel höll', text: 'Hur ofta ett lag gått över Unibets lina sa inget säkert om nästa match för hörnor, skott, skott på mål eller gula kort. Bara för offside höll det, men där är Unibets odds så låga att alla spel på över tillsammans gick kraftigt back.', basis: '623 matcher med odds' },
+  // scripts/offline_v2/test_goal_shares.py
+  { claim: 'Har båda lagen ofta gjort mål blir det så igen', verdict: 'no', figure: '61\u00a0%', measure: 'när det borde bli 69\u00a0%', text: 'När lagens tidigare matcher talade för 69\u00a0% slutade 61\u00a0% med mål åt båda håll. När de talade för bara 48\u00a0% blev det 57\u00a0%. Ligans snitt gissade minst lika bra. Detsamma gällde över 1,5 mål, och för över 2,5, över 3,5 och hållen nolla var lagens egna siffror inte säkert bättre.', basis: '969 matcher' },
   // scripts/offline_v2/test_goal_luck.py
   { claim: 'Lag som gör fler mål än chanserna fortsätter med det', verdict: 'no', figure: '−0,13', measure: 'mål mot chanserna i nästa match', text: 'De lag som låg högst hade gjort 0,43 mål mer per match än chanserna var värda. I nästa match låg de strax under. Överskottet försvann.', basis: '1\u00a0232 lagmatcher', link: { to: '/statistik?visa=tur', label: 'Se lagen just nu' } },
 ];
