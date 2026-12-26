@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Do teams come in types: late scorers, draw teams, second-half teams, giant killers, teams with many goals
+
+Status: four types `REJECTED`, two `VERIFIED` to last. Local, not published. Read only against the database.
+
+- `scripts/offline_v2/measure_team_types.py`, rules written before the first run: every other match of a team against the rest, home and away apart, league mean
+  taken away, 20 matches or more. YES needs the whole interval above 0 and z 2.6, NO the whole interval below 0.3.
+- NO: share of goals after minute 75, correlation +0.03 [-0.16, 0.21] (94 teams); the same conceded 0.00; second half minus first -0.17 [-0.33, -0.01]
+  (102 teams); draws -0.03 [-0.21, 0.14] (125 teams); against the better half of the league +0.06 [-0.17, 0.29] (67 teams).
+- YES: goals by both teams a match +0.33 [0.09, 0.51] z 3.7, but only +0.18 of +0.66 is left; shots by both +0.45 z 5.3, +1.4 of +2.9 is left.
+- Run a second time only to print the leagues: 125 teams from six of the seven leagues with timed goals (not A-League) and Championship. No rule changed.
+- Insight: do not build team statistics on when a team scores, on draws or on results against top teams. They would look telling and say nothing.
+- Page: five claims under "Stämmer det?" with both halves in the figure (35 claims in all); the topic is now called "Lag och form".
+- Checks: frontend 187 passed, types, lint and build clean; looked at 360 and 1150 px. No Python product code changed.
+- Next justified test: none before the summer; the halves then hold twice as many matches.
+
 ### 2026-12-26 - Search for a team, a match or a league from every page
 
 Status: `VERIFIED` locally with live data. Not published.

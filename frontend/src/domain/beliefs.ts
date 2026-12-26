@@ -9,7 +9,7 @@ export type Topic = 'mal' | 'skott' | 'kort' | 'form';
 export interface Belief { claim: string; topic: Topic; verdict: Verdict; figure: string; measure: string; text: string; basis: string; link?: { to: string; label: string }; }
 
 export const VERDICTS: Record<Verdict, string> = { yes: 'Stämmer', partly: 'Delvis', no: 'Stämmer inte', open: 'Går inte att säga' };
-export const TOPICS: Record<Topic, string> = { mal: 'Mål', skott: 'Skott och hörnor', kort: 'Kort', form: 'Form' };
+export const TOPICS: Record<Topic, string> = { mal: 'Mål', skott: 'Skott och hörnor', kort: 'Kort', form: 'Lag och form' };
 
 export const BELIEFS: Belief[] = [
   { claim: 'Lag i underläge skjuter mer', topic: 'skott', verdict: 'yes', figure: '+14\u00a0%', measure: 'skott i underläge', text: 'Lag i underläge skjuter 14\u00a0% mer än de brukar vid samma tid i matchen. Lag i ledning skjuter 20\u00a0% mindre.', basis: 'Matcher utan rött kort' },
@@ -51,6 +51,13 @@ export const BELIEFS: Belief[] = [
   { claim: 'Har båda lagen ofta gjort mål blir det så igen', topic: 'form', verdict: 'no', figure: '61\u00a0%', measure: 'när det borde bli 69\u00a0%', text: 'När lagens tidigare matcher talade för 69\u00a0% slutade 61\u00a0% med mål åt båda håll. När de talade för bara 48\u00a0% blev det 57\u00a0%. Ligans snitt gissade minst lika bra. Detsamma gällde över 1,5 mål, och för över 2,5, över 3,5 och hållen nolla var lagens egna siffror inte säkert bättre.', basis: '969 matcher' },
   // scripts/offline_v2/measure_match_beliefs.py
   { claim: 'Vissa lag är extra starka hemma', topic: 'form', verdict: 'no', figure: '0,00', measure: 'mål kvar av fördelen', text: 'Vi delade varje lags matcher i två halvor. De som såg starkast ut hemma i den ena var 0,51 mål bättre där än hemmaplan brukar ge. I den andra halvan var fördelen borta. Likadant för skott. Hemmaplan i sig är värd ungefär 0,36 mål per match.', basis: '113 lag' },
+  // scripts/offline_v2/measure_team_types.py: every other match of a team against the rest
+  { claim: 'Vissa lag är krysslag', topic: 'form', verdict: 'no', figure: '+15 →\u00a0−1', measure: 'kryss av 100 mot ligan', text: 'Vi delade varje lags matcher i två halvor. Lagen med flest kryss i den ena hade 15 fler kryss av 100 än ligan. I den andra halvan hade samma lag inte fler än andra.', basis: '125 lag, även från Championship' },
+  { claim: 'Vissa lag gör alltid sena mål', topic: 'form', verdict: 'no', figure: '+13 →\u00a0−1', measure: 'sena mål av 100 mot ligan', text: 'I hälften av matcherna gjorde vissa lag 13 fler av 100 mål efter minut 75 än ligan. I den andra hälften gjorde de inte fler än andra. Samma sak gäller sena insläppta mål.', basis: '94 lag' },
+  { claim: 'Vissa lag är andrahalvlekslag', topic: 'form', verdict: 'no', figure: '+0,60 →\u00a0−0,09', measure: 'mål bättre efter paus', text: 'Lagen som verkade växa efter paus var 0,60 mål bättre i andra halvlek i hälften av sina matcher. I den andra hälften var de inte bättre alls.', basis: '102 lag' },
+  { claim: 'Vissa lag är extra bra mot topplag', topic: 'form', verdict: 'no', figure: '+1,23 →\u00a0−0,15', measure: 'mål bättre mot topplag', text: 'Lagen som verkade lyfta sig mot ligans bättre halva i hälften av matcherna gjorde det inte i den andra hälften. Alla lag får det svårare mot bra motstånd, ungefär lika mycket.', basis: '67 lag, även från Championship' },
+  { claim: 'Vissa lag bjuder alltid på många mål', topic: 'form', verdict: 'partly', figure: '+0,66 →\u00a0+0,18', measure: 'mål per match mot ligan', text: 'Lagen med flest mål i ena halvan av matcherna hade 0,66 mål mer än ligan. I den andra halvan var bara en fjärdedel kvar. Skott håller i sig bättre, där var hälften kvar.', basis: '125 lag, även från Championship' },
+  // scripts/offline_v2/measure_match_beliefs.py
   { claim: 'Lunchmatcher är målfattiga', topic: 'mal', verdict: 'open', figure: '3,10', measure: 'mål per match', text: 'Matcher före klockan 14 hade 0,12 fler mål än andra i samma liga. Det kan vara slump: allt från 0,17 färre till 0,41 fler är möjligt. Skott och hörnor var också som vanligt.', basis: '109 lunchmatcher i sju europeiska ligor' },
   { claim: 'Lagen är ringrostiga efter ett uppehåll', topic: 'mal', verdict: 'open', figure: '2,99', measure: 'mål per match', text: 'När inget av lagen hade spelat ligamatch på minst tolv dagar blev det i stort sett lika många mål, skott och hörnor som annars. En skillnad på upp till ett kvarts mål kan vi inte utesluta.', basis: '226 matcher' },
   // scripts/offline_v2/measure_more_beliefs.py

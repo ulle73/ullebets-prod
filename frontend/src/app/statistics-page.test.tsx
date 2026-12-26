@@ -274,7 +274,7 @@ describe('statistics page', () => {
     expect(belief).toHaveTextContent('Stämmer');
     expect(screen.getByRole('heading', { name: 'Ett skott i underläge är lika farligt som andra skott' }).closest('li')).toHaveTextContent('Stämmer inte−10 %');
     expect(screen.getByRole('heading', { name: '2–0 är den farligaste ledningen' }).closest('li')).toHaveTextContent('Stämmer inte');
-    fireEvent.click(screen.getByRole('button', { name: 'Form' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lag och form' }));
     expect(screen.queryByRole('heading', { name: '2–0 är den farligaste ledningen' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Laget slår tillbaka efter en storförlust' }).closest('li')).toHaveTextContent('Går inte att säga32 %');
     expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
