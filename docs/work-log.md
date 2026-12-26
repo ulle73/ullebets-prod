@@ -126,6 +126,15 @@ belong to `count_model_v1`. A model of 218 is valid for three days, so without a
 
 **Next.** Publish, start `train-average-model.yml`, read back `average_218:2026-12-26` and its Championship matches.
 
+### 2026-12-26 - New statistics published and profiles rebuilt
+
+Status: `VERIFIED` live.
+
+- Published to main as `4ce7f76` after the user's yes: luck, chances, cards, more counts, the new rule for live 1X2, phone faults, chat removed.
+- Profile job 51925821586 (`profiles_only=true`, from the user's yes) succeeded: 376 profiles. Live: 170 teams, 116 with `luck`, 127 with
+  `booked`, all with goal rates and the six counts. Nothing wider than the screen at 360 and 1366 px on the pages opened, no console errors.
+- A second repair of the night check of 218 was written at the same time as `3949f76` on main. It did the same thing, so it was dropped.
+
 ### 2026-12-26 - The chat widget is removed
 
 - The user approved it. The script pointed at a deployment that no longer exists (404); whoever took that address could have run code on the site.
