@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Yellow cards live from the clock and the score
+
+Status: `REJECTED`. Nothing built, no database writes.
+
+- `scripts/offline_v2/test_live_cards.py`, read only, same steps, clocks and split as the live shots, gate written before the only run. 515 later
+  matches, 5,978 rows. The full rule against the forecast from before kickoff: z 0.35 (needed 3). Chance of over up to 5.8 points off
+  (limit 3), because later matches had 5.5 % more cards than forecast.
+- The score did not help (z -0.20, needed 2). Pace over all matches by goals up or down, 1 is as forecast: two down 0.98, one down 1.02, level
+  1.04, one up 1.06, two up 0.88. A team that trails is not booked clearly more often, unlike shots, where it shoots 23 % more.
+- Cards so far did not help either: the best fit gave them no weight at all.
+- Left out: 448 matches without events or statistic (404 of them could be Championship and Eredivisie, which have no events) and 257 where
+  the card events do not add up to the statistic. Why those 257 differ was not looked into.
+- Next justified test: none on this data. Referee cards, when enough names are stored.
+
 ### 2026-12-26 - Chance of over and under for a team's tackles and throw-ins
 
 Status: `VERIFIED` offline and in a local preview, not published. No database writes. Value against odds `UNPROVEN`.
