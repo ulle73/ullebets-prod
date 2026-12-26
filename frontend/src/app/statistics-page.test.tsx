@@ -48,6 +48,8 @@ describe('statistics page', () => {
     expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Mål' }));
     expect(compared.getAllByRole('rowheader')[0]).toHaveTextContent('Premier League');
+    const rare = within(screen.getByRole('region', { name: 'Straff och rött kort i matchen' }));
+    expect(rare.getByRole('row', { name: /Ligue 1/ })).toHaveTextContent('Ligue 1199 matcher31 %odds 3,217 %odds 5,7');
     expect(within(screen.getByRole('region', { name: 'Tilläggstid' })).getByRole('row', { name: /Bundesliga/ })).toHaveTextContent('Bundesliga3,6 min5,12,7');
     unmount();
     renderApp('/statistik?visa=ligor', responses);

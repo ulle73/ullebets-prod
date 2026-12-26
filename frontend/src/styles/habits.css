@@ -722,3 +722,9 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .grouped-choice__toggle svg { transition:transform .15s; }
 .grouped-choice__toggle[aria-expanded='true'] svg { transform:rotate(180deg); }
 @media (prefers-reduced-motion:reduce) { .grouped-choice__toggle svg { transition:none; } }
+/* Penalty and red card in a match: two chances beside each other. */
+.rare-events dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0; padding:16px; }
+.rare-events dt { color:var(--color-text-secondary); font-size:13px; }
+.rare-events dd { margin:4px 0 0; font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; }
+.rare-events dd small { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:13px; font-weight:400; }
+@media (max-width:640px) { .rare-events .bet-table :is(th,td) { min-width:0; white-space:normal; } .rare-events .bet-table table { table-layout:fixed; min-width:0; } .rare-events .bet-table :is(th,td):first-child { width:44%; } }

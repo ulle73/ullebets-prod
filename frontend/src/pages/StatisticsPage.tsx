@@ -18,6 +18,7 @@ import { LEAD_MINUTES } from '../domain/leads';
 import { Favourites } from '../components/Favourites';
 import { AddedTime } from '../components/AddedTime';
 import { CardReasons } from '../components/CardReasons';
+import { RareEventsTable } from '../components/RareEvents';
 import { Referees } from '../components/Referees';
 import { LeagueTable } from '../components/LeagueTable';
 import { BetsTogether } from '../components/BetsTogether';
@@ -157,7 +158,7 @@ export function StatisticsPage() {
       {favourites ? <Favourites coming={comingFavourites(schedule.data?.matches ?? [], query.data?.teams ?? [], now)} loading={schedule.isLoading || query.isLoading} /> : timing ? <WhenToBet /> : pairs ? <BetsTogether /> : leads ? <Leads minute={minute} onMinute={(value) => change('minut', value === '45' ? '' : value)} question={QUESTION_IN[params.get('fraga') ?? ''] ?? 'end'} onQuestion={(value) => change('fraga', Object.keys(QUESTION_IN).find((key) => QUESTION_IN[key] === value) ?? '')} /> : beliefs ? <Beliefs /> : fees ? <UnibetFees /> : part === 'orsaker' ? <CardReasons /> : part === 'domare' ? <Referees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
         : query.isError ? <StateNotice state="failed" title="Statistiken kunde inte hämtas" detail="Försök igen om en stund." />
           : !all.length ? <StateNotice state="empty" title="Siffrorna är inte klara än" detail="De räknas fram varje natt när matcherna är hämtade." />
-            : compared ? (leagues.some((row) => row.numbers) ? <><LeagueTable leagues={leagues} /><AddedTime /></>
+            : compared ? (leagues.some((row) => row.numbers) ? <><LeagueTable leagues={leagues} /><RareEventsTable /><AddedTime /></>
               : <StateNotice state="empty" title="Siffrorna är inte klara än" detail="Ligorna räknas fram varje natt när matcherna är hämtade." />)
             : lucky ? (teams.some((team) => team.habits.luck) ? <><LuckLists view={against ? 'against' : 'for'} rows={teams.flatMap((team) => (team.habits.luck ? [{ teamKey: team.teamKey, teamName: team.teamName, luck: team.habits.luck }] : []))} /><LuckNote /></>
               : <StateNotice state="empty" title="Inget att visa just nu" detail="Vi har inte jämfört mål och chanser för den här ligan än." />)

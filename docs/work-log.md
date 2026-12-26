@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Penalties and red cards: the league matters, no pattern found for the teams
+
+- Objective: a chance for two events people bet on, from incidents already stored. `scripts/offline_v2/test_penalties.py`, rules written before the run.
+- 1,502 matches in seven leagues, 415 penalties, 320 scored (77.1 %). Incidents and shot maps hold the same number in all 1,503 matches with both.
+  - VERIFIED: a penalty in 23.1 % of the matches, from 33.2 % (66 of 199) in Ligue 1 to 18.4 % in the Premier League and 11.2 % (10 of 89) in A-League. Random
+    deals of the matches spread the leagues as much in 2 of 10,000; rank correlation before and after 2026-09-15 0.82.
+  - VERIFIED: a red card to a player in 17.5 %, La Liga 25.8 %, Serie A 11.6 %. Random deals 6 of 10,000 (9 in the first run), rank correlation 0.82.
+  - REJECTED for teams, 2,238 team matches: penalties for z 0.7, against -0.1, red cards for 1.1, for the opponents -2.4.
+- A chance per league, rule added after the first run and before its own: the share pulled toward the mean of the leagues. From the matches before the
+  split, squared error on 715 later matches lower than with one share by 0.00247 [0.00033, 0.00468] for penalties, 0.00094 [-0.00085, 0.00271] for red cards. Both
+  pass (mean above 0), but for red cards it can be chance, and the page says so.
+- Built: "Straff och rött kort i matchen" under Statistik, Ligor (`RareEvents.tsx`, `rare-events.ts`), the same two chances on matches not yet finished,
+  and the claim "Det blir lika ofta straff i alla ligor" (no). Shown with fair odds.
+- Tested: frontend 233 passed (2 new), types, lint and build clean. Seen at 320, 374, 700 and 900 px, no sideways overflow. No Python in use was changed.
+- UNPROVEN: against bookmakers' odds, which we do not store for these bets. Championship and Eredivisie are left out for lack of matches. Not published.
+- Next justified test: the script again in the spring, with the two added leagues.
+
 ### 2026-12-26 - The statistics menu folds into one row on a phone
 
 - Objective: on a phone the statistics page showed little but menus. Six other kinds of page were looked at beside it at 374 px and start their content in time.

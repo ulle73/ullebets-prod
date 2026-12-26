@@ -4,6 +4,7 @@ import { BetGroup } from '../components/BetRow';
 import { CheckpointTimeline } from '../components/CheckpointTimeline';
 import { SignalCard } from '../components/SignalCard';
 import { Skeleton } from '../components/Skeleton';
+import { MatchRareEvents } from '../components/RareEvents';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets, useMatchDetail } from '../data/queries';
 import { betCount } from '../domain/count-bets';
@@ -150,6 +151,7 @@ export function MatchDetailPage() {
           <MatchLineups lineup={data.lineup} referee={data.referee} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           {context && <RecentMatches context={context} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
           {sides.length > 0 && <MatchHabits sides={sides} lineup={data.lineup} played={match.state === 'finished'} />}
+          {match.state !== 'finished' && <MatchRareEvents leagueKey={match.leagueKey} />}
           {live?.[0] && live[1] && <LiveShots key={match.matchKey} teams={[live[0], live[1]]} goalsBefore={rates[0] && rates[1] ? goalsBefore(rates[0], rates[1]) : null} minuteByClock={minuteNow(match, now)} />}
           <section id="lagstatistik" className="analytics-panel" aria-label="Lagstatistik">
             <header className="analytics-section-title"><h2>Lagstatistik</h2><Choice label="Matchperiod" value={period} onChange={setPeriod} options={PERIODS.map((item) => [item.value, item.label])} /></header>
