@@ -164,6 +164,7 @@ describe('match analytics page', () => {
     expect(screen.queryByRole('region', { name: 'Lagens vanor' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Räkna live' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('figure', { name: /Skottempo/i })).toHaveLength(3);
+    expect(within(screen.getByRole('region', { name: 'Skott beroende på ställningen' })).getByRole('group', { name: 'Hur bra skotten är' })).toHaveTextContent('I underläge−10 %Lika−3 %I ledning+14 %');
     expect(screen.getByRole('figure', { name: 'Cruzeiro skott per 10 minuter' })).toBeInTheDocument();
     expect(screen.getByRole('figure', { name: 'Mirassol skott per 10 minuter' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: /Första målet kommer i snitt/ })).toBeInTheDocument();

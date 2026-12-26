@@ -174,7 +174,8 @@
 .lineups dd { margin:0; }
 .shooter-table .is-out > * { opacity:.55; }
 @media (max-width:640px) {
-  .analytics-section-title:has(.bet-choice) { flex-wrap:wrap; gap:4px 16px; padding-top:12px; }
+  .analytics-section-title:is(:has(.bet-choice),:has(.chart-legend)) { flex-wrap:wrap; gap:4px 16px; padding-top:12px; }
+  .analytics-section-title:has(.chart-legend) { padding-bottom:12px; }
   .analytics-section-title .bet-choice { flex:1 1 100%; margin-left:0; }
   .habit-grid--few td, .habit-grid--few thead th { padding:9px 5px; }
   .habit-grid--few table th:first-child { min-width:0; padding:9px 4px 9px 12px; }
@@ -267,3 +268,11 @@
 .leads .is-draw dt::before { background:#66788a; }
 .leads .is-away dt::before { background:#e8954f; }
 .leads dd { margin:1px 0 0; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+
+/* How good the shots are, under the shots by score. */
+.shot-worth { display:grid; gap:10px; padding:16px; border-top:1px solid var(--color-border); }
+.shot-worth h3 { margin:0; font-size:15px; }
+.shot-worth dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; max-width:560px; margin:0; }
+.shot-worth dt { color:var(--color-text-secondary); font-size:13px; }
+.shot-worth dd { margin:1px 0 0; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+.shot-worth p { margin:0; max-width:880px; color:var(--color-text-secondary); font-size:13px; line-height:1.5; }

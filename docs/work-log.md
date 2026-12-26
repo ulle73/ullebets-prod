@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Shots when trailing are worse, shots when leading are better
+
+Status: the league-wide effect `VERIFIED` on stored matches, the views locally in the browser. Not published. Read only.
+
+- `scripts/offline_v2/measure_state_quality.py`, 1,138 matches without a red card, 31,060 shots without penalties. Compared with the teams'
+  own averages and the clock. Rule written before the only run: the 95 % interval leaves out no difference and matches before and after
+  15 September fall on the same side.
+- xG per shot: trailing 0.904 [0.881, 0.931], level 0.974 [0.951, 0.997], leading 1.135 [1.102, 1.170]. All three passed.
+- xG in total: trailing 1.037 [0.999, 1.079] and level 1.020, no clear difference; leading 0.921 [0.884, 0.957], passed.
+- Goals against the xG of the same shots: trailing 0.873 and level 0.913 passed, leading 1.036 did not. Not shown: the goals are also
+  fewer than the xG over all states together, so the level is not only about the score.
+- Insight: a trailing team's extra shots are worth little more in goals. A team's own habit here was not tried; xG per shot as a team
+  habit was already `REJECTED` on 2026-12-25.
+- Match page: "Hur bra är skotten?" under the shots by score (`ShotTempo.tsx`). Statistics page: a twelfth claim under "Stämmer det?".
+- Also fixed there: the heading "Skott per 10 min" was squeezed to three lines on a phone, and two kinds of minus signs were used.
+- Checks: frontend 168 passed, types, lint and build clean. Match page seen at 360 and 1366 px, no overflow. Python tests not rerun,
+  only a script is new.
+- Next justified test: whether shots so far, weighed by the score they came in, improve the live 1X2 chance. New gate needed.
+
 ### 2026-12-26 - The next goal in one match rejected, and new pages start at the top
 
 Status: chance of the next goal per match `REJECTED`. The page fixes `VERIFIED` locally in the browser. Not published. Read only.

@@ -216,6 +216,7 @@ describe('statistics page', () => {
     const belief = (await screen.findByRole('heading', { name: 'Lag i underläge skjuter mer' })).closest('li')!;
     expect(belief).toHaveTextContent('+14 %');
     expect(belief).toHaveTextContent('Stämmer');
+    expect(screen.getByRole('heading', { name: 'Ett skott i underläge är lika farligt som andra skott' }).closest('li')).toHaveTextContent('Stämmer inte−10 %');
     expect(screen.getByRole('heading', { name: '2–0 är den farligaste ledningen' }).closest('li')).toHaveTextContent('Stämmer inte');
     expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Se lagen just nu' })).toHaveAttribute('href', '/statistik?visa=tur');

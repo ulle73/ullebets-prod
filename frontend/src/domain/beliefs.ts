@@ -1,6 +1,6 @@
 /**
  * Common beliefs in football betting against our own matches. Measured 2026-12-26 with scripts/offline_v2/measure_beliefs.py on
- * 1,486 played matches in seven leagues. The two marked with another script come from tests logged in docs/work-log.md.
+ * 1,486 played matches in seven leagues. Those marked with another script come from tests logged in docs/work-log.md.
  * "Ja" and "Nej" only where the 95 % interval leaves out no effect. Run the scripts again to refresh the numbers.
  */
 export type Verdict = 'yes' | 'partly' | 'no';
@@ -10,6 +10,8 @@ export const VERDICTS: Record<Verdict, string> = { yes: 'Stämmer', partly: 'Del
 
 export const BELIEFS: Belief[] = [
   { claim: 'Lag i underläge skjuter mer', verdict: 'yes', figure: '+14\u00a0%', measure: 'skott i underläge', text: 'Lag i underläge skjuter 14\u00a0% mer än de brukar vid samma tid i matchen. Lag i ledning skjuter 20\u00a0% mindre.', basis: 'Matcher utan rött kort' },
+  // scripts/offline_v2/measure_state_quality.py
+  { claim: 'Ett skott i underläge är lika farligt som andra skott', verdict: 'no', figure: '−10\u00a0%', measure: 'xG per skott i underläge', text: 'Lag i underläge skjuter mer men sämre. Allt som allt ger det bara omkring 4\u00a0% mer xG, och det kan vara slump. I ledning är det tvärtom: färre skott, men vart och ett är värt 14\u00a0% mer.', basis: '1\u00a0138 matcher utan rött kort, straffar ej med' },
   { claim: 'Första målet avgör', verdict: 'yes', figure: '70\u00a0%', measure: 'vinner', text: 'Laget som gör första målet vinner 70\u00a0% av matcherna, spelar oavgjort i 18\u00a0% och förlorar 12\u00a0%.', basis: '1\u00a0390 matcher med mål' },
   { claim: 'Målen kommer sent', verdict: 'yes', figure: '24\u00a0%', measure: 'av målen från minut 76', text: 'Sista kvarten har flest mål, 24\u00a0%. Vore de jämnt fördelade skulle den ha 17\u00a0%. Tilläggstiden är med, så kvarten är också längre än de andra.', basis: '4\u00a0273 mål' },
   { claim: 'Bortalag får fler gula kort', verdict: 'yes', figure: '2,12', measure: 'mot 1,94 hemma', text: 'Skillnaden finns men är liten: ett extra kort på ungefär sex matcher.', basis: '1\u00a0486 matcher' },

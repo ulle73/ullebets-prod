@@ -58,7 +58,7 @@ describe('start page', () => {
     const fact = within(await screen.findByRole('region', { name: 'Stämmer det?' }));
     expect(BELIEFS.map((belief) => belief.claim)).toContain(fact.getByRole('heading', { level: 3 }).textContent);
     expect(fact.getByText(/^Stämmer( inte)?\.$|^Delvis\.$/)).toBeInTheDocument();
-    expect(fact.getByRole('link', { name: 'Alla 11 påståenden' })).toHaveAttribute('href', '/statistik?visa=myter');
+    expect(fact.getByRole('link', { name: `Alla ${BELIEFS.length} påståenden` })).toHaveAttribute('href', '/statistik?visa=myter');
   });
 
   it('keeps the newest bet per match and statistic, best first', () => {

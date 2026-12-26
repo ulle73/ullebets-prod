@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { ShotTempoState as TempoView } from './view-model';
 
 function number(value: number | null): string {
@@ -8,7 +8,7 @@ function number(value: number | null): string {
 function percent(value: number | null): string {
   if (value === null) return '—';
   const whole = Math.round(value);
-  return `${whole > 0 ? '+' : ''}${whole === 0 ? 0 : whole} %`;
+  return `${whole > 0 ? '+' : whole < 0 ? '−' : ''}${Math.abs(whole)} %`;
 }
 
 function TempoBar({ label, view, tone }: { label: string; view: TempoView['home']; tone: 'home' | 'away' }) {
@@ -27,10 +27,26 @@ function TempoBar({ label, view, tone }: { label: string; view: TempoView['home'
   );
 }
 
+/**
+ * How much a shot is worth in each state against the teams' own average, penalties left out. All teams together, 1,138 matches without a
+ * red card, measured 2026-12-26 with scripts/offline_v2/measure_state_quality.py.
+ */
+const SHOT_WORTH = [['I underläge', '−10 %'], ['Lika', '−3 %'], ['I ledning', '+14 %']] as const;
+
+function ShotWorth() {
+  return (
+    <div className="shot-worth" role="group" aria-label="Hur bra skotten är">
+      <h3>Hur bra är skotten?</h3>
+      <dl>{SHOT_WORTH.map(([state, worth]) => <div key={state}><dt>{state}</dt><dd>{worth}</dd></div>)}</dl>
+      <p>Så mycket mer eller mindre är ett skott värt i xG än lagen brukar. Ett lag i underläge skjuter mer men sämre, och tillsammans ger det bara omkring 4 % mer xG, vilket kan vara slump. Gäller alla lag tillsammans, inte just de här två.</p>
+    </div>
+  );
+}
+
 interface Teams { homeName: string; awayName: string; homeLabel: string; awayLabel: string; }
 
 /** Both teams' numbers when the home team leads, when it is level and when the away team leads. */
-function StatePanel({ id, title, unit, name, when = '', states, teams, note }: { id?: string | undefined; title: string; unit: string; name: string; when?: string; states: TempoView[]; teams: Teams; note: string }) {
+function StatePanel({ id, title, unit, name, when = '', states, teams, note, children }: { id?: string | undefined; title: string; unit: string; name: string; when?: string; states: TempoView[]; teams: Teams; note: string; children?: ReactNode }) {
   const labels = { home: `${teams.homeName} leder${when}`, tied: `Det står lika${when}`, away: `${teams.awayName} leder${when}` };
   return (
     <section id={id} className="analytics-panel tempo-panel" aria-label={title}>
@@ -45,6 +61,7 @@ function StatePanel({ id, title, unit, name, when = '', states, teams, note }: {
         ))}
       </div>
       <p className="habit-note">{note}</p>
+      {children}
     </section>
   );
 }
@@ -54,7 +71,7 @@ export function ShotTempo({ id, states, ...teams }: { id?: string | undefined; s
   return (
     <StatePanel id={id} title="Skott beroende på ställningen" unit="Per 30 minuter" name="Skottempo" states={states} teams={teams} note={forecast
       ? 'Stora siffran är vad du kan vänta dig: lagets skottnivå, hur mycket motståndaren släpper till och hur ligan brukar ändra sig vid ställningen. I vårt test på senare matcher träffade den bättre än lagets egen siffra, ”hittills”, som bygger på få minuter. Procenten är jämfört med när det står lika. Strecket är ligans snitt.'
-      : 'Strecket är ligans snitt. Att lag i underläge skjuter mer stämmer för ligan som helhet. Hur mycket just ett lag avviker bygger på få minuter och har inte visat sig hålla från match till match.'} />
+      : 'Strecket är ligans snitt. Att lag i underläge skjuter mer stämmer för ligan som helhet. Hur mycket just ett lag avviker bygger på få minuter och har inte visat sig hålla från match till match.'}><ShotWorth /></StatePanel>
   );
 }
 
