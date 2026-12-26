@@ -29,8 +29,10 @@ Status: `VERIFIED` locally. Not published. Display only: no chance, model or sto
 - `OlderBets.tsx` (new): a bet and its result are one row, "Under 4,5 hörnor, Brighton", instead of "UNDER cornerKicks, away, ALL" and a second row "open".
 - Tested: frontend 243 passed (2 new), types, lint and build clean. Shortcuts land under the row at 374 and 900 px, no overflow at 320, 374 and 900 px. No Python changed.
 - "Modellhistoriken kunde inte hämtas" was seen locally: `/api/v1/forecasts/` is not on the live site until the local commits are published. The model history panel
-  itself is therefore `UNPROVEN` with real rows in the new order.
-- Next justified check: open the tab on the live site after publishing, with model history.
+  itself was then looked at with real rows: `read_forecasts` was run read only on 20 matches (12 coming, 8 played) and the answers were shown locally.
+  0 to 966 rows, 0.06 to 1.97 s, up to 424 kB. Five matches had no rows and then have no panel. Seen at 320, 374 and 900 px without overflow.
+- Corrected at the same time: a lost older bet had the green edge of a won one.
+- Next justified check: the time for the first unopened match with many rows on the live site after publishing.
 
 ### 2026-12-26 - Who scores: the chance by Unibet's odds, and what the bet costs
 

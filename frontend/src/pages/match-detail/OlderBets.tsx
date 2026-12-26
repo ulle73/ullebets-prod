@@ -29,7 +29,7 @@ export function OlderBets({ selections, results, homeName, awayName }: { selecti
             selection && selection.expectedRoiUnits !== null && `EV ${formatExpectedRoi(selection.expectedRoiUnits)}`,
           ].filter(Boolean).join(' · ');
           return (
-            <article className={`analytics-evidence-row older-bet${outcome ? ' analytics-evidence-row--settled' : ''}`} key={index}>
+            <article className={`analytics-evidence-row older-bet${outcome === 'win' ? ' analytics-evidence-row--settled' : ''}`} key={index}>
               <div>
                 <strong>{bet.direction === 'over' ? 'Över' : 'Under'} {bet.lineValue?.toLocaleString('sv-SE') ?? '—'} {formatMarket(bet.statKey, null, null).toLocaleLowerCase('sv-SE')}{bet.period && bet.period !== 'ALL' ? ` · ${formatMarket(null, bet.period, null)}` : ''}{team ? ` · ${team}` : ''}</strong>
                 <small>{facts}</small>

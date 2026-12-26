@@ -10,6 +10,8 @@ const rows = (selections: AutoSelection[], results: ForwardResult[]) => {
   const { container, unmount } = render(<OlderBets selections={selections} results={results} homeName="Hull" awayName="Leeds" />);
   const text = screen.queryAllByRole('article').map((row) => row.textContent);
   if (!text.length) expect(container).toBeEmptyDOMElement();
+  // Green is for a win. A loss had it too.
+  for (const row of screen.queryAllByRole('article')) expect(row.classList.contains('analytics-evidence-row--settled')).toBe(/Vinst/.test(row.textContent));
   unmount();
   return text;
 };
