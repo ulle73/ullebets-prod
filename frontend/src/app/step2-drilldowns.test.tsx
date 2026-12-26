@@ -66,6 +66,19 @@ describe('step 2 drilldown pages',()=>{
   expect(main().queryByRole('heading',{name:'Lag'})).not.toBeInTheDocument();
  });
 
+ it('match page shows the last results with their chances, the meetings and the places',async()=>{
+  const game={matchKey:'g1',startTime:'2026-12-20T15:00:00Z',atHome:true,opponentKey:'x',opponentName:'Rival FC',scored:2,conceded:0,expectedScored:.8,expectedConceded:1.7};
+  renderApp('/matcher/m1',{'/api/v1/dashboard':emptyDashboard,'/api/v1/matches/m1':{
+   match,matchups:[],matchupSource:'missing',leagueAverageMatchups:[],checkpoints:[],teamStats:[],result:null,actualStats:[],marketOffers:[],forwardSelections:[],forwardResults:[],
+   context:{home:[game,{...game,matchKey:'g2',atHome:false,scored:1,conceded:1}],away:[{...game,matchKey:'g3',scored:0,conceded:3,expectedScored:null,expectedConceded:null}],meetings:[],places:{home:{position:3,points:30},away:{position:12,points:14}}}
+  }});
+  const form=within(await main().findByRole('region',{name:'Senaste matcherna'}));
+  expect(form.getByText(/4 poäng på 2 matcher\. Mål 3–1, chanser/)).toHaveTextContent('chanser 1,6–3,4.');
+  expect(form.getByText('0 poäng på 1 match. Mål 0–3.')).toBeInTheDocument();
+  expect(form.queryByRole('heading',{name:'Inbördes möten'})).not.toBeInTheDocument();
+  expect(main().getByText('3:e, 30 poäng')).toBeInTheDocument();expect(main().getByText('12:e, 14 poäng')).toBeInTheDocument();
+ });
+
  it('match page shows result, market odds, actuals and registered forward evidence',async()=>{
   renderApp('/matcher/m1',{'/api/v1/dashboard':emptyDashboard,'/api/v1/matches/m1':{
    match,matchups:[],matchupSource:'missing',leagueAverageMatchups:[],checkpoints:[],teamStats:[],result:{homeScore:1,awayScore:2,fetchedAt:null,mappingConfidence:'exact',hasMatchDetails:true,hasIncidents:true,hasShotmap:true},

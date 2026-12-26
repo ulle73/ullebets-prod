@@ -18,6 +18,7 @@ import { MarketOdds } from './match-detail/MarketOdds';
 import { MatchHabits } from './match-detail/MatchHabits';
 import { MatchLineups } from './match-detail/MatchLineups';
 import { MatchHeader, PERIODS } from './match-detail/MatchHeader';
+import { RecentMatches } from './match-detail/RecentMatches';
 import { SectionNav, type Section } from './match-detail/SectionNav';
 import { shotForecast } from './match-detail/shot-forecast';
 import { HalfTimeCorners, ShotTempo } from './match-detail/ShotTempo';
@@ -91,7 +92,9 @@ export function MatchDetailPage() {
 
   const rates = (['home', 'away'] as const).map((tone) => teamProfiles[tone]?.specials.habits?.goals);
 
+  const context = data.context?.home.length || data.context?.away.length ? data.context : null;
   const parts: Section[] = [
+    ...(context ? [['form', 'Form']] satisfies Section[] : []),
     ...(sides.length ? [['lagen', 'Lagen']] satisfies Section[] : []),
     ...(match.state !== 'finished' && expectedCounts(teamProfiles.home?.specials.habits, teamProfiles.away?.specials.habits).length ? [['vantat', 'Väntat']] satisfies Section[] : []),
     ...(sides.some((side) => side.habits.shooters.length) ? [['skyttar', 'Skyttar']] satisfies Section[] : []),
@@ -122,6 +125,7 @@ export function MatchDetailPage() {
         match={match}
         homeProfile={teamProfiles.home}
         awayProfile={teamProfiles.away}
+        places={data.context?.places}
         period={period}
         onPeriodChange={setPeriod}
         showPeriods={tab === 'odds'}
@@ -137,6 +141,7 @@ export function MatchDetailPage() {
             </section>
           )}
           <MatchLineups lineup={data.lineup} referee={data.referee} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
+          {context && <RecentMatches context={context} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
           {sides.length > 0 && <MatchHabits sides={sides} lineup={data.lineup} played={match.state === 'finished'} />}
           {live?.[0] && live[1] && <LiveShots key={match.matchKey} teams={[live[0], live[1]]} goalsBefore={rates[0] && rates[1] ? goalsBefore(rates[0], rates[1]) : null} minuteByClock={minuteNow(match, now)} />}
           <section id="lagstatistik" className="analytics-panel" aria-label="Lagstatistik">

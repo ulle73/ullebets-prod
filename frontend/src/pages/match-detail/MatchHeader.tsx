@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { TeamCrest } from '../../components/TeamCrest';
 import { matchStage, STAGE_NAME } from '../../domain/match-clock';
 import type { MatchSummary, TeamProfileSummary } from '../../domain/types';
+import { ordinal, type MatchContext, type Place } from '../../domain/recent';
 import type { MatchPeriod } from './view-model';
 
 function kickoff(iso: string | null): string | null {
@@ -24,12 +25,14 @@ function TeamIdentity({
   teamKey,
   imageUrl,
   profile,
+  place,
   side,
 }: {
   name: string | null;
   teamKey: string | null;
   imageUrl: string | null | undefined;
   profile: TeamProfileSummary | null;
+  place?: Place | null | undefined;
   side: 'home' | 'away';
 }) {
   const content = (
@@ -37,7 +40,7 @@ function TeamIdentity({
       <TeamCrest name={name} imageUrl={imageUrl} teamKey={teamKey} size="lg" className="match-team__crest" />
       <span className="match-team__copy">
         <strong>{name ?? 'Okänt lag'}</strong>
-        <small>{profile ? `${profile.sampleSize} matcher` : 'Profil saknas'}</small>
+        <small>{place ? `${ordinal(place.position)}, ${place.points} poäng` : profile ? `${profile.sampleSize} matcher` : 'Profil saknas'}</small>
       </span>
     </>
   );
@@ -54,6 +57,7 @@ export function MatchHeader({
   match,
   homeProfile,
   awayProfile,
+  places,
   period,
   onPeriodChange,
   showPeriods = true,
@@ -61,6 +65,7 @@ export function MatchHeader({
   match: MatchSummary;
   homeProfile: TeamProfileSummary | null;
   awayProfile: TeamProfileSummary | null;
+  places?: MatchContext['places'] | undefined;
   period: MatchPeriod;
   onPeriodChange: (period: MatchPeriod) => void;
   showPeriods?: boolean;
@@ -72,14 +77,14 @@ export function MatchHeader({
       <Link to="/matcher" className="analytics-back" aria-label="Till matcherna"><ArrowLeft size={18} /></Link>
       <PageTitle name={`${match.homeTeamName} mot ${match.awayTeamName}`} /><h1 className="sr-only">{match.homeTeamName} mot {match.awayTeamName}</h1>
       <div className="analytics-match-header__teams">
-        <TeamIdentity name={match.homeTeamName} teamKey={match.homeTeamKey} imageUrl={match.homeTeamImageUrl} profile={homeProfile} side="home" />
+        <TeamIdentity name={match.homeTeamName} teamKey={match.homeTeamKey} imageUrl={match.homeTeamImageUrl} profile={homeProfile} place={places?.home} side="home" />
         <div className="analytics-match-header__center">
           <span className="analytics-league">{match.leagueName ?? 'Liga saknas'}</span>
           <strong className="analytics-score">{match.homeScore !== null && match.awayScore !== null ? `${match.homeScore}–${match.awayScore}` : 'VS'}</strong>
           {kickoff(match.startTime) ? <span className="analytics-kickoff"><Clock3 size={13} />{kickoff(match.startTime)}</span> : null}
           {stage && <span className={`match-stage match-stage--${stage}`}>{STAGE_NAME[stage]}</span>}
         </div>
-        <TeamIdentity name={match.awayTeamName} teamKey={match.awayTeamKey} imageUrl={match.awayTeamImageUrl} profile={awayProfile} side="away" />
+        <TeamIdentity name={match.awayTeamName} teamKey={match.awayTeamKey} imageUrl={match.awayTeamImageUrl} profile={awayProfile} place={places?.away} side="away" />
       </div>
       <div className="analytics-periods" aria-label="Matchperiod" hidden={!showPeriods}>
         {PERIODS.map((item) => (

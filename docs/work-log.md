@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The last results on the match page, with what the chances were worth, and the place in the table
+
+Status: `VERIFIED` locally on live data read only, not published. No database writes. Comparison with other sites `PARTIAL`.
+
+- Objective: compare with other statistics sites and fill the largest gap. FootyStats, WhoScored, SoccerSTATS, FBref and WinDrawWin refuse
+  automated reading (403), two more gave no content, so their pages were not read. One round-up found by search names tables, goals and
+  home/away form for SoccerSTATS and over/under for goals, corners and cards for FootyStats. No claim that this site is better than any.
+- Gap: the match page had no recent results, no earlier meetings and no table places.
+- New: `read_api/recent.py`, `context` in the match answer (last five of each team, meetings from the stored seasons, places for matches not
+  yet started), `RecentMatches.tsx`, `domain/recent.ts`, place and points under the team name. Stopped matches are left out. The bets, their
+  results and the context are read side by side; the new reads took 0.1 s on live data.
+- "Chanser" is the expected goals of each match beside the score. Only the tested claim is made: goals beyond the chances rarely last. That
+  points would follow the chances was `REJECTED` earlier today, so nothing is said about points.
+- Meetings are shown with the words that so few matches say little. Hit rates with meetings in them were rejected in experiment 020.
+- Places need the league tables of the entry below, so they appear after the first stored table.
+- Checks: Python 351 + 202 + 253 + 295 = 1,101 passed. Frontend 162 passed, types, lint and build clean. Seen at 360 and 1366 px, no overflow.
+- Next justified test: after publishing, response time of a match page against today's.
+
 ### 2026-12-26 - League tables from the source, with the goal difference the chances were worth
 
 Status: `VERIFIED` locally with a dry run of all nine leagues, not published. No database writes. The night step on GitHub is `UNPROVEN`.
