@@ -38,6 +38,7 @@ import prepare_bench
 import prepare_goals
 import run_count_model as rc
 from ullebets_v2.config import V2Config
+from ullebets_v2.ev_model import steady_fit
 from ullebets_v2.ev_model.average_model import VERSION, expected_counts
 from ullebets_v2.ev_model.research import bench, core, dynamic, odds_style as od, price_blend as pb, ratings as R, ratings_odds as RO, shape, stack
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
@@ -45,6 +46,8 @@ from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import COUNT_MODELS, JOB_RUNS
 from ullebets_v2.storage.mongo import get_database
 from ullebets_v2.support.added_leagues import ADDED_LEAGUES
+
+steady_fit.install()  # at import, so that the worker processes get it too
 
 # Expected goals tried for every coming match. Log counts are linear in log goals, so three points give the whole relation.
 E = float(np.e)

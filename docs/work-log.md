@@ -195,6 +195,23 @@ which is fed with their odds. Betfair takes two calls per league every other day
 **Next.** The variant against 218 at 300, 600 and 1,000 matches (rule in `collect_other_books.py`), and the closing test
 for shots with the same protocol once 100 matches can be judged.
 
+### 2026-12-26 - Championship and Eredivisie published, and a training that stops on rounding
+
+Status: `FAILED` for the training of 218 on GitHub. Leagues and history are live. The repair is tested locally, not published when this was written.
+
+- Published `211a5b2` after Jonas wrote "Publicera". History first: 404 matches written with digest `9c466ed8...` and read back (404 results,
+  404 fixtures, 110,887 statistic rows, no duplicates). Then support sync (run 51876758345) and fixtures 26 Dec-2 Jan (run 51876915816):
+  36 coming Championship matches stored.
+- `FAILED`: the training of 218 stopped twice on GitHub (runs 51877287853 and 51878167447) with "Strength model fit failed: ABNORMAL" in
+  `count_model.learn_counts`. The trial on Windows with the same history went through. The previous model stayed in use.
+- Repair: `ev_model/steady_fit.py`, installed by both training jobs. ABNORMAL starts again from where the search stood (at most three times)
+  and is accepted only if it succeeds or the slope is at most 1e-3. Other failures stop as before. The locked model files are untouched.
+- Check on real rows (`rows_last`, shots on goal, 310 fits): difference to the old fit exactly 0; starting again from the end point moves a
+  coefficient at most 5e-6; accepted old fits stop at slopes up to 3.5e-3.
+- Tests: Python 1,020 passed (483 + 537), five new. The limit was then widened from 1e-4 to 1e-3 and its five tests run again.
+- Odds: the job of 01:30 UTC had nothing due. Matches of 26 Dec are read from 09:00 UTC (six hours before), those of 29 Dec from 07:45 UTC.
+- Next justified test: that the repaired training succeeds on GitHub and the first Championship matches get odds and bets.
+
 ### 2026-12-26 - Two more leagues, Championship and Eredivisie: built and tried, nothing written
 
 Status: `PARTIAL`. Tried with live data read-only. Not published when this was written.

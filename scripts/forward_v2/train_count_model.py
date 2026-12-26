@@ -22,13 +22,15 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts/offline_v2")]
 
 import run_count_model as archive
 from ullebets_v2.config import V2Config
-from ullebets_v2.ev_model import closing_move, count_model as cm
+from ullebets_v2.ev_model import closing_move, count_model as cm, steady_fit
 from ullebets_v2.ev_model.count_bet_rules import VERSION
 from ullebets_v2.ev_model.team_strength import DAY, STATS
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import COUNT_MODELS, JOB_RUNS, SUPPORT_TEAMS
 from ullebets_v2.storage.mongo import get_database
+
+steady_fit.install()  # at import, so that the worker processes get it too
 
 SETTINGS = ROOT / "models/ev/count_model_v1/settings.json"
 SETTINGS_SHA = "02c2ba72e48aea86f65e26fdfad8673de6a28ec1e99618fba0883281265c6e3f"
