@@ -16,6 +16,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 import copy
 from datetime import UTC, datetime
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -43,6 +44,7 @@ from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_r
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import COUNT_MODELS, JOB_RUNS
 from ullebets_v2.storage.mongo import get_database
+from ullebets_v2.support.added_leagues import ADDED_LEAGUES
 
 # Expected goals tried for every coming match. Log counts are linear in log goals, so three points give the whole relation.
 E = float(np.e)
@@ -53,6 +55,19 @@ clock = time.time()
 
 def say(text):
     print(f"{(time.time() - clock) / 60:5.1f} min  {text}", flush=True)
+
+
+def without_added_prices():
+    """Prices of the added leagues must not reach the weights of 218 or its proof. Their results do, for the strength of the teams."""
+    fixtures, path = bench.load("fixtures"), bench.ARCHIVE / "prices.parquet"
+    added = set(fixtures.match_key[fixtures.tournament_id.isin(ADDED_LEAGUES.values()) & (fixtures.start >= forward.BEGIN)])
+    prices = pd.read_parquet(path)
+    kept = prices[~prices.match_key.isin(added)]
+    kept.to_parquet(path, index=False)
+    report = json.loads((bench.ARCHIVE / "report.json").read_text(encoding="utf-8"))
+    report["files"]["prices"].update(rows=len(kept), sha256=sha256(path.read_bytes()).hexdigest())
+    (bench.ARCHIVE / "report.json").write_text(json.dumps(report), encoding="utf-8")
+    return len(prices) - len(kept)
 
 
 def prepare(today):
@@ -151,6 +166,13 @@ def made(make, today, keys):
     return out
 
 
+def with_unknown(part, number, today, keys):
+    """Two teams outside the team list have no odds relation in 138 and 151. The chain's own stand-in is used, the same whatever the odds say."""
+    f = pd.read_parquet(bench.DATA / f"forecasts/{e218.F[number]}.parquet").query("day == @today and match_key in @keys")
+    f = f[~f.match_key.isin(part.match_key)][["match_key", "stat", "h", "a"]]
+    return pd.concat([part, *(f.assign(tried=name) for name in TRIED)], ignore_index=True)
+
+
 def relations(parts) -> dict:
     """match -> statistic -> none, early and late. The average of the three forecasts on the log scale."""
     f = pd.concat(parts, keys=range(len(parts)), names=["model"]).reset_index("model")
@@ -212,11 +234,13 @@ def same_as_research(matches, today) -> float:
     now = od.tables()[1].query("day == @today").set_index("match_key")
     worst = 0.
     for r in f.itertuples():
-        j = now.loc[r.match_key]
-        goals = (np.exp(j.h_now), np.exp(j.a_now)) if j.kind == "kambi" else None
-        if goals is None and np.isfinite(j.h_now):
-            continue  # opening odds from the other source are weighed in another way and never used for a bet
-        mine = expected_counts(matches[r.match_key][r.stat], goals, j.lead)
+        goals, lead = None, 0.
+        if r.match_key in now.index:
+            j = now.loc[r.match_key]
+            goals, lead = (np.exp(j.h_now), np.exp(j.a_now)) if j.kind == "kambi" else None, j.lead
+            if goals is None and np.isfinite(j.h_now):
+                continue  # opening odds from the other source are weighed in another way and never used for a bet
+        mine = expected_counts(matches[r.match_key][r.stat], goals, lead)
         worst = max(worst, abs(mine["home"] / r.h - 1), abs(mine["away"] / r.a - 1))
     return worst
 
@@ -227,7 +251,7 @@ def fit(today) -> dict:
     say(f"tables ready, {len(keys)} coming matches")
     with ProcessPoolExecutor(3) as pool:
         parts = list(pool.map(made, (by_138, by_146, by_151), [today] * 3, [keys] * 3))
-    matches = relations(parts)
+    matches = relations([with_unknown(part, number, today, keys) for part, number in zip(parts, e218.CHOSEN)])
     now = od.tables()[1].query("day == @today and kind == 'kambi'").set_index("match_key")
     for match, saved in matches.items():  # for the page, until a capture has been read
         saved["goals"] = [float(np.exp(now.h_now[match])), float(np.exp(now.a_now[match]))] if match in now.index else None
@@ -263,7 +287,7 @@ def main() -> None:
         forward.copy(args.source, args.source / "training")
     else:
         forward.read()
-    say("sources read")
+    say(f"sources read, {without_added_prices()} prices of added leagues left out")
     model = fit(today)
     model |= dict(_id=f"{VERSION}:{now:%Y-%m-%d}", fitted_at=datetime.now(UTC))
     if args.output:

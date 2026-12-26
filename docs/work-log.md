@@ -19,6 +19,32 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Two more leagues, Championship and Eredivisie: built and tried, nothing written
+
+Status: `PARTIAL`. Tried with live data read-only. Not published when this was written.
+
+- Objective: more matches with shot lines for 218. Unibet has shots on goal and corners in both leagues, but no total-shots lines.
+- Left out: Scotland, Belgium and Champions League have the same lines but were not tested in 306 and need more requests. Championship
+  shares its schedule request with Premier League. No shot lines in League One/Two, Serie B, Portugal, Saudi, Europa League.
+- Changed: the two league files (no team list, on purpose, see 306), `fixtures/replay.py` (a relegated team gets the key of the league it
+  plays in), `odds/aliases.py` (seven names), `support/added_leagues.py` (new), `train_average_model.py`, `resume_checkpoint_processing.py`,
+  `watch_closing_window.py`, `tests/v2/test_added_leagues.py` (new).
+- Prices of the added leagues from 26 December never reach the weights or the proof of 218. Their results do.
+- Fault found by the trial: 138 and 151 have no odds relation for two teams outside the team list (27 of 71 coming matches), and the night
+  job stopped with "A forecast is missing". It now uses the chain's own stand-in. So the goal odds move only 146 in those matches.
+- The old formulas skip the added leagues: a match costs about 6,200 observations (median, 35 matches), and they do not know the leagues.
+  Yellow cards and offsides therefore have no expected value on the match page there.
+- History dry run 1 Aug-25 Dec: 404 matches verified, 11 rejected (`half_sum`), 6 not finished. Nothing written.
+- Whole night job with those matches in memory: passed. 218 against results since 1 Sept, actual/forecast: shots on goal Championship
+  0.979 +- 0.024 (220 matches), Eredivisie 1.009 +- 0.031 (116), the seven 1.008 +- 0.014 (601). Corners 1.018, 0.950, 1.017.
+  Forecasts of the seven leagues moved 0.3 % (median). These matches were seen when the setup was chosen, so this is no forward evidence.
+- Bets on Unibet's odds 26 Dec 01:11 UTC: all 36 coming Championship matches have a forecast, 25 have odds, 13 bets, all shots on goal,
+  none on corners. 9 of the 13 are matches where the odds move only one of three parts. Largest: Cardiff over 4.5 away to Southampton,
+  +42 %, raised by a recent match with 18 shots on goal.
+- Tests: Python 1,015 passed (473 + 542). No frontend change, so its tests were not run again.
+- `UNPROVEN`: that 218 beats the price in these leagues. Eredivisie has no odds before 8 January, only names tested.
+- Next justified test: after publishing, that the first Championship matches get odds, bets and results.
+
 ### 2026-12-26 - A start page: matches, best bets, odds expected to fall and both records
 
 Status: `PARTIAL`. Tested locally with live data read-only. Not published when this was written.

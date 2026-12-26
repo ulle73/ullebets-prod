@@ -54,6 +54,13 @@ TEAM_NAME_ALIASES: dict[str, list[str]] = {
     "Stade Rennais": ["Rennes"],
     "Olympique Lyonnais": ["Lyon"],
     "Olympique de Marseille": ["Marseille"],
+    "Birmingham City": ["Birmingham"],
+    "Bolton Wanderers": ["Bolton"],
+    "West Bromwich Albion": ["West Bromwich"],
+    "AFC Ajax": ["Ajax"],
+    "Excelsior": ["Excelsior Rotterdam"],
+    "SC Cambuur": ["Cambuur Leeuwarden"],
+    "Willem II Tilburg": ["Willem II"],
 }
 
 

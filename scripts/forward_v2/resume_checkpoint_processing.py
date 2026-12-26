@@ -21,15 +21,18 @@ sys.path.insert(0, str(ROOT / "src"))
 from ullebets_v2.config import V2Config
 from ullebets_v2.storage.mongo import get_database
 from ullebets_v2.storage.retry import retry_idempotent
+from ullebets_v2.support.added_leagues import ADDED_LEAGUES
 
 
 def pending_scopes(database: Any, *, now: datetime, version: str) -> list[dict[str, Any]]:
     rows = retry_idempotent(lambda: list(database["market_snapshots"].find(
         {"match_start_time": {"$gt": now, "$lte": now + timedelta(days=8)}, "invalid_for_model": {"$ne": True}},
-        projection={"_id": 0, "match_key": 1, "snapshot_key": 1, "match_start_time": 1, "snapshot_label": 1},
+        projection={"_id": 0, "match_key": 1, "snapshot_key": 1, "match_start_time": 1, "snapshot_label": 1, "league_key": 1},
     )))
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for row in rows:
+        if row.get("league_key") in ADDED_LEAGUES:
+            continue
         grouped.setdefault((row["match_key"], row.get("snapshot_label", "")), []).append(row)
     scopes = []
     for (key, label), snapshots in grouped.items():

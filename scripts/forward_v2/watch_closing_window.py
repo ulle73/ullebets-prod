@@ -40,6 +40,7 @@ from ullebets_v2.storage.collections import (
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
 from ullebets_v2.storage.mongo import get_database
+from ullebets_v2.support.added_leagues import ADDED_LEAGUES
 from ullebets_v2.support.loaders import load_support_documents
 
 
@@ -115,6 +116,7 @@ def score_captured_matches(
     *,
     repo_root: Path,
     capture_summary: dict[str, Any],
+    skip: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     if not capture_summary.get("market_snapshots"):
         return {"status": "skipped", "reason": "no_new_snapshots"}
@@ -123,6 +125,9 @@ def score_captured_matches(
         raise RuntimeError(
             "Closing capture wrote snapshots but exposed no scoped match keys."
         )
+    match_keys = [key for key in match_keys if key not in skip]
+    if not match_keys:
+        return {"status": "skipped", "reason": "leagues_the_old_formulas_do_not_know"}
     match_args = [
         argument
         for match_key in match_keys
@@ -478,7 +483,10 @@ def main() -> int:
         except (RuntimeError, ValueError, subprocess.SubprocessError) as exc:
             failure = exc
         try:
-            score = score_captured_matches(repo_root=config.repo_root, capture_summary=capture_summary)
+            added = frozenset(row["match_key"] for row in database[FIXTURES_CANONICAL].find(
+                {"match_key": {"$in": _captured_match_keys(capture_summary)}, "league_key": {"$in": list(ADDED_LEAGUES)}},
+                {"_id": 0, "match_key": 1}))
+            score = score_captured_matches(repo_root=config.repo_root, capture_summary=capture_summary, skip=added)
         finally:
             derived = refresh_closing_dependents(
                 database=database, closing_summary=capture_summary, dry_run=False,

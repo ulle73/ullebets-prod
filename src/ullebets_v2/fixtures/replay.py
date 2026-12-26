@@ -168,6 +168,11 @@ def _fallback_team_key(league_key: str, team_payload: dict[str, Any]) -> str:
     return f"{league_key}:unknown-team"
 
 
+def _team_key(team: dict[str, Any] | None, league_key: str, team_payload: dict[str, Any]) -> str:
+    # A relegated team still stands in the list of its old league. Its key follows the league it plays in now.
+    return team["team_key"] if team and team["league_key"] == league_key else _fallback_team_key(league_key, team_payload)
+
+
 def _determine_mapping_confidence(league_found: bool, home_match_type: str, away_match_type: str) -> str:
     if league_found and home_match_type in {"id", "global_id"} and away_match_type in {"id", "global_id"}:
         return "exact_support_ids"
@@ -227,8 +232,8 @@ def build_fixture_documents(
         start_time = datetime.fromtimestamp(int(start_timestamp), tz=UTC) if start_timestamp else None
         local_fixture_date = fixture_date_stockholm(start_time)
         identity_time = start_time.isoformat().replace("+00:00", "Z") if start_time else payload_date
-        home_team_key = home_team["team_key"] if home_team else _fallback_team_key(league_key, home_payload)
-        away_team_key = away_team["team_key"] if away_team else _fallback_team_key(league_key, away_payload)
+        home_team_key = _team_key(home_team, league_key, home_payload)
+        away_team_key = _team_key(away_team, league_key, away_payload)
         identity_key = "|".join([league_key, identity_time, home_team_key, away_team_key])
         match_key = f"sofascore:{source_match_id}" if source_match_id is not None else f"fixture:{identity_key}"
 

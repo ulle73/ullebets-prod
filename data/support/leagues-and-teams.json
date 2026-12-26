@@ -1221,5 +1221,23 @@
       }
     ],
     "imageUrl": "/images/league/a-league-men.png"
+  },
+  "Championship": {
+    "leagueId": 18,
+    "country": "England",
+    "seasonId": 97037,
+    "groupId": 1000094981,
+    "categoryId": 1,
+    "imageUrl": "/images/league/championship.png",
+    "teams": []
+  },
+  "Eredivisie": {
+    "leagueId": 37,
+    "country": "Netherlands",
+    "seasonId": 96143,
+    "groupId": 1000094980,
+    "categoryId": 35,
+    "imageUrl": "/images/league/eredivisie.png",
+    "teams": []
   }
 }
