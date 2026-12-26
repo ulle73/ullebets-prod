@@ -52,6 +52,7 @@ from ullebets_v2.storage.collections import (
     RAW_MATCH_STATISTICS,
     RAW_ODDS_KAMBI,
     RAW_OTHER_BOOKS,
+    RAW_PLAYER_STATS,
     RAW_RESULTS,
     RAW_SHOTMAPS,
     SETTLED_BETS,
@@ -501,6 +502,12 @@ def build_core_index_plan() -> list[dict[str, Any]]:
             "indexes": [
                 {"keys": [("detail_key", 1)], "name": "detail_key_unique", "unique": True},
                 {"keys": [("match_key", 1)], "name": "match_key"},
+            ],
+        },
+        {
+            "collection": RAW_PLAYER_STATS,
+            "indexes": [
+                {"keys": [("match_key", 1)], "name": "match_key_unique", "unique": True},
             ],
         },
         {
