@@ -185,6 +185,15 @@
   .model-grid .bet-table thead th:first-child { font-size:15px; }
   .bet-choice { width:100%; }
   .bet-choice button { flex:1 1 auto; min-height:42px; padding:0 9px; }
+  /* Three or four choices share one row, eight make two rows of four. Long names wrap inside the button. */
+  .bet-choice:has(> :nth-child(3):last-child) { display:grid; grid-template-columns:repeat(3,auto); }
+  .bet-choice:is(:has(> :nth-child(4):last-child),:has(> :nth-child(8):last-child)) { display:grid; grid-template-columns:repeat(4,auto); }
+  .bet-choice:is(:has(> :nth-child(3):last-child),:has(> :nth-child(4):last-child),:has(> :nth-child(8):last-child)) button { padding:0 5px; line-height:1.2; }
+}
+/* Nine choices make three rows of three until they fit on one. */
+@media (max-width:860px) {
+  .bet-choice:has(> :nth-child(9)) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .bet-choice:has(> :nth-child(9)) button { padding:0 4px; line-height:1.2; }
 }
 
 /* Panel beside an odds or a hit count */

@@ -264,7 +264,6 @@
   scroll-margin-top: 60px;
 }
 
-/* Up to eight parts take two rows on a phone. */
 @media (max-width: 680px) {
   .section-nav { gap: 0; }
   .section-nav button { padding: 0 5px; }
@@ -274,11 +273,14 @@
   .section-nav button { font-size: 12px; }
 }
 
+/* Seven parts fit on one row of a phone. Eight take two rows of four. */
 @media (max-width: 419px) {
-  .analytics-sections > [id] { scroll-margin-top: 104px; }
+  .section-nav:has(> :nth-child(8)) { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .match-analytics-page:has(.section-nav > :nth-child(8)) .analytics-sections > [id] { scroll-margin-top: 104px; }
 }
 
 @media (max-width: 329px) {
+  .analytics-sections > [id],
   .team-profile-page > [id] { scroll-margin-top: 104px; }
 }
 

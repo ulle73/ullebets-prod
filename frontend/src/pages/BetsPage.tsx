@@ -133,7 +133,7 @@ export function BetsPage() {
       <div className="bet-filters">
         {!closing && !plus && <ModelChoice value={model} onChange={(value) => { setLimit(PAGE); setModel(value); }} />}
         <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : plus ? 'plus' : ''} onChange={(v) => change('visa', v)}
-          options={[['', `Kommande${data ? ` (${data.counts.pending})` : ''}`], ['rattade', `Rättade${data ? ` (${data.counts.settled})` : ''}`], ['plus', 'Alla plus-spel'], ['stangning', 'Mot stängningsoddset']]} />
+          options={[['', `Kommande${data ? ` (${data.counts.pending})` : ''}`], ['rattade', `Rättade${data ? ` (${data.counts.settled})` : ''}`], ['plus', 'Alla plus\u2011spel'], ['stangning', 'Mot stängningsoddset']]} />
         {plus && <Choice label="Kommande eller rättade plus-spel" value={plusSettled ? 'ja' : ''} onChange={(v) => change('klart', v)} options={[['', 'Ej spelade'], ['ja', 'Rättade']]} />}
         {plus && <Choice<OddsSpan | ''> label="Odds" value={span ?? ''} onChange={(v) => change('odds', v)} options={[['', 'Alla odds'], ...spans.map((name): [OddsSpan, string] => [name, spanNames[name]])]} />}
         {!closing && <Choice<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}

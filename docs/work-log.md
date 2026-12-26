@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Even rows in every menu on a phone
+
+Status: `VERIFIED` locally in the browser. Not published.
+
+- Menus used to break wherever the words ended, often with one word left on the last row. Now: nine choices 3+3+3 up to 860 px and
+  one row above, eight 4+4, three or four on one row with long names on two lines (`bets.css`, up to 620 px). The match page menu is
+  4+4 up to 419 px when it has eight parts (`match-detail.css`).
+- Jumps on the match page land 12 px below the menu for all eight parts at 360 px. The extra room is now only given when the menu
+  really has two rows; seven parts fit on one row down to 340 px.
+- "Alla plus-spel" on the bets page has a hyphen that does not break.
+- Measured in frames on 14 addresses at 340, 360, 412 and 620 px, before the rule for four and eight choices; after it on four bets
+  views, the statistics page and a match page at 330 to 620 px. No sideways scroll, no cut-off names.
+- Checks: frontend 168 passed, types, lint and build clean. All Python tests run again on the whole branch: 354 + 202 + 253 + 295 =
+  1,104 passed.
+- Next justified step: the owner's yes to publish, then the same look on the live site.
+
 ### 2026-12-26 - Shots when trailing are worse, shots when leading are better
 
 Status: the league-wide effect `VERIFIED` on stored matches, the views locally in the browser. Not published. Read only.

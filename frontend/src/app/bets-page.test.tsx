@@ -166,7 +166,7 @@ describe('bets page', () => {
       lines: [line, { ...line, id: 'p2', line: 14.5, odds: 3.2, main: false, span: 'high', status: 'lost', profit: -1 }],
     };
     const { fetchMock } = renderApp('/spel', { '/api/v1/bets': body({}), '/api/v1/plus': plus });
-    fireEvent.click(await screen.findByRole('button', { name: 'Alla plus-spel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Alla plus\u2011spel' }));
     const table = within(await screen.findByRole('table', { name: 'Resultat per odds' }));
     expect(table.getByRole('row', { name: /Alla plus-spel 2 2 1 55 % 50 % \+20,0 % −7,0 %/ })).toBeInTheDocument();
     expect(table.getByRole('row', { name: /Bara huvudspelen 1 1 1 68 % 100 % \+27,3 % \+86,0 %/ })).toBeInTheDocument();
