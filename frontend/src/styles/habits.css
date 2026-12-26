@@ -599,3 +599,6 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .favourites .upcoming-counts :is(th,td):first-child { padding-left:14px; }
   .favourites .upcoming-counts :is(th,td):last-child { padding-right:14px; }
 }
+.favourite-odds { display:grid; gap:8px; max-width:68ch; }
+.favourite-odds p { margin:0; line-height:1.55; }
+.favourite-odds small { color:var(--color-text-secondary); font-size:12px; line-height:1.5; }

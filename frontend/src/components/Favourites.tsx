@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { when } from '../domain/count-bets';
-import { FAVOURITES, type ComingFavourite } from '../domain/favourites';
+import { FAVOURITE_LINES, FAVOURITES, type ComingFavourite } from '../domain/favourites';
 import { matchDetailPath } from '../domain/match-route';
 import { one } from '../domain/recent';
 import { Choice } from './Choice';
@@ -33,7 +33,21 @@ export function Favourites({ coming, loading }: { coming: ComingFavourite[]; loa
             ))}</tbody>
           </table>
         </div>
-        <p className="habit-note">Från {matches} matcher där favoriten väntades göra minst 0,7 fler mål. Skillnaderna håller även när vi räknar bort hemmafördelen och ligan, utom för offside. Det är inga speltips: Unibet vet också vem som är favorit, och vi har inte jämfört med deras odds.</p>
+        <p className="habit-note">Från {matches} matcher där favoriten väntades göra minst 0,7 fler mål. Skillnaderna håller även när vi räknar bort hemmafördelen och ligan, utom för offside.</p>
+        <div className="favourite-odds">
+          <h2>Går det att tjäna på?</h2>
+          <p>Inte på skotten. Unibet har redan räknat in vem som är favorit. Den som spelade 100&nbsp;kr på över på favoritens skott fick i snitt tillbaka 89&nbsp;kr.</p>
+          <div className="bet-table expected-counts">
+            <table>
+              <thead><tr><th scope="col">Så blev det mot Unibets lina</th><th scope="col"><span className="team-dot team-dot--home">Favoriten</span></th><th scope="col"><span className="team-dot team-dot--away">Motståndaren</span></th></tr></thead>
+              <tbody>{FAVOURITE_LINES.map(({ name, ...sides }) => (
+                <tr key={name}><th scope="row">{name}</th>{[sides.favourite, sides.other].map(([line, was], at) => <td key={at}><strong>{one(was)}</strong><small>Lina {one(line)}</small></td>)}</tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p>För hörnor, kort och offside har vi för få matcher för att säga säkert. Inget av spelen vi provade gav en säker vinst.</p>
+          <small>Snitt från 150 till 168 matcher med Unibets sista odds före avspark, juli till december 2026. Det säger inget säkert om kommande matcher.</small>
+        </div>
       </section>
       <section className="favourites" aria-labelledby="coming-favourites">
         <h2 id="coming-favourites">Kommande klara favoriter</h2>

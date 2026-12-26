@@ -30,8 +30,9 @@ it('andelarna är hela', () => {
 
 it('visar vem som får flest och kan byta till favoriten borta', async () => {
   render(<MemoryRouter><Favourites coming={comingFavourites([match('sofascore:1', 'stark', 'svag', '2026-12-27T12:00:00Z')], teams, now)} loading={false} /></MemoryRouter>);
-  expect(within(screen.getByRole('row', { name: /Gula kort/ })).getByText('2,2').tagName).toBe('STRONG');
+  expect(within(screen.getAllByRole('row', { name: /Gula kort/ })[0]!).getByText('2,2').tagName).toBe('STRONG');
   expect(screen.getByRole('link', { name: /stark.*hemma mot svag/ })).toHaveAttribute('href', '/matcher/match-1');
+  expect(screen.getByRole('heading', { name: 'Går det att tjäna på?' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Favoriten borta' }));
   expect(screen.getByText(/Från 79 matcher/)).toBeInTheDocument();
 });

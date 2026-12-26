@@ -35,7 +35,8 @@ def load(database) -> list[dict]:
         key = row["match_key"], row["stat_key"], row["scope"]
         rank = row["snapshot_time"], -abs(over - 0.5)
         if key not in lines or rank > lines[key]["rank"]:
-            lines[key] = {"rank": rank, "over": over, "line": row["line"], "start": row["match_start_time"]}
+            lines[key] = {"rank": rank, "over": over, "line": row["line"], "start": row["match_start_time"],
+                          "odds": (row["over_odds"], row["under_odds"] if both else None)}
     rows = []
     for row in database.match_stats_canonical.find(
             {"match_key": {"$in": list({key[0] for key in lines})}, "stat_key": {"$in": list(STATS)}, "period": "ALL"},
@@ -45,7 +46,8 @@ def load(database) -> list[dict]:
             continue
         own, other = ("home", "away") if row["scope"] == "home" else ("away", "home")
         rows.append({"match": row["match_key"], "stat": row["stat_key"], "start": line["start"], "team": row[f"{own}_team_key"],
-                     "opponent": row[f"{other}_team_key"], "hit": row["actual_value"] > line["line"], "over": line["over"]})
+                     "opponent": row[f"{other}_team_key"], "hit": row["actual_value"] > line["line"], "over": line["over"],
+                     "actual": row["actual_value"], "odds": line["odds"], "line": line["line"]})
     return sorted(rows, key=lambda row: (row["start"], row["match"]))
 
 

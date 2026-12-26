@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Unibet's lines in matches with a clear favourite
+
+- Objective: do Unibet's team lines miss what a clear favourite gets more and less of?
+- Status: VERIFIED locally, NOT published. Commit 31 on `nya-stats`. Read only, no database writes.
+- Changed: `scripts/offline_v2/test_favourite_lines.py` (rule written before the run; the line averages were added after it and are no test),
+  `test_team_lines.py` (`load` also gives count, line and odds), `Favourites.tsx` + test, `favourites.ts`, `beliefs.ts` (one more, 45), `habits.css`.
+- Result, favourite's miss less opponent's, points, 95 % interval; in brackets the gap had Unibet not known the favourite:
+  shots -1.7 [-13.6, +10.3] (+21.5) PRICED IN, 162 matches; shots on target -2.9 [-14.0, +8.2] (+18.8) PRICED IN, 168;
+  corners -3.4 [-14.0, +7.3] (+12.8) OPEN, 168; yellow cards -6.9 [-17.5, +3.7] (-11.5) OPEN, 150; offsides +4.3 [-6.6, +15.2] (+6.3) OPEN, 155.
+- Back of 100 kr, blind: favourite over shots 89.3 [75, 104], over on target 101.6 [87, 116], over corners 92.8 [79, 107], under cards 106.8
+  [92, 122] (halves 121 and 93), over offsides 65.8 [51, 80]; opponent under corners 84.9 [71, 99], over cards 88.8 [74, 104]. No profit shown.
+- Unibet's average line / what it was: favourite shots 17.7 / 17.7, opponent 10.7 / 11.0.
+- Tests: Python 1,126 passed, frontend 204 passed, types, lint and build clean. Viewed at 320, 374 and 800 px, no sideways scroll.
+- Insight: the favourite pattern is useful for understanding a match, not as a bet on shots.
+- UNPROVEN: corners, cards and offsides. Historical returns, not forward evidence.
+- Next justified test: the same script unchanged at about 400 favourite matches with lines. Do not search for sub-groups before that.
+
 ### 2026-12-26 - Clear favourites: what they get more and less of; even matches, weekdays and evenings
 
 - Objective: find out whether the kind of match (even or not, weekday, evening) changes goals, shots, corners and yellow cards.

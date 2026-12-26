@@ -7,7 +7,7 @@ export interface FavouriteRow { name: string; favourite: number; other: number; 
 
 /**
  * Matches where one team was expected to score at least 0.69 more goals than the other, a third of all. Measured 2026-12-26 with
- * scripts/offline_v2/measure_favourite_counts.py. Goals are what the favourite is chosen by, so they are no finding of their own.
+ * scripts/offline_v2/measure_favourite_counts.py; against Unibet's lines in test_favourite_lines.py. Goals are what the favourite is chosen by, so they are no finding of their own.
  */
 export const CLEAR_FAVOURITE = 0.69;
 export const FAVOURITES: Record<'home' | 'away', { matches: number; rows: FavouriteRow[] }> = {
@@ -30,6 +30,15 @@ export const FAVOURITES: Record<'home' | 'away', { matches: number; rows: Favour
     { name: 'Mål', favourite: 2.4, other: 1.3, most: [56, 27, 18], real: true },
   ] },
 };
+
+/** Unibet's last line before kickoff and what it was, averages: scripts/offline_v2/test_favourite_lines.py, 150 to 168 matches, 2026-12-26. */
+export const FAVOURITE_LINES: { name: string; favourite: [line: number, was: number]; other: [line: number, was: number] }[] = [
+  { name: 'Skott', favourite: [17.7, 17.7], other: [10.7, 11.0] },
+  { name: 'Skott på mål', favourite: [6.1, 6.5], other: [3.4, 3.8] },
+  { name: 'Hörnor', favourite: [5.9, 6.3], other: [3.5, 4.0] },
+  { name: 'Gula kort', favourite: [1.7, 1.6], other: [2.3, 2.3] },
+  { name: 'Offside', favourite: [2.5, 2.2], other: [2.2, 1.7] },
+];
 
 export interface ComingFavourite { match: ScheduledMatch; side: 'home' | 'away'; goals: [home: number, away: number]; }
 
