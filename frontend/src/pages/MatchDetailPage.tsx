@@ -6,6 +6,7 @@ import { SignalCard } from '../components/SignalCard';
 import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
 import { useCountBets, useMatchDetail } from '../data/queries';
+import { betCount } from '../domain/count-bets';
 import { formatClv, formatExpectedRoi, formatOdds, formatProbability } from '../domain/formatters';
 import { BetBuilder } from './match-detail/BetBuilder';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
@@ -136,7 +137,7 @@ export function MatchDetailPage() {
           <SectionNav sections={parts} />
           {bets.length > 0 && (
             <section className="analytics-panel match-bets" aria-label="Våra spel">
-              <header className="analytics-section-title analytics-panel--padded"><h2>Våra spel</h2><span>{bets.length} spel på papper</span></header>
+              <header className="analytics-section-title analytics-panel--padded"><h2>Våra spel</h2><span>{betCount(bets)}</span></header>
               <BetGroup bets={bets} />
             </section>
           )}

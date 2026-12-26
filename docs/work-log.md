@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The match list on a phone, and what counts as one bet
+
+Status: `VERIFIED` locally, looked at during live matches. Not published.
+
+- On a phone a match took a row of 70 to 100 px with the crests above the names. Now the time stands first and the teams under each other, as on the
+  start page: about 61 px a match. The page for 92 matches went from 8,975 to 7,440 px (at 374 and 390 px width). Same row on the league page.
+- "6 spel" beside a match counted every time a bet was placed, by both models. Two bets placed three times each read as six, and Ipswich - Brentford
+  read as nine while it had two. `read_schedule` now counts one bet for each statistic in a match, and the match page says "2 spel på papper, lagda 9
+  gånger". The start page still counts only the open bets of model 218 shown beside it.
+- "Väntar på resultat" is "Väntar" in the narrow row, in full elsewhere.
+- Checks: Python 1,121 passed, frontend 195 passed (one new), types, lint and build clean. Looked at 320, 360, 390 and 760 px, no sideways scroll.
+- Not proven: the new number on the live server. The local page read the published API, which still counts the old way.
+
 ### 2026-12-26 - After a double change there are more shots, but no more goals
 
 Status: `VERIFIED` as description, cause and betting value `UNPROVEN`. Local, not published. Read only against the database.

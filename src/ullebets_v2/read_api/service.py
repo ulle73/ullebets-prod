@@ -214,7 +214,9 @@ def read_matches(database: Any, *, match_keys: list[str]) -> dict[str, Any]:
 
 
 def read_schedule(database: Any, *, now: datetime | None = None) -> dict[str, Any]:
-    """Matches from three days back to a week ahead, with the number of paper bets on each."""
+    """Matches from three days back to a week ahead, with the number of paper bets on each.
+
+    The same bet is often placed several times before a match and by both models. It is one bet here, as on the match page."""
     now = now or utc_now()
     fixtures = _find_rows(database, FIXTURES_CANONICAL,
                           {"start_time": {"$gte": now - timedelta(days=3), "$lte": now + timedelta(days=8)}}, sort=[("start_time", 1)])
@@ -222,7 +224,8 @@ def read_schedule(database: Any, *, now: datetime | None = None) -> dict[str, An
     results = _latest_results(database, keys)
     fields = {"_id": 0, "version": 1, "match_key": 1, "stat_key": 1, "stage": 1, "observed_at": 1, "match_start_time": 1, "bet": 1}
     tips = _find_rows(database, COUNT_TIPS, {"version": {"$in": list(MODELS)}, "match_key": {"$in": keys}}, projection=fields) if keys else []
-    bets = Counter(tip["match_key"] for tip in final_decisions(tips) if tip.get("bet") and not repeated(tip))
+    placed = {(tip["match_key"], tip["stat_key"]) for tip in final_decisions(tips) if tip.get("bet") and not repeated(tip)}
+    bets = Counter(match for match, _ in placed)
     return {"matches": [{**_match_summary(row, results.get(str(row.get("match_key")))), "bets": bets.get(row.get("match_key"), 0)}
                         for row in fixtures]}
 

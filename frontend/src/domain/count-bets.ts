@@ -105,6 +105,12 @@ export function dayName(iso: string, now = new Date()): string {
   return `${text[0]?.toLocaleUpperCase('sv-SE') ?? ''}${text.slice(1)}`;
 }
 
+/** One bet is one statistic in a match. It is often placed several times before kickoff, and by both models. The match list counts the same way. */
+export function betCount(bets: CountBet[]): string {
+  const kinds = new Set(bets.map((bet) => bet.stat)).size;
+  return `${kinds} spel på papper${bets.length > kinds ? `, ${kinds > 1 ? 'lagda' : 'lagt'} ${bets.length} gånger` : ''}`;
+}
+
 /** Keeps the order the bets arrive in. */
 export function groupBy<T>(rows: T[], key: (row: T) => string): [string, T[]][] {
   const groups = new Map<string, T[]>();

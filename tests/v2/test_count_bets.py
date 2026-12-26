@@ -306,7 +306,7 @@ def test_schedule_counts_each_bet_once():
     first, last = (next(t for t in run([snapshot(over=9.0)]) if t["stage"] == s) for s in ("first", "last"))
     first = {**first, "observed_at": first["match_start_time"] - timedelta(hours=83)}
     earlier = {**last, "_id": "earlier", "observed_at": last["observed_at"] - timedelta(minutes=10)}
-    rows = {FIXTURES_CANONICAL: [fixture(), fixture("empty")], COUNT_TIPS: [first, last, earlier, {**first, "version": "old", "stat_key": "x"}]}
+    rows = {FIXTURES_CANONICAL: [fixture(), fixture("empty")], COUNT_TIPS: [first, last, earlier, {**first, "version": VERSION if first["version"] == AVERAGE else AVERAGE}, {**first, "stat_key": "other"}, {**first, "version": "old", "stat_key": "x"}]}
     body = read_schedule(FakeDatabase({k: FakeCollection(v) for k, v in rows.items()}), now=NOW)
     assert [(m["matchKey"], m["bets"]) for m in body["matches"]] == [("m", 2), ("empty", 0)]
 

@@ -162,12 +162,14 @@
   .workspace-header .top-nav__link { min-height:44px; }
 }
 @media (max-width:620px) {
-  .match-line { grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr); gap:8px; padding:10px 12px; }
-  .match-line__team { flex-direction:column-reverse; gap:4px; text-align:center; }
-  .match-line__team--away { flex-direction:column; }
-  .match-line__team strong { font-size:13px; }
-  .match-line__bets { grid-column:1/-1; justify-self:center; }
-  .match-line__bets:empty { display:none; }
+  /* The time first and the teams under each other, as on the start page: twice as many matches on a screen. */
+  .match-line { grid-template-columns:48px minmax(0,1fr) auto; gap:2px 12px; padding:9px 16px; }
+  .match-line__middle { grid-area:1/1/3/2; text-align:left; font-size:14px; }
+  .match-line__team { grid-area:1/2; flex-direction:row-reverse; justify-content:flex-end; text-align:left; }
+  .match-line__team--away { grid-area:2/2; flex-direction:row; justify-content:flex-start; }
+  .match-line .team-crest { width:20px; height:20px; font-size:8px; }
+  .match-line__bets { grid-area:1/3/3/4; }
+  .match-line .match-stage span { display:none; }
   .match-search { max-width:none; }
   .bet-table--stack thead { display:none; }
   .bet-table--stack tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:14px; }
