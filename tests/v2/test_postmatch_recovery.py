@@ -72,7 +72,7 @@ def test_enrichment_date_targets_use_product_date_not_mutable_source_date() -> N
     assert [row["match_key"] for row in targets] == ["wanted"]
 
 
-def test_recent_finished_fixture_without_prices_uses_spare_recovery_capacity():
+def test_recent_fixture_without_prices_uses_spare_recovery_capacity_whatever_the_morning_status_says():
     cutoff = datetime(2026, 12, 20, 19, tzinfo=UTC)
     def match(key, hours, status="finished"):
         return {"match_key": key, "start_time": cutoff - timedelta(hours=hours), "status_type": status}
@@ -81,7 +81,7 @@ def test_recent_finished_fixture_without_prices_uses_spare_recovery_capacity():
         "job_runs": FixtureCollection([]),
         "fixtures_canonical": FixtureCollection([
             match("no-odds", 11), match("with-prices", 36, "notstarted"),
-            match("old", 36), match("not-finished", 10, "inprogress"),
+            match("old", 36), match("other-league", 10, "notstarted"),
             match("done", 4), match("postponed", 4, "postponed"),
         ]),
         "match_results_canonical": FixtureCollection([
@@ -89,7 +89,7 @@ def test_recent_finished_fixture_without_prices_uses_spare_recovery_capacity():
         ]),
     }
     load = ingest_match_enrichment.load_unresolved_journal_targets
-    assert [r["match_key"] for r in load(db, cutoff=cutoff)] == ["no-odds"]
+    assert [r["match_key"] for r in load(db, cutoff=cutoff)] == ["other-league", "no-odds"]
     db["job_runs"].docs.append({"job_name": "materialize_formula_journal",
                                 "target_window": {"requested_match_keys": ["with-prices", "postponed"]}})
     assert [r["match_key"] for r in load(db, cutoff=cutoff, limit=1)] == ["with-prices"]

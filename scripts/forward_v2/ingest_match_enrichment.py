@@ -112,15 +112,16 @@ def load_unresolved_journal_targets(database, *, cutoff: datetime, limit: int = 
     finished = {row["match_key"] for row in database["match_results_canonical"].find(
         {"match_key": {"$in": [row["match_key"] for row in fixtures]}}, projection={"_id": 0}
     ) if result_is_finished(row)}
-    # Fill remaining capacity with recent provider-confirmed finals that
-    # had no offers. Keep priced fixtures first and the same request cap.
+    # Fill remaining capacity with the last day's matches in any league. The
+    # stored status is from the morning and still says notstarted in the evening,
+    # so it is not asked for: the fetcher reads the live status and stores nothing
+    # before the match is finished. Priced fixtures first and the same request cap.
     recent = cutoff - timedelta(days=1)
     candidates = [
         row for row in fixtures
         if row["match_key"] not in finished
         and row.get("status_type") not in INACTIVE_STATUSES
-        and (row["match_key"] in keys
-             or (row.get("status_type") == "finished" and row["start_time"] >= recent))
+        and (row["match_key"] in keys or row["start_time"] >= recent)
     ]
     selected = sorted(candidates, key=lambda row: (
         row["match_key"] in keys, row["start_time"],

@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - All unpublished changes run together; Championship and Eredivisie results no longer wait for the next morning
+
+- Objective: run the eight unpublished commits together on every page before a publish, and correct what is found.
+- Status: pages VERIFIED locally on production data (read only). The result fix is tested and its choice of matches read from the live database, but no
+  hosted run has used it: UNPROVEN until published. Nothing written, nothing published.
+- Pages: 34 addresses at 320 and 1180 px: no script errors, nothing wider than the screen, no failed texts. Slowest 5.1 s (`/auto`).
+- FAILED, found by looking: twelve Championship matches from the same afternoon still said "Väntar", four to seven hours after kickoff. The hourly job
+  takes a match without older bets only when the stored status is finished, and that status is from the morning. So such matches waited for the morning
+  jobs. Premier League got its results after 3.4 to 3.9 hours the same day.
+- Corrected in `load_unresolved_journal_targets` (`scripts/forward_v2/ingest_match_enrichment.py`): any match of the last day, three hours after kickoff.
+  The fetcher already reads the live status and stores nothing before the match is finished. Matches with prices first, still at most six per run.
+  Against the live database it picks exactly the twelve that lack a result.
+- Cost: four requests per extra match, at most 24 per run as before. The morning job still fetches the same matches again, so about four more per match.
+- Also: the line on the start page is "Modellen vill ha minst 1,97 i odds.", one row on a phone instead of two.
+- Tested: Python 374 + 204 + 257 + 295 = 1,130 before the fix, the part with the changed test again after it (269 passed); frontend 224 passed, types,
+  lint and build clean.
+- Next justified test: after publishing, that Championship results arrive the same evening.
+
 ### 2026-12-26 - What becomes of a team's shots hardly lasts: accuracy and blocked shots fall back to the league
 
 - Objective: a new statistic from what is stored: not how many shots, but what becomes of them.
