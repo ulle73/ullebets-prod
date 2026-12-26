@@ -83,7 +83,7 @@ Status: `VERIFIED` locally, not published.
 **Objective.** Read both for all our matches. Until now a match needed an id from OddsPapi first, whose free plan is nearly used up until 26
 January, so only Premier League was read and Betfair hardly ever.
 
-**Status.** VERIFIED in a live dry run. In use from the first scheduled run after this entry is on main. That Betfair improves the forecasts is
+**Status.** VERIFIED live. Published as `7cdae71`. That Betfair improves the forecasts is
 still UNPROVEN. 218, its bets and the page are unchanged.
 
 **Changed.** `src/ullebets_v2/odds/other_books.py`: Pinnacle and Betfair are paired with our own fixtures on league, kickoff (15 minutes) and both
@@ -104,7 +104,11 @@ instead of 120, since far more rows are stored. The rule for when Betfair's pric
 **Not proven, limits.** Betfair had no markets for Eredivisie and Brazil, so their competition numbers have not been seen to work. bet365 still
 depends on OddsPapi, so decisions from the variant stay few until 26 January.
 
-**Next.** Read back the first stored Betfair prices, then check the two leagues when they start again.
+**First live run.** 26 December 09:09 UTC, run 51926082729, succeeded. Read back from the database: 84 new prices, Pinnacle for 51 matches in six
+leagues and Betfair for 33 in three, 22 of them passing the rule. Expected goals differ by 1.4 % (sd) between the two, as measured before.
+No reading close to kickoff has been stored yet: UNPROVEN until the first match comes within 150 minutes of a run.
+
+**Next.** Read back the first Betfair prices close to kickoff, then check the two leagues when they start again.
 
 ### 2026-12-26 - Odds from bet365, Pinnacle, Betfair and unibet.com: published, first live run done
 
