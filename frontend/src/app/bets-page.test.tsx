@@ -59,8 +59,8 @@ describe('bets page', () => {
     const early: CountBet = { ...open, id: 'b', stage: 'first', window: '3d', minutesBefore: 4980, line: 9.5, odds: 1.7 };
     renderApp('/spel', { '/api/v1/bets': body({ bets: [early, { ...open, id: 'c', stage: '2h', window: '2h', minutesBefore: 63 }] }) });
     const table = within(await screen.findByRole('table', { name: 'Spel vid varje tid' }));
-    expect(table.getByRole('row', { name: /Första oddset.*83 tim före.*Över 9,5.*1,70/ })).toBeInTheDocument();
-    expect(table.getByRole('row', { name: /2 timmar före.*63 min före.*Över 10,5.*1,86/ })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: /Första oddset.*83 tim före.*Över\s9,5.*1,70/ })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: /2 timmar före.*63 min före.*Över\s10,5.*1,86/ })).toBeInTheDocument();
     // Only the newest bet is shown in full.
     expect(screen.getAllByRole('article')).toHaveLength(1);
   });

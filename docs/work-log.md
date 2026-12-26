@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Walk through every page before a publish, and the team page's match list showed wins as losses
+
+Status: `VERIFIED` locally against live data. Not published.
+
+- Opened 34 addresses at 320, 390 and 1000 px: no sideways scroll, no broken numbers, no script errors. Two apparent faults came from the test setup
+  (a missing team answered as if it existed) or from pages still loading.
+- Fault, also on the published site: the list of matches at the foot of the team page wrote the home team's goals first without saying so. Coventry City-Aston Villa stood as
+  0-6 on Villa's page while the list higher up said 6-0. New `components/PastGames.tsx`: own goals first, V/O/F, home or away, ten matches and the rest on request.
+- Key numbers on a phone: whole match, first or second half is now a choice, 10 rows in place of 30. The team page went from 9,324 to 7,268 px at 375 px.
+  The chart with 30 bars on wide screens is unchanged.
+- Lineups: "Borta" for a missing player is now "Saknas", since the same word means away in the tables below.
+- "Över 11,5" and numbers such as 1 232 no longer break over two lines; the table of when we bet fits 320 px.
+- Checks: frontend 192 passed (three new), types, lint and build clean. No Python product code changed.
+- Next justified test: after publishing, open the team page and compare the two match lists.
+
 ### 2026-12-26 - Waiting times on the published site, and showing a stored answer while a newer one is fetched
 
 Status: `VERIFIED` in tests, `UNPROVEN` on Vercel until it is published. Local, not published. Read only against the database.

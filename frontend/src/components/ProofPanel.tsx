@@ -1,6 +1,6 @@
 import { when, type CountProof, type ProofPart } from '../domain/count-bets';
 
-const crowns = (value: number) => (value >= 1000 ? 'över 1 000 kr' : `${value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`);
+const crowns = (value: number) => (value >= 1000 ? 'över 1\u00a0000 kr' : `${value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kr`);
 
 function Card({ title, part, limit, usual, text }: { title: string; part: ProofPart; limit: number; usual: number; text: string }) {
   const proven = part.highest >= limit;

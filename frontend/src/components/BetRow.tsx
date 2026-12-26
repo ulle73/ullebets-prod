@@ -61,7 +61,7 @@ export function BetGroup({ bets }: { bets: CountBet[] }) {
               {rows.map((bet) => (
                 <tr key={bet.id}>
                   <th scope="row">{stageNames[bet.stage]}<span>{before(bet.minutesBefore)}</span></th>
-                  <td>{bet.side === 'over' ? 'Över' : 'Under'} {bet.line.toLocaleString('sv-SE')}<span>{target(bet)}</span></td>
+                  <td>{bet.side === 'over' ? 'Över' : 'Under'}{'\u00a0'}{bet.line.toLocaleString('sv-SE')}<span>{target(bet)}</span></td>
                   <td><BetOdds bet={bet} /></td><td>{percent(bet.ev)}<StrengthLabel bet={bet} /></td>
                   <td className={bet.status === 'won' ? 'is-won' : bet.status === 'lost' ? 'is-lost' : undefined}>{bet.profit === null ? 'Väntar' : units(bet.profit)}</td>
                 </tr>

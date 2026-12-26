@@ -24,7 +24,7 @@ export function AddedTime() {
         </table>
       </div>
       <p className="habit-note">Minuter som domaren visar på tavlan, i snitt sedan 15 september. Förut är tillägget efter 90 minuter i matcherna dessförinnan, från hösten 2025. I 18 % av matcherna kommer minst ett mål efter minut 90.</p>
-      <p className="habit-note">Jämna matcher får 0,7 minuter mer än de som är avgjorda med två mål eller fler. 1 407 matcher, Championship och Eredivisie är inte med.</p>
+      <p className="habit-note">Jämna matcher får 0,7 minuter mer än de som är avgjorda med två mål eller fler. 1&nbsp;407 matcher, Championship och Eredivisie är inte med.</p>
     </section>
   );
 }

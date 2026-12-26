@@ -55,5 +55,5 @@ export function LuckTable({ sides }: { sides: HabitSide[] }) {
 }
 
 export function LuckNote() {
-  return <p className="habit-note">Lagens senaste 10 matcher. xG är hur många mål chanserna brukar ge. Skillnaden är mest tur: i vårt test på 1 232 lagmatcher var den i snitt borta i nästa match, både för gjorda och insläppta mål. Lita därför mer på xG än på målen. Vi har inte testat det mot oddsen.</p>;
+  return <p className="habit-note">Lagens senaste 10 matcher. xG är hur många mål chanserna brukar ge. Skillnaden är mest tur: i vårt test på 1&nbsp;232 lagmatcher var den i snitt borta i nästa match, både för gjorda och insläppta mål. Lita därför mer på xG än på målen. Vi har inte testat det mot oddsen.</p>;
 }

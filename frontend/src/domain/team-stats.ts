@@ -1,4 +1,4 @@
-import type { RichTeamProfileContext, RichTeamResponse } from './drilldown-types';
+import type { RichTeamProfileContext, RichTeamProfileGame, RichTeamResponse } from './drilldown-types';
 import type { TeamProfileStatNode } from './types';
 
 export type ProfileContextKey='all'|'home'|'away';
@@ -18,11 +18,12 @@ export const TEAM_PROFILE_STATS = [
  {statKey:'throwIns',label:'Inkast'},
 ] as const;
 
-export const TEAM_PROFILE_PERIODS = [
+export type StatPeriod='ALL'|'1ST'|'2ND';
+export const TEAM_PROFILE_PERIODS:readonly{period:StatPeriod;label:string}[] = [
  {period:'ALL',label:'Totalt'},
  {period:'1ST',label:'1:a halvlek'},
  {period:'2ND',label:'2:a halvlek'},
-] as const;
+];
 
 export interface TeamStatChartRow{rowKey:string;statKey:string;label:string;period:string;periodLabel:string;value:number|null;leagueAverage:number|null;deviationPct:number|null;deviationLabel:string;valueLabel:string;}
 
@@ -34,8 +35,15 @@ export function allMatchesContext(contexts:RichTeamResponse['contexts']):RichTea
   const other=away.comparison?.[orientation]?.[statKey]?.[period];
   return other?[[period,{value:(node[field]+other[field])/2,...(field==='value'&&node.rank!==undefined?{rank:node.rank}:{})}]]:[];
  }))]));
- const games=[...home.games,...away.games].sort((left,right)=>(right.date??'').localeCompare(left.date??''));
- return{...home,games,statistics:{for:mean('for','value'),against:mean('against','value'),leagueAverage:{for:mean('for','leagueAverage'),against:mean('against','leagueAverage')}}};
+ return{...home,statistics:{for:mean('for','value'),against:mean('against','value'),leagueAverage:{for:mean('for','leagueAverage'),against:mean('against','leagueAverage')}}};
+}
+
+export interface PastGame extends RichTeamProfileGame{atHome:boolean;}
+
+/** The matches behind the numbers, newest first. The stored score has the home team first, so each match keeps where it was played. */
+export function pastGames(contexts:RichTeamResponse['contexts'],contextKey:ProfileContextKey):PastGame[]{
+ const venue=(key:'home'|'away')=>contextKey==='all'||contextKey===key?(contexts[key]?.games??[]).map((game)=>({...game,atHome:key==='home'})):[];
+ return[...venue('home'),...venue('away')].sort((left,right)=>(right.date??'').localeCompare(left.date??''));
 }
 
 function nodeValue(node:TeamProfileStatNode|undefined):number|null{return typeof node?.value==='number'?node.value:null;}

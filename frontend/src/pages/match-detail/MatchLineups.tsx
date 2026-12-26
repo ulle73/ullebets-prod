@@ -8,7 +8,7 @@ const names = (players: LineupPlayer[]) => players.flatMap((player) => player.na
 function Team({ name, tone, team }: { name: string; tone: 'home' | 'away'; team: LineupTeam }) {
   const rows: [string, string][] = [
     ...LINES.map(([position, label]): [string, string] => [label, names(team.starters.filter((player) => player.position === position))]),
-    ['Borta', names(team.missing.filter((player) => !player.doubtful))],
+    ['Saknas', names(team.missing.filter((player) => !player.doubtful))],
     ['Osäkra', names(team.missing.filter((player) => player.doubtful))],
   ];
   return (

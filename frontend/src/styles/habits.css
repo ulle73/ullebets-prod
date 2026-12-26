@@ -122,6 +122,12 @@
 }
 
 .team-section { display:grid; gap:10px; min-width:0; }
+.past-games .recent { border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); overflow:hidden; }
+.past-games .recent :is(th,td):first-child { padding-left:16px; }
+.past-games .recent :is(th,td):last-child { padding-right:16px; }
+.past-games .recent thead th { padding-top:12px; }
+.past-games tbody th > div { display:flex; align-items:center; gap:10px; }
+.past-games .recent tbody a { display:inline; }
 .team-section h2 { margin:0; font-size:17px; }
 .team-section > header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
 .team-section .habit-keys { padding:4px 16px; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); }
@@ -443,7 +449,7 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .habit-table tbody td small { margin-top:0; white-space:nowrap; }
 }
 .page-guard .bet-more { justify-self:start; }
-.bet-times td:nth-child(n+4) { white-space:nowrap; }
+.bet-times td:nth-child(n+4) { white-space:nowrap; } @media (max-width:400px) { .bet-times { width:calc(100% - 20px); margin-inline:10px; font-size:12px; } .bet-times :is(th,td) { padding-inline:3px; } }
 @media (max-width:620px) {
   .bet-match__head { flex-wrap:wrap; }
   .bet-match__name { flex:1 1 130px; }

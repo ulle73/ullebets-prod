@@ -19,7 +19,8 @@ export interface TeamContext { recent: RecentMatch[]; place: (Place & { teams: n
 
 export const one = (value: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-export const outcome = (match: RecentMatch) => (match.scored > match.conceded ? 'V' : match.scored < match.conceded ? 'F' : 'O');
+export const OUTCOME_WORD = { V: 'Vinst', O: 'Oavgjort', F: 'Förlust' };
+export const outcome = (match: Pick<RecentMatch, 'scored' | 'conceded'>) => (match.scored > match.conceded ? 'V' : match.scored < match.conceded ? 'F' : 'O');
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 

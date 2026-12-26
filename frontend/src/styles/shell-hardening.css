@@ -62,6 +62,14 @@
   .team-comparison-chart__bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
   .team-comparison-chart__value .team-comparison-chart__deviation { display: block; order: 3; color: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
 }
+.period-choice { display: none; } @media (min-width: 641px) { .period-choice .bet-choice { width: fit-content; } }
+@media (max-width: 1180px) {
+  .period-choice { display: block; }
+  .team-comparison-chart__header p span, .team-comparison-chart__axis-label small { display: none; }
+  .team-comparison-chart[data-period="ALL"] .team-comparison-chart__value:not([data-period="ALL"]),
+  .team-comparison-chart[data-period="1ST"] .team-comparison-chart__value:not([data-period="1ST"]),
+  .team-comparison-chart[data-period="2ND"] .team-comparison-chart__value:not([data-period="2ND"]) { display: none; }
+}
 @media (max-width: 480px) { .team-comparison-chart__legend { gap: 4px 14px; } .team-comparison-chart__value { grid-template-columns: minmax(0, 2.5fr) 38px minmax(0, 1fr) 42px; } }
 @media (max-width: 767px) { .team-profile-header__filter .segmented button { min-height: 36px; } }
 

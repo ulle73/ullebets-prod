@@ -28,7 +28,7 @@ function WhatIsLeft({ minute }: { minute: LeadMinute }) {
         ))}
       </ul>
       <p className="habit-note">Snitt för båda lagen tillsammans, alla ställningar, med tilläggstid. Korten kommer sent: i paus har bara en tredjedel av dem kommit, men nästan hälften av skotten.{minute !== '45' && ' Hörnor, frisparkar och inkast har vi bara per halvlek, så de visas vid halvtid.'}</p>
-      <p className="habit-note">Ett snitt räcker inte för att spela på. Unibets liveodds räknar också med klockan. För en viss match kan du öppna matchen och använda Räkna live, som tar hänsyn till lagen och ställningen. Räknat den 26 december 2026 på ungefär 1 490 matcher i sju ligor{minute === '45' && ', för hörnor, frisparkar och inkast på 1 900 matcher i alla nio'}.</p>
+      <p className="habit-note">Ett snitt räcker inte för att spela på. Unibets liveodds räknar också med klockan. För en viss match kan du öppna matchen och använda Räkna live, som tar hänsyn till lagen och ställningen. Räknat den 26 december 2026 på ungefär 1&nbsp;490 matcher i sju ligor{minute === '45' && ', för hörnor, frisparkar och inkast på 1\u00a0900 matcher i alla nio'}.</p>
     </>
   );
 }
@@ -88,7 +88,7 @@ export function Leads({ minute, onMinute, question, onQuestion }: { minute: Lead
       {question === 'next' && <p className="habit-note">Tilläggstiden räknas med. ”Inget mer mål” betyder att ställningen står sig matchen ut.</p>}
       <p className="habit-note">Alla lag tillsammans, även matcher med rött kort. {question === 'end'
         ? 'Ett starkt lag håller ledningen oftare och ett svagt mer sällan. För en viss match kan du öppna matchen och använda Räkna live, som tar hänsyn till lagen. Om vissa lag är extra bra på att hålla en ledning går inte att säga än: vi har för få matcher per lag.'
-        : 'Ett starkt lag gör nästa mål oftare och ett svagt mer sällan. Vi har provat att räkna fram chansen för en viss match, men den klarade inte vårt test och visas därför inte.'} Räknat den 26 december 2026 på 1 486 matcher i sju ligor. Championship och Eredivisie är inte med.</p>
+        : 'Ett starkt lag gör nästa mål oftare och ett svagt mer sällan. Vi har provat att räkna fram chansen för en viss match, men den klarade inte vårt test och visas därför inte.'} Räknat den 26 december 2026 på 1&nbsp;486 matcher i sju ligor. Championship och Eredivisie är inte med.</p>
     </>
   );
 }
