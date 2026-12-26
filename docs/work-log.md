@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Walk through every page before publishing: model page 20.7 to 1.4 seconds, bet table readable on tablet and laptop
+
+- Objective: find faults in the 31 unpublished commits before they go out.
+- Status: VERIFIED locally against the local API, NOT published. Commit 32 on `nya-stats`. Read only, no database writes.
+- Scenario: 36 addresses at 320, 768 and 1140 px (108 views): sideways scroll, tables wider than their box, missing headings, double ids, error
+  texts, NaN/undefined, script errors. Afterwards 36 views again, and three phone views after the last correction.
+- Found: no crash, no error text, no page that scrolls sideways. Four faults, all corrected:
+  1. `/api/v1/model` took 20.7 s the first time: five counts of about 4 s each only to know that the list of model ids was complete.
+     `_indexed_values` now asks for a value between two known ones, which the index answers at once; the total is `estimated_document_count`.
+     Same five ids and 122,680 scores. 1.4 s after a restart of the API. The database was warm then, so the first call live is UNPROVEN.
+  2. `/auto` ("Spel & resultat") needs 1,320 px but had 712 at a 1,140 px window: line, odds and result lay outside. At 768 px a bet was 350 px
+     high with the numbers scattered. Now two lines a bet, by the room the table has (container query). Phones are unchanged.
+  3. League tables, model tables and the team habits were 9 to 26 px too wide at 320 px.
+  4. Two test databases lacked `estimated_document_count`.
+- Changed: `read_api/service.py`, `habits.css`, `test_recent_matches.py`, `test_read_api.py`, `test_read_api_contracts.py`.
+- Tests: Python 1,126 passed, frontend 204 passed, types, lint and build clean.
+- Insight: ask an index for the gaps between known values instead of counting documents.
+- Next justified test: time the first call of `/api/v1/model` live after publishing.
+
 ### 2026-12-26 - Unibet's lines in matches with a clear favourite
 
 - Objective: do Unibet's team lines miss what a clear favourite gets more and less of?

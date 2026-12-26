@@ -100,24 +100,21 @@ def test_the_served_match_and_team_carry_the_context() -> None:
     assert team["place"] == {"position": 2, "points": 7, "teams": 2}
 
 
-def test_the_model_ids_are_asked_for_until_the_counts_add_up() -> None:
+def test_the_model_ids_are_found_gap_by_gap() -> None:
     from ullebets_v2.read_api.service import _indexed_values
 
     class Scores:
         def __init__(self, values, stuck=False):
             self.values, self.stuck, self.asked = values, stuck, 0
 
-        def count_documents(self, query):
-            return sum(not query or value == query["model_id"] for value in self.values)
-
         def find_one(self, query, projection):
             self.asked += 1
-            left = [value for value in self.values if self.stuck or value not in query["model_id"]["$nin"]]
+            low, high = query["model_id"]["$gt"], query["model_id"].get("$lt")
+            left = [v for v in self.values if self.stuck or (v is not None and v > low and (high is None or v < high))]
             return {"model_id": left[0]} if left else None
 
-    scores = Scores(["v2", "v1", "v2", "v6"])
-    assert _indexed_values(scores, "model_id") == (["v1", "v2", "v6"], 4)
-    assert scores.asked == 3  # a search for a fourth would read every document
-    assert _indexed_values(Scores(["v1", "v2"], stuck=True), "model_id") == (["v1"], 2)
-    assert _indexed_values(Scores(["v1", None]), "model_id") == (["v1"], 2)
-    assert _indexed_values(Scores([]), "model_id") == ([], 0)
+    scores = Scores(["v2", "v1", "v2", "v6", None])  # the database may answer in any order
+    assert _indexed_values(scores, "model_id") == ["v1", "v2", "v6"]
+    assert scores.asked == 7  # one per value and one per empty gap
+    assert _indexed_values(Scores(["v1", "v2"], stuck=True), "model_id") == ["v1"]
+    assert _indexed_values(Scores([]), "model_id") == []

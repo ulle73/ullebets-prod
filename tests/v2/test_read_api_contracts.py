@@ -88,6 +88,9 @@ class MemoryCollection:
     def count_documents(self, query=None):
         return len(self.find(query or {}))
 
+    def estimated_document_count(self):
+        return len(self.rows)
+
     def distinct(self, field, query=None):
         return list(dict.fromkeys(_get(row, field) for row in self.find(query or {}) if _get(row, field) is not None))
 

@@ -1778,26 +1778,27 @@ def read_results(
     }
 
 
-def _indexed_values(collection: Any, field: str) -> tuple[list[str], int]:
-    """Every value of an indexed field, and the number of documents. Asked one value at a time until the counts add up.
+def _indexed_values(collection: Any, field: str) -> list[str]:
+    """Every text value of an indexed field. Between two known values there is either a new one or nothing, and the index knows which.
 
-    distinct() and a sorted search both read every document, up to 30 seconds when they are not in the database's memory."""
-    total, seen, values = collection.count_documents({}), 0, []
-    while seen < total:
-        row = collection.find_one({field: {"$nin": list(values)}}, projection={"_id": 0, field: 1})
+    distinct(), a sorted search and counting each value all read every document: 20 seconds or more when they are not in memory."""
+    values, gaps = [], [("", None)]
+    while gaps:
+        low, high = gaps.pop()
+        row = collection.find_one({field: {"$gt": low, **({"$lt": high} if high else {})}}, projection={"_id": 0, field: 1})
         value = (row or {}).get(field)
-        # Every step must find something new, or a wrong answer would keep the loop going for ever.
-        if not value or value in values:
-            break
-        values.append(value)
-        seen += collection.count_documents({field: value})
-    return sorted(values), total
+        # A value outside its gap is a wrong answer, and would keep the loop going for ever.
+        if value and value > low and (high is None or value < high):
+            values.append(value)
+            gaps += [(low, value), (value, high)]
+    return sorted(values)
 
 
 def read_model(database: Any) -> dict[str, Any]:
     scores = database[EV_MODEL_SCORES]
     read = _together(
-        scores=lambda: _indexed_values(scores, "model_id"),
+        model_ids=lambda: _indexed_values(scores, "model_id"),
+        score_count=scores.estimated_document_count,
         bets=lambda: _find_rows(database, FORWARD_BETS, {}),
         results=lambda: _find_rows(database, FORWARD_RESULTS, {}),
     )
@@ -1806,11 +1807,11 @@ def read_model(database: Any) -> dict[str, Any]:
     canonical_forward, _ = canonicalize_forward_bet_docs(read["bets"])
     canonical_results, _ = canonicalize_forward_bet_docs(read["results"])
     return {
-        "modelIds": read["scores"][0],
+        "modelIds": read["model_ids"],
         "policyIds": policy_ids,
         "modelStatuses": model_statuses,
         "policyStatuses": policy_statuses,
-        "scoreCount": read["scores"][1],
+        "scoreCount": read["score_count"],
         "forwardSelectionCount": len(canonical_forward),
         "settledForwardCount": sum(
             1

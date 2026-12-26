@@ -60,6 +60,9 @@ class FakeCollection:
         query = query or {}
         return sum(1 for row in self.rows if self._matches(row, query))
 
+    def estimated_document_count(self):
+        return len(self.rows)
+
     def distinct(self, field, query=None):
         query = query or {}
         return list(dict.fromkeys(row.get(field) for row in self.rows if self._matches(row, query) and row.get(field) is not None))
