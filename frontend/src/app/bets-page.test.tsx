@@ -35,7 +35,7 @@ describe('bets page', () => {
     renderApp('/spel', { '/api/v1/bets': body({}) });
     const card = await screen.findByRole('article', { name: 'Över 10,5 skott · Arsenal, Arsenal – Chelsea' });
     expect(card).toHaveTextContent(/Spelat .*20:50/);
-    for (const text of ['Vi tror', '11,9', 'Unibet tror', '10,3', '+27,3 %', 'Väntar']) expect(within(card).getByText(text)).toBeInTheDocument();
+    for (const text of ['Vi tror', '11,9', 'Unibet tror', '10,3', '+27,3 %']) expect(within(card).getByText(text)).toBeInTheDocument();
     expect(screen.queryByText(/T-30|closing|scope|V6/i)).not.toBeInTheDocument();
   });
 
@@ -61,8 +61,14 @@ describe('bets page', () => {
     const table = within(await screen.findByRole('table', { name: 'Spel vid varje tid' }));
     expect(table.getByRole('row', { name: /Första oddset.*83 tim före.*Över\s9,5.*1,70/ })).toBeInTheDocument();
     expect(table.getByRole('row', { name: /2 timmar före.*63 min före.*Över\s10,5.*1,86/ })).toBeInTheDocument();
+    expect(screen.getByText('Lagt 2 gånger, på olika gränser')).toBeInTheDocument();
     // Only the newest bet is shown in full.
     expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('sums up the odds we took when the bet was the same every time', async () => {
+    renderApp('/spel', { '/api/v1/bets': body({ bets: [{ ...open, id: 'b', stage: 'first', window: '3d', minutesBefore: 4980, odds: 1.7 }, { ...open, id: 'c', stage: '2h', window: '2h', minutesBefore: 63 }] }) });
+    expect(await screen.findByText('Lagt 2 gånger, odds 1,70–1,86')).toBeInTheDocument();
   });
 
   it('opens on model 218 and can show one time and the other model', async () => {

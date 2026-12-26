@@ -12,7 +12,7 @@ export function sortBooked<T extends { player: Booked; out?: boolean }>(rows: T[
 
 export function BookedTable({ rows, title, tone, most }: { rows: BookedRow[]; title?: string; tone?: 'home' | 'away'; most?: number }) {
   return (
-    <div className="bet-table bet-table--stack shooter-table">
+    <div className="bet-table bet-table--stack shooter-table booked-table">
       {title && <h3 className={tone && `team-dot team-dot--${tone}`}>{title}</h3>}
       {rows.length ? <table>
         <thead><tr><th scope="col">Spelare</th><th scope="col">Senaste 10</th><th scope="col">Matcher med kort</th><th scope="col">Senaste 5</th></tr></thead>

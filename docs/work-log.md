@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - A shorter match page on a phone
+
+Status: `VERIFIED` locally, looked at during a live match. Not published.
+
+- The page of Ipswich - Brentford was 13,919 px tall at 374 px width. It is 12,794 px now, with nothing taken away.
+- The table of every time a bet was placed is folded on a phone behind "Lagt 3 gånger, odds 2,20–2,60" and open on wider screens. Bets on
+  different lines say "på olika gränser", because an odds range over two lines would look like a price that had moved.
+- "Utfall: Väntar" is gone from an open bet: the badge above already said it. A settled bet still shows what it became.
+- Players who get cards take two lines each instead of four. "Senaste 5" is left out there, as the squares beside it show the same matches.
+  Same list under Statistik, where the page is 3,641 px.
+- Checks: frontend 196 passed (one new), types, lint and build clean. No Python changed. Looked at 340, 374 and 1140 px, no sideways scroll.
+
 ### 2026-12-26 - The match list on a phone, and what counts as one bet
 
 Status: `VERIFIED` locally, looked at during live matches. Not published.

@@ -33,16 +33,24 @@ function BetRow({ bet, showModel }: { bet: CountBet; showModel: boolean }) {
         <Badge bet={bet} />
       </div>
       <CountScale bet={bet} />
-      <dl>
+      <dl className={graded ? 'is-graded' : undefined}>
         <div className="is-ours"><dt>{graded ? 'Vi trodde' : 'Vi tror'}</dt><dd>{count(bet.expected)}</dd></div>
         <div className="is-market"><dt>{graded ? 'Unibet trodde' : 'Unibet tror'}</dt><dd>{count(bet.marketExpected)}</dd></div>
         <div><dt>Vår EV</dt><dd>{percent(bet.ev)}</dd></div>
-        <div><dt>{graded ? 'Det blev' : 'Utfall'}</dt><dd>{graded ? outcome(bet) : 'Väntar'}</dd></div>
+        {graded && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>
       {strengthOf(bet) && <p className="bet-row__note"><StrengthLabel bet={bet} /> {percent(bet.safeEv ?? null)} om vi bara har rätt till tre fjärdedelar.</p>}
       {bet.closingOdds !== null && <p className="bet-row__note">{bet.odds > bet.closingOdds ? 'Vi slog sista oddset' : bet.odds < bet.closingOdds ? 'Sista oddset var bättre' : 'Sista oddset var detsamma'}: {odds(bet.odds)} mot {odds(bet.closingOdds)}.</p>}
     </article>
   );
+}
+
+/** From the lowest odds we took to the highest. Odds on different lines are not compared: that would look like the price had moved. */
+function placedAt(bets: CountBet[]): string {
+  if (new Set(bets.map((bet) => `${bet.scope} ${bet.side} ${bet.line}`)).size > 1) return `Lagt ${bets.length} gånger, på olika gränser`;
+  const taken = bets.map((bet) => bet.odds);
+  const [low, high] = [Math.min(...taken), Math.max(...taken)];
+  return `Lagt ${bets.length} gånger, odds ${low === high ? odds(low) : `${odds(low)}–${odds(high)}`}`;
 }
 
 /** The newest bet in full for every statistic, and all bets in time order when there are several. */
@@ -55,19 +63,22 @@ export function BetGroup({ bets }: { bets: CountBet[] }) {
       <div className="bet-group" key={stat}>
         <BetRow bet={rows[rows.length - 1]!} showModel={showModel} />
         {rows.length > 1 && (
-          <table className="bet-times" aria-label="Spel vid varje tid">
-            <thead><tr><th scope="col">När vi spelade</th><th scope="col">Spel</th><th scope="col">Odds</th><th scope="col">Vår EV</th><th scope="col">Resultat</th></tr></thead>
-            <tbody>
-              {rows.map((bet) => (
-                <tr key={bet.id}>
-                  <th scope="row">{stageNames[bet.stage]}<span>{before(bet.minutesBefore)}</span></th>
-                  <td>{bet.side === 'over' ? 'Över' : 'Under'}{'\u00a0'}{bet.line.toLocaleString('sv-SE')}<span>{target(bet)}</span></td>
-                  <td><BetOdds bet={bet} /></td><td>{percent(bet.ev)}<StrengthLabel bet={bet} /></td>
-                  <td className={bet.status === 'won' ? 'is-won' : bet.status === 'lost' ? 'is-lost' : undefined}>{bet.profit === null ? 'Väntar' : units(bet.profit)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <details className="bet-history" open={!window.matchMedia?.('(max-width:620px)').matches}>
+            <summary>{placedAt(rows)}</summary>
+            <table className="bet-times" aria-label="Spel vid varje tid">
+              <thead><tr><th scope="col">När vi spelade</th><th scope="col">Spel</th><th scope="col">Odds</th><th scope="col">Vår EV</th><th scope="col">Resultat</th></tr></thead>
+              <tbody>
+                {rows.map((bet) => (
+                  <tr key={bet.id}>
+                    <th scope="row">{stageNames[bet.stage]}<span>{before(bet.minutesBefore)}</span></th>
+                    <td>{bet.side === 'over' ? 'Över' : 'Under'}{'\u00a0'}{bet.line.toLocaleString('sv-SE')}<span>{target(bet)}</span></td>
+                    <td><BetOdds bet={bet} /></td><td>{percent(bet.ev)}<StrengthLabel bet={bet} /></td>
+                    <td className={bet.status === 'won' ? 'is-won' : bet.status === 'lost' ? 'is-lost' : undefined}>{bet.profit === null ? 'Väntar' : units(bet.profit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
         )}
       </div>
     );
