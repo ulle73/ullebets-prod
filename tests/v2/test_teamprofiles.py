@@ -140,6 +140,22 @@ def test_load_canonical_rows_filters_results_in_database_and_batches_match_keys(
         assert all(len(query["match_key"]["$in"]) <= 50 for query in queries)
 
 
+def test_a_stopped_match_with_a_saved_score_is_not_part_of_the_profiles() -> None:
+    results = [{"match_key": key, "source_date": "2025-12-30", "home_score": 0, "away_score": 0} for key in ("whole", "stopped", "late")]
+    rows = [{"match_key": key, "stat_key": "totalShots"} for key in ("whole", "stopped", "late")]
+    database = FakeDatabase({
+        "match_results_canonical": FakeCollection(results), "match_stats_canonical": FakeCollection(rows),
+        "fixtures_canonical": FakeCollection([
+            {"match_key": "whole", "status_type": "finished"}, {"match_key": "stopped", "status_type": "canceled"},
+            {"match_key": "late", "status_type": "inprogress"}]),
+    })
+
+    stats, kept, _, _ = load_canonical_rows(database, profile_date="2026-01-01")
+
+    assert [row["match_key"] for row in kept] == ["whole", "late"]
+    assert {row["match_key"] for row in stats} == {"whole", "late"}
+
+
 def build_second_match() -> dict:
     match = build_match_record()
     match["matchId"] = 14671650

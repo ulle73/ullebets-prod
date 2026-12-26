@@ -19,6 +19,31 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - A league table is not possible yet: 16 played matches missing and one stopped match saved as 0-0
+
+Status: table `BLOCKED` on 16 results. Stopped match kept out of the profiles `VERIFIED` locally, not published. No database writes.
+
+- Objective: a plain league table, which the site lacks. Compared our results team by team with the public tables on ESPN, read 26 December.
+- Exactly equal: Serie A 20 of 20 teams, Bundesliga 18 of 18, Ligue 1 18 of 18. Not equal: Championship 13 of 24 teams right (7 matches
+  missing), Eredivisie 10 of 18 (4), La Liga 12 of 20 (3 missing, 1 wrong), Premier League 18 of 20 (1), A-League 10 of 12 (1).
+  Brasileirao was not compared; its season began before our first match, so no table can be right there.
+- Championship and Eredivisie, 11: the same number as the matches the history filler rejected on 26 December (`half_sum`). The filler drops
+  the result together with the statistics. One of them, Queens Park Rangers-Swansea 5-0, was seen in the saved schedules; the others were
+  not checked one by one.
+- La Liga 3 and Premier League 1: 16 to 21 August, before the first saved result on 24 August. The fixtures still say `notstarted`.
+  A-League 1: a match that is `postponed` in the saved schedule, taken to be the missing one.
+- Wrong: Rayo Vallecano-Athletic Club (sofascore:16421065) stopped on 10 October, saved as 0-0 with 2 shots and no full-time signal; the
+  fixture says `canceled`. The public table fits 0-5. The only one of 1,525 matches with incidents that lacks the full-time signal.
+  Since 20 December the enrichment refuses a match that is not finished, so it cannot come in that way again.
+- Nine stored bets of the old v6 policy are settled on it, 4 wins and 5 losses. Not touched: settled outcomes are not changed without a
+  decision. A match that is not played out is normally void; Unibet's rule was not looked up. No bet of 218 is on it.
+- Changed: `teamprofiles/service.py` `load_canonical_rows` leaves out matches whose fixture is canceled or abandoned, with a test. On live data,
+  read only: 1,928 of 1,929 matches kept, only that one gone. The training of 218 reads results by itself and was not changed.
+- `scripts/offline_v2/test_expected_points.py` (new), gate written before the only run: do points by expected goals say more about the next
+  match than real points? 398 matches to fit, 967 to check. Error 5.870 against 5.975, z 1.35, needed 2. `REJECTED`, no such column.
+- Checks: Python 343 + 202 + 253 + 295 = 1,093 passed. Frontend unchanged since 160 passed.
+- Next justified test: with the 16 results stored (needs a yes), compare again; show a table only for a league that is equal for every team.
+
 ### 2026-12-26 - Bets on cards and offsides are settled when neither team had any
 
 Status: `VERIFIED` locally on stored matches, not published. No database writes. Effect on a real bet `UNPROVEN`, no such bet exists yet.

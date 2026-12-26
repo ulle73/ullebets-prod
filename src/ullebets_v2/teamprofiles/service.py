@@ -27,6 +27,7 @@ from ullebets_v2.teamprofiles.specials import (
 
 PERIODS = ("ALL", "1ST", "2ND")
 MATCH_KEY_QUERY_BATCH_SIZE = 50
+STOPPED = ("canceled", "cancelled", "abandoned")
 
 
 def utc_now() -> datetime:
@@ -333,6 +334,10 @@ def load_canonical_rows(
     )
     # Keep the local guard so a permissive database substitute cannot include future matches.
     results = [row for row in results if _include_result_row(row, profile_date)]
+    # A match stopped after a few minutes can hold a score and counts, but they are not those of a whole match.
+    stopped = {row["match_key"] for row in database["fixtures_canonical"].find(
+        {"status_type": {"$in": list(STOPPED)}}, projection={"_id": 0, "match_key": 1, "status_type": 1}) if row.get("status_type") in STOPPED}
+    results = [row for row in results if row.get("match_key") not in stopped]
     match_keys = sorted({str(row["match_key"]) for row in results if row.get("match_key") is not None})
     if not match_keys:
         return [], [], [], []
