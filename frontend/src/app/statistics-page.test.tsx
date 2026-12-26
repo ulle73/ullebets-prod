@@ -341,6 +341,24 @@ describe('statistics page', () => {
     expect(screen.getByRole('link', { name: 'Se lagen just nu' })).toHaveAttribute('href', '/statistik?visa=tur');
   });
 
+  it('folds the menu into one row on a phone once something is chosen', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    try {
+      renderApp('/statistik', responses);
+      fireEvent.click(await screen.findByRole('button', { name: 'Kort' }));
+      const row = screen.getByRole('button', { name: /Spelare\s*Kort\s*Byt statistik/ });
+      expect(row).toHaveFocus();
+      expect(row).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('button', { name: 'Skyttar' })).toBeNull();
+      fireEvent.click(row);
+      fireEvent.click(screen.getByRole('button', { name: 'Unibets avgift' }));
+      expect(screen.getByRole('button', { name: /Spel\s*Unibets avgift/ })).toHaveFocus();
+      expect(screen.queryByRole('button', { name: 'Skyttar' })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('only calls out habits that are clearly different from the league', () => {
     expect(findings('Arsenal', teams[1]!.habits)).toEqual([expect.objectContaining({ key: 'shots', phrase: 'skjuter mycket', value: '17,0', league: '13,0', rank: '2:a mest i ligan' })]);
     expect(findings('Everton', teams[0]!.habits)).toEqual([]);

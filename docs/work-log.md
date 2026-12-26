@@ -19,6 +19,16 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The statistics menu folds into one row on a phone
+
+- Objective: on a phone the statistics page showed little but menus. Six other kinds of page were looked at beside it at 374 px and start their content in time.
+- `GroupedChoice`: at 640 px or less, once a view is chosen, the four groups (285 px) become one row (48 px) with the group, the view and "Byt statistik".
+  The start view keeps all of it open. The focus goes to the row after a choice. Wide screens are unchanged.
+- VERIFIED locally: frontend 231 passed (1 new), types, lint and build clean. Seen at 320, 374 and 414 px on six views, open and folded, no sideways
+  overflow. The filters end 237 px higher than before. Not published.
+- The four gaps left in `docs/basta-sidan.md` are BLOCKED on the owner: fouls and tackles per player, more bookmakers, referees back in time, alerts sent out.
+- Next justified test: none here.
+
 ### 2026-12-26 - Why the yellow cards are shown: the score changes the reason, not the number
 
 - Objective: a new statistic from a field that was stored but never used, the reason of each card.
