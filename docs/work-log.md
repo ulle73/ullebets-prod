@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Published: 34 changes on main and team profiles computed again; slow first match visits found and corrected locally
+
+- Objective: the owner's "Publicera allt": everything to main and the team profiles again in the database.
+- Status: published and profiles VERIFIED live. The speed correction, following teams and the yardstick are local only (2 commits).
+- Before: main unmoved, Python 371 + 203 + 257 + 295 = 1,126 passed, frontend 209 passed, types, lint and build clean.
+  Pushed `84941ee..c5c3cf7` to main, Vercel success. Workflow run 51993215374 (profiles only, not a dry run) success, 376 profiles.
+  Live `/api/v1/habits`: 170 teams, all dated 2026-12-26, all with takers, goals, rankLow and shotMaps, 127 with players' cards.
+- Live, first calls after the deploy: model 1.3 s (20.7 s locally before), habits 5.1, league 1.5, team 0.7, schedule 0.2. Second time 0.1 to 0.6 s.
+  18 addresses opened in a browser: no error text, nothing wider than the screen.
+- FAILED live: a match nobody opened before can take long. Seen 0.4 to 25 s, the limit is 30. During the profile job 5 to 22 s, after it one finished
+  match 25.3 s and six coming ones 0.6 to 6.6 s.
+  Cause: the older models' forecasts (`formula_observations`, then `formula_results`), 414 to 504 rows shown and up to 1,478 stored a match, only
+  shown under the tab Odds. Matches without them take 0.3 to 0.5 s. Now `/api/v1/forecasts/<match>`, asked for when the tab is opened.
+  Locally on matches not read before: 0.30, 0.48, 1.01, 1.37 and 3.75 s (the last one includes connecting) without them, the forecasts alone up to
+  5.2 s. The effect on Vercel is UNPROVEN until published.
+- Following teams: `data/my-teams.ts`, `FollowTeam.tsx`: a button on the team page, "Mina lag" on Matcher, and each team's next match first among the
+  matches on the start page. Kept in the visitor's browser, nothing is sent. Seen at 320, 374 and 1140 px.
+- `docs/basta-sidan.md`: "best" as fourteen points that can be checked against four competitors' own pages, read again today. Open gaps: fouls and
+  tackles per player, odds from several bookmakers, referees, alerts. Each needs the owner's decision or more requests.
+- Tests after: Python 1,126 passed, frontend 213 passed, types, lint and build clean.
+- Next justified test: after publishing, time ten matches nobody opened; none should take more than 10 s.
+
 ### 2026-12-26 - Shots by score: being two down is the same as one down, and a favourite that trails does not react more
 
 - Objective: more evidence for the owner's own example, shots when leading, level or trailing. Known since 2026-12-25: true for all teams together, a

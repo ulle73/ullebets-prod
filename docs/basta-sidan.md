@@ -1,0 +1,37 @@
+# Vad "bäst" betyder
+
+Målet är den bästa fotbollsbettingsidan för våra nio ligor. Det går inte att bevisa, så här är målet omgjort till fjorton punkter som går att
+kontrollera. Målet är nått när vi har allt som någon av de jämförda sidorna har, och minst tre saker som ingen av dem skriver att de har.
+Antal ligor räknas inte: vi har bestämt att inte ha fler.
+
+Jämfört 2026-12-26 med vad FootyMetrics (FM), Football Stat Sheets (FSS), StatPair (SP) och Corner-Stats (CS) själva skriver på sina sidor. Inget är
+provat som kund. "Står inte" betyder inte att det saknas hos dem.
+
+| Punkt | Vi | FM | FSS | SP | CS |
+|---|---|---|---|---|---|
+| Statistik för båda lagen inför matchen | Ja | Ja | Ja | Ja | Ja |
+| Hur ofta laget gått över en lina | Ja | Ja | Delvis | Ja | Ja |
+| Spelare: skott, skott på mål, kort | Ja | Ja | Delvis | Ja | Står inte |
+| Spelare: fouls och tacklingar | **Nej** | Ja | Delvis | Delvis | Står inte |
+| Odds från flera spelbolag | **Nej**, bara Unibet | Ja | Står inte | Står inte | Ja |
+| Egen prognos eller rättvist odds | Ja | Ja | Står inte | Ja | Står inte |
+| Alla egna spel redovisade, även förluster | Ja | Står inte | Delvis | Delvis | Står inte |
+| Spelen jämförda med stängningsoddset | Ja | Står inte | Står inte | Står inte | Står inte |
+| Startelvor | Ja | Ja | Står inte | Står inte | Står inte |
+| Domarstatistik | **Delvis**, gula kort i snitt | Ja | Ja | Ja | Ja |
+| Statistik efter ställning | Ja | Står inte | Står inte | Står inte | Delvis |
+| Visar vad som inte går att förutsäga | Ja | Står inte | Står inte | Står inte | Står inte |
+| Följa lag | Byggt, inte publicerat | Står inte | Står inte | Ja | Står inte |
+| Aviseringar | **Nej** | Delvis | Står inte | Ja, mejl | Står inte |
+
+Läget: vi har två saker som ingen av dem skriver att de har (stängningsoddset och vad som inte håller) och en som bara Corner-Stats antyder
+(ställning). Fyra luckor är kvar.
+
+| Lucka | Vad som krävs |
+|---|---|
+| Fouls och tacklingar per spelare | Hämtningen är byggd men inte körd. Omkring 1 540 anrop och skrivning i databasen, kräver ägarens ja |
+| Odds från flera spelbolag | En ny källa och troligen en kostnad, kräver beslut |
+| Domarstatistik | Domarnamn sparas för få matcher. Fylls på med tiden, eller hämtas bakåt med fler anrop |
+| Aviseringar | Kräver att besökaren lämnar mejl eller godkänner notiser, kräver beslut om personuppgifter |
+
+Uppdatera tabellen när en lucka stängs, med datum.

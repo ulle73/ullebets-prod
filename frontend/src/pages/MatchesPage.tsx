@@ -7,6 +7,7 @@ import { MatchLine } from '../components/MatchLine';
 import { SearchField } from '../components/SearchField';
 import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
+import { hasTeam, useMyTeams } from '../data/my-teams';
 import { useSchedule } from '../data/queries';
 import { dayName, groupBy } from '../domain/count-bets';
 import type { ScheduledMatch } from '../domain/types';
@@ -19,7 +20,8 @@ export function MatchesPage() {
   const [now] = useState(() => Date.now());
   const schedule = useSchedule();
   const played = params.get('visa') === 'spelade';
-  const onlyBets = params.get('spel') === 'ja';
+  const which = params.get('spel') ?? '';
+  const mine = useMyTeams();
   const change = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -29,7 +31,7 @@ export function MatchesPage() {
   const word = search.trim().toLocaleLowerCase('sv-SE');
   // A match counts as played once it has a result, or long after kickoff if the result never came.
   const isPlayed = (match: ScheduledMatch) => match.state === 'finished' || (match.startTime !== null && now - Date.parse(match.startTime) > 3 * HOUR);
-  const matches = (schedule.data?.matches ?? []).filter((match) => match.startTime && isPlayed(match) === played && (!onlyBets || match.bets > 0)
+  const matches = (schedule.data?.matches ?? []).filter((match) => match.startTime && isPlayed(match) === played && (which !== 'ja' || match.bets > 0) && (which !== 'mina' || hasTeam(match, mine))
     && [match.homeTeamName, match.awayTeamName, match.leagueName].some((name) => name?.toLocaleLowerCase('sv-SE').includes(word)));
   if (played) matches.reverse();
 
@@ -41,12 +43,13 @@ export function MatchesPage() {
       </header>
       <div className="bet-filters">
         <Choice label="Kommande eller spelade" value={played ? 'spelade' : ''} onChange={(v) => change('visa', v)} options={[['', 'Kommande'], ['spelade', 'Spelade']]} />
-        <Choice label="Alla eller bara med spel" value={onlyBets ? 'ja' : ''} onChange={(v) => change('spel', v)} options={[['', 'Alla matcher'], ['ja', 'Med våra spel']]} />
+        <Choice label="Vilka matcher" value={which} onChange={(v) => change('spel', v)} options={[['', 'Alla'], ['ja', 'Med våra spel'], ['mina', 'Mina lag']]} />
         <SearchField label="Sök lag eller liga" value={search} onChange={setSearch} />
       </div>
       {schedule.isLoading ? <Skeleton title="Hämtar matcherna" />
         : schedule.isError ? <StateNotice state="failed" title="Matcherna kunde inte hämtas" detail="Försök igen om en stund." />
-          : !matches.length ? <StateNotice state="empty" title="Inga matcher här" detail={word || onlyBets ? 'Ändra sökningen eller visa alla matcher.' : 'Nya matcher dyker upp när de är hämtade.'} />
+          : which === 'mina' && !mine.length ? <StateNotice state="empty" title="Du följer inga lag än" detail="Öppna ett lag och tryck på Följ laget, så samlas lagets matcher här. Det sparas bara i den här webbläsaren." />
+          : !matches.length ? <StateNotice state="empty" title="Inga matcher här" detail={word || which ? 'Ändra sökningen eller visa alla matcher.' : 'Nya matcher dyker upp när de är hämtade.'} />
             : groupBy(matches, (match) => dayName(match.startTime!)).map(([day, rows]) => (
               <section className="bet-day" key={day}>
                 <h2>{day}</h2>

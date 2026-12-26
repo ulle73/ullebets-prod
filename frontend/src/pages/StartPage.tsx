@@ -7,6 +7,7 @@ import { BestBet, FallingOdds } from '../components/StartPicks';
 import { BetResults, FallingResults } from '../components/StartResults';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
+import { myNextMatches, useMyTeams } from '../data/my-teams';
 import { useCountBets, useSchedule } from '../data/queries';
 import { dayName, groupBy, type CountBet } from '../domain/count-bets';
 import { formatKickoff } from '../domain/formatters';
@@ -50,12 +51,15 @@ function Matches({ best }: { best: CountBet[] }) {
   const schedule = useSchedule();
   const [now] = useState(() => Date.now());
   const day = nextMatches(schedule.data?.matches ?? []);
+  const mine = myNextMatches(schedule.data?.matches ?? [], useMyTeams(), now);
+  const betsIn = (match: ScheduledMatch) => best.filter((bet) => bet.matchKey === match.matchKey).length;
   return (
     <section className="start-card start-card--matches" aria-label="Matcher">
+      {mine.length > 0 && <div className="start-mine"><header><h2>Mina lag</h2><Link to="/matcher?spel=mina">Alla deras matcher</Link></header>{groupBy(mine, (match) => dayName(match.startTime!)).map(([name, rows]) => <div key={name}><h3>{name}</h3><ul>{rows.map((match) => <MatchRow match={match} now={now} bets={betsIn(match)} key={match.matchKey} />)}</ul></div>)}</div>}
       <header><h2>{!day || day[0] === 'I dag' ? 'Matcher i dag' : `Nästa matcher: ${day[0].toLocaleLowerCase('sv-SE')}`}</h2><Link to="/matcher">Alla matcher</Link></header>
       {schedule.isLoading ? <Skeleton title="Hämtar matcherna" /> : schedule.isError ? <p>Matcherna kunde inte hämtas. Försök igen om en stund.</p>
         : !day ? <p>Inga matcher just nu.</p>
-          : groupBy(day[1], (match) => match.leagueName ?? 'Övrigt').map(([league, rows]) => <div key={league}><h3>{league}</h3><ul>{rows.map((match) => <MatchRow match={match} now={now} bets={best.filter((bet) => bet.matchKey === match.matchKey).length} key={match.matchKey} />)}</ul></div>)}
+          : groupBy(day[1], (match) => match.leagueName ?? 'Övrigt').map(([league, rows]) => <div key={league}><h3>{league}</h3><ul>{rows.map((match) => <MatchRow match={match} now={now} bets={betsIn(match)} key={match.matchKey} />)}</ul></div>)}
     </section>
   );
 }

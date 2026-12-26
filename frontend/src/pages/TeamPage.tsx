@@ -9,6 +9,7 @@ import { BookedNote, BookedTable } from '../components/habits/BookedTable';
 import { SetTakers } from '../components/habits/SetTakers';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../components/habits/ShooterTable';
 import { TeamKeys } from '../components/habits/TeamKeys';
+import { FollowTeam } from '../components/FollowTeam';
 import { GoalShares } from '../components/GoalShares';
 import { PastGames } from '../components/PastGames';
 import { TeamShotMap } from '../components/TeamShotMap';
@@ -54,6 +55,7 @@ export function TeamPage(){
      <span>Spelplats</span>
      <div className="segmented">{venues.map((key)=><button type="button" key={key} disabled={!contexts[key]} className={activeKey===key?'is-active':''} onClick={()=>setContextKey(key)} aria-pressed={activeKey===key}>{VENUES[key].name}</button>)}</div>
     </div>
+    <FollowTeam teamKey={team.teamKey}/>
     {league?<EntityLink kind="league" id={league.leagueKey} className="team-profile-header__league-link">Öppna ligan</EntityLink>:null}
    </div>
   </header>

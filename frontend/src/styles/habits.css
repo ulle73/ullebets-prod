@@ -667,3 +667,9 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .match-brief__teams > div + div { border-left:0; border-top:1px solid var(--color-border); }
   .match-brief .habit-keys li { grid-template-columns:58px minmax(0,1fr); }
 }
+
+/* Teams the visitor follows. */
+.follow-team { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid var(--color-border); border-radius:10px; background:transparent; color:var(--color-text); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.follow-team:hover { border-color:var(--color-text-secondary); }
+.follow-team.is-active svg { color:var(--color-brand); }
+.start-mine { margin-bottom:20px; }
