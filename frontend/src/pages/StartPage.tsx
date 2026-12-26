@@ -7,9 +7,10 @@ import { BestBet, FallingOdds } from '../components/StartPicks';
 import { BetResults, FallingResults } from '../components/StartResults';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
+import { isNew, useNewSince } from '../data/last-visit';
 import { myNextMatches, useMyTeams } from '../data/my-teams';
 import { useCountBets, useSchedule } from '../data/queries';
-import { dayName, groupBy, type CountBet } from '../domain/count-bets';
+import { dayName, groupBy, when, type CountBet } from '../domain/count-bets';
 import { formatKickoff } from '../domain/formatters';
 import { matchStage } from '../domain/match-clock';
 import { matchDetailPath } from '../domain/match-route';
@@ -67,7 +68,9 @@ function Matches({ best }: { best: CountBet[] }) {
 export function StartPage() {
   const query = useCountBets({ stat: null, model: 'average_218', status: 'pending', limit: 200 });
   const data = query.data;
+  const since = useNewSince(data?.generatedAt);
   const best = bestBets(data?.bets ?? []);
+  const fresh = best.filter((bet) => isNew(bet.placedAt, since)).length;
   const falling = (data?.closing.tips ?? []).filter((tip) => tip.status === 'open').sort((a, b) => Math.abs(b.move ?? 0) - Math.abs(a.move ?? 0));
   return (
     <div className="page-stack bets-page start-page">
@@ -79,7 +82,8 @@ export function StartPage() {
             <section className="start-card start-card--best" aria-label="Bästa spelen">
               <header><h2>Bästa spelen nu</h2><Link to="/spel">Alla spel</Link></header>
               <p>Högst EV först. EV är vad modellen räknar med, inte en säker vinst.</p>
-              {best.length ? best.slice(0, SHOWN).map((bet) => <BestBet bet={bet} key={bet.id} />) : <p className="start-empty">Inga spel just nu. De dyker upp när nya odds är värda att spela.</p>}
+              {since !== null && best.length > 0 && <p className="start-new">{fresh ? <><strong>{fresh} {fresh === 1 ? 'nytt' : 'nya'} spel</strong> sedan du var här {when(new Date(since).toISOString())}.</> : `Inga nya spel sedan du var här ${when(new Date(since).toISOString())}.`}</p>}
+              {best.length ? best.slice(0, SHOWN).map((bet) => <BestBet bet={bet} fresh={isNew(bet.placedAt, since)} key={bet.id} />) : <p className="start-empty">Inga spel just nu. De dyker upp när nya odds är värda att spela.</p>}
               {best.length > SHOWN && <Link className="start-more" to="/spel">Visa {best.length - SHOWN} till</Link>}
             </section>
             <section className="start-card start-card--falling" aria-label="Odds som väntas sjunka">

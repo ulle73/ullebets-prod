@@ -1,3 +1,4 @@
+import { isNew } from '../data/last-visit';
 import { betOfferKey } from '../domain/prices';
 import { before, betTitle, count, groupBy, matchName, modelNames, modelOrder, odds, outcome, percent, pick, stageNames, strengthNames, strengthOf, units, when, type CountBet } from '../domain/count-bets';
 import { CountScale } from './CountScale';
@@ -18,17 +19,20 @@ export function StrengthLabel({ bet }: { bet: CountBet }) {
   return strength && <span className={`bet-strength is-${strength}`}>{strengthNames[strength]}</span>;
 }
 
+/** A bet made after the visitor was here last. */
+export const NewLabel = () => <span className="bet-strength is-new">Nytt</span>;
+
 /** The odds we got. Point at them to see how they have moved, with our bet marked. */
 export function BetOdds({ bet }: { bet: CountBet }) {
   return <OddsPeek value={bet.odds} title={betTitle(bet)} matchKey={bet.matchKey} offerKey={betOfferKey(bet)} side={bet.side} placedAt={bet.placedAt} />;
 }
 
-function BetRow({ bet, showModel }: { bet: CountBet; showModel: boolean }) {
+function BetRow({ bet, showModel, since }: { bet: CountBet; showModel: boolean; since: number | null }) {
   const graded = bet.profit !== null;
   return (
     <article className="bet-row" aria-label={`${betTitle(bet)}, ${matchName(bet)}`}>
       <div className="bet-row__head">
-        <p><strong>{pick(bet)}</strong><span>{showModel && `${modelNames[bet.model]} · `}{target(bet)} · {stageNames[bet.stage].toLowerCase()}, {before(bet.minutesBefore)}</span></p>
+        <p><strong>{pick(bet)}{isNew(bet.placedAt, since) && <> <NewLabel /></>}</strong><span>{showModel && `${modelNames[bet.model]} · `}{target(bet)} · {stageNames[bet.stage].toLowerCase()}, {before(bet.minutesBefore)}</span></p>
         <span className="bet-row__odds"><BetOdds bet={bet} /></span>
         <Badge bet={bet} />
       </div>
@@ -54,14 +58,14 @@ function placedAt(bets: CountBet[]): string {
 }
 
 /** The newest bet in full for every statistic, and all bets in time order when there are several. */
-export function BetGroup({ bets }: { bets: CountBet[] }) {
+export function BetGroup({ bets, since = null }: { bets: CountBet[]; since?: number | null }) {
   const showModel = new Set(bets.map((bet) => bet.model)).size > 1;
   const ordered = [...bets].sort((a, b) => modelOrder.indexOf(a.model) - modelOrder.indexOf(b.model));
   return groupBy(ordered, (bet) => `${bet.stat} ${bet.model}`).map(([stat, group]) => {
     const rows = [...group].sort((a, b) => b.minutesBefore - a.minutesBefore);
     return (
       <div className="bet-group" key={stat}>
-        <BetRow bet={rows[rows.length - 1]!} showModel={showModel} />
+        <BetRow bet={rows[rows.length - 1]!} showModel={showModel} since={since} />
         {rows.length > 1 && (
           <details className="bet-history" open={!window.matchMedia?.('(max-width:620px)').matches}>
             <summary>{placedAt(rows)}</summary>

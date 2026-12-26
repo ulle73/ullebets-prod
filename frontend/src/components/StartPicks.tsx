@@ -5,7 +5,7 @@ import { useMatchPrices } from '../data/queries';
 import { betTitle, count, matchName, odds, percent, pick, when, type ClosingTip, type CountBet } from '../domain/count-bets';
 import { matchDetailPath } from '../domain/match-route';
 import { betOfferKey, moves } from '../domain/prices';
-import { StrengthLabel } from './BetRow';
+import { NewLabel, StrengthLabel } from './BetRow';
 import { OddsPeek } from './OddsMoves';
 
 type Pick = CountBet | ClosingTip;
@@ -33,9 +33,9 @@ function PickCard({ bet, label, placedAt, chance, children }: { bet: Pick; label
   );
 }
 
-export function BestBet({ bet }: { bet: CountBet }) {
+export function BestBet({ bet, fresh = false }: { bet: CountBet; fresh?: boolean }) {
   return (
-    <PickCard bet={bet} label={<StrengthLabel bet={bet} />} placedAt={bet.placedAt} chance={bet.probability}>
+    <PickCard bet={bet} label={<span className="start-pick__labels">{fresh && <NewLabel />}<StrengthLabel bet={bet} /></span>} placedAt={bet.placedAt} chance={bet.probability}>
       <dl>
         <div><dt>Vi tror</dt><dd>{count(bet.expected)}</dd></div>
         <div><dt>Unibet tror</dt><dd>{count(bet.marketExpected)}</dd></div>

@@ -19,6 +19,17 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - New since the last visit: bets made after the visitor was here are counted and marked
+
+- Objective: part of the gap "alerts" in `docs/basta-sidan.md` without an address, a permission or anything stored on our side.
+- Status: built and VERIFIED locally against the live answers, not published. Alerts that are sent out are NOT STARTED and need the owner's decision.
+- Changed: `frontend/src/data/last-visit.ts` (kept in the browser, counted from `generatedAt` of the answer, back within 30 minutes is the same visit),
+  `StartPage.tsx` (a line with the number), `StartPicks.tsx`, `BetRow.tsx` and `BetsPage.tsx` (the mark "Nytt" on coming bets only).
+- Tested: frontend 216 passed (3 new), types, lint and build clean. Python not run, nothing changed there. With a last visit 14 hours back: 5 new bets,
+  the same number on the start page and among all bets, nothing wider than the screen at 320, 374, 440 and 1140 px. First visit marks nothing.
+- Seen in passing on live bets: model 218 has 6 settled bets, 3 won, in only 2 matches. Its own chances expected 2.85. Says nothing yet: UNPROVEN.
+- Next justified test: none here. The speed test of the match page after publishing comes first.
+
 ### 2026-12-26 - Published: 34 changes on main and team profiles computed again; slow first match visits found and corrected locally
 
 - Objective: the owner's "Publicera allt": everything to main and the team profiles again in the database.

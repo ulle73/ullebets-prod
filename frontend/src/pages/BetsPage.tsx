@@ -11,6 +11,7 @@ import { MetricTile } from '../components/MetricTile';
 import { PlusLines } from '../components/PlusLines';
 import { ResultCurve } from '../components/ResultCurve';
 import { StateNotice } from '../components/StateNotice';
+import { useNewSince } from '../data/last-visit';
 import { useCountBets } from '../data/queries';
 import {
   before, betTitle, count, dayName, groupBy, matchName, odds, percent, spanNames, spans, stageNames, stages, statNames, units, when,
@@ -20,17 +21,17 @@ import { matchDetailPath } from '../domain/match-route';
 
 const PAGE = 50;
 
-function MatchCard({ bets, showDay = false }: { bets: CountBet[]; showDay?: boolean }) {
+function MatchCard({ bets, showDay = false, since = null }: { bets: CountBet[]; showDay?: boolean; since?: number | null }) {
   return (
     <section className="bet-match">
       <MatchHead match={bets[0]!} showDay={showDay} />
-      <BetGroup bets={bets} />
+      <BetGroup bets={bets} since={since} />
     </section>
   );
 }
 
 /** Matches still to come first, by day. Those that have started can no longer be bet on and come last. */
-function MatchDays({ bets }: { bets: CountBet[] }) {
+function MatchDays({ bets, since }: { bets: CountBet[]; since: number | null }) {
   const started = bets.filter((bet) => bet.status === 'waiting');
   const days = groupBy(bets.filter((bet) => bet.status !== 'waiting'), (bet) => dayName(bet.startTime));
   return (
@@ -38,7 +39,7 @@ function MatchDays({ bets }: { bets: CountBet[] }) {
       {days.map(([day, rows]) => (
         <section className="bet-day" key={day}>
           <h2>{day}</h2>
-          <div className="bet-grid">{groupBy(rows, (bet) => bet.matchKey).map(([key, group]) => <MatchCard bets={group} key={key} />)}</div>
+          <div className="bet-grid">{groupBy(rows, (bet) => bet.matchKey).map(([key, group]) => <MatchCard bets={group} since={since} key={key} />)}</div>
         </section>
       ))}
       {started.length > 0 && (
@@ -132,6 +133,7 @@ export function BetsPage() {
     setParams(next, { replace: true });
   };
   const data = bets.data;
+  const since = useNewSince(settled || closing || plus ? undefined : data?.generatedAt);
   // The four newest matches in full, everything in the table.
   const latest = data ? groupBy(data.bets, (bet) => bet.matchKey).slice(0, 4) : [];
   const total = (name: CountStage) => data?.cells.filter((c) => c.stage === name && (!stat || c.stat === stat)).reduce((sum, c) => sum + c.bets, 0) ?? 0;
@@ -175,7 +177,7 @@ export function BetsPage() {
                   <h2>Alla rättade spel</h2>
                   <BetTable bets={data.bets} />
                 </>
-              ) : <MatchDays bets={data.bets} />}
+              ) : <MatchDays bets={data.bets} since={since} />}
               {data.hasMore && limit < 200 && <button type="button" className="bet-more" onClick={() => setLimit(200)}>Visa fler</button>}
             </>
           )}

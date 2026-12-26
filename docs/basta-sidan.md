@@ -22,7 +22,7 @@ provat som kund. "Står inte" betyder inte att det saknas hos dem.
 | Statistik efter ställning | Ja | Står inte | Står inte | Står inte | Delvis |
 | Visar vad som inte går att förutsäga | Ja | Står inte | Står inte | Står inte | Står inte |
 | Följa lag | Byggt, inte publicerat | Står inte | Står inte | Ja | Står inte |
-| Aviseringar | **Nej** | Delvis | Står inte | Ja, mejl | Står inte |
+| Aviseringar | **Delvis**, nya spel märks vid nästa besök, inget skickas ut (byggt, inte publicerat) | Delvis | Står inte | Ja, mejl | Står inte |
 
 Läget: vi har två saker som ingen av dem skriver att de har (stängningsoddset och vad som inte håller) och en som bara Corner-Stats antyder
 (ställning). Fyra luckor är kvar.
@@ -32,6 +32,6 @@ Läget: vi har två saker som ingen av dem skriver att de har (stängningsoddset
 | Fouls och tacklingar per spelare | Hämtningen är byggd men inte körd. Omkring 1 540 anrop och skrivning i databasen, kräver ägarens ja |
 | Odds från flera spelbolag | En ny källa och troligen en kostnad, kräver beslut |
 | Domarstatistik | Domarnamn sparas för få matcher. Fylls på med tiden, eller hämtas bakåt med fler anrop |
-| Aviseringar | Kräver att besökaren lämnar mejl eller godkänner notiser, kräver beslut om personuppgifter |
+| Aviseringar som skickas ut | Kräver att besökaren lämnar mejl eller godkänner notiser, kräver beslut om personuppgifter |
 
 Uppdatera tabellen när en lucka stängs, med datum.
