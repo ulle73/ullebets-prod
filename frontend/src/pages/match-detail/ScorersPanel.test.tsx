@@ -12,11 +12,12 @@ function show(scorers?: [string, number][]) {
 
 it('shows the likeliest scorers with a chance lower than the odds suggest', () => {
   show(Array.from({ length: 10 }, (_, index): [string, number] => [`Spelare ${index}`, 2 + index]));
-  expect(screen.getByRole('row', { name: /Spelare 0/ })).toHaveTextContent('Spelare 034 %2,00');
+  expect(screen.getByRole('row', { name: /Spelare 0/ })).toHaveTextContent('Spelare 043 %2,00');
   expect(screen.getAllByRole('rowheader')).toHaveLength(8);
   fireEvent.click(screen.getByRole('button', { name: 'Visa alla 10' }));
   expect(screen.getAllByRole('rowheader')).toHaveLength(10);
-  for (const price of [1.3, 2, 5, 20]) expect(scorerChance(price)).toBeLessThan(1 / price);
+  for (const price of [1.5, 2, 5, 20]) expect(scorerChance(price)).toBeLessThan(1 / price);
+  expect(scorerChance(1.2)).toBe(1 / 1.2);
 });
 
 it('is hidden when an older answer has no scorers', () => { expect(show().container).toBeEmptyDOMElement(); });

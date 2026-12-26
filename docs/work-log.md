@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Players' fouls and tackles last, Unibet's foul bets cannot be compared with our count, and bets on players who come on pay half
+
+Status: fouls, fouls won and tackles last `VERIFIED` (eight of nine lines); scorer chance for a starter `VERIFIED`; profit on player bets `REJECTED`;
+why Unibet's foul lines are higher `UNPROVEN`. Built locally, not published. Read only, nothing written to the database.
+
+- `scripts/offline_v2/test_player_fouls.py`, rules written before the only run: 1,534 matches, 24,321 player matches in 965 later matches. The count over the last ten
+  against position and minutes alone: z 10.8 to 17.9, at most 2.6 points off in every fifth. Tackles over 1.5 `FAILED` (3.1 against the limit 3). No chance is shown.
+- Unibet's fouls: 15,343 linked prices in 278 matches gave 49.7 of 100. Beside the odds our chance adds z 5.06, but that curve was up to 7.4 points off. The rule for profit
+  found 10 bets, return -70.1 %: `FAILED`. 4,173 prices had no player who came on with one fitting name, so void bets and unlinked names cannot be told apart.
+- Checked because 49.7 looked wrong: the match and team lines need no names and gave 27.8 and 37.9. Unibet's evenest match line was 29.3 on average, our count 23.1, and
+  14.8 % went over at 54 % by the odds. Free kicks and fouls plus offsides do not explain it. So the numbers above say little about the price; likely another way to count.
+- `scripts/offline_v2/player_bet_returns.py` and `test_shooter_prices_exact.py`, with minutes known for the first time (void bets out). Back of 100, started against came on:
+  a shot 87.6 / 46.5 (551 matches), on target 77.1 / 35.6, goal 54.9 / 23.1 (621 matches), goal at odds under 3 79.4 / 36.7. The old value rule on the same gate:
+  shots 38 picks, 84.2 back, `FAILED`; on target 468 picks, 72.7 back, z -3.71, `FAILED`. The earlier span (-23 % to +9 %) is settled: a clear loss.
+- The odds are the last stored reading, median 4.2 hours before kickoff, 91 of 621 within an hour. So this does not prove that waiting for the lineup pays.
+- Chance to score for a player who starts, rule written after the lines above but before its own run: fitted on 5,470, checked on 5,488, at most 1.4 points off, z 9.83, PASSED.
+  It replaces the chance that also counted players who never came on (odds 2.00: 34 % to 43 %). Capped at what the odds say for very short odds.
+- Pages: new scorer chance and text, foul note that warns against comparing with Unibet, three claims under "Stämmer det?" (one changed, two new), shortcut "Fouls" on the
+  match page, and nine shortcuts on two rows instead of three on a phone (the heading was hidden behind them at 320 px).
+- Tests: frontend 245 passed, types, lint and build clean; Python 10 passed (player counts and stats; only a comment changed there). Looked at 320, 374 and 560 px on live data.
+- Next justified test: the same price check once readings within an hour of kickoff exist for 300 matches, to see whether starters pay better after the lineup is known.
+
 ### 2026-12-26 - Published: 21 commits, statistics per player fetched, team profiles rebuilt
 
 Status: `VERIFIED` on the live site. The user approved the publishing, about 1,540 requests, the writes and the profiles.

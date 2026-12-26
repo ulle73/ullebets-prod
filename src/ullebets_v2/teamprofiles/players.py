@@ -1,4 +1,4 @@
-"""Fouls, fouls won and tackles per player, from the matches the player took part in. What has happened, no forecast: nothing here has been tested yet."""
+"""Fouls, fouls won and tackles per player, from the matches the player took part in. What has happened. It lasts from match to match, see scripts/offline_v2/test_player_fouls.py."""
 from __future__ import annotations
 
 from collections import defaultdict

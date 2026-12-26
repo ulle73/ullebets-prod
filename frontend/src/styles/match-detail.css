@@ -273,9 +273,11 @@
   .section-nav button { font-size: 12px; }
 }
 
-/* Seven parts fit on one row of a phone. Eight take two rows of four. */
+/* Seven parts fit on one row of a phone. Eight take two rows of four, nine and ten two rows of five. */
 @media (max-width: 419px) {
   .section-nav:has(> :nth-child(8)) { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .section-nav:has(> :nth-child(9)) { grid-template-columns: repeat(5, 1fr); }
+  .section-nav:has(> :nth-child(9)) button { padding: 0 2px; }
   .match-analytics-page:has(.section-nav > :nth-child(8)) .analytics-sections > [id] { scroll-margin-top: 104px; }
 }
 

@@ -67,12 +67,12 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
         </div>
         <BookedNote />
       </section>}
-      {sides.some((side) => side.habits.players?.length) && <section className="analytics-panel" aria-label="Fouls och tacklingar">
+      {sides.some((side) => side.habits.players?.length) && <section id="fouls" className="analytics-panel" aria-label="Fouls och tacklingar">
         <header className="analytics-section-title"><h2>Fouls och tacklingar</h2><PlayerCountChoice {...counted} /></header>
         <div className="shooter-tables">
           {sides.filter((side) => side.habits.players?.length).map((side) => <PlayerCountTable key={side.tone} title={side.name} tone={side.tone} stat={counted.stat} line={counted.line} most={5} rows={side.habits.players!.map((player) => ({ player, ...lineupNote(lineup?.[side.tone], lineup?.confirmed ?? false, player.playerId) }))} />)}
         </div>
-        <PlayerCountNote />
+        <PlayerCountNote stat={counted.stat} />
       </section>}
     </>
   );

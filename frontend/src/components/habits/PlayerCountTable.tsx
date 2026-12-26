@@ -64,6 +64,15 @@ export function PlayerCountTable({ rows, stat, line, title, tone, most }: { rows
   );
 }
 
-export function PlayerCountNote() {
-  return <p className="habit-note">Bara matcher som spelaren var med i, högst de tio senaste. Minuter är snittet i de matcherna. <strong>Det här är vad som har hänt, ingen prognos.</strong> Vi har inte testat om det håller i nästa match och inte jämfört med oddsen.</p>;
+/** scripts/offline_v2/test_player_fouls.py: over 0.5 for the fifth of the players expected to do most and least of it, in 965 later matches. */
+const LASTS: Record<PlayerCount, [most: number, least: number, what: string]> = { fouls: [67, 26, 'gjorde minst en foul'], fouled: [67, 25, 'blev foulade minst en gång'], tackles: [78, 20, 'gjorde minst en tackling'] };
+
+export function PlayerCountNote({ stat }: { stat: PlayerCount }) {
+  const [most, least, what] = LASTS[stat];
+  return (
+    <>
+      {stat === 'fouls' && <p className="habit-note"><strong>Jämför inte direkt med Unibets odds på fouls.</strong> Deras gräns för en hel match låg i snitt 6 högre än antalet fouls i vår statistik, i 290 matcher. Troligen räknar de på ett annat sätt.</p>}
+      <p className="habit-note">Det brukar hålla i sig: av de spelare som väntades göra det mest var det {most} % som {what}, av dem som väntades göra det minst {least} %. Bara matcher som spelaren var med i, högst de tio senaste. Minuter är snittet i de matcherna.</p>
+    </>
+  );
 }

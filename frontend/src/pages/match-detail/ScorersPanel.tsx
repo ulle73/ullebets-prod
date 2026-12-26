@@ -16,7 +16,7 @@ export function ScorersPanel({ matchKey }: { matchKey: string }) {
   return (
     <section id="malskytt" className="analytics-panel goal-bets scorers" aria-label="Vem gör mål?">
       <header className="analytics-section-title"><h2>Vem gör mål?</h2></header>
-      <p className="habit-note goal-bets__intro">Så ofta har spelare med samma odds gjort mål. Oddsen hämtades {bets.fetchedAt ? when(bets.fetchedAt) : 'vid okänd tid'}.</p>
+      <p className="habit-note goal-bets__intro">Så ofta har spelare med liknande odds gjort mål <strong>när de startat</strong>. Oddsen hämtades {bets.fetchedAt ? when(bets.fetchedAt) : 'vid okänd tid'}.</p>
       <div className="bet-table goal-bets__table">
         <table>
           <thead><tr><th scope="col">Spelare</th><th scope="col">Chans</th><th scope="col">Unibet</th></tr></thead>
@@ -32,7 +32,7 @@ export function ScorersPanel({ matchKey }: { matchKey: string }) {
         </table>
       </div>
       {players.length > FIRST && !all && <button type="button" className="builder-more" onClick={() => setAll(true)}>Visa alla {players.length}</button>}
-      <p className="habit-note">Chansen räknar med att spelaren kan bli kvar på bänken, så den är högre för den som startar. <strong>Målskytt är ett dyrt spel.</strong> På odds under 3 kom 61–69 kr av 100 tillbaka i 636 matcher. Vi har inte hittat något sätt att gå plus på det.</p>
+      <p className="habit-note"><strong>Kolla om spelaren startar.</strong> På odds under 3 kom 79 kr av 100 tillbaka på spelare som startade, men bara 37 på dem som byttes in. Kommer spelaren inte in alls får du tillbaka insatsen. Räknat på 621 matcher, oftast med odds från innan startelvan var känd.</p>
     </section>
   );
 }

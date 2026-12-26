@@ -106,6 +106,7 @@ export function MatchDetailPage() {
     ...(match.state !== 'finished' && expectedCounts(teamProfiles.home?.specials.habits, teamProfiles.away?.specials.habits).length ? [['vantat', 'Väntat']] satisfies Section[] : []),
     ...(sides.some((side) => side.habits.shooters.length) ? [['skyttar', 'Skyttar']] satisfies Section[] : []),
     ...(sides.some((side) => side.habits.booked?.length) ? [['kort', 'Kort']] satisfies Section[] : []),
+    ...(sides.some((side) => side.habits.players?.length) ? [['fouls', 'Fouls']] satisfies Section[] : []),
     ...(live?.[0] && live[1] ? [['live', 'Live']] satisfies Section[] : []),
     ['lagstatistik', 'Statistik'],
     ...(corners || hasTempo ? [['stallning', 'Ställning']] satisfies Section[] : []),

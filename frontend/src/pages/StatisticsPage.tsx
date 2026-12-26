@@ -185,7 +185,7 @@ export function StatisticsPage() {
             : fouls ? (counts.length ? <>
               <PlayerCountTable stat={counted} line={line} rows={counts.slice(0, limit)} />
               {counts.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
-              <PlayerCountNote />
+              <PlayerCountNote stat={counted} />
             </> : <StateNotice state="empty" title={word ? 'Ingen träff' : 'Inget att visa just nu'} detail={word ? 'Ändra sökningen eller välj en annan liga.' : 'Statistiken per spelare är inte hämtad för den här ligan än.'} />)
             : players ? (shooters.length ? <>
               <MissingShots shooters teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />

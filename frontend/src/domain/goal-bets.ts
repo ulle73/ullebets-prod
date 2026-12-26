@@ -14,10 +14,11 @@ export interface GoalBets {
 }
 
 /**
- * The chance that a player scores, by Unibet's odds. Counts the matches the player never took part in, for line-ups were not stored.
- * scripts/offline_v2/test_scorer_odds.py: fitted on 318 matches, at most 1.5 points off in every group in the next 318.
+ * The chance that a player who starts scores, by Unibet's odds.
+ * scripts/offline_v2/test_shooter_prices_exact.py: fitted on half of 621 matches, at most 1.4 points off in every group in the later half.
+ * Never more than the odds themselves say: under about 1.3 the curve would, and too few prices are that short to test it.
  */
-export const scorerChance = (odds: number) => 1 / (1 + Math.exp(0.6444 + 1.2174 * Math.log(odds - 1)));
+export const scorerChance = (odds: number) => Math.min(1 / odds, 1 / (1 + Math.exp(0.2723 + 1.2319 * Math.log(odds - 1))));
 
 export type GoalKind = 'scores' | 'goals' | 'team' | 'handicap' | 'other';
 export interface GoalRow { name: string; group?: string; chance: number; odds: number | null; }
