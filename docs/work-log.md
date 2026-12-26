@@ -23,14 +23,17 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 Status: `REJECTED`. Nothing built, no database writes.
 
-- `scripts/offline_v2/test_live_cards.py`, read only, same steps, clocks and split as the live shots, gate written before the only run. 515 later
-  matches, 5,978 rows. The full rule against the forecast from before kickoff: z 0.35 (needed 3). Chance of over up to 5.8 points off
-  (limit 3), because later matches had 5.5 % more cards than forecast.
-- The score did not help (z -0.20, needed 2). Pace over all matches by goals up or down, 1 is as forecast: two down 0.98, one down 1.02, level
-  1.04, one up 1.06, two up 0.88. A team that trails is not booked clearly more often, unlike shots, where it shoots 23 % more.
+- `scripts/offline_v2/test_live_cards.py`, read only, same steps, clocks and split as the live shots, gate written before the first run. 645
+  later matches, 7,376 rows. The full rule against the forecast from before kickoff: z 0.03 (needed 3). Chance of over up to 8.7 points off
+  in the bands with more than 100 rows (limit 3), because later matches had 13.8 % more cards than forecast.
+- The score did not help: with it the rule was worse (z -2.93, needed 2). Pace over all matches by goals up or down, 1 is as forecast: two down
+  0.93, one down 1.01, level 1.03, one up 1.04, two up 0.85. A team that trails is not booked clearly more often, unlike shots, where it
+  shoots 23 % more.
 - Cards so far did not help either: the best fit gave them no weight at all.
-- Left out: 448 matches without events or statistic (404 of them could be Championship and Eredivisie, which have no events) and 257 where
-  the card events do not add up to the statistic. Why those 257 differ was not looked into.
+- The first run lost 257 matches where card events and statistic differed, and failed as well (z 0.35, 515 matches). Cause found: the statistic
+  leaves out cards to coaches and counts a second yellow. That explains 266 of 274 team matches. The test now counts the same way, gate
+  unchanged, and 5 matches are left out. The card list on the pages already counts players only, so it was not affected.
+- Left out besides: 448 matches without events or statistic, 404 of them in Championship and Eredivisie.
 - Next justified test: none on this data. Referee cards, when enough names are stored.
 
 ### 2026-12-26 - Chance of over and under for a team's tackles and throw-ins

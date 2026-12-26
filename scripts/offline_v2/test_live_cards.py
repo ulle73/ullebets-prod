@@ -3,6 +3,7 @@
 Same steps, clocks and split as test_live_shots.py, for each team's yellow cards. Before the match: league mean at the venue times the
 team's own earlier cards and those its opponent draws, with the weights of teamprofiles/habits.py (30 and 20). Matches with a red card
 before the clock time are left out, and those whose card events do not add up to the stored statistic.
+The statistic counts a second yellow but no cards to coaches, and so does this. The first run did neither and lost 257 matches; it failed too.
 Gate, set before the first run, on matches from 2026-09-15 on, everything fitted on earlier ones:
   1. the full rule has lower log loss than the forecast from before kickoff, z >= 3 with the match as the unit;
   2. the chance of over is at most 3 points off in every tenth with more than 50 rows;
@@ -40,7 +41,8 @@ def rows_for(incidents: dict, results: dict, stats: dict) -> tuple[list[dict], C
             dropped["no events or statistic"] += 1
             continue
         cards = [i for i in events if i.get("incidentType") == "card" and not i.get("rescinded") and isinstance(i.get("isHome"), bool)]
-        times = {home: [min(i["time"], 95) for i in cards if i["isHome"] is home and i.get("incidentClass") == "yellow"] for home in (True, False)}
+        times = {home: [min(i["time"], 95) for i in cards if i["isHome"] is home and i.get("incidentClass") in ("yellow", "yellowRed")
+                        and (i.get("player") or {}).get("id") is not None] for home in (True, False)}
         if [len(times[True]), len(times[False])] != [int(x) for x in real]:
             dropped["cards do not add up"] += 1
             continue
