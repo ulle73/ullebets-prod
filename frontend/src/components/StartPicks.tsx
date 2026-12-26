@@ -15,7 +15,8 @@ const target = (bet: Pick) => (bet.scope === 'all' ? 'Hela matchen' : bet.scope 
 function PickCard({ bet, label, placedAt, chance, children }: { bet: Pick; label?: ReactNode; placedAt?: string; chance?: number; children?: ReactNode }) {
   const prices = useMatchPrices(bet.matchKey);
   const line = prices.data?.lines[betOfferKey(bet)];
-  const now = moves(line?.history, bet.side).at(-1)?.odds;
+  // Odds are fetched a few times before kickoff, so the newest can be a day old. The time is always said.
+  const last = moves(line?.history, bet.side).at(-1);
   const other = prices.data?.otherLines?.rows.find((row) => row.statKey === bet.stat && row.scope === (bet.scope === 'all' ? 'total' : bet.scope) && row.line === bet.line)?.[bet.side];
   const link = line?.links[bet.side] ?? prices.data?.eventUrl;
   return (
@@ -26,9 +27,9 @@ function PickCard({ bet, label, placedAt, chance, children }: { bet: Pick; label
         <span className="bet-row__odds"><OddsPeek value={bet.odds} title={betTitle(bet)} matchKey={bet.matchKey} offerKey={betOfferKey(bet)} side={bet.side} {...(placedAt === undefined ? {} : { placedAt })} /></span>
       </div>
       {children}
-      {now !== undefined && now !== bet.odds && (
-        <p className="start-pick__now">Oddset är nu {odds(now)}{chance !== undefined && (chance * now > 1 ? `, vår EV är då ${percent(chance * now - 1)}` : '. Då är spelet inte plus längre')}.</p>
-      )}
+      {last && (last.odds === bet.odds ? <p className="start-pick__now">Oddset hämtades {when(last.at)}.</p> : (
+        <p className="start-pick__now">Oddset var {odds(last.odds)} {when(last.at)}{chance !== undefined && (chance * last.odds > 1 ? `, vår EV är då ${percent(chance * last.odds - 1)}` : '. Då är spelet inte plus längre')}.</p>
+      ))}
       {chance !== undefined && <p className="start-pick__now">Modellen vill ha minst {odds(1 / chance)} i odds.{other && ` bet365 hade ${odds(other)} ${when(prices.data!.otherLines!.at)}.`}</p>}
       <p className="start-pick__foot">{label}{link && <a href={link} target="_blank" rel="noreferrer">Öppna hos Unibet <ExternalLink size={14} aria-hidden="true" /></a>}</p>
     </article>

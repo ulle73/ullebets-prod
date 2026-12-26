@@ -65,3 +65,4 @@
   .start-card { padding:16px 14px; }
   .start-card .bet-table th, .start-card .bet-table td { padding:9px 7px; font-size:12px; }
 }
+.start-pick__now + .start-pick__now { margin-top: -6px; }

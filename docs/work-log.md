@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Health check of the stored data, and the start page says when the odds were fetched
+
+- Objective: look for gaps behind the pages (results, statistics, odds, ungraded bets) after the late Championship results.
+- Status: VERIFIED by reading the live database (read only) and in the browser on live data. Nothing written, nothing published.
+- Results and statistics: all 326 matches of the last 30 days that kicked off more than 30 hours ago have both, in all nine leagues.
+- Match events and shot maps: missing only for the older Championship (60) and Eredivisie (34) matches. Known, needs the user's yes (requests and writes).
+- Bets: 50 count forecasts have passed kickoff, 20 are not graded, three of them with a bet. All 20 are today's Championship matches: the fault already corrected.
+- Odds times: no odds are read between about 35 and 6 hours before kickoff. The 12-hour reading exists but is excluded from the hourly job by the decision
+  of 2026-07-31, so it was left alone.
+- FAILED, found through that: the start page said "Oddset är nu" about odds that can be a day old. It now says when: "Oddset var 1,70 lör 26 dec. 10:12, vår EV
+  är då +8,8 %", or "Oddset hämtades ..." when they are the same. The match page already gave the time.
+- Tested: frontend 227 passed (three new), types, lint and build clean; seen at 320 and 374 px.
+- Unproven: whether a reading 12 hours before kickoff would give bets worth having. It would cost about one more round of odds requests per match.
+- Next justified test: none here before publishing.
+
 ### 2026-12-26 - All unpublished changes run together; Championship and Eredivisie results no longer wait for the next morning
 
 - Objective: run the eight unpublished commits together on every page before a publish, and correct what is found.

@@ -41,6 +41,14 @@ describe('start page', () => {
       .toEqual(['Matcher', 'Bästa spelen', 'Odds som väntas sjunka', 'Stämmer det?', 'Så har det gått för bästa spelen', 'Så har det gått för CLV-modellen']);
   });
 
+  it.each([[1.7, /^Oddset var 1,70 lör.* 26 dec.* 10:12, vår EV är då \+8,8.%\.$/], [1.5, /^Oddset var 1,50 lör.* 26 dec.* 10:12\. Då är spelet inte plus längre\.$/], [1.63, /^Oddset hämtades lör.* 26 dec.* 10:12\.$/]])('says when the newest odds, %s, were fetched', async (newest, text) => {
+    renderApp('/', {
+      '/api/v1/bets': body({ bets: [bet] }), '/api/v1/schedule': { matches: [match] },
+      '/api/v1/prices/sofascore%3A1': { matchKey: 'sofascore:1', eventUrl: null, earlier: { home: [], away: [] }, lines: { 'sofascore:1|shotsOnGoal|home|ALL|5.5': { history: [['2026-12-25T09:12:00Z', 1.63, null], ['2026-12-26T09:12:00Z', newest, null]], links: {} } } },
+    });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
   it('says that a match has begun', async () => {
     renderApp('/', { '/api/v1/bets': body(), '/api/v1/schedule': { matches: [{ ...match, startTime: new Date(Date.now() - 1000).toISOString() }] } });
     expect(await screen.findByRole('link', { name: /Arsenal.*Chelsea/ })).toHaveTextContent('Pågår');
