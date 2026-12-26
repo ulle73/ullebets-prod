@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { when } from '../domain/count-bets';
-import { FAVOURITE_LINES, FAVOURITES, type ComingFavourite } from '../domain/favourites';
+import { FAVOURITE_LINES, FAVOURITE_STATES, FAVOURITES, type ComingFavourite, type StateShots } from '../domain/favourites';
 import { matchDetailPath } from '../domain/match-route';
 import { one } from '../domain/recent';
 import { Choice } from './Choice';
 
 const PAGE = 20;
+const change = ({ change: percent, real }: StateShots) => (percent === null ? 'Utgångsläget' : `${percent > 0 ? '+' : '−'}${Math.abs(percent)}\u00a0%${real ? '' : ', kan vara slump'}`);
 
 /** What a clear favourite usually has against its opponent, and the coming matches that are of that kind. */
 export function Favourites({ coming, loading }: { coming: ComingFavourite[]; loading: boolean }) {
@@ -34,6 +35,19 @@ export function Favourites({ coming, loading }: { coming: ComingFavourite[]; loa
           </table>
         </div>
         <p className="habit-note">Från {matches} matcher där favoriten väntades göra minst 0,7 fler mål. Skillnaderna håller även när vi räknar bort hemmafördelen och ligan, utom för offside.</p>
+        <div className="favourite-odds">
+          <h2>Vad händer när ställningen ändras?</h2>
+          <p>Hamnar favoriten i underläge skjuter den mer, men mest för att det alltid skjuts mer sent i matchen. Störst är ändringen när favoriten leder: den slår av på takten och motståndaren vaknar.</p>
+          <div className="bet-table expected-counts">
+            <table>
+              <thead><tr><th scope="col">Skott på 30 minuter</th><th scope="col"><span className="team-dot team-dot--home">Favoriten</span></th><th scope="col"><span className="team-dot team-dot--away">Motståndaren</span></th></tr></thead>
+              <tbody>{FAVOURITE_STATES.map(({ name, ...sides }) => (
+                <tr key={name}><th scope="row">{name}</th>{[sides.favourite, sides.other].map((state, at) => <td key={at}><strong>{one(state.shots)}</strong><small>{change(state)}</small></td>)}</tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <small>Procenten är mot när det står lika vid samma tid i matchen. 280 matcher utan rött kort, utan straffar. Favoriten låg under i 89 av dem.</small>
+        </div>
         <div className="favourite-odds">
           <h2>Går det att tjäna på?</h2>
           <p>Inte på skotten. Unibet har redan räknat in vem som är favorit. Den som spelade 100&nbsp;kr på över på favoritens skott fick i snitt tillbaka 89&nbsp;kr.</p>

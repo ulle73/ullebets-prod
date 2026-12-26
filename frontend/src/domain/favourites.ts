@@ -40,6 +40,18 @@ export const FAVOURITE_LINES: { name: string; favourite: [line: number, was: num
   { name: 'Offside', favourite: [2.5, 2.2], other: [2.2, 1.7] },
 ];
 
+/**
+ * Shots in 30 minutes by the score, penalties left out, and per cent more or less than the same teams take when level at that time of the match.
+ * Measured 2026-12-26 with scripts/offline_v2/test_state_strength.py: 280 matches with a clear favourite, which trailed in 89 and led in 218.
+ * `real`: the 95 % interval leaves out no change.
+ */
+export interface StateShots { shots: number; change: number | null; real: boolean; }
+export const FAVOURITE_STATES: { name: string; favourite: StateShots; other: StateShots }[] = [
+  { name: 'Favoriten ligger under', favourite: { shots: 7.5, change: 7, real: false }, other: { shots: 3.0, change: -16, real: true } },
+  { name: 'Det står lika', favourite: { shots: 5.9, change: null, real: true }, other: { shots: 3.1, change: null, real: true } },
+  { name: 'Favoriten leder', favourite: { shots: 5.3, change: -26, real: true }, other: { shots: 4.3, change: 23, real: true } },
+];
+
 export interface ComingFavourite { match: ScheduledMatch; side: 'home' | 'away'; goals: [home: number, away: number]; }
 
 export function clearFavourite(home: GoalRate | null | undefined, away: GoalRate | null | undefined): Omit<ComingFavourite, 'match'> | null {

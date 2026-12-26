@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Shots by score: being two down is the same as one down, and a favourite that trails does not react more
+
+- Objective: more evidence for the owner's own example, shots when leading, level or trailing. Known since 2026-12-25: true for all teams together, a
+  single team's own reaction does not last. Not asked before: does it matter who trails, and by how much?
+- Status: two questions answered SAME, two OPEN. Page VERIFIED locally against the live API, NOT published. Commit 34 on `nya-stats`. Read only.
+- `scripts/offline_v2/test_state_strength.py`, rules written before the only run. 867 matches without a red card and with a strength from earlier
+  matches, 24,204 shots without penalties. Pace against the pairing and the clock, divided by the same group's pace when level.
+  All teams: trailing 1.100 [1.065, 1.139], leading 0.796 [0.771, 0.824].
+  Two or more goals against one, trailing 1.014, 95 % [0.957, 1.074] -> SAME; leading 0.961 [0.907, 1.020] -> SAME (limit 10 %).
+  Favourite against underdog, trailing 0.868 [0.756, 1.001], halves 0.805 0.903 -> OPEN; leading 0.890 [0.766, 1.030] -> OPEN.
+  Shots in 30 minutes, favourite / opponent: favourite trails 7.48 / 2.97, level 5.86 / 3.07, favourite leads 5.32 / 4.27. Against level:
+  favourite trailing 1.067 [0.969, 1.182], leading 0.744 [0.693, 0.797]; opponent trailing 1.229 [1.123, 1.345], leading 0.837 [0.738, 0.949].
+- Insight: most of what a trailing favourite seems to do is the clock. The match page's forecast by score uses one league-wide reaction for all teams.
+  Nothing here is sure enough to change that. Not tested against live odds, which we do not store.
+- Pages: "Vad händer när ställningen ändras?" under Klara favoriter (`Favourites.tsx`, `FAVOURITE_STATES`), two claims under "Stämmer det?" (47 now).
+  Seen at 320, 374 and 780 px, no table wider than its box.
+- Tests: frontend 209 passed, types, lint and build clean. Python not run again: only the new offline script was added.
+- Next justified test: the same script unchanged when favourites have trailed in about 200 matches (89 now).
+
 ### 2026-12-26 - "Matchen i korthet" at the top of every coming match; meetings between two habits cannot be judged yet
 
 - Objective: let a reader understand a match in a few seconds, and test whether a team gets more than its own average when it meets an opponent

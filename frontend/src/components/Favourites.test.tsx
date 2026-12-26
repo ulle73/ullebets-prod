@@ -33,6 +33,7 @@ it('visar vem som får flest och kan byta till favoriten borta', async () => {
   expect(within(screen.getAllByRole('row', { name: /Gula kort/ })[0]!).getByText('2,2').tagName).toBe('STRONG');
   expect(screen.getByRole('link', { name: /stark.*hemma mot svag/ })).toHaveAttribute('href', '/matcher/match-1');
   expect(screen.getByRole('heading', { name: 'Går det att tjäna på?' })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /Favoriten ligger under/ })).toHaveTextContent(/7,5\+7\s%, kan vara slump3,0−16\s%/);
   await userEvent.click(screen.getByRole('button', { name: 'Favoriten borta' }));
   expect(screen.getByText(/Från 79 matcher/)).toBeInTheDocument();
 });
