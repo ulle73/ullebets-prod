@@ -13,7 +13,7 @@ import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
 import { Beliefs } from '../components/Beliefs';
-import { Leads } from '../components/Leads';
+import { Leads, type Question } from '../components/Leads';
 import { LEAD_MINUTES } from '../domain/leads';
 import { AddedTime } from '../components/AddedTime';
 import { LeagueTable } from '../components/LeagueTable';
@@ -68,6 +68,8 @@ function TeamTable({ teams, group }: { teams: HabitTeam[]; group: TraitGroup }) 
     </div>
   );
 }
+
+const QUESTION_IN: Record<string, Question> = { nasta: 'next', kvar: 'left', halvtid: 'half', tryck: 'spell' };
 
 const VIEWS: [string, [string, string][]][] = [
   ['Lag', [['', 'Vanor'], ['tur', 'Tur och otur'], ['ligor', 'Ligor']]],
@@ -143,7 +145,7 @@ export function StatisticsPage() {
         {!measured && leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || cards || coming || lucky) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
         {(players || cards) && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}
       </div>
-      {timing ? <WhenToBet /> : pairs ? <BetsTogether /> : leads ? <Leads minute={minute} onMinute={(value) => change('minut', value === '45' ? '' : value)} question={params.get('fraga') === 'nasta' ? 'next' : params.get('fraga') === 'kvar' ? 'left' : params.get('fraga') === 'tryck' ? 'spell' : 'end'} onQuestion={(value) => change('fraga', value === 'next' ? 'nasta' : value === 'left' ? 'kvar' : value === 'spell' ? 'tryck' : '')} /> : beliefs ? <Beliefs /> : fees ? <UnibetFees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
+      {timing ? <WhenToBet /> : pairs ? <BetsTogether /> : leads ? <Leads minute={minute} onMinute={(value) => change('minut', value === '45' ? '' : value)} question={QUESTION_IN[params.get('fraga') ?? ''] ?? 'end'} onQuestion={(value) => change('fraga', Object.keys(QUESTION_IN).find((key) => QUESTION_IN[key] === value) ?? '')} /> : beliefs ? <Beliefs /> : fees ? <UnibetFees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
         : query.isError ? <StateNotice state="failed" title="Statistiken kunde inte hämtas" detail="Försök igen om en stund." />
           : !all.length ? <StateNotice state="empty" title="Siffrorna är inte klara än" detail="De räknas fram varje natt när matcherna är hämtade." />
             : compared ? (leagues.some((row) => row.numbers) ? <><LeagueTable leagues={leagues} /><AddedTime /></>

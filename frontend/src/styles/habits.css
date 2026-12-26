@@ -254,7 +254,7 @@
 }
 
 /* How matches end from a score: one bar per score, home on the left and away on the right as on a match page. */
-.bet-choice:has(~ .leads) { justify-self:start; }
+.bet-choice:has(~ :is(.leads,.leads-answer)) { justify-self:start; }
 .leads { display:grid; gap:0; margin:0; padding:0; list-style:none; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); }
 .leads li { padding:16px 20px 18px; }
 .leads li + li { border-top:1px solid var(--color-border); }
@@ -393,7 +393,7 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .after-spell :is(td small, th[scope='row'] span) { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:13px; font-weight:400; }
 .after-spell td strong { font-variant-numeric:tabular-nums; }
 .bets-page .leads-answer { font-size:15px; color:var(--color-text); }
-@media (max-width:640px) { .after-spell .bet-table--stack tr, .bet-table--stack.after-spell tr { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:640px) { .after-spell .bet-table--stack tr, .bet-table--stack.after-spell tr { grid-template-columns:repeat(2,minmax(0,1fr)); } .bet-table--stack.half-carry tr { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 /* The views of the statistics page, by what they are about. */
 .grouped-choice { display:flex; flex-wrap:wrap; gap:0; padding:10px 4px 8px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-panel); }
 .grouped-choice > div { padding:0 12px; }

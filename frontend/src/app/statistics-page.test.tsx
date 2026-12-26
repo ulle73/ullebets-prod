@@ -6,6 +6,7 @@ import type { HabitTeam, Shooter, Trait } from '../domain/habits';
 import { MatchHabits } from '../pages/match-detail/MatchHabits';
 import { expectedCounts, findings } from '../domain/habits';
 import { renderApp } from '../test/render-app';
+import { HALF_CARRY } from '../domain/half-carry';
 import { ODDS_SIZE } from '../domain/odds-size';
 import { ODDS_DRIFT } from '../domain/when-to-bet';
 
@@ -218,6 +219,25 @@ describe('statistics page', () => {
     expect(screen.queryByRole('button', { name: 'Halvtid' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Kvar av matchen' }));
     expect(await screen.findByRole('button', { name: 'Halvtid' })).toBeInTheDocument();
+  });
+
+  it('says that an unusual first half is not repeated, and has it both ways', async () => {
+    renderApp('/statistik?visa=ledningar&fraga=halvtid', responses);
+    expect(await screen.findByText('Räkna inte med en repris.')).toBeInTheDocument();
+    const row = (name: string) => screen.getByRole('rowheader', { name }).closest('tr');
+    expect(row('Hörnor')).toHaveTextContent('Hörnor8,3normalt 4,75,5normalt 5,40,6kan vara slump');
+    expect(row('Gula kort')).toHaveTextContent('2,6normalt 2,7Inga');
+    fireEvent.click(screen.getByRole('button', { name: 'Ovanligt få' }));
+    expect(row('Hörnor')).toHaveTextContent('Hörnor1,7normalt 4,75,1normalt 5,4');
+    expect(screen.queryByRole('button', { name: 'Halvtid' })).toBeNull();
+    // No half repeats itself: what follows is always the smaller part.
+    for (const { ofTen, most, fewest } of HALF_CARRY) {
+      expect(ofTen).toBeLessThan(2);
+      expect(Math.abs(most.second - most.secondNormal)).toBeLessThan((most.first - most.firstNormal) / 3);
+      expect(Math.abs(fewest.second - fewest.secondNormal)).toBeLessThan((fewest.firstNormal - fewest.first) / 3);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Efter tryck' }));
+    expect(await screen.findByText('Tryck ger inte fler mål.')).toBeInTheDocument();
   });
 
   it('shows which bets go in together and the fair odds for both', async () => {

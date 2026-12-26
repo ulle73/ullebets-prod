@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - An unusual first half is hardly repeated after the break
+
+Status: `VERIFIED` as description for eight of nine numbers, corners `UNPROVEN`. Local, not published. Read only against the database.
+
+- `scripts/offline_v2/measure_half_carry.py`, rules written before the only run: both teams together, first half against what the two teams usually
+  have (their other matches), and how much of the difference comes back in the second. 1,789 matches in nine leagues (fouls 1,777).
+- Of each one more than normal before the break, so many more after it: shots +0.162 [0.110, 0.211] z 6.2, shots on goal +0.079 z 3.2, goal kicks +0.158
+  z 6.4, throw-ins +0.155 z 6.3, fouls +0.182 z 7.4, tackles +0.112 z 4.3, offsides +0.095 z 4.0. All above 0 before and after 15 September.
+  Corners +0.056 [0.010, 0.102] z 2.3, open. Yellow cards -0.035 [-0.099, 0.027], no.
+- The fifth with most corners before the break: 8.26 against a normal 4.69, then 5.51 against 5.42. Shots 18.42 against 12.75, then 16.27 against 15.27.
+- Insight: a live count should lean on what the teams usually do in a second half, not on doubling the first. Whether Unibet's live odds move too far
+  is `UNPROVEN`: no live odds are stored.
+- Page: "Efter paus" under Statistik, Under matchen (`?visa=ledningar&fraga=halvtid`), `HalfCarryTable`, `domain/half-carry.ts`; the choice of question is a
+  list on a phone; one new claim, 36 in all.
+- Checks: frontend 193 passed (one new), types, lint and build clean. Looked at 320, 360, 820 and 1160 px. No Python product code changed.
+- Next justified test: corners again when about 1,000 more matches are in, same rules.
+
 ### 2026-12-26 - Walk through every page before a publish, and the team page's match list showed wins as losses
 
 Status: `VERIFIED` locally against live data. Not published.

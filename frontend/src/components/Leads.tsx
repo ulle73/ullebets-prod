@@ -1,9 +1,10 @@
 import { AFTER_SPELL, ENDINGS, FEWEST, LEAD_NAMES, LEADS, LEFT, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
-import { Choice } from './Choice';
+import { Choice, ChoiceOrList } from './Choice';
+import { HalfCarryTable } from './HalfCarryTable';
 
 const MINUTES: [LeadMinute, string][] = [['15', '15 min'], ['30', '30 min'], ['45', 'Halvtid'], ['60', '60 min'], ['75', '75 min']];
-export type Question = 'end' | 'next' | 'left' | 'spell';
-const QUESTIONS: [Question, string][] = [['end', 'Så slutar matchen'], ['next', 'Nästa mål'], ['left', 'Kvar av matchen'], ['spell', 'Efter tryck']];
+export type Question = 'end' | 'next' | 'left' | 'half' | 'spell';
+const QUESTIONS: [Question, string][] = [['end', 'Så slutar matchen'], ['next', 'Nästa mål'], ['left', 'Kvar av matchen'], ['half', 'Efter paus'], ['spell', 'Efter tryck']];
 const SIDES = ['home', 'draw', 'away'] as const;
 const ANSWERS = {
   end: { counts: ENDINGS, names: ['Hemmaseger', 'Oavgjort', 'Bortaseger'], label: 'Så slutar matcherna' },
@@ -63,11 +64,12 @@ function AfterSpell() {
 export function Leads({ minute, onMinute, question, onQuestion }: { minute: LeadMinute; onMinute: (value: LeadMinute) => void; question: Question; onQuestion: (value: Question) => void }) {
   const choices = (
     <>
-      <Choice label="Vad du vill veta" value={question} onChange={onQuestion} options={QUESTIONS} />
-      {question !== 'spell' && <Choice label={question === 'left' ? 'Kvar vid' : 'Ställningen vid'} value={minute} onChange={onMinute} options={MINUTES} />}
+      <ChoiceOrList label="Vad du vill veta" value={question} onChange={onQuestion} options={QUESTIONS} />
+      {question !== 'spell' && question !== 'half' && <Choice label={question === 'left' ? 'Kvar vid' : 'Ställningen vid'} value={minute} onChange={onMinute} options={MINUTES} />}
     </>
   );
   if (question === 'left') return <>{choices}<WhatIsLeft minute={minute} /></>;
+  if (question === 'half') return <>{choices}<HalfCarryTable /></>;
   if (question === 'spell') return <>{choices}<AfterSpell /></>;
   const { counts, names, label } = ANSWERS[question];
   const rows = LEADS.map((lead) => ({ lead, endings: counts[minute][lead], matches: matchesIn(counts[minute][lead]) }));
