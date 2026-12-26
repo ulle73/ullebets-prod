@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - What becomes of a team's shots hardly lasts: accuracy and blocked shots fall back to the league
+
+- Objective: a new statistic from what is stored: not how many shots, but what becomes of them.
+- Status: test VERIFIED (read only). One of ten tries passed the gate. Two claims added to "Stämmer det?", not published.
+- Changed: new `scripts/offline_v2/test_shot_outcomes.py`, `domain/beliefs.ts`.
+- Rules set before the run: z >= 4, same sign before and after 2026-09-15, at least 1,000 team matches. 1,907 matches, all nine leagues.
+- REJECTED as habits: share on target, own z 2.82 (6.4 more of 100 before, 0.7 in the next match) and against 2.13; share blocked -0.11 and 1.19
+  (5.5 to 0.1); corners per shot 3.12 and 0.60; yellow cards per foul 3.48 and 3.95; shots per touch in the box, opponents 0.68.
+- PASSED: shots per touch in the box, own, z 12.53, slope 0.55. Not shown: it needs a profile run, and no use for a bet is known.
+- Added after the run, for the text only: next match's shots on target rise 0.68 (+-0.09) per standard deviation of the team's earlier shot volume and
+  0.21 (+-0.09) per standard deviation of its earlier accuracy.
+- Tested: frontend 224 passed, types, lint and build clean. Python source not touched. Seen at 320, 374 and 820 px.
+- Insight: a team with many shots on target from few shots is mostly due to fall back. Whether Unibet's lines already know this is UNPROVEN.
+- Next justified test: Unibet's lines for shots on target for teams far above or below the league in accuracy, with the gate set first.
+
 ### 2026-12-26 - A reminder before the match, in the visitor's own calendar
 
 - Objective: close part of the alert gap without any personal data.
