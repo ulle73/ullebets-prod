@@ -85,6 +85,18 @@ Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams'
 
 **Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
 **Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+### 2026-12-26 - Matches being played on the start and team page, and shorter filters on a phone
+
+Status: `VERIFIED` locally in the browser against live answers. Not published.
+
+- Team page: the match being played was in neither list (Leeds, away to Aston Villa, 13:30 today). It is kept under "Nästa matcher" for a day after
+  kick-off, marked "Pågår" or "Väntar på resultat". An old match without a result still stays out.
+- Start page: a match that has begun says "Pågår" as on the match list. Before the first compared CLV tip, the empty figures and
+  columns are left out and only the test on old matches is shown, named as such.
+- Bets page at 640 px and narrower: the time, type and odds filters are lists (`ChoiceOrList`). The first match starts at 560 px instead of about 648 px
+  at 360 px width. The buttons remain on wider screens.
+- Checks: frontend 172 passed (3 new), types, lint and build clean, no sideways scroll at 330 to 1366 px on the three pages. Python unchanged.
+
 ### 2026-12-26 - Four more beliefs measured, and a choice of subject on "Stämmer det?"
 
 Status: early goal `VERIFIED`; 0-0 at half-time `VERIFIED` as no clear difference; after a heavy loss or win `UNPROVEN`. Built locally, not published.

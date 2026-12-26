@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { matchStage, STAGE_NAME } from '../domain/match-clock';
 import { summaryText, type RecentMatch } from '../domain/recent';
 import type { MatchSummary } from '../domain/types';
 import { ResultRows } from './ResultRows';
 import { TeamCrest } from './TeamCrest';
 
 const NEXT = 3;
+const DAY = 86_400_000;
 const when = (iso: string) => new Date(iso).toLocaleString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' });
 
 /** What the team plays next beside what it has just played. */
 export function TeamMatches({ teamKey, matches, recent }: { teamKey: string; matches: MatchSummary[]; recent: RecentMatch[] }) {
   const [now] = useState(() => Date.now());
-  // An old match without a stored result still counts as upcoming, so the clock decides.
-  const next = matches.filter((match) => match.state === 'upcoming' && match.startTime && Date.parse(match.startTime) > now).sort((a, b) => a.startTime!.localeCompare(b.startTime!)).slice(0, NEXT);
+  // An old match without a stored result still counts as upcoming, so the clock decides. One that began today is kept until its result is in.
+  const next = matches.filter((match) => (match.state === 'upcoming' || match.state === 'live') && match.startTime && Date.parse(match.startTime) > now - DAY).sort((a, b) => a.startTime!.localeCompare(b.startTime!)).slice(0, NEXT);
   if (!next.length && !recent.length) return null;
   return (
     <section className="recent team-matches" aria-label="Matcher">
@@ -23,7 +25,8 @@ export function TeamMatches({ teamKey, matches, recent }: { teamKey: string; mat
             {next.map((match) => {
               const atHome = match.homeTeamKey === teamKey;
               const [key, name] = atHome ? [match.awayTeamKey, match.awayTeamName] : [match.homeTeamKey, match.homeTeamName];
-              return <li key={match.matchKey}><Link to={`/matcher/${encodeURIComponent(match.matchKey)}`}><TeamCrest name={name} teamKey={key} size="xs" /><span>{name}<small>{when(match.startTime!)}, {atHome ? 'hemma' : 'borta'}</small></span></Link></li>;
+              const stage = matchStage(match, now);
+              return <li key={match.matchKey}><Link to={`/matcher/${encodeURIComponent(match.matchKey)}`}><TeamCrest name={name} teamKey={key} size="xs" /><span>{name}<small>{when(match.startTime!)}, {atHome ? 'hemma' : 'borta'}{stage && <b className={`match-stage match-stage--${stage}`}>{STAGE_NAME[stage]}</b>}</small></span></Link></li>;
             })}
           </ul>
         </div>}

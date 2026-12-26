@@ -37,13 +37,14 @@ export function FallingResults({ stats }: { stats: ClosingStat[] }) {
   return (
     <section className="start-card" aria-label="Så har det gått för CLV-modellen">
       <header><h2>Så har det gått: CLV-modellen</h2><Link to="/spel?visa=stangning">Alla tips</Link></header>
-      <Facts facts={[['Slog sista oddset', total ? `${beat} av ${total}` : '0 jämförda'], ['Andel', total ? `${Math.round((beat / total) * 100)} %` : '—'], ['Bättre odds i snitt', percent(gain)]]} />
+      {total > 0 ? <Facts facts={[['Slog sista oddset', `${beat} av ${total}`], ['Andel', `${Math.round((beat / total) * 100)} %`], ['Bättre odds i snitt', percent(gain)]]} />
+        : <p>Inget tips är jämfört med sista oddset än. Tills dess visar vi hur modellen klarade testet på gamla matcher.</p>}
       <div className="bet-table">
         <table aria-label="CLV-modellen per typ">
-          <thead><tr><td /><th scope="colgroup" colSpan={2}>Nya matcher</th><th scope="colgroup" colSpan={2}>Test på gamla</th></tr><tr><th scope="col">Typ</th><th scope="col">Slog</th><th scope="col">I snitt</th><th scope="col">Slog</th><th scope="col">I snitt</th></tr></thead>
+          <thead><tr><td />{total > 0 && <th scope="colgroup" colSpan={2}>Nya matcher</th>}<th scope="colgroup" colSpan={2}>Test på gamla</th></tr><tr><th scope="col">Typ</th>{total > 0 && <><th scope="col">Slog</th><th scope="col">I snitt</th></>}<th scope="col">Slog</th><th scope="col">I snitt</th></tr></thead>
           <tbody>
-            {closingTest.map((test) => <tr key={test.stat}><th scope="row">{statNames[test.stat]}</th><Beat rows={stats.filter((row) => row.stat === test.stat)} /><Beat rows={[test]} /></tr>)}
-            <tr><th scope="row">Alla</th><Beat rows={stats} /><Beat rows={closingTest} /></tr>
+            {closingTest.map((test) => <tr key={test.stat}><th scope="row">{statNames[test.stat]}</th>{total > 0 && <Beat rows={stats.filter((row) => row.stat === test.stat)} />}<Beat rows={[test]} /></tr>)}
+            <tr><th scope="row">Alla</th>{total > 0 && <Beat rows={stats} />}<Beat rows={closingTest} /></tr>
           </tbody>
         </table>
       </div>

@@ -13,6 +13,7 @@
 .start-match { display:flex; align-items:center; gap:14px; min-height:58px; padding:8px 0; border-top:1px solid var(--color-border); }
 .start-card .start-match:hover { background:rgba(255,255,255,.03); text-decoration:none; }
 .start-match__time { flex:0 0 46px; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+.start-match__time .match-stage { display:block; font-size:12px; }
 .start-match__teams { display:grid; gap:4px; flex:1; min-width:0; font-size:14px; }
 .start-match__teams > span { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
 .start-match .team-crest { flex:0 0 auto; width:20px; height:20px; border:0; background:transparent; font-size:8px; }

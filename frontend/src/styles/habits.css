@@ -326,3 +326,8 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .set-takers dd span { margin-left:8px; color:var(--color-text-secondary); white-space:nowrap; }
 .set-takers .habit-note { padding-inline:0; }
 @media (max-width:640px) { .set-takers dd span { display:block; margin:2px 0 0; } }
+
+/* A filter as a list on a phone, two beside each other. */
+.choice-list { display:grid; flex:1 1 130px; gap:4px; min-width:0; color:var(--color-text-secondary); font-size:12px; }
+.choice-list .bet-select { width:100%; min-width:0; font-size:16px; }
+.next-matches .match-stage { margin-left:8px; }

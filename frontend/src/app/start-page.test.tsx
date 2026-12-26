@@ -39,6 +39,11 @@ describe('start page', () => {
       .toEqual(['Matcher', 'Bästa spelen', 'Odds som väntas sjunka', 'Stämmer det?', 'Så har det gått för bästa spelen', 'Så har det gått för CLV-modellen']);
   });
 
+  it('says that a match has begun', async () => {
+    renderApp('/', { '/api/v1/bets': body(), '/api/v1/schedule': { matches: [{ ...match, startTime: new Date(Date.now() - 1000).toISOString() }] } });
+    expect(await screen.findByRole('link', { name: /Arsenal.*Chelsea/ })).toHaveTextContent('Pågår');
+  });
+
   it('counts how many tips beat the last odds and by how much on average', async () => {
     renderApp('/', { '/api/v1/bets': body({ closing: { stats, tips: [] } }) });
     const results = within(await screen.findByRole('region', { name: 'Så har det gått för CLV-modellen' }));
@@ -50,7 +55,7 @@ describe('start page', () => {
     renderApp('/', { '/api/v1/bets': body(), '/api/v1/schedule': { matches: [] } });
     expect(await screen.findByText(/Inga spel just nu/)).toBeInTheDocument();
     expect(document.title).toBe('Start · Ullebets');
-    for (const text of [/Inga tips just nu/, '0 rättade', '0 jämförda']) expect(screen.getByText(text)).toBeInTheDocument();
+    for (const text of [/Inga tips just nu/, '0 rättade', /Inget tips är jämfört/]) expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('shows one claim of the day and leads to the statistics, also while the bets are missing', async () => {

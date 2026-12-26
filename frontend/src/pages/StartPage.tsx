@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageTitle } from '../components/PageTitle';
 import { Skeleton } from '../components/Skeleton';
@@ -9,6 +10,7 @@ import { TeamCrest } from '../components/TeamCrest';
 import { useCountBets, useSchedule } from '../data/queries';
 import { dayName, groupBy, type CountBet } from '../domain/count-bets';
 import { formatKickoff } from '../domain/formatters';
+import { matchStage } from '../domain/match-clock';
 import { matchDetailPath } from '../domain/match-route';
 import type { ScheduledMatch } from '../domain/types';
 
@@ -26,12 +28,13 @@ export function nextMatches(matches: ScheduledMatch[], now = new Date()): [strin
   return days.find(([day]) => day === 'I dag') ?? days.find(([, rows]) => Date.parse(rows[0]!.startTime!) > now.getTime());
 }
 
-function MatchRow({ match, bets }: { match: ScheduledMatch; bets: number }) {
+function MatchRow({ match, bets, now }: { match: ScheduledMatch; bets: number; now: number }) {
+  const stage = matchStage(match, now);
   const score = match.homeScore !== null && match.awayScore !== null ? `${match.homeScore}–${match.awayScore}` : null;
   return (
     <li>
       <Link className="start-match" to={matchDetailPath(match.matchKey)}>
-        <span className="start-match__time">{score ?? (match.state === 'postponed' ? 'Uppskj.' : match.state === 'cancelled' ? 'Inställd' : formatKickoff(match.startTime!))}</span>
+        <span className="start-match__time">{score ?? (match.state === 'postponed' ? 'Uppskj.' : match.state === 'cancelled' ? 'Inställd' : formatKickoff(match.startTime!))}{stage && <small className={`match-stage match-stage--${stage}`}>{stage === 'live' ? 'Pågår' : 'Väntar'}</small>}</span>
         <span className="start-match__teams">
           <span><TeamCrest name={match.homeTeamName} teamKey={match.homeTeamKey} />{match.homeTeamName}</span>
           <span><TeamCrest name={match.awayTeamName} teamKey={match.awayTeamKey} />{match.awayTeamName}</span>
@@ -45,13 +48,14 @@ function MatchRow({ match, bets }: { match: ScheduledMatch; bets: number }) {
 /** The number beside a match counts the bets shown next to it, not those of the older model. */
 function Matches({ best }: { best: CountBet[] }) {
   const schedule = useSchedule();
+  const [now] = useState(() => Date.now());
   const day = nextMatches(schedule.data?.matches ?? []);
   return (
     <section className="start-card start-card--matches" aria-label="Matcher">
       <header><h2>{!day || day[0] === 'I dag' ? 'Matcher i dag' : `Nästa matcher: ${day[0].toLocaleLowerCase('sv-SE')}`}</h2><Link to="/matcher">Alla matcher</Link></header>
       {schedule.isLoading ? <Skeleton title="Hämtar matcherna" /> : schedule.isError ? <p>Matcherna kunde inte hämtas. Försök igen om en stund.</p>
         : !day ? <p>Inga matcher just nu.</p>
-          : groupBy(day[1], (match) => match.leagueName ?? 'Övrigt').map(([league, rows]) => <div key={league}><h3>{league}</h3><ul>{rows.map((match) => <MatchRow match={match} bets={best.filter((bet) => bet.matchKey === match.matchKey).length} key={match.matchKey} />)}</ul></div>)}
+          : groupBy(day[1], (match) => match.leagueName ?? 'Övrigt').map(([league, rows]) => <div key={league}><h3>{league}</h3><ul>{rows.map((match) => <MatchRow match={match} now={now} bets={best.filter((bet) => bet.matchKey === match.matchKey).length} key={match.matchKey} />)}</ul></div>)}
     </section>
   );
 }

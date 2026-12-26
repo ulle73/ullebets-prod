@@ -2,7 +2,7 @@ import { PageTitle } from '../components/PageTitle';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BetGroup, BetOdds, StrengthLabel } from '../components/BetRow';
-import { Choice } from '../components/Choice';
+import { Choice, ChoiceOrList } from '../components/Choice';
 import { ClosingCards, ClosingTable } from '../components/ClosingRecord';
 import { ModelChoice } from '../components/ModelChoice';
 import { useModelChoice } from '../components/useModelChoice';
@@ -135,10 +135,10 @@ export function BetsPage() {
         <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : plus ? 'plus' : ''} onChange={(v) => change('visa', v)}
           options={[['', `Kommande${data ? ` (${data.counts.pending})` : ''}`], ['rattade', `Rättade${data ? ` (${data.counts.settled})` : ''}`], ['plus', 'Alla plus\u2011spel'], ['stangning', 'Mot stängningsoddset']]} />
         {plus && <Choice label="Kommande eller rättade plus-spel" value={plusSettled ? 'ja' : ''} onChange={(v) => change('klart', v)} options={[['', 'Ej spelade'], ['ja', 'Rättade']]} />}
-        {plus && <Choice<OddsSpan | ''> label="Odds" value={span ?? ''} onChange={(v) => change('odds', v)} options={[['', 'Alla odds'], ...spans.map((name): [OddsSpan, string] => [name, spanNames[name]])]} />}
-        {!closing && <Choice<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
+        {plus && <ChoiceOrList<OddsSpan | ''> label="Odds" value={span ?? ''} onChange={(v) => change('odds', v)} options={[['', 'Alla odds'], ...spans.map((name): [OddsSpan, string] => [name, spanNames[name]])]} />}
+        {!closing && <ChoiceOrList<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
           options={[['', 'Alla tider'], ...stages.filter((name) => name !== '12h' || total(name) > 0).map((name): [CountStage, string] => [name, plus ? stageNames[name] : `${stageNames[name]} (${total(name)})`])]} />}
-        <Choice label="Typ av spel" value={stat ?? ''} onChange={(v) => change('typ', v)}
+        <ChoiceOrList label="Typ av spel" value={stat ?? ''} onChange={(v) => change('typ', v)}
           options={[['', 'Alla'], ['totalShots', statNames.totalShots], ['shotsOnGoal', statNames.shotsOnGoal], ...(plus ? [] : [['cornerKicks', statNames.cornerKicks] as [CountStat, string]])]} />
       </div>
       {plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} /> : bets.isLoading ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
