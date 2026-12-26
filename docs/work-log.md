@@ -19,13 +19,13 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
-### 2026-12-26 - bet365's shots, shots on target and corners without OddsPapi: built, not published
+### 2026-12-26 - bet365's shots, shots on target and corners without OddsPapi: published, first live run read back
 
 **Objective.** Read bet365 through BetsAPI for matches paired with our own fixtures, so that the copy of 218 gets decisions although OddsPapi has
 no calls left, inside the free 24 calls a day. Find why the job's schedule does not fire.
 
-**Status.** PARTIAL. Verified locally and against the live source with nothing stored. Not published: no approval has been given. No job was
-started, no database written, nothing outside the repository changed.
+**Status.** VERIFIED for the collection and the new trigger in one live run, PARTIAL for the rest under Unproven. Published to main as `05918e1` at
+14:27 UTC after the owner's approval. No job was started by hand.
 
 **Changed.**
 - `src/ullebets_v2/odds/other_books.py`: bet365's own list per league gives its match number (eight leagues; Brazil had no matches, so its number is
@@ -74,10 +74,16 @@ runs is not confirmed; it is not on this computer.
 by the owner's account or by schedule. GitHub's documentation says `workflow_run` fires whatever the outcome, so a failed run or a dry run of the odds job
 starts this one too. That does no harm: it uses nothing of the odds job but the time, and `inputs` is empty, so `dry_run` is false.
 
-**Unproven.** That the new trigger fires for this job, since it works only from main. The hourly rule beyond two refusals. bet365's lists for La Liga,
+**First live run.** Run 51962171473, 26 December 14:36:27 UTC, success, started by `workflow_run` two seconds after the odds job had finished. Read back
+from the database: bet365 numbers for 44 matches (Premier League 23, A-League 11, Championship 10), bet365 readings of 4 matches (Premier League 3,
+A-League 1), all with shots, shots on target and corners. Late Betfair prices for 14 matches, Pinnacle for 50. No call was refused. Calls left: bet365 10
+of 24 today, Betfair 214. The copy stored its first 11 decisions (4 on corners, 4 on shots on target, 3 on shots), 3 of them bets; 218 had 3 bets at
+the same moment, 2 of them the same bet. Goals came from Pinnacle and Betfair in 9 and from Pinnacle alone in 2. No result exists yet.
+
+**Unproven.** That the trigger keeps firing over days. A late bet365 reading, none has been made yet. The hourly rule beyond two refusals. bet365's lists for La Liga,
 Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams' names are checked). Whether the copy is better than 218.
 
-**Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+**Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
 
 ### 2026-12-26 - Goal shares per team, a comparison with competitors, and a faster match page
 
