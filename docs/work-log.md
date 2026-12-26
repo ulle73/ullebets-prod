@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The next goal in one match rejected, and new pages start at the top
+
+Status: chance of the next goal per match `REJECTED`. The page fixes `VERIFIED` locally in the browser. Not published. Read only.
+
+- `scripts/offline_v2/test_next_goal.py`: no more goal from all teams at that minute, who scores from the teams' earlier goals and xG.
+  Gate written before the only run: z >= 3 against the all-teams table and every tenth with 150 rows at most 5 points off.
+  632 earlier and 558 later matches. `FAILED`: z 5.52, but forecasts around 63.3 % came true 72.2 % of the time (363 rows), 8.9 points
+  off. The limit was not moved and nothing is shown per match. The same later matches were used for the live 1X2 test.
+- The text under "Nästa mål" in the entry below sent the reader to Räkna live, which does not answer that question. It now says that a
+  chance per match was tried and failed. Räkna live links to the table at the closest minute; minute and question are in the address.
+- `FAILED`, then fixed: the site never reset the scroll. From a league page to a team already fetched, the team page opened 1,980 px down.
+  No scroll handling was found in the published `AppShell.tsx` either; the site itself was not tried. `ScrollToTop.tsx`: new pages start
+  at the top, back keeps its place (1,980 px both times), filters and tabs do not move the page.
+- Links in small notes looked like plain text. They now have the brand colour and a line.
+- Checks: frontend 168 passed, types, lint and build clean. Seen at 360 px. Python tests not rerun, only a script is new.
+- Next justified test: the same next goal gate unchanged on at least 300 new matches.
+
 ### 2026-12-26 - Who scores the next goal, from each score and minute
 
 Status: the shares `VERIFIED` as stable between earlier and later matches, and the view locally in the browser. Not published. Read only.

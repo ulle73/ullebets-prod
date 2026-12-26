@@ -14,6 +14,7 @@ import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
 import { Beliefs } from '../components/Beliefs';
 import { Leads } from '../components/Leads';
+import { LEAD_MINUTES } from '../domain/leads';
 import { LeagueTable } from '../components/LeagueTable';
 import { UnibetFees } from '../components/UnibetFees';
 import { useHabits, useSchedule } from '../data/queries';
@@ -81,6 +82,7 @@ export function StatisticsPage() {
   const beliefs = params.get('visa') === 'myter';
   const compared = params.get('visa') === 'ligor';
   const leads = params.get('visa') === 'ledningar';
+  const minute = LEAD_MINUTES.find((value) => value === params.get('minut')) ?? '45';
   // These four cover every league at once and need neither league nor search.
   const measured = fees || beliefs || compared || leads;
   const against = params.get('mal') === 'emot';
@@ -129,7 +131,7 @@ export function StatisticsPage() {
         {!measured && leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || cards || coming || lucky) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
         {(players || cards) && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}
       </div>
-      {leads ? <Leads /> : beliefs ? <Beliefs /> : fees ? <UnibetFees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
+      {leads ? <Leads minute={minute} onMinute={(value) => change('minut', value === '45' ? '' : value)} question={params.get('fraga') === 'nasta' ? 'next' : 'end'} onQuestion={(value) => change('fraga', value === 'next' ? 'nasta' : '')} /> : beliefs ? <Beliefs /> : fees ? <UnibetFees /> : query.isLoading ? <Skeleton title="Hämtar statistiken" rows={10} />
         : query.isError ? <StateNotice state="failed" title="Statistiken kunde inte hämtas" detail="Försök igen om en stund." />
           : !all.length ? <StateNotice state="empty" title="Siffrorna är inte klara än" detail="De räknas fram varje natt när matcherna är hämtade." />
             : compared ? (leagues.some((row) => row.numbers) ? <LeagueTable leagues={leagues} />

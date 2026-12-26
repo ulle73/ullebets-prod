@@ -208,7 +208,7 @@
 .beliefs__figure strong { display:block; font-size:30px; line-height:1.1; font-variant-numeric:tabular-nums; }
 .beliefs__figure span, .beliefs small { color:var(--color-text-secondary); font-size:13px; line-height:1.4; }
 .beliefs p { max-width:65ch; margin:0 0 6px; font-size:15px; line-height:1.5; }
-.beliefs a { color:var(--color-brand); text-decoration:underline; text-underline-offset:3px; }
+:is(.beliefs,.habit-note) a { color:var(--color-brand); text-decoration:underline; text-underline-offset:3px; }
 .beliefs__verdict { flex:none; font-size:14px; font-weight:700; }
 .beliefs__verdict.is-yes { color:#4cc3ce; }
 .beliefs__verdict.is-no { color:#f0a04b; }

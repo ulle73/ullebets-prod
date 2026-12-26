@@ -1,4 +1,4 @@
-import { ENDINGS, LEADS, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
+import { ENDINGS, LEADS, matchesIn, NEXT_GOAL, nextGoalPath, type LeadMinute } from '../domain/leads';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -202,6 +202,13 @@ describe('statistics page', () => {
     expect(rows()[2]).toHaveTextContent('Lika594 matcherHemmalaget43 %Inget mer mål20 %Bortalaget37 %');
     fireEvent.click(screen.getByRole('button', { name: '75 min' }));
     expect(rows()[2]).toHaveTextContent('Lika406 matcherHemmalaget26 %Inget mer mål50 %Bortalaget24 %');
+  });
+
+  it('opens the next goal at the minute the match page asks for', async () => {
+    expect([0, 20, 40, 55, 85].map(nextGoalPath).map((path) => path.split('minut=')[1])).toEqual(['15', '15', '45', '60', '75']);
+    renderApp(nextGoalPath(75), responses);
+    expect(await screen.findByRole('button', { name: '75 min' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Nästa mål' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('answers common beliefs with a verdict, a number and what it rests on', async () => {

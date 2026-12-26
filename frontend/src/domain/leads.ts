@@ -6,6 +6,10 @@ export type LeadMinute = '15' | '30' | '45' | '60' | '75';
 export type Lead = 2 | 1 | 0 | -1 | -2;
 export type Endings = [home: number, draw: number, away: number];
 
+export const LEAD_MINUTES: LeadMinute[] = ['15', '30', '45', '60', '75'];
+/** The address of the next goal table at the measured minute closest to this one. */
+export const nextGoalPath = (minute: number) =>
+  `/statistik?visa=ledningar&fraga=nasta&minut=${LEAD_MINUTES.reduce((best, now) => (Math.abs(Number(now) - minute) < Math.abs(Number(best) - minute) ? now : best))}`;
 export const LEADS: Lead[] = [2, 1, 0, -1, -2];
 export const LEAD_NAMES: Record<Lead, string> = {
   2: 'Hemmalaget leder med två eller fler', 1: 'Hemmalaget leder med ett', 0: 'Lika', '-1': 'Bortalaget leder med ett', '-2': 'Bortalaget leder med två eller fler',

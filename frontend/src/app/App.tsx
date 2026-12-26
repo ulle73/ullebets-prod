@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
+import { ScrollToTop } from '../components/ScrollToTop';
 import { Skeleton } from '../components/Skeleton';
 import { matchDetailPath, publicMatchId } from '../domain/match-route';
 import { OverviewPage } from '../pages/OverviewPage';
@@ -38,6 +39,7 @@ function LegacyResultsRedirect() {
 export function App() {
   return (
     <AppShell>
+      <ScrollToTop />
       <Suspense fallback={<Skeleton title="Laddar vy" />}>
         <Routes>
           <Route path="/" element={<StartPage />} />

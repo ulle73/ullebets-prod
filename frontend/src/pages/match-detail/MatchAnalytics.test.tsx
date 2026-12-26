@@ -249,6 +249,7 @@ describe('match analytics page', () => {
     const chance = (index: number) => Number.parseInt(within(live).getByText('Så slutar matchen').nextElementSibling!.querySelectorAll('dd')[index]!.textContent, 10);
     expect(chance(2)).toBeGreaterThan(chance(0));
     expect(Math.abs(chance(0) + chance(1) + chance(2) - 100)).toBeLessThanOrEqual(1);
+    expect(within(live).getByRole('link', { name: 'Vem gör nästa mål?' })).toHaveAttribute('href', '/statistik?visa=ledningar&fraga=nasta&minut=60');
     // Outside the tested minutes no chance is shown.
     const clock = within(live).getByRole('slider');
     for (const [minute, shown] of [['10', false], ['15', true], ['75', true], ['80', false]] as const) {
