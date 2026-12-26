@@ -71,6 +71,20 @@ Status: chances `VERIFIED` for seven kinds, `FAILED` for two. That one bet pays 
   lines too, so team goals rest on slightly fewer bets. Teams stand in the same order as ours in all 19. The answer took 0.13 s with and 0.14 s without the goal bets.
 - Tested: 11 of the next 12 matches gave odds, the last has none stored. Python 374 + 205 + 258 + 295 = 1,132 passed (1 new). Frontend 239 passed (6 new), types, lint and build clean. Seen at 320, 374, 500 and 900 px.
 - Next justified test: the check inside each size of odds again after 600 new matches.
+### 2026-12-26 - Fouls and tackles per player: the whole chain built, nothing fetched
+
+Status: `PARTIAL`. Built and tested on branch `spelarstatistik`, on top of `nya-stats`. Not published, nothing stored.
+
+- Correction: the capture from 2026-12-25 only fetched. Nothing counted or showed the numbers, so running it would not have closed the gap to other sites.
+- Built: `teamprofiles/players.py` (fouls, fouls won, tackles and minutes in the last ten matches the player took part in; at least five, one of the team's
+  last three, and eight of the team's last ten matches fetched) into `specials.habits.players`. `statistics`, which the models read, is unchanged (test).
+- Shown by `PlayerCountTable.tsx` on match and team pages and under Statistik, Spelare. Hidden until the data exists. History only, and the page says so.
+- Nightly job: fetches at most 60 matches from the last 14 days before the profiles are built, and a failure never stops them. Found before use: without the
+  14 days the about 50 matches that are always rejected would have been asked for every night. A full fetch is a manual run with `player_matches` and `player_days` 0.
+- Tested: all 35 sampled real matches usable, 11.8 fouls and 16.7 tackles per team. Python 384 + 204 + 258 + 295 = 1,141 passed, frontend 235 passed, types,
+  lint and build clean. Seen at 320, 374 and 900 px with invented counts, no sideways overflow.
+- UNPROVEN: how many requests the keys have left, the real numbers on the page, whether the counts last to the next match, and anything against odds.
+- Next, after the user's yes: publish, fetch about 1,540 matches, rebuild the profiles. Then test whether fouls and tackles last, before any chance is shown.
 
 ### 2026-12-26 - Penalties and red cards: the league matters, no pattern found for the teams
 

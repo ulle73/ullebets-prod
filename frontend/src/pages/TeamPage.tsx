@@ -7,6 +7,7 @@ import { FormTable } from '../components/habits/FormTable';
 import { HabitTable, type HabitSide } from '../components/habits/HabitTable';
 import { BookedNote, BookedTable } from '../components/habits/BookedTable';
 import { SetTakers } from '../components/habits/SetTakers';
+import { PlayerCountChoice, PlayerCountNote, PlayerCountTable, usePlayerCountChoice } from '../components/habits/PlayerCountTable';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../components/habits/ShooterTable';
 import { TeamKeys } from '../components/habits/TeamKeys';
 import { FollowTeam } from '../components/FollowTeam';
@@ -27,7 +28,7 @@ import { allMatchesContext, buildTeamStatChartRows, pastGames, TEAM_PROFILE_PERI
 const VENUES:Record<ProfileContextKey,{name:string;text:string;games:string}>={all:{name:'Alla',text:'alla matcher',games:'Alla matcher'},home:{name:'Hemma',text:'hemma',games:'Hemmamatcher'},away:{name:'Borta',text:'borta',games:'Bortamatcher'}};
 
 export function TeamPage(){
- const{teamId}=useParams();const query=useTeam(teamId);const[contextKey,setContextKey]=useState<ProfileContextKey>('all');const choice=useShooterChoice();const[period,setPeriod]=useState<StatPeriod>('ALL');const[group,setGroup]=useState<TraitGroup>('shots');
+ const{teamId}=useParams();const query=useTeam(teamId);const[contextKey,setContextKey]=useState<ProfileContextKey>('all');const choice=useShooterChoice();const counted=usePlayerCountChoice();const[period,setPeriod]=useState<StatPeriod>('ALL');const[group,setGroup]=useState<TraitGroup>('shots');
  if(query.isLoading)return <Skeleton title="Hämtar lagprofil"/>;
  if(query.isError||!query.data)return <StateNotice state="empty" title="Lagprofil saknas" detail="Ingen lagprofil kunde hittas."/>;
  const data=query.data;const{team,league}=data;const contexts={...data.contexts,all:allMatchesContext(data.contexts)};const activeKey:ProfileContextKey=contexts[contextKey]?contextKey:contexts.home?'home':'away';const availableContext=contexts[activeKey];
@@ -35,7 +36,7 @@ export function TeamPage(){
  const habits=(contexts.home??contexts.away)?.specials?.habits;const teamName=team.teamName??team.teamKey;const sides:HabitSide[]=habits&&Object.keys(habits.traits).length?[{tone:'home',name:teamName,habits}]:[];const keys=findings(teamName,habits);const groups=groupsIn(sides.map((side)=>side.habits));
  const venues:ProfileContextKey[]=contexts.all?['all','home','away']:['home','away'];
  const hasHabits=Boolean(habits&&sides.length);
- const parts:Section[]=[...(data.context?.goals?.team?[['mal','Mål']] satisfies Section[]:[]),...(hasHabits?[['sticker-ut','Sticker ut'],['skyttar','Skyttar']] satisfies Section[]:[]),...(hasHabits&&data.context?.shots?[['skottplatser','Skottplatser']] satisfies Section[]:[]),...(hasHabits&&habits?.booked?.length?[['kort','Kort']] satisfies Section[]:[]),...(hasHabits?[['vanor','Vanor'],['form','Form']] satisfies Section[]:[]),...(availableContext?[['nyckeltal','Nyckeltal']] satisfies Section[]:[])];
+ const parts:Section[]=[...(data.context?.goals?.team?[['mal','Mål']] satisfies Section[]:[]),...(hasHabits?[['sticker-ut','Sticker ut'],['skyttar','Skyttar']] satisfies Section[]:[]),...(hasHabits&&data.context?.shots?[['skottplatser','Skottplatser']] satisfies Section[]:[]),...(hasHabits&&habits?.booked?.length?[['kort','Kort']] satisfies Section[]:[]),...(hasHabits&&habits?.players?.length?[['fouls','Fouls']] satisfies Section[]:[]),...(hasHabits?[['vanor','Vanor'],['form','Form']] satisfies Section[]:[]),...(availableContext?[['nyckeltal','Nyckeltal']] satisfies Section[]:[])];
  return <div className="page-stack team-profile-page">
   <header className="team-profile-header">
    <div className="team-profile-header__identity">
@@ -67,6 +68,7 @@ export function TeamPage(){
    <section id="skyttar" className="team-section"><header><h2>Skyttar</h2>{habits.shooters.length>0&&<ShooterChoice {...choice}/>}</header><MissingShots shooters teams={[{name:teamName,habits}]}/>{habits.shooters.length>0&&<><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line} shooters={habits.shooters}/><SetTakers sides={[{name:teamName,tone:'home',habits}]}/></>}</section>
    {data.context?.shots&&<TeamShotMap data={data.context.shots} league={league?.leagueKey} name={teamName}/>}
    {habits.booked?.length?<section id="kort" className="team-section"><h2>Får kort oftare än andra</h2><BookedTable rows={habits.booked.map((player)=>({player}))}/><BookedNote/></section>:null}
+   {habits.players?.length?<section id="fouls" className="team-section"><header><h2>Fouls och tacklingar</h2><PlayerCountChoice {...counted}/></header><PlayerCountTable stat={counted.stat} line={counted.line} rows={habits.players.map((player)=>({player}))}/><PlayerCountNote/></section>:null}
    <section id="vanor" className="team-section"><header><h2>Vanor mot ligan</h2>{groups.length>1&&<Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups}/>}</header>{group==='style'&&<MissingShots teams={sides}/>}<HabitTable sides={sides} group={group}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
    <section id="form" className="team-section"><h2>Form mot motståndet, senaste 5</h2><FormTable sides={sides}/><p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare.</p></section>
   </>:null}

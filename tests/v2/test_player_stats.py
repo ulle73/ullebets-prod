@@ -81,3 +81,9 @@ def test_leaves_the_reserve_on_every_key():
     assert [ask("a"), ask("a"), ask("a")] == [200, 200, 429]
     assert [ask("b"), ask("b")] == [200, 429]
     assert calls == ["a", "a", "b"]
+
+
+def test_the_nightly_job_only_looks_at_the_last_days():
+    matches = [match(1, 30), match(2, 24 * 20)]
+    assert run(database(*matches), Source(GOOD), days=14, write=False)["asked"] == 1
+    assert run(database(*matches), Source(GOOD), write=False)["asked"] == 2

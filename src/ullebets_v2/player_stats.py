@@ -40,7 +40,7 @@ def player_document(match: dict[str, Any], payload: dict[str, Any], fouls: dict[
     sides = {}
     for side in ("home", "away"):
         players = [{
-            "player_id": row["player"]["id"], "name": row["player"].get("name"), "position": row.get("position"),
+            "player_id": row["player"]["id"], "name": row["player"].get("shortName") or row["player"].get("name"), "position": row.get("position"),
             "substitute": bool(row.get("substitute")), "statistics": row["statistics"],
         } for row in (payload.get(side) or {}).get("players") or []
             if (row.get("player") or {}).get("id") and (row.get("statistics") or {}).get("minutesPlayed")]
@@ -53,21 +53,22 @@ def player_document(match: dict[str, Any], payload: dict[str, Any], fouls: dict[
             "source": source, "fetched_at": now, **sides}
 
 
-def missing_matches(database: Any, now: datetime, limit: int) -> list[dict[str, Any]]:
-    """Finished matches without player statistics, newest first."""
+def missing_matches(database: Any, now: datetime, limit: int, days: int | None = None) -> list[dict[str, Any]]:
+    """Finished matches without player statistics, newest first. `days` keeps the nightly job from asking for rejected matches forever."""
     stored = {row["match_key"] for row in database[RAW_PLAYER_STATS].find({}, {"_id": 0, "match_key": 1})}
     rows = [row for row in database[MATCH_RESULTS_CANONICAL].find({}, {"_id": 0})
             if str(row.get("match_key", "")).startswith("sofascore:") and row["match_key"] not in stored
             and row.get("start_time") and result_is_finished(row)]
     for row in rows:
         row["start_time"] = row["start_time"] if row["start_time"].tzinfo else row["start_time"].replace(tzinfo=UTC)
-    rows = [row for row in rows if row["start_time"] <= now - SETTLED_AFTER]
+    first = now - timedelta(days=days) if days else None
+    rows = [row for row in rows if row["start_time"] <= now - SETTLED_AFTER and (first is None or row["start_time"] >= first)]
     return sorted(rows, key=lambda row: row["start_time"], reverse=True)[:limit]
 
 
 def capture_player_stats(database: Any, *, source: LineupSource, now: datetime, limit: int, write: bool,
-                         pause: Callable[[], None] = lambda: None) -> dict[str, Any]:
-    matches = missing_matches(database, now, limit)
+                         days: int | None = None, pause: Callable[[], None] = lambda: None) -> dict[str, Any]:
+    matches = missing_matches(database, now, limit, days)
     fouls: dict[str, dict[str, float]] = {}
     for row in database[MATCH_STATS_CANONICAL].find(
             {"match_key": {"$in": [match["match_key"] for match in matches]}, "stat_key": "fouls", "period": "ALL",

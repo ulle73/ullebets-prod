@@ -11,6 +11,7 @@ from ullebets_v2.support.schemas import build_support_documents
 from ullebets_v2.teamprofiles.habits import _active_teams, build_team_habits
 from ullebets_v2.teamprofiles.persistence import persist_teamprofile_records
 from ullebets_v2.teamprofiles.places import places
+from ullebets_v2.teamprofiles.players import load_player_stats, player_counts
 from ullebets_v2.teamprofiles.reports import (
     build_teamprofile_audit_rows,
     build_teamprofile_health_rows,
@@ -120,6 +121,7 @@ def build_teamprofile_docs(
     raw_incidents: list[dict[str, Any]],
     raw_shotmaps: list[dict[str, Any]],
     support_docs: dict[str, Any],
+    raw_player_stats: list[dict[str, Any]] | None = None,
     profile_date: str | None = None,
     generated_at: datetime | None = None,
 ) -> list[dict[str, Any]]:
@@ -345,6 +347,11 @@ def build_teamprofile_docs(
         )
         for league_key, rows in results_by_league.items()
     }
+    if raw_player_stats:
+        for league_key, rows in results_by_league.items():
+            for team_key, players in player_counts(rows, raw_player_stats).items():
+                if team_key in habits[league_key]:
+                    habits[league_key][team_key]["players"] = players
     for profile in profile_docs:
         # Habits cover home and away matches together, so both profiles of a team carry the same block.
         profile["specials"]["habits"] = habits.get(str(profile["league_key"]), {}).get(str(profile["team_key"]))
@@ -447,6 +454,7 @@ def run_teamprofile_build(
     result_rows = match_results_canonical
     incident_rows = raw_incidents
     shotmap_rows = raw_shotmaps
+    player_rows: list[dict[str, Any]] = []
     if stats_rows is None or result_rows is None or incident_rows is None or shotmap_rows is None:
         if database is None:
             stats_rows = stats_rows or []
@@ -462,12 +470,14 @@ def run_teamprofile_build(
             result_rows = loaded_results if result_rows is None else result_rows
             incident_rows = loaded_incidents if incident_rows is None else incident_rows
             shotmap_rows = loaded_shotmaps if shotmap_rows is None else shotmap_rows
+            player_rows = load_player_stats(database, {str(row["match_key"]) for row in result_rows if row.get("match_key") is not None})
 
     profile_docs = build_teamprofile_docs(
         match_stats_canonical=stats_rows or [],
         match_results_canonical=result_rows or [],
         raw_incidents=incident_rows or [],
         raw_shotmaps=shotmap_rows or [],
+        raw_player_stats=player_rows,
         support_docs=support_docs,
         profile_date=profile_date,
         generated_at=captured_at,
@@ -498,6 +508,7 @@ def run_teamprofile_build(
         "match_stats": len(stats_rows or []),
         "raw_incidents": len(incident_rows or []),
         "raw_shotmaps": len(shotmap_rows or []),
+        "raw_player_stats": len(player_rows),
         "teamprofiles": len(profile_docs),
         "parity_reports": len(parity_rows),
         "audit_reports": len(audit_rows),

@@ -5,6 +5,7 @@ import { ExpectedCounts } from '../../components/habits/ExpectedCounts';
 import { FormTable } from '../../components/habits/FormTable';
 import { HabitTable, type HabitSide } from '../../components/habits/HabitTable';
 import { LuckNote, LuckTable } from '../../components/habits/LuckTable';
+import { PlayerCountChoice, PlayerCountNote, PlayerCountTable, usePlayerCountChoice } from '../../components/habits/PlayerCountTable';
 import { SetTakers } from '../../components/habits/SetTakers';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../../components/habits/ShooterTable';
 import { TeamKeys } from '../../components/habits/TeamKeys';
@@ -15,6 +16,7 @@ import { lineupNote, type Lineup } from '../../domain/lineup';
 /** What stands out, all habits side by side, form against the opponents met, and who shoots. */
 export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSide[]; lineup?: Lineup | null | undefined; played?: boolean }) {
   const choice = useShooterChoice();
+  const counted = usePlayerCountChoice();
   const [all, setAll] = useState(false);
   const [group, setGroup] = useState<TraitGroup>('shots');
   const [home, away] = (['home', 'away'] as const).map((tone) => sides.find((side) => side.tone === tone));
@@ -64,6 +66,13 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
           {sides.map((side) => <BookedTable key={side.tone} title={side.name} tone={side.tone} most={5} rows={(side.habits.booked ?? []).map((player) => ({ player, ...lineupNote(lineup?.[side.tone], lineup?.confirmed ?? false, player.playerId) }))} />)}
         </div>
         <BookedNote />
+      </section>}
+      {sides.some((side) => side.habits.players?.length) && <section className="analytics-panel" aria-label="Fouls och tacklingar">
+        <header className="analytics-section-title"><h2>Fouls och tacklingar</h2><PlayerCountChoice {...counted} /></header>
+        <div className="shooter-tables">
+          {sides.filter((side) => side.habits.players?.length).map((side) => <PlayerCountTable key={side.tone} title={side.name} tone={side.tone} stat={counted.stat} line={counted.line} most={5} rows={side.habits.players!.map((player) => ({ player, ...lineupNote(lineup?.[side.tone], lineup?.confirmed ?? false, player.playerId) }))} />)}
+        </div>
+        <PlayerCountNote />
       </section>}
     </>
   );

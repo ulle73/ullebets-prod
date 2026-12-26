@@ -71,6 +71,18 @@ export interface GoalLuck { matches: number; goals: number; xg: number; against:
 /** Goals beyond the chances over ten matches from which a team is told apart. */
 export const CLEAR_LUCK = 2.5;
 
+/** Fouls, fouls won and tackles in the last matches the player took part in, oldest first. */
+export interface PlayerCounts {
+  playerId: number;
+  name: string;
+  position: string | null;
+  matches: number;
+  minutes: number[];
+  fouls: number[];
+  fouled: number[];
+  tackles: number[];
+}
+
 export interface TeamHabits {
   version: string;
   matches: number;
@@ -81,6 +93,8 @@ export interface TeamHabits {
   takers?: Takers | null;
   /** Missing in profiles from before the cards were counted per player. */
   booked?: Booked[];
+  /** Missing until the statistics per player have been fetched for the team's last matches. */
+  players?: PlayerCounts[];
   /** How many of the team's last matches have shot data. Missing in older profiles. */
   shotMaps?: { have: number; of: number };
   /** Missing in profiles from before the forecast existed. */

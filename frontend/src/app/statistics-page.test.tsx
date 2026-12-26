@@ -343,6 +343,23 @@ describe('statistics page', () => {
     expect(screen.getByRole('link', { name: 'Se lagen just nu' })).toHaveAttribute('href', '/statistik?visa=tur');
   });
 
+  it('offers fouls and tackles only once they have been fetched', async () => {
+    const { unmount } = renderApp('/statistik?visa=kort', responses);
+    await screen.findByRole('button', { name: 'Kort' });
+    expect(screen.queryByRole('button', { name: 'Fouls och tacklingar' })).toBeNull();
+    unmount();
+    const counts = (name: string, foul: number) => ({ playerId: foul, name, position: 'M', matches: 5, minutes: [90, 90, 90, 90, 90], fouls: Array<number>(5).fill(foul), fouled: Array<number>(5).fill(0), tackles: Array<number>(5).fill(3 - foul) });
+    const rows = teams.map((row, index) => ({ ...row, habits: { ...row.habits, players: [index ? counts('Hård', 2) : counts('Mild', 1)] } }));
+    renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: rows } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Fouls och tacklingar' }));
+    const first = () => screen.getAllByRole('rowheader')[0]!.textContent;
+    expect(first()).toContain('Hård');
+    fireEvent.click(screen.getByRole('button', { name: 'Tacklingar' }));
+    expect(first()).toContain('Mild');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Sök spelare eller lag' }), { target: { value: 'hård' } });
+    expect(screen.getAllByRole('rowheader')).toHaveLength(1);
+  });
+
   it('folds the menu into one row on a phone once something is chosen', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
     try {

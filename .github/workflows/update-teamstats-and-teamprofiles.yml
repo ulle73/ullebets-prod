@@ -23,6 +23,16 @@ on:
         required: false
         default: false
         type: boolean
+      player_matches:
+        description: "Most matches to fetch player statistics for."
+        required: false
+        default: "60"
+        type: string
+      player_days:
+        description: "How many days back to look for them. 0 is all matches."
+        required: false
+        default: "14"
+        type: string
 
 concurrency:
   group: ullebets-v2-teamstats
@@ -51,6 +61,14 @@ jobs:
             --include-unresolved-forward-bets \
             --source-workflow update-teamstats-and-teamprofiles.yml \
             --dry-run
+        fi
+        # Before the profiles, which count it. A refused request never costs the profiles.
+        if [ "${{ inputs.profiles_only }}" != "true" ]; then
+          python scripts/forward_v2/capture_player_stats.py \
+            --write \
+            --limit "${{ inputs.player_matches || 60 }}" \
+            --days "${{ inputs.player_days || 14 }}" \
+            --dry-run || echo "::warning::Statistics per player were not fetched"
         fi
         if [ "${{ inputs.skip_generate_profiles }}" != "true" ]; then
           python scripts/forward_v2/build_teamprofiles.py \

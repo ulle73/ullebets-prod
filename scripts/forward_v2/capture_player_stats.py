@@ -23,9 +23,12 @@ from ullebets_v2.storage.mongo import get_database
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=60, help="most matches in one run")
+    parser.add_argument("--days", type=int, default=0, help="only matches this recent; 0 is all of them")
     parser.add_argument("--reserve", type=int, default=150, help="requests to leave on every key")
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="writes nothing, also with --write")
     args = parser.parse_args()
+    write = args.write and not args.dry_run
     config = V2Config.from_env(ROOT)
     ensure_v2_database(config)
     # GitHub passes unset variables as empty strings, which must not hide defaults.
@@ -34,8 +37,8 @@ def main() -> int:
     }), transport=keep_quota(default_transport, args.reserve, lambda: HttpJsonResponse(status=429, headers={}, data=None)))
     source.lineup_urls = source.lineup_urls[:1]  # the second provider's quota belongs to the statistics import
     summary = capture_player_stats(get_database(config), source=source, now=datetime.now(UTC), limit=args.limit,
-                                   write=args.write, pause=lambda: time.sleep(0.3))
-    print(json.dumps({"write": args.write, **summary}, ensure_ascii=False))
+                                   write=write, days=args.days or None, pause=lambda: time.sleep(0.3))
+    print(json.dumps({"write": write, **summary}, ensure_ascii=False))
     return 1 if summary["stopped"] and not summary["usable"] else 0
 
 
