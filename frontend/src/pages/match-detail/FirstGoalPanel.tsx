@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { FirstGoalView } from './view-model';
 
 function percentage(value: number | null): string {
-  return value === null ? '—' : `${(value * 100).toLocaleString('sv-SE', { maximumFractionDigits: 1 })}%`;
+  return value === null ? '—' : `${Math.round(value * 100)} %`;
 }
 
 function Ring({ label, value, rank, tone }: { label: string; value: number | null; rank: number | null; tone: 'for' | 'against' }) {

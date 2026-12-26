@@ -343,3 +343,36 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .set-takers strong.is-out { color:var(--color-text-secondary); text-decoration:line-through; }
 /* A light edge on the right for as long as there is more to drag into view. The first layer follows the content and covers it at the end. */
 .bet-table.habit-grid { background:linear-gradient(to left,var(--color-card) 55%,transparent) right / 48px 100% no-repeat local, linear-gradient(to left,rgba(76,195,206,.34),transparent) right / 22px 100% no-repeat scroll, var(--color-card); }
+
+/* Team comparison without room for bars: the name above, then one line for and one against, each with its own label. */
+@media (max-width:780px) {
+  .stat-comparison .stat-legend-league, .stat-comparison .legend-swatch { display:none; }
+  .stat-comparison .stat-legend-items > span:nth-child(-n+2) { display:none; }
+  .stat-comparison .stat-legend-items { justify-content:center; }
+  .stat-comparison__row { grid-template-columns:96px minmax(0,1fr) 96px; padding:10px 0 12px; }
+  .stat-comparison__metric { display:contents; }
+  .stat-comparison__metric > strong { grid-column:1/-1; grid-row:1; text-align:center; padding-bottom:6px; }
+  .stat-comparison__metric > span { grid-column:2; grid-row:2; display:grid; gap:6px; }
+  .stat-comparison .stat-wing { grid-row:2; padding-block:0; }
+  .stat-comparison .stat-wing--home { grid-column:1; }
+  .stat-comparison .stat-wing--away { grid-column:3; }
+  .stat-comparison .stat-wing__values { gap:6px; }
+  .stat-comparison .stat-wing__values > span { height:24px; }
+  .stat-side { display:grid; grid-template-columns:38px minmax(0,1fr); align-items:center; height:24px; color:var(--color-text-secondary); font-size:12px; text-align:left; }
+  .stat-side::before { content:attr(data-side); }
+  .stat-side .stat-delta { min-width:0; text-align:center; white-space:nowrap; }
+}
+.stat-comparison__legend > strong > small { display:block; color:var(--color-text-secondary); font-size:12px; font-weight:400; text-transform:none; letter-spacing:0; }
+
+/* Phone faults on the odds tab and the older pages: text cut at the edge, a list wider than the screen, names under the arrow. */
+.analytics-section-title.odds-title { padding-inline:0; }
+@media (max-width:640px) {
+  .analytics-section-title.odds-title { display:block; padding-bottom:10px; }
+  .odds-title > span { display:block; margin-top:2px; }
+  .matchup-score { flex:none; }
+  .matchup-score span { max-width:none; font-size:11px; letter-spacing:0; }
+  .workflow-filter { min-width:0; }
+  .workflow-filter select { width:100%; min-width:0; }
+  .auto-cell--match { padding-right:28px; }
+  .auto-cell--match strong, .auto-cell--match strong a { white-space:normal; overflow:visible; }
+}

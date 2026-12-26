@@ -392,3 +392,21 @@ def test_persist_teamprofile_records_replaces_stale_docs_for_same_profile_date()
             "match_type": "away",
         },
     ]
+
+
+def test_relegated_teams_do_not_take_a_place_in_the_league(tmp_path: Path) -> None:
+    match_stats, match_results, _, _ = build_canonical_rows_with_raw(tmp_path)
+    gone = {**match_results[0], "match_key": "sofascore:1", "source_match_id": "1", "source_date": "2025-05-01",
+            "home_team_key": "a-league-men:999", "home_team_name": "Gone"}
+    # The relegated side had far more corners than anyone else at home.
+    old_stats = [{**row, "match_key": "sofascore:1", "source_match_id": "1", **({"home_value": 15.0} if row.get("stat_key") == "cornerKicks" and "home_value" in row else {}),
+                  **({"value": 15.0} if row.get("stat_key") == "cornerKicks" and "value" in row else {})}
+                 for row in match_stats if row["match_key"] == match_results[0]["match_key"]]
+    summary = run_teamprofile_build(
+        source_workflow="update-teamstats-and-teamprofiles.yml", support_docs=build_support_docs(),
+        match_stats_canonical=[*match_stats, *old_stats], match_results_canonical=[*match_results, gone],
+        raw_incidents=[], raw_shotmaps=[], profile_date="2025-12-01", dry_run=True, generated_at=datetime(2026, 6, 22, 10, 0, tzinfo=UTC),
+    )
+    corners = {row["team_key"]: row["statistics"]["for"]["cornerKicks"]["ALL"] for row in summary["profile_docs"] if row["match_type"] == "home"}
+    assert corners["a-league-men:999"]["rank"] == 1 and "leagueRank" not in corners["a-league-men:999"]
+    assert corners["a-league-men:2946"]["rank"] == 2 and corners["a-league-men:2946"]["leagueRank"] == 1

@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.support.schemas import build_support_documents
-from ullebets_v2.teamprofiles.habits import build_team_habits
+from ullebets_v2.teamprofiles.habits import _active_teams, build_team_habits
 from ullebets_v2.teamprofiles.persistence import persist_teamprofile_records
 from ullebets_v2.teamprofiles.reports import (
     build_teamprofile_audit_rows,
@@ -249,7 +249,14 @@ def build_teamprofile_docs(
     for row in profile_docs:
         profiles_by_league_and_type[(str(row.get("league_key")), str(row.get("match_type")))].append(row)
 
-    for _, league_profiles in profiles_by_league_and_type.items():
+    results_by_league: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in sorted(filtered_results, key=lambda row: _safe_timestamp(row) or 0):
+        results_by_league[str(row.get("league_key") or "unknown-league")].append(row)
+
+    for (league_key, _), league_profiles in profiles_by_league_and_type.items():
+        # Relegated teams keep a profile, but have no place among the teams that play in the league now.
+        active = _active_teams(results_by_league.get(league_key, []))
+        current = [profile for profile in league_profiles if str(profile.get("team_key")) in active]
         stat_group_keys = {"for", "against"}
         stat_keys = sorted(
             {
@@ -279,16 +286,17 @@ def build_teamprofile_docs(
                             _ensure_period_node(profile["statistics"]["leagueAverage"], stat_group, stat_key, period)["value"] = average_value
                         for rank, (index, _) in enumerate(sorted(values, key=lambda row: row[1], reverse=True), start=1):
                             _ensure_period_node(league_profiles[index]["statistics"], stat_group, stat_key, period)["rank"] = rank
-        assign_special_ranks(league_profiles)
+                        # `rank` is input to the trained model and stays as it is. `leagueRank` is the one to show.
+                        now = [(index, value) for index, value in values if str(league_profiles[index].get("team_key")) in active]
+                        for rank, (index, _) in enumerate(sorted(now, key=lambda row: row[1], reverse=True), start=1):
+                            _ensure_period_node(league_profiles[index]["statistics"], stat_group, stat_key, period)["leagueRank"] = rank
+        assign_special_ranks(current)
         specials_league_average = compute_specials_league_average(league_profiles)
         for profile in league_profiles:
             profile["specials"]["leagueAverage"] = specials_league_average
 
     shots_by_match = {key: _arrify_shotmap(payload) for key, payload in shotmaps_by_match.items()}
     goals_by_match = {key: _arrify_incidents(payload) for key, payload in incidents_by_match.items()}
-    results_by_league: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in sorted(filtered_results, key=lambda row: _safe_timestamp(row) or 0):
-        results_by_league[str(row.get("league_key") or "unknown-league")].append(row)
     habits = {
         league_key: build_team_habits(
             results=rows, stats=stats_lookup, shots_by_match=shots_by_match, incidents_by_match=goals_by_match,

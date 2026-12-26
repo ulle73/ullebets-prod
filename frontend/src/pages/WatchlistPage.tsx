@@ -29,7 +29,7 @@ export function WatchlistPage() {
   const availableMatches = dashboard.data?.matches ?? [];
   return (
     <div className="page-stack">
-      <PageHeader eyebrow="Personlig vy" title="Watchlist" subtitle="Endast stabila identifierare sparas lokalt. Aktuell matchdata hämtas på nytt." aside={<span className="watch-count"><Bookmark size={14} />{items.length}</span>} />
+      <PageHeader eyebrow="Personlig vy" title="Watchlist" subtitle="Matcher du vill hålla koll på. Listan sparas bara i den här webbläsaren." aside={<span className="watch-count"><Bookmark size={14} />{items.length}</span>} />
       {resolvedMatches.isError ? <StateNotice state="failed" title="Bevakade matcher kunde inte hämtas" detail="Dina sparade identifierare ligger kvar och kan hämtas igen senare." /> : null}
       {items.length === 0 ? <StateNotice state="empty" title="Ingen bevakning ännu" detail="Välj en match nedan för att lägga till den." /> : (
         <section className="watch-list" aria-label="Bevakade objekt">

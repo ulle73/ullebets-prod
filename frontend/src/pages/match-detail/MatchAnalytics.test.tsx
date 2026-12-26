@@ -6,7 +6,7 @@ import { renderApp } from '../../test/render-app';
 
 function stat(period: 'ALL' | '1ST', homeForValue: number): TeamStatRow {
   return {
-    statKey: 'totalShotsOnGoal',
+    statKey: 'totalShots',
     period,
     homeValue: homeForValue,
     awayValue: 10.6,
@@ -158,6 +158,7 @@ describe('match analytics page', () => {
     expect(within(comparison).getAllByRole('columnheader')).toHaveLength(3);
     expect(within(comparison).getByText('För')).toBeInTheDocument();
     expect(within(comparison).getByText('Emot')).toBeInTheDocument();
+    expect(within(comparison).getByText('Skott')).toBeInTheDocument();
     expect(within(comparison).getByText('CRU +4,3')).toBeInTheDocument();
     expect(within(comparison).getByText('MIR +0,9')).toBeInTheDocument();
 

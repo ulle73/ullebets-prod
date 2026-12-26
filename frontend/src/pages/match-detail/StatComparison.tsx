@@ -1,20 +1,26 @@
 import type { CSSProperties } from 'react';
 import type { StatComparisonRow as StatView } from './view-model';
 
-function formatValue(value: number | null): string {
+/** Passes need no decimals and xG needs two; every number in a row has the same, so that they can be compared. */
+function decimals(row: StatView): number {
+  if (row.key === 'expectedGoals') return 2;
+  return Math.max(...[row.home, row.away].flatMap((team) => [team.for.value ?? 0, team.against.value ?? 0])) >= 100 ? 0 : 1;
+}
+
+function formatValue(value: number | null, digits: number): string {
   if (value === null) return '—';
-  return new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat('sv-SE', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 }
 
 function abbreviation(name: string | null, fallback: string): string {
   return name?.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toLocaleUpperCase('sv-SE') || fallback;
 }
 
-function Delta({ delta, homeName, awayName }: { delta: StatView['forDelta']; homeName: string | null; awayName: string | null }) {
+function Delta({ delta, digits, homeName, awayName }: { delta: StatView['forDelta']; digits: number; homeName: string | null; awayName: string | null }) {
   if (delta.leader === 'missing' || delta.value === null) return <span className="stat-delta stat-delta--missing">—</span>;
-  if (delta.leader === 'equal') return <span className="stat-delta stat-delta--equal">=</span>;
+  if (delta.leader === 'equal' || Number(delta.value.toFixed(digits)) === 0) return <span className="stat-delta stat-delta--equal">=</span>;
   const team = delta.leader === 'home' ? abbreviation(homeName, 'HEM') : abbreviation(awayName, 'BOR');
-  return <span className={`stat-delta stat-delta--${delta.leader}`}>{team} +{formatValue(delta.value)}</span>;
+  return <span className={`stat-delta stat-delta--${delta.leader}`}>{team} +{formatValue(delta.value, digits)}</span>;
 }
 
 function Rank({ value }: { value: number | null }) {
@@ -34,11 +40,11 @@ function Bar({ ratio, leagueRatio, direction, tone }: { ratio: number | null; le
   );
 }
 
-function TeamWing({ team, direction }: { team: StatView['home']; direction: 'home' | 'away' }) {
+function TeamWing({ team, digits, direction }: { team: StatView['home']; digits: number; direction: 'home' | 'away' }) {
   const values = (
     <span className="stat-wing__values">
-      <span><strong>{formatValue(team.for.value)}</strong><Rank value={team.for.rank} /></span>
-      <span><strong>{formatValue(team.against.value)}</strong><Rank value={team.against.rank} /></span>
+      <span><strong>{formatValue(team.for.value, digits)}</strong><Rank value={team.for.rank} /></span>
+      <span><strong>{formatValue(team.against.value, digits)}</strong><Rank value={team.against.rank} /></span>
     </span>
   );
   const bars = (
@@ -54,24 +60,27 @@ export function StatComparison({ rows, homeName, awayName }: { rows: StatView[];
   return (
     <div className="stat-comparison" role="table" aria-label="Lagstatistik för och emot">
       <div className="stat-comparison__legend" role="row">
-        <strong role="columnheader">{homeName ?? 'Hemmalag'}</strong>
+        <strong role="columnheader">{homeName ?? 'Hemmalag'}{homeName && <small>hemma</small>}</strong>
         <span className="stat-legend-items" role="columnheader">
           <span><i className="legend-swatch legend-swatch--for" />För</span>
           <span><i className="legend-swatch legend-swatch--against" />Emot</span>
-          <span><i className="legend-tick" />Ligasnitt</span>
-          <span><i className="legend-rank">#</i>Rank</span>
+          <span className="stat-legend-league"><i className="legend-tick" />Ligasnitt</span>
+          <span><i className="legend-rank">#</i>Plats, 1 är flest</span>
         </span>
-        <strong role="columnheader">{awayName ?? 'Bortalag'}</strong>
+        <strong role="columnheader">{awayName ?? 'Bortalag'}{awayName && <small>borta</small>}</strong>
       </div>
       <div className="stat-comparison__body" role="rowgroup">
         {rows.map((row) => (
           <div className="stat-comparison__row" role="row" key={row.key}>
-            <TeamWing team={row.home} direction="home" />
+            <TeamWing team={row.home} digits={decimals(row)} direction="home" />
             <span className="stat-comparison__metric" role="rowheader">
               <strong>{row.label}</strong>
-              <span><Delta delta={row.forDelta} homeName={homeName} awayName={awayName} /><Delta delta={row.againstDelta} homeName={homeName} awayName={awayName} /></span>
+              <span>
+                <span className="stat-side" data-side="För"><Delta delta={row.forDelta} digits={decimals(row)} homeName={homeName} awayName={awayName} /></span>
+                <span className="stat-side" data-side="Emot"><Delta delta={row.againstDelta} digits={decimals(row)} homeName={homeName} awayName={awayName} /></span>
+              </span>
             </span>
-            <TeamWing team={row.away} direction="away" />
+            <TeamWing team={row.away} digits={decimals(row)} direction="away" />
           </div>
         ))}
       </div>

@@ -548,6 +548,11 @@ def read_dashboard(
     }
 
 
+def _shown_rank(node: dict[str, Any]) -> Any:
+    """The place among the teams in the league now. Older profiles only have the place that counts relegated teams too."""
+    return node.get("leagueRank", node.get("rank"))
+
+
 def _stat_rows(home_profile: dict[str, Any] | None, away_profile: dict[str, Any] | None) -> list[dict[str, Any]]:
     if not home_profile or not away_profile:
         return []
@@ -589,18 +594,18 @@ def _stat_rows(home_profile: dict[str, Any] | None, away_profile: dict[str, Any]
                     "period": period,
                     "homeValue": home_for_node.get("value"),
                     "awayValue": away_for_node.get("value"),
-                    "homeRank": home_for_node.get("rank"),
-                    "awayRank": away_for_node.get("rank"),
+                    "homeRank": _shown_rank(home_for_node),
+                    "awayRank": _shown_rank(away_for_node),
                     "homeLeagueAverage": home_league_for.get("value"),
                     "awayLeagueAverage": away_league_for.get("value"),
                     "homeForValue": home_for_node.get("value"),
                     "homeAgainstValue": home_against_node.get("value"),
                     "awayForValue": away_for_node.get("value"),
                     "awayAgainstValue": away_against_node.get("value"),
-                    "homeForRank": home_for_node.get("rank"),
-                    "homeAgainstRank": home_against_node.get("rank"),
-                    "awayForRank": away_for_node.get("rank"),
-                    "awayAgainstRank": away_against_node.get("rank"),
+                    "homeForRank": _shown_rank(home_for_node),
+                    "homeAgainstRank": _shown_rank(home_against_node),
+                    "awayForRank": _shown_rank(away_for_node),
+                    "awayAgainstRank": _shown_rank(away_against_node),
                     "homeForLeagueAverage": home_league_for.get("value"),
                     "homeAgainstLeagueAverage": home_league_against.get("value"),
                     "awayForLeagueAverage": away_league_for.get("value"),

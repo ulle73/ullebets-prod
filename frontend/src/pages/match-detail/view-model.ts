@@ -10,7 +10,7 @@ export type TeamSide = 'home' | 'away';
 
 const STAT_ORDER = [
   'expectedGoals',
-  'totalShotsOnGoal',
+  'totalShots',
   'shotsOnGoal',
   'totalShotsInsideBox',
   'touchesInOppBox',
@@ -24,6 +24,7 @@ const STAT_ORDER = [
 
 export const STAT_LABELS: Record<string, string> = {
   expectedGoals: 'Förväntade mål (xG)',
+  totalShots: 'Skott',
   totalShotsOnGoal: 'Skott',
   shotsOnGoal: 'Skott på mål',
   totalShotsInsideBox: 'Skott i straffområdet',

@@ -50,7 +50,7 @@ def _league_stat_rows(profiles: list[dict[str, Any]], team_names: dict[str, str]
                         "statKey": stat_key,
                         "period": period,
                         "value": node.get("value"),
-                        "rank": node.get("rank"),
+                        "rank": service._shown_rank(node),
                         "leagueAverage": average_node.get("value") if isinstance(average_node, dict) else None,
                     })
     return output

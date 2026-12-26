@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { Menu, X } from 'lucide-react';
+import { CalendarDays, X } from 'lucide-react';
 import { lazy, Suspense, useState, type PropsWithChildren } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { localDateKey, useDashboard } from '../data/queries';
@@ -51,7 +51,7 @@ export function AppShell({ children }: PropsWithChildren) {
               {showRail && <div className="workspace-header__actions">
                 <div className="mobile-menu">
                   <Dialog.Root open={mobileMatchesOpen} onOpenChange={setMobileMatchesOpen}>
-                    <Dialog.Trigger asChild><button type="button" className="icon-button" aria-label="Öppna matcher"><Menu size={20} aria-hidden="true" /></button></Dialog.Trigger>
+                    <Dialog.Trigger asChild><button type="button" className="icon-button" aria-label="Öppna matcher"><CalendarDays size={20} aria-hidden="true" /></button></Dialog.Trigger>
                     <Dialog.Portal>
                       <Dialog.Overlay className="drawer-overlay" />
                       <Dialog.Content className="drawer-content" aria-describedby={undefined}>

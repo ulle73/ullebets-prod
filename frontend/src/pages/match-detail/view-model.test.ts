@@ -35,7 +35,7 @@ function detailResponse(): MatchDetailResponse {
     checkpoints: [],
     teamStats: [
       {
-        statKey: 'totalShotsOnGoal',
+        statKey: 'totalShots',
         period: 'ALL',
         homeValue: 14.9,
         awayValue: 10.6,
@@ -137,7 +137,7 @@ describe('match detail view models', () => {
   it('builds one shared comparison scale with for and against deltas', () => {
     const row = buildStatComparison(detailResponse(), 'ALL')[0]!;
 
-    expect(row.key).toBe('totalShotsOnGoal');
+    expect(row.key).toBe('totalShots');
     expect(row.scaleMax).toBe(14.9);
     expect(row.home.for.ratio).toBe(1);
     expect(row.away.for.ratio).toBeCloseTo(10.6 / 14.9);

@@ -42,7 +42,7 @@ export function MarketOdds({ matchKey, offers, period, homeName, awayName }: { m
   const target = (scope: string) => (scope === 'home' ? homeName : scope === 'away' ? awayName : 'Hela matchen');
   return (
     <section className="analytics-panel analytics-panel--padded">
-      <header className="analytics-section-title"><h2>Unibets odds</h2><span>Peka på ett odds för att se hur det rört sig</span></header>
+      <header className="analytics-section-title odds-title"><h2>Unibets odds</h2><span>Välj ett odds för att se hur det rört sig</span></header>
       {rows.length ? groupBy(rows, (offer) => offer.statKey ?? '').map(([stat, group]) => (
         <section className="odds-group" key={stat} aria-label={NAMES[stat] ?? stat}>
           <h3>{NAMES[stat] ?? stat}</h3>

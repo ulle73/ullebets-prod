@@ -22,7 +22,7 @@ export const PERIOD_OPTIONS: FilterOption[] = [
 ];
 
 export const SCOPE_OPTIONS: FilterOption[] = [
-  { value: '', label: 'Båda lagen och totalt' },
+  { value: '', label: 'Båda och totalt' },
   { value: 'home', label: 'Hemmalaget' },
   { value: 'away', label: 'Bortalaget' },
   { value: 'total', label: 'Totalt' },

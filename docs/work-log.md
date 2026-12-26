@@ -85,6 +85,22 @@ Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams'
 
 **Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
 **Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+### 2026-12-26 - Places in the league counted relegated teams, shots missing from the comparison, faults on the older pages
+
+Status: `VERIFIED` locally against live answers, except the new places on the page: `UNPROVEN` until the profiles are rebuilt. Not published.
+
+- Fault: `rank` in the team profiles is taken among every team that has a profile, relegated ones too, so Leeds stood at #22 of 20.
+  Read-only check, corners at home, teams with a wrong place: Premier League 16 of 20, Bundesliga 15 of 18, Serie A 9 of 20, Brasileirao 8 of 20,
+  La Liga 6 of 20, Ligue 1, Championship and A-League 2 each, Eredivisie 0. At most four places off.
+- Fix: new field `leagueRank` among the teams that played in the last 45 days (`teamprofiles/service.py`); the read API shows it and falls back to
+  `rank` for older profiles. `rank` is unchanged because `training_exports` feeds it to the trained model. The places for tempo and first
+  goal are not model input and are now counted among current teams only. Needs a profile run before it shows.
+- NOT changed: the league average on the match page still includes relegated teams.
+- Fault: the comparison on the match page looked for `totalShotsOnGoal`, a name the data does not have, so the row for shots was never shown.
+- On a phone the comparison hid its bars but kept their legend, so for and against could not be told apart. Each line now has its label. Even decimals.
+- Odds tab: heading. Older pages: cut "Rankingpoäng", a list wider than the screen, names under the arrow, calendar icon for the day's matches.
+- Checks: Python 356+202+255+295 = 1,108 passed (2 new), frontend 174 passed, types, lint and build clean, no sideways scroll at 330 to 1366 px on seven pages.
+
 ### 2026-12-26 - Free kick takers against the lineup, and three numbers per team on a phone
 
 Status: `VERIFIED` locally in the browser against live answers. Not published.

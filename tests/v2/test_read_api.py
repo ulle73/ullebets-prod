@@ -868,3 +868,13 @@ def test_results_summary_covers_full_collection_even_when_rows_are_limited() -> 
     }
     assert payload["page"] == {"limit": 1, "offset": 0, "hasMore": True}
     assert len(payload["rows"]) == 1
+
+
+def test_the_shown_place_leaves_relegated_teams_out() -> None:
+    from ullebets_v2.read_api.service import _stat_rows
+
+    def profile(node: dict) -> dict:
+        return {"statistics": {"for": {"cornerKicks": {"ALL": node}}, "against": {}, "leagueAverage": {}}}
+
+    row = _stat_rows(profile({"value": 5.0, "rank": 22, "leagueRank": 19}), profile({"value": 4.0, "rank": 23}))[0]
+    assert (row["homeForRank"], row["awayForRank"], row["homeAgainstRank"]) == (19, 23, None)
