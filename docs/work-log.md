@@ -78,6 +78,34 @@ Status: `VERIFIED` locally, not published.
 - 2026-12-26 01:02 UTC: the 30 latest scheduled runs all succeeded. No lineups captured yet, the first is possible about 07:20 UTC.
 - Next justified test: lineup coverage and the referee name after the first match, 08:40 UTC.
 
+### 2026-12-26 - Pinnacle and Betfair for every match in our leagues, without waiting for OddsPapi
+
+**Objective.** Read both for all our matches. Until now a match needed an id from OddsPapi first, whose free plan is nearly used up until 26
+January, so only Premier League was read and Betfair hardly ever.
+
+**Status.** VERIFIED in a live dry run. In use from the first scheduled run after this entry is on main. That Betfair improves the forecasts is
+still UNPROVEN. 218, its bets and the page are unchanged.
+
+**Changed.** `src/ullebets_v2/odds/other_books.py`: Pinnacle and Betfair are paired with our own fixtures on league, kickoff (15 minutes) and both
+names, one match only. Pinnacle: every coming match, every second hour. Betfair: once 18 to 36 hours before kickoff and once 10 to 150
+minutes before, for every match and not only those with a bet. Its list of matches holds the prices too, so they are taken from there. It may
+use twice its even share in a day, since matches come at weekends. `report_other_books.py` compares Betfair with Pinnacle over 14 days
+instead of 120, since far more rows are stored. The rule for when Betfair's price counts and the variant's rule are the same as before.
+
+**Tested.**
+- Live dry run 09:05 UTC, nothing stored, 1 call to Pinnacle and 5 to Betfair: 89 coming matches, Pinnacle odds for 51 (20 before) and Betfair
+  for 33 (0 before). Every pair was read by eye, none was wrong, and no match at a time the source covers was left out. The rest is not
+  priced by the sources yet or lies more than 36 hours away.
+- Betfair's price passes the rule for 10 of 10 in Premier League, 12 of 12 in Championship and 0 of 11 in A-League, where too little is matched.
+- The real code on the kickoffs of the last 60 days with invented answers, 627 matches: Betfair a day before for 100 % and close to kickoff
+  for 98 %, at least 50 of 250 calls left each month. With every 15th match missing at Betfair: 38 left.
+- `tests/v2`: 1,044 passed, 29 of them in `test_other_books.py`.
+
+**Not proven, limits.** Betfair had no markets for Eredivisie and Brazil, so their competition numbers have not been seen to work. bet365 still
+depends on OddsPapi, so decisions from the variant stay few until 26 January.
+
+**Next.** Read back the first stored Betfair prices, then check the two leagues when they start again.
+
 ### 2026-12-26 - Odds from bet365, Pinnacle, Betfair and unibet.com: published, first live run done
 
 **Objective.** Use the odds APIs subscribed to at RapidAPI: compare Unibet with other bookmakers, a copy of 218 that uses their odds, and

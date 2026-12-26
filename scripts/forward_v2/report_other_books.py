@@ -121,8 +121,9 @@ def report(db, now: datetime, days: int) -> dict:
         prices += db[OTHER_BOOK_PRICES].find({**where, "moment": {"$in": ["closing", "late"]}}, {"_id": 0})
         results |= {(r["match_key"], r["stat_key"]): r["counts"] for r in db[COUNT_RESULTS].find(where, {"match_key": 1, "stat_key": 1, "counts": 1})}
     last, stats = last_prices(prices), model["stats"]
+    # Pinnacle is stored for every match every second hour, so this part looks at the last two weeks only.
     exchange = list(db[OTHER_BOOK_PRICES].find({"book": {"$in": ["betfair", "pinnacle"]}, "moment": {"$in": ["now", "late"]},
-                                                "fetched_at": {"$gte": now - timedelta(days=days)}}, {"_id": 0, "ladders": 0}))
+                                                "fetched_at": {"$gte": now - timedelta(days=min(days, 14))}}, {"_id": 0, "ladders": 0}))
     return dict(days=days, matches_with_last_prices=len(last), average_218=closing_summary(average, last, stats, results),
                 variant=closing_summary([t for t in tips if t["bet"]], last, stats, results),
                 same_moment_218=closing_summary([{**t, "bet": t["base"]["bet"]} for t in tips if t["base"]["bet"]], last, stats, results),

@@ -99,7 +99,8 @@ def test_prices_set_after_kickoff_and_closed_prices_are_dropped():
 def pinnacle(**changes):
     whole = lambda **more: dict(num_0=dict(period_status=1, **more))
     return dict(events=[
-        dict(event_id=5, parent_id=None, league_name="England - Premier League", last=9, periods=whole(
+        dict(event_id=5, parent_id=None, league_id=1980, home="Aston Villa", away="Leeds United", starts=START.strftime("%Y-%m-%dT%H:%M:%S"),
+             league_name="England - Premier League", last=9, periods=whole(
             money_line=dict(home=2.1, draw=3.5, away=3.6), totals={"2.5": dict(points=2.5, over=1.9, under=1.95), "2.25": dict(points=2.25, over=1.7, under=2.2)})),
         dict(event_id=6, parent_id=5, league_name="England - Premier League Corners", last=8, periods=whole(
             money_line=None, totals={"9.5": dict(points=9.5, over=1.9, under=1.9)}, team_total=dict(home=dict(points=5.5, over=2., under=1.8), away=None))),
@@ -157,6 +158,40 @@ def test_a_betfair_match_is_paired_only_when_nothing_else_fits():
     assert pair(event(1, "Perth Glory v Sydney FC")) == [] and pair(event(1, "Sydney FC v Perth Glory", "2026-12-30T12:00:00.000Z")) == []
 
 
+def test_pinnacle_and_betfair_are_read_for_every_match_without_oddspapi():
+    db, answers, paths = world()
+    transport = lambda url, headers, timeout: answer(429, left=0) if "odds-api1" in url else answers(url, headers, timeout)
+    at = lambda hours: START - timedelta(hours=hours)
+    collect = lambda now: ob.collect(db, ["k"], now, write=True, transport=transport, clock=lambda: now)[0]
+    listed, prices = ob.EXCHANGE + "/event/upcoming", ob.EXCHANGE + "/market/prices"
+    asked = lambda hours: (paths.clear(), collect(at(hours)), [p for p in paths if p.startswith(ob.EXCHANGE)])[2]
+    assert asked(60) == [] and [r["book"] for r in db[OTHER_BOOK_PRICES].rows] == ["pinnacle"]  # Pinnacle at once, Betfair not yet
+    assert asked(35) == [listed, listed]  # the list holds the prices, so nothing more is asked
+    assert asked(33) == asked(21) == asked(5) == [] and asked(1) == [prices] and asked(.5) == []
+    betfair = [(r["moment"], r["fetched_at"]) for r in db[OTHER_BOOK_PRICES].rows if r["book"] == "betfair"]
+    assert betfair == [("now", at(35)), ("late", at(1))]
+    (link,) = db[OTHER_BOOK_LINKS].rows
+    assert link["pinnacle_id"] == 5 and link["betfair_id"] == 9 and "fixture_id" not in link
+
+
+def test_a_match_listed_too_early_is_read_once_more_the_day_before():
+    db, transport, paths = world()
+    book = fmt.from_betfair([{**m, "event": EVENT} for m in (RESULT, GOALS25)])[9]
+    db[OTHER_BOOK_LINKS].rows.append(dict(match_key=KEY, start_time=START, league_key="premier-league", betfair_id=9, betfair_markets=["1.MATCH_ODDS", "1.OVER_UNDER_25"]))
+    db[OTHER_BOOK_PRICES].rows += ob.price_rows(KEY, dict(betfair=book), "now", START - timedelta(hours=70), ob.BETFAIR, 9)
+    source = lambda now: ob.Source(ob.BETFAIR, ["k"], transport=transport, clock=lambda: now)
+    read = lambda hours: ob._exchange(db, source(START - timedelta(hours=hours)), db[OTHER_BOOK_LINKS].rows, set(), set(), START - timedelta(hours=hours))
+    assert read(40) == read(30) == [] and [r["moment"] for r in read(21)] == ["now"] and [r["moment"] for r in read(2)] == ["late"] and read(.1) == []
+
+
+def test_a_match_that_moves_keeps_its_ids_and_gets_the_new_time():
+    db, transport, _ = world()
+    db[OTHER_BOOK_LINKS].rows.append(dict(match_key=KEY, start_time=START - timedelta(days=1), league_key="premier-league", fixture_id="f1", pinnacle_id=5, betfair_id=9, betfair_markets=["a", "b"]))
+    ob.collect(db, ["k"], NOW, write=True, transport=transport, clock=lambda: NOW)
+    (link,) = db[OTHER_BOOK_LINKS].rows
+    assert link["start_time"] == START and link["fixture_id"] == "f1" and link["betfair_markets"] == ["a", "b"]
+
+
 BET365 = dict(results=[dict(others=[dict(sp=dict(
     match_shots_on_target=dict(odds=[dict(odds="1.8", header="Over", name="8.5"), dict(odds="1.9", header="Under", name="8.5")]),
     team_shots_on_target=dict(odds=[dict(odds="1.8", header="1", handicap="Over 4.5"), dict(odds="1.9", header="1", handicap="Under 4.5"), dict(odds="", header="2", handicap="Over 3.5")]),
@@ -173,6 +208,7 @@ def test_the_quota_is_spread_over_the_days_that_are_left():
     left = lambda remaining, days: {"x-ratelimit-requests-remaining": str(remaining), "x-ratelimit-requests-reset": str(days * 86400)}
     assert ob.allowance(left(250, 30), 10, 0) == 8 and ob.allowance(left(245, 30), 10, 5) == 3
     assert ob.allowance(left(10, 3), 10, 0) == 0 and ob.allowance(left(24, 1), 2, 0) == 22 and ob.allowance({}, 0, 0) == 0
+    assert ob.allowance(left(230, 30), 20, 0, 2) == 14 and ob.allowance(left(25, 30), 20, 0, 2) == 2 and ob.allowance(left(21, 30), 20, 0, 2) == 1
 
 
 def answer(status=200, body=b"[]", left=250, days=30):
@@ -217,12 +253,12 @@ def test_a_dry_run_stores_nothing_and_a_second_run_asks_only_for_what_is_new():
     db, transport, paths = world()
     collect = lambda now, write: ob.collect(db, ["k"], now, write=write, transport=transport, clock=lambda: now)[0]
     first = collect(NOW, False)
-    assert first["linked"] == first["on_betfair"] == 1 and first["prices"] == 4 and not any(t.rows for n, t in db.items() if n != FIXTURES_CANONICAL)
+    assert first["on"] == dict(oddspapi=1, pinnacle=1, betfair=1) and first["read"] == dict(pinnacle=1, betfair=1) and first["prices"] == 4 and not any(t.rows for n, t in db.items() if n != FIXTURES_CANONICAL)
     collect(NOW, True)
     assert {r["match_key"]: (r["pinnacle_id"], r["betfair_id"], len(r["betfair_markets"])) for r in db[OTHER_BOOK_LINKS].rows} == {KEY: (5, 9, 2)}
     assert {(r["book"], r["source"]) for r in db[OTHER_BOOK_PRICES].rows} == {("bet365", "oddspapi"), ("pinnacle", "pinnacle"), ("bet365", "bet365"), ("betfair", "betfair")}
     raw = db[RAW_OTHER_BOOKS].rows
-    assert len(raw) == 7 and "k" not in {v for r in raw for v in r.values() if isinstance(v, str)}
+    assert len(raw) == 6 and "k" not in {v for r in raw for v in r.values() if isinstance(v, str)}
     paths.clear()
     collect(NOW + timedelta(hours=2), True)
     assert paths == ["/kit/v1/markets"]
@@ -236,7 +272,7 @@ def test_closing_prices_are_read_only_for_matches_with_a_bet():
     tip = dict(match_key=KEY, match_start_time=START, stat_key="shotsOnGoal", bet=None)
     db[COUNT_TIPS].rows.append(tip)
     ob.collect(db, ["k"], after, write=True, transport=transport, clock=lambda: after)
-    assert paths == []
+    assert paths == []  # the match has started and there is no bet to measure
     tip["bet"] = dict(scope="home")
     soon = START - timedelta(hours=1)
     ob.collect(db, ["k"], soon, write=True, transport=transport, clock=lambda: soon)

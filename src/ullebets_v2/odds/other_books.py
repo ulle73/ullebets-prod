@@ -1,11 +1,16 @@
 """Collect the odds of bet365, Pinnacle, Betfair and unibet.com as a reference for the Swedish Unibet prices.
 
-Six kinds of calls, each inside the free plan of its source:
-  links    OddsPapi's list of matches per league. It carries SofaScore's and Pinnacle's match ids, so no team names are compared.
+Pinnacle and Betfair are read for every coming match in our leagues. They are paired with our own fixtures on league, kickoff and both names,
+so neither waits for OddsPapi, whose free plan reaches only a few matches a day.
+
+Seven kinds of calls, each inside the free plan of its source:
   goals    Pinnacle's goals and corners for every coming match in one call
+  list     Betfair's coming matches in a league, with ids, prices and money, when a match within 36 hours has no id yet
+  exchange Betfair's 1X2 and 2.5 goals with the money behind them, up to twelve matches in one call: once 18 to 36 hours before kickoff,
+           once more 10 to 150 minutes before, and together with before
+  links    OddsPapi's list of matches per league, with SofaScore's and Pinnacle's match ids
   before   one reading per match 18 to 36 hours before kickoff: bet365, Pinnacle and unibet.com, and bet365's shots on target
   late     bet365's shots on target once more, 10 to 150 minutes before kickoff, when there is a bet. No source keeps a closing price for them
-  exchange Betfair's 1X2 and 2.5 goals with the money behind them, up to twelve matches in one call, together with before and late
   after    opening and closing prices of a played match that has a bet
 
 One account per source is used, the first that has a subscription. When it is used up the source rests until its quota is renewed.
@@ -36,20 +41,23 @@ GOALS_ONLY = (PINNACLE, BETFAIR)  # a reading of these alone is no reason to mak
 HOSTS = {ODDSPAPI: "odds-api1.p.rapidapi.com", PINNACLE: "pinnacle-betting-odds.p.rapidapi.com", BET365: "betsapi2.p.rapidapi.com",
          BETFAIR: "betfair-exchange.p.rapidapi.com"}
 RESERVE = {ODDSPAPI: 10, PINNACLE: 20, BET365: 2, BETFAIR: 20}  # calls that are always left
+BURST = {BETFAIR: 2}  # may use this many times its even share in a day: matches come at weekends, a month needs less than the plan gives
 # League key -> SofaScore's id, which OddsPapi shares, and Pinnacle's league and corner league.
 LEAGUES = {
     "premier-league": (17, 1980, 5487), "la-liga": (8, 2196, 5490), "serie-a": (23, 2436, 5488), "bundesliga": (35, 1842, 5874),
     "ligue-1": (34, 2036, 6267), "brasileirao-serie-a": (325, 1834, 6310), "a-league-men": (136, 1766, 6782),
     "championship": (18, 1977, 5938), "eredivisie": (37, 1928, 6312),
 }
-# Betfair's competitions. It has no SofaScore id, so matches are paired on league, kickoff and both names.
-COMPETITIONS = {"premier-league": 10932509, "championship": 7129730, "la-liga": 117, "serie-a": 81, "bundesliga": 59, "ligue-1": 55, "a-league-men": 12117172}
+# Betfair's competitions. The last two had no markets on 26 December 2026, so their numbers have not been seen to work yet.
+COMPETITIONS = {"premier-league": 10932509, "championship": 7129730, "la-liga": 117, "serie-a": 81, "bundesliga": 59, "ligue-1": 55, "a-league-men": 12117172,
+                "eredivisie": 9404054, "brasileirao-serie-a": 13}
 EXCHANGE = "/api/betfair/v1"
 MARKETS = 24  # ids in one call, two for each match. The provider takes 25
 BEFORE = timedelta(hours=18), timedelta(hours=36)
 LATE = timedelta(minutes=10), timedelta(minutes=150)
 AFTER = timedelta(hours=3), timedelta(days=14)
 LINK_AHEAD, LINK_AGAIN = timedelta(days=4), timedelta(days=2)
+URGENT = timedelta(hours=22)  # Betfair waits until a match is this close, so that a whole round fits in one call
 NOT_PLAYED = ("postponed", "cancelled", "canceled")
 
 
@@ -71,14 +79,14 @@ def fetch(url: str, headers: dict, timeout: int) -> Answer:
     return Answer(status, {k.lower(): v for k, v in seen.items()}, gzip.decompress(body) if body[:2] == b"\x1f\x8b" else body)
 
 
-def allowance(headers: dict, reserve: int, spent_today: int) -> int:
+def allowance(headers: dict, reserve: int, spent_today: int, burst: int = 1) -> int:
     """Calls that may still be made today when what is left is spread evenly over the days until the quota is renewed."""
     try:
         left, seconds = int(headers["x-ratelimit-requests-remaining"]), int(headers["x-ratelimit-requests-reset"])
     except (KeyError, TypeError, ValueError):
         return 0
     free, days = left - reserve, max(1, ceil(seconds / 86400))
-    return max(0, min(free, ceil((free + spent_today) / days) - spent_today))
+    return max(0, min(free, burst * ceil((free + spent_today) / days) - spent_today))
 
 
 @dataclass
@@ -111,7 +119,7 @@ class Source:
             return None
         self.calls, self.spent = self.calls + 1, self.spent + 1
         at = self.clock()
-        self.budget = allowance(answer.headers, RESERVE[self.name], self.spent)
+        self.budget = allowance(answer.headers, RESERVE[self.name], self.spent, BURST.get(self.name, 1))
         if answer.status != 200:
             self.problem = f"status {answer.status}"
             return None
@@ -131,7 +139,7 @@ def open_source(db, name: str, keys: list[str], now: datetime, **options) -> Sou
     recent = list(db[RAW_OTHER_BOOKS].find({"source": name, "fetched_at": {"$gte": now - timedelta(days=1)}}, {"quota": 1, "fetched_at": 1}))
     source = Source(name, keys, spent=len(recent), **options)
     if recent:
-        source.budget = allowance(max(recent, key=lambda r: r["fetched_at"])["quota"], RESERVE[name], len(recent))
+        source.budget = allowance(max(recent, key=lambda r: r["fetched_at"])["quota"], RESERVE[name], len(recent), BURST.get(name, 1))
     return source
 
 
@@ -154,7 +162,7 @@ def link_rows(fixtures: list[dict], league: str, at: datetime) -> list[dict]:
 
 def _links(db, source: Source, coming: dict, now: datetime) -> list[dict]:
     """Ask again for a league that has a match within four days without a link, at most every second day."""
-    known = {r["match_key"] for r in db[OTHER_BOOK_LINKS].find({"match_key": {"$in": list(coming)}}, {"match_key": 1})} if coming else set()
+    known = {r["match_key"] for r in db[OTHER_BOOK_LINKS].find({"match_key": {"$in": list(coming)}}, {"match_key": 1, "fixture_id": 1}) if r.get("fixture_id")} if coming else set()
     asked = {(r.get("query") or {}).get("tournamentId") for r in db[RAW_OTHER_BOOKS].find(
         {"source": ODDSPAPI, "kind": "links", "fetched_at": {"$gte": now - LINK_AGAIN}}, {"query": 1})}
     rows = []
@@ -168,21 +176,38 @@ def _links(db, source: Source, coming: dict, now: datetime) -> list[dict]:
     return rows
 
 
-def _goals(source: Source, links: list[dict]) -> list[dict]:
-    leagues = sorted({x for r in links for x in LEAGUES[r["league_key"]][1:] if x})
-    matches = {r["pinnacle_id"]: r for r in links if r.get("pinnacle_id")}
-    if not leagues or not matches:
-        return []
-    found = source.get("/kit/v1/markets", "goals", sport_id=1, league_ids=",".join(map(str, leagues)), is_have_odds="true", event_type="prematch")
+def pair(events: dict, links: list[dict], names: dict) -> dict:
+    """match_key -> event id. events: id -> home, away, start. Paired only when exactly one event fits, and that event fits no other match."""
+    fits = {}
+    for link in links:
+        f = names[link["match_key"]]
+        fits[link["match_key"]] = [number for number, e in events.items() if abs(e["start"] - link["start_time"]) <= timedelta(minutes=15)
+                                   and same_team(e["home"], f.get("home_team_name") or "") and same_team(e["away"], f.get("away_team_name") or "")]
+    taken = [number for found in fits.values() for number in found]
+    return {key: found[0] for key, found in fits.items() if len(found) == 1 and taken.count(found[0]) == 1}
+
+
+def _goals(source: Source, links: list[dict], names: dict) -> tuple[list[dict], dict]:
+    """Price rows, and the Pinnacle id of every match that was found."""
+    leagues = sorted({x for r in links for x in LEAGUES[r["league_key"]][1:]})
+    found = source.get("/kit/v1/markets", "goals", sport_id=1, league_ids=",".join(map(str, leagues)), is_have_odds="true", event_type="prematch") if leagues else None
     if not found:
-        return []
+        return [], {}
     data, at = found
-    return [row for event, book in from_pinnacle(data).items() if event in matches and matches[event]["start_time"] > at
-            for row in price_rows(matches[event]["match_key"], {"pinnacle": book}, "now", at, PINNACLE)]
+    events, ids = {}, {}
+    for e in data.get("events") or []:
+        if e.get("parent_id") is None:
+            events.setdefault(e["league_id"], {})[e["event_id"]] = dict(home=e["home"], away=e["away"], start=datetime.fromisoformat(e["starts"].replace("Z", "")).replace(tzinfo=UTC))
+    for league, (_, number, _) in LEAGUES.items():
+        mine, there = [r for r in links if r["league_key"] == league], events.get(number, {})
+        ids |= pair(there, mine, names) | {r["match_key"]: r["pinnacle_id"] for r in mine if r.get("pinnacle_id") in there}  # an id we already have is safer
+    books, start = from_pinnacle(data), {r["match_key"]: r["start_time"] for r in links}
+    return [row for key, event in ids.items() if event in books and start[key] > at
+            for row in price_rows(key, {"pinnacle": books[event]}, "now", at, PINNACLE)], ids
 
 
 def _before(db, papi: Source, bet365: Source, links: list[dict], now: datetime) -> list[dict]:
-    due = sorted((r for r in links if BEFORE[0] < r["start_time"] - now <= BEFORE[1]), key=lambda r: (r["start_time"], r["match_key"]))
+    due = sorted((r for r in links if r.get("fixture_id") and BEFORE[0] < r["start_time"] - now <= BEFORE[1]), key=lambda r: (r["start_time"], r["match_key"]))
     read = {r["match_key"] for r in db[OTHER_BOOK_PRICES].find({"match_key": {"$in": [r["match_key"] for r in due]}, "source": ODDSPAPI, "moment": "now"},
                                                               {"match_key": 1})} if due else set()
     rows = []
@@ -218,51 +243,56 @@ def _late(db, bet365: Source, now: datetime) -> list[dict]:
 
 
 def pair_betfair(found: dict, links: list[dict], names: dict) -> list[dict]:
-    """found: market type -> Betfair's events. A match is paired only when exactly one event fits, and that event fits no other match."""
+    """found: market type -> Betfair's events. Only events with every market count."""
     events = {}
     for kind, rows in found.items():
         for e in rows:
             if e.get("market"):
-                events.setdefault(e["event_id"], dict(name=e["name"], start=datetime.fromisoformat(e["start_time"].replace("Z", "+00:00")), markets={}))["markets"][kind] = e["market"]["market_id"]
-    fits = {}
-    for link in links:
-        f = names[link["match_key"]]
-        for event, e in events.items():
-            home, _, away = e["name"].partition(" v ")
-            if abs(e["start"] - link["start_time"]) <= timedelta(minutes=15) and len(e["markets"]) == len(found) and same_team(home, f["home_team_name"] or "") and same_team(away, f["away_team_name"] or ""):
-                fits.setdefault(link["match_key"], []).append(event)
-    taken = [e for found_events in fits.values() for e in found_events]
-    return [{**link, "betfair_id": fits[link["match_key"]][0], "betfair_markets": sorted(events[fits[link["match_key"]][0]]["markets"].values())}
-            for link in links if len(fits.get(link["match_key"], [])) == 1 and taken.count(fits[link["match_key"]][0]) == 1]
+                home, _, away = e["name"].partition(" v ")
+                events.setdefault(e["event_id"], dict(home=home, away=away, start=datetime.fromisoformat(e["start_time"].replace("Z", "+00:00")), markets={}))["markets"][kind] = e["market"]["market_id"]
+    events = {number: e for number, e in events.items() if len(e["markets"]) == len(found)}
+    ids = pair(events, links, names)
+    return [{**r, "betfair_id": ids[r["match_key"]], "betfair_markets": sorted(events[ids[r["match_key"]]]["markets"].values())} for r in links if r["match_key"] in ids]
 
 
-def _betfair_links(db, source: Source, links: list[dict], coming: dict, now: datetime) -> list[dict]:
-    """Two calls per league, when it has a match within four days without Betfair's ids, at most every second day."""
+def _betfair_list(db, source: Source, links: list[dict], names: dict, now: datetime) -> tuple[list[dict], list[dict]]:
+    """Two calls per league, when it has a match within 36 hours without Betfair's ids, at most every second day. The answer holds the prices too."""
     asked = {(r.get("query") or {}).get("competition_id") for r in db[RAW_OTHER_BOOKS].find(
         {"source": BETFAIR, "kind": "links", "fetched_at": {"$gte": now - LINK_AGAIN}}, {"query": 1})}
-    rows = []
+    paired, prices = [], []
     for league, competition in COMPETITIONS.items():
-        missing = [r for r in links if r["league_key"] == league and not r.get("betfair_id")]
-        if competition in asked or not any(r["start_time"] <= now + LINK_AHEAD for r in missing):
+        mine = [r for r in links if r["league_key"] == league]
+        if competition in asked or not any(r["start_time"] <= now + BEFORE[1] and not r.get("betfair_id") for r in mine) or source.budget is not None and source.budget < 2:
             continue
-        found = {}
+        found, at = {}, now
         for kind in ("MATCH_ODDS", "OVER_UNDER_25"):
             answer = source.get(f"{EXCHANGE}/event/upcoming", "links", sport_id=1, competition_id=competition, market_type=kind, currency="GBP", sort="start_time", page=1)
             if answer:
-                found[kind] = answer[0].get("events") or []
-        if len(found) == 2:
-            rows += pair_betfair(found, missing, coming)
-    return rows
+                found[kind], at = answer[0].get("events") or [], answer[1]
+        if len(found) < 2:
+            continue
+        paired += (rows := pair_betfair(found, mine, names))
+        books = from_betfair([{**e["market"], "event": e} for events in found.values() for e in events if e.get("market")])
+        prices += [p for r in rows if r["start_time"] > at for p in price_rows(r["match_key"], {"betfair": books[r["betfair_id"]]}, "now", at, BETFAIR, r["betfair_id"])]
+    return paired, prices
 
 
-def _exchange(db, source: Source, links: list[dict], read_now: set, now: datetime) -> list[dict]:
-    """Betfair for the matches the other books were just read for, then once more shortly before kickoff when there is a bet."""
-    known = {r["match_key"]: r for r in links if r.get("betfair_id")}
-    window = {"match_start_time": {"$gte": now + LATE[0], "$lte": now + LATE[1]}, "bet": {"$ne": None}}
-    soon = {r["match_key"] for name in (COUNT_TIPS, OTHER_BOOK_TIPS) for r in db[name].find(window, {"match_key": 1})} & set(known)
-    soon -= {r["match_key"] for r in db[OTHER_BOOK_PRICES].find({"match_key": {"$in": sorted(soon)}, "source": BETFAIR, "moment": "late"}, {"match_key": 1})} if soon else set()
+def _exchange(db, source: Source, links: list[dict], read_now: set, listed: set, now: datetime) -> list[dict]:
+    """Betfair for every match: shortly before kickoff first, since that moment never returns, then a day before.
+
+    read_now: matches the other books were just read for. listed: matches whose price came with the list in this pass.
+    """
+    known = {r["match_key"]: r for r in sorted(links, key=lambda r: (r["start_time"], r["match_key"])) if r.get("betfair_id")}
+    near = [k for k, r in known.items() if r["start_time"] - now <= BEFORE[1]]
+    seen = list(db[OTHER_BOOK_PRICES].find({"match_key": {"$in": near}, "source": BETFAIR}, {"match_key": 1, "moment": 1, "fetched_at": 1})) if near else []
+    closed = {r["match_key"] for r in seen if r["moment"] == "late"}
+    late = [k for k in near if LATE[0] <= known[k]["start_time"] - now <= LATE[1] and k not in closed]
+    done = listed | {r["match_key"] for r in seen if r["moment"] == "now" and known[r["match_key"]]["start_time"] - r["fetched_at"] <= BEFORE[1]}
+    wait = [k for k in near if k not in done and known[k]["start_time"] - now > LATE[1]]
+    if not any(known[k]["start_time"] - now <= URGENT for k in wait):
+        wait = []
     rows = []
-    for moment, keys in (("now", sorted(read_now & set(known))), ("late", sorted(soon))):
+    for moment, keys in (("late", late), ("now", [k for k in known if k in read_now - listed or k in wait])):
         for i in range(0, len(keys), MARKETS // 2):
             part = {known[k]["betfair_id"]: k for k in keys[i:i + MARKETS // 2]}
             found = source.get(f"{EXCHANGE}/market/prices", "exchange", market_ids=",".join(m for k in part.values() for m in known[k]["betfair_markets"]), currency="GBP")
@@ -283,7 +313,7 @@ def _after(db, papi: Source, now: datetime) -> list[dict]:
         done |= {r["match_key"] for r in db[OTHER_BOOK_PRICES].find({**where, "moment": "closing"}, {"match_key": 1})}
     rows = []
     for key in keys:
-        if key in done or key not in links:
+        if key in done or not links.get(key, {}).get("fixture_id"):
             continue
         found = papi.get("/fixtures/odds/clv", "after", fixtureId=links[key]["fixture_id"], bookmakers="bet365,pinnacle,unibet")
         if not found:
@@ -299,23 +329,28 @@ def collect(db, keys: list[str], now: datetime, *, write: bool, transport=fetch,
     coming = {f["match_key"]: f for f in db[FIXTURES_CANONICAL].find({"start_time": {"$gt": now, "$lte": now + timedelta(days=8)}, "league_key": {"$in": list(LEAGUES)}},
                                                                      {"match_key": 1, "start_time": 1, "league_key": 1, "status_type": 1, "home_team_name": 1, "away_team_name": 1})
               if f.get("status_type") not in NOT_PLAYED}
-    fresh = _links(db, papi, coming, now)
-    links = {r["match_key"]: r for r in db[OTHER_BOOK_LINKS].find({"start_time": {"$gt": now, "$lte": now + timedelta(days=8)}})}
-    fresh = [{**{k: v for k, v in links.get(r["match_key"], {}).items() if k != "_id"}, **r} for r in fresh]  # keeps Betfair's ids
-    links |= {r["match_key"]: r for r in fresh}
-    links = [r for k, r in links.items() if k in coming and r["start_time"] > now]
-    # The bets come first: a closing price can be read for two weeks, a price before kickoff only once.
-    rows = _goals(pinnacle, links) + _late(db, bet365, now) + _before(db, papi, bet365, links, now)
-    paired = {r["match_key"]: r for r in _betfair_links(db, betfair, links, coming, now)}
-    links = [paired.get(r["match_key"], r) for r in links]
-    rows += _exchange(db, betfair, links, {r["match_key"] for r in rows if r["moment"] == "now" and r["source"] == ODDSPAPI}, now) + _after(db, papi, now)
-    fresh = [*({r["match_key"]: r for r in fresh} | {k: {n: v for n, v in r.items() if n != "_id"} for k, r in paired.items()}).values()]
+    stored = {r["match_key"]: {k: v for k, v in r.items() if k != "_id"} for r in db[OTHER_BOOK_LINKS].find({"match_key": {"$in": list(coming)}})} if coming else {}
+    listed = {r["match_key"]: r for r in _links(db, papi, coming, now) if r["match_key"] in coming}
+    # Our own fixtures decide which matches there are and when they start. The sources only add their ids.
+    links = {k: {**stored.get(k, {}), **listed.get(k, {}), "match_key": k, "league_key": f["league_key"], "start_time": f["start_time"]} for k, f in coming.items()}
+    # What cannot be read again comes first: a closing price can be read for two weeks, a price before kickoff only once.
+    rows, ids = _goals(pinnacle, list(links.values()), coming)
+    for key, number in ids.items():
+        links[key]["pinnacle_id"] = number
+    rows += _late(db, bet365, now) + _before(db, papi, bet365, list(links.values()), now)
+    paired, prices = _betfair_list(db, betfair, list(links.values()), coming, now)
+    links |= {r["match_key"]: r for r in paired}
+    rows += prices + _exchange(db, betfair, list(links.values()), {r["match_key"] for r in rows if r["moment"] == "now" and r["source"] == ODDSPAPI}, {r["match_key"] for r in prices}, now)
+    rows += _after(db, papi, now)
+    fresh = [r for k, r in links.items() if r != stored.get(k) and (k in stored or len(r) > 3)]
     if write:
         raw = [r for s in sources for r in s.raw]
         for name, part, key, insert in ((RAW_OTHER_BOOKS, raw, "raw_key", True), (OTHER_BOOK_LINKS, fresh, "match_key", False), (OTHER_BOOK_PRICES, rows, "price_key", True)):
             if part:
                 upsert_rows(db[name], part, key_fields=(key,), insert_only=insert)
-    report = dict(matches=len(coming), linked=len(links), new_links=len(fresh), on_betfair=sum(bool(r.get("betfair_id")) for r in links), prices=len(rows), write=write,
+    report = dict(matches=len(coming), new_links=len(fresh), prices=len(rows), write=write,
+                  on={name: sum(bool(r.get(field)) for r in links.values()) for name, field in ((ODDSPAPI, "fixture_id"), (PINNACLE, "pinnacle_id"), (BETFAIR, "betfair_id"))},
+                  read={b: len({r["match_key"] for r in rows if r["book"] == b}) for b in GOALS_ONLY},
                   moments={m: len({r["match_key"] for r in rows if r["moment"] == m}) for m in ("now", "late", "opening", "closing")},
                   sources={s.name: dict(calls=s.calls, left_today=s.budget, problem=s.problem) for s in sources})
     return report, rows
