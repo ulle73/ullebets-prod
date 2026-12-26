@@ -8,12 +8,14 @@ import { HabitTable, type HabitSide } from '../components/habits/HabitTable';
 import { BookedNote, BookedTable } from '../components/habits/BookedTable';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../components/habits/ShooterTable';
 import { TeamKeys } from '../components/habits/TeamKeys';
+import { TeamMatches } from '../components/TeamMatches';
 import { Skeleton } from '../components/Skeleton';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
 import { TeamLeagueComparisonChart } from '../components/TeamLeagueComparisonChart';
 import { useTeam } from '../data/queries';
 import { findings, groupsIn, type TraitGroup } from '../domain/habits';
+import { ordinal } from '../domain/recent';
 import { buildTeamStatChartRows, type ProfileContextKey } from '../domain/team-stats';
 
 export function TeamPage(){
@@ -31,6 +33,7 @@ export function TeamPage(){
      {league?<EntityLink kind="league" id={league.leagueKey} className="team-profile-header__league">{league.leagueName??'Liga'}</EntityLink>:<span className="team-profile-header__league">Lagprofil</span>}
      <PageTitle name={team.teamName??team.teamKey} /><h1>{team.teamName??team.teamKey}</h1>
      <div className="team-profile-header__meta">
+      {data.context?.place?<span><strong>{ordinal(data.context.place.position)}</strong> av {data.context.place.teams}, {data.context.place.points} poäng</span>:null}
       {team.optaRank!==null?<span>Opta-rank <strong>#{team.optaRank}</strong></span>:null}
       {team.optaRating!==null?<span>Rating <strong>{team.optaRating.toLocaleString('sv-SE')}</strong></span>:null}
      </div>
@@ -44,6 +47,7 @@ export function TeamPage(){
     {league?<EntityLink kind="league" id={league.leagueKey} className="team-profile-header__league-link">Öppna ligan</EntityLink>:null}
    </div>
   </header>
+  <TeamMatches teamKey={team.teamKey} matches={data.matches} recent={data.context?.recent??[]}/>
   {habits&&sides.length?<>
    <section className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
    <section className="team-section"><header><h2>Skyttar</h2>{habits.shooters.length>0&&<ShooterChoice {...choice}/>}</header><MissingShots shooters teams={[{name:teamName,habits}]}/>{habits.shooters.length>0&&<><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></>}</section>

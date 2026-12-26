@@ -1263,21 +1263,27 @@ select.builder-pick { appearance:none; field-sizing:content; padding:0 18px 0 0;
 .analytics-periods[hidden] { display:none; }
 
 .recent__teams { padding:16px 16px 4px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:26px 34px; }
-.recent__team h3 { margin:0; font-size:15px; font-weight:600; }
+.recent__team :is(h2,h3) { margin:0; font-size:15px; font-weight:600; }
 .recent__team > p { margin:4px 0 8px; color:var(--color-text-secondary); font-size:13px; line-height:1.5; }
-.recent__team > p strong { color:var(--color-text); white-space:nowrap; }
 .recent table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
 .recent :is(th,td) { padding:8px 0; text-align:right; white-space:nowrap; }
 .recent th:first-child { text-align:left; white-space:normal; font-weight:500; }
 .recent thead th { padding-top:0; color:var(--color-text-secondary); font-size:12px; font-weight:600; }
 .recent tbody tr { border-top:1px solid var(--color-border); }
 .recent :is(th,td) + td,.recent th + th { padding-left:14px; }
-.recent tbody a { display:flex; align-items:center; gap:10px; color:inherit; text-decoration:none; }
-.recent tbody a:hover { text-decoration:underline; }
-.recent tbody .team-crest { flex:none; width:22px; height:22px; border:0; background:transparent; }
+.recent :is(tbody,.next-matches) a { display:flex; align-items:center; gap:10px; color:inherit; text-decoration:none; }
+.recent :is(tbody,.next-matches) a:hover { text-decoration:underline; }
+.recent :is(tbody,.next-matches) .team-crest { flex:none; width:22px; height:22px; border:0; background:transparent; }
 .recent small { display:block; margin-top:1px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
 .recent__chip { display:inline-block; width:22px; margin-right:9px; border-radius:6px; background:var(--color-elevated); font-size:12px; line-height:22px; text-align:center; }
 .recent__chip.is-V { background:color-mix(in srgb,var(--color-over) 24%,transparent); }
 .recent__chip.is-F { background:color-mix(in srgb,#ff8a93 24%,transparent); }
 .recent__chances { color:var(--color-text-secondary); }
 .match-team__copy small { text-transform:none; letter-spacing:0; }
+.next-matches { margin:8px 0 0; padding:0; list-style:none; font-size:14px; font-weight:500; }
+.next-matches li { padding:9px 0; }
+.next-matches li + li { border-top:1px solid var(--color-border); }
+.team-matches { border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); }
+.team-matches .habit-note { padding:0 16px 14px; }
+.team-profile-header .team-profile-header__meta { flex-wrap:wrap; }
+.team-profile-header .team-profile-header__meta span { display:inline; }

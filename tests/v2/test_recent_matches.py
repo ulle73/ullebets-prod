@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from ullebets_v2.read_api import recent
 from ullebets_v2.read_api.recent import read_recent
 
 
@@ -39,3 +40,15 @@ def test_newest_first_from_the_teams_own_side_without_later_or_stopped_matches()
     assert found["home"][1]["expectedScored"] is None  # one side alone says nothing
     assert [(row["matchKey"], row["scored"]) for row in found["away"]] == [("m9", 0)]
     assert [row["matchKey"] for row in found["meetings"]] == ["m9"]
+
+
+def test_a_team_gets_its_last_results_and_no_place_without_a_table(monkeypatch) -> None:
+    monkeypatch.setattr(recent, "read_league_table", lambda database, league: None)
+    database = {"match_results_canonical": Collection([match(day, "a", "x", (1, 0)) for day in range(1, 8)]), "fixtures_canonical": Collection([]),
+                "match_stats_canonical": Collection([])}
+    monkeypatch.setattr(recent.service, "utc_now", lambda: datetime(2026, 12, 7, tzinfo=UTC))
+
+    found = recent.read_team_context(database, "a", "league")
+
+    assert [row["matchKey"] for row in found["recent"]] == ["m6", "m5", "m4", "m3", "m2"]
+    assert found["place"] is None

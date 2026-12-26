@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The team page starts with the next matches, the last results and the place in the table
+
+Status: `VERIFIED` locally on live data read only, not published. No database writes.
+
+- Objective: every row of the new league table links to a team page, which had no next match, no place and its results at the very bottom.
+- New: `read_team_context` in `read_api/recent.py`, `context` in the team answer, `TeamMatches.tsx` (next three, last five with chances),
+  `ResultRows.tsx` shared with the match page, place, points and number of teams in the header (needs a stored league table).
+- Found while looking at the page: Arsenal's matches of 2025-11-08 and 2026-08-21 have no stored result and still count as `upcoming`, so
+  they were shown as next. The list now goes by the clock and a test covers it. The missing results themselves are not fetched.
+- The whole team answer took 0.5 to 0.7 s on live data from this computer. Not compared with the answer before the change.
+- Checks: Python 352 + 202 + 253 + 295 = 1,102 passed. Frontend 163 passed, types, lint and build clean. Final version seen at 360 px, no
+  overflow; at 1366 px only the version before the border, the line breaks and the clock were changed was looked at.
+- Next justified test: after publishing, one team page in each league.
+
 ### 2026-12-26 - The last results on the match page, with what the chances were worth, and the place in the table
 
 Status: `VERIFIED` locally on live data read only, not published. No database writes. Comparison with other sites `PARTIAL`.

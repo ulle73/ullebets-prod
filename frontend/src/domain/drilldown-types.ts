@@ -1,4 +1,4 @@
-import type { MatchContext } from './recent';
+import type { MatchContext, TeamContext } from './recent';
 import type { Standings } from './standings';
 import type { AutoSelection, ForwardResult, LeagueResponse, MatchDetailResponse, TeamProfileContext, TeamProfileGame, TeamResponse } from './types';
 
@@ -30,6 +30,7 @@ export interface RichTeamProfileContext extends Omit<TeamProfileContext, 'games'
 }
 
 export interface RichTeamResponse extends Omit<TeamResponse, 'contexts'> {
+  context?: TeamContext | null;
   contexts: {
     home: RichTeamProfileContext | null;
     away: RichTeamProfileContext | null;

@@ -12,6 +12,10 @@ export interface MatchContext { home: RecentMatch[]; away: RecentMatch[]; meetin
 /** 1:a, 2:a, 3:e, 11:e, 21:a */
 export const ordinal = (n: number) => `${n}:${[1, 2].includes(n % 10) && ![11, 12].includes(n % 100) ? 'a' : 'e'}`;
 
+export interface TeamContext { recent: RecentMatch[]; place: (Place & { teams: number }) | null }
+
+export const one = (value: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export const outcome = (match: RecentMatch) => (match.scored > match.conceded ? 'V' : match.scored < match.conceded ? 'F' : 'O');
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
@@ -25,4 +29,10 @@ export function summary(matches: RecentMatch[]) {
     chances: matches.length > 0 && measured.length === matches.length
       ? { scored: sum(matches.map((match) => match.expectedScored!)), conceded: sum(matches.map((match) => match.expectedConceded!)) } : null,
   };
+}
+
+export function summaryText(matches: RecentMatch[]): string {
+  const { points, scored, conceded, chances } = summary(matches);
+  const worth = chances ? `, chanser ${one(chances.scored)}–${one(chances.conceded)}` : '';
+  return `${points} poäng på ${matches.length} ${matches.length === 1 ? 'match' : 'matcher'}. Mål ${scored}–${conceded}${worth}.`;
 }

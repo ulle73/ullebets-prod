@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ullebets_v2.read_api import service
-from ullebets_v2.read_api.recent import read_context
+from ullebets_v2.read_api.recent import read_context, read_team_context
 from ullebets_v2.support.tables import read_league_table
 from ullebets_v2.storage.collections import (
     FIXTURES_CANONICAL,
@@ -115,9 +115,10 @@ def read_team(database: Any, team_key: str) -> dict[str, Any] | None:
     payload = service.read_team(database, team_key)
     if payload is None:
         return None
-    contexts = service._together(**{
+    league_key = (payload["league"] or {}).get("leagueKey")
+    read = service._together(context=lambda: read_team_context(database, team_key, league_key), **{
         side: (lambda side=side: _enrich_profile_games(database, team_key, payload["contexts"].get(side))) for side in ("home", "away")})
-    return {**payload, "contexts": contexts}
+    return {**payload, "contexts": {side: read[side] for side in ("home", "away")}, "context": read["context"]}
 
 
 def _selection_row(row: dict[str, Any], fixture: dict[str, Any]) -> dict[str, Any]:
