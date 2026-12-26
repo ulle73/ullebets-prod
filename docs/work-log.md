@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Equalisers, goals before the break, and the missing shooter
+
+Status: two read-only measurements run, rules written before the only run of each. Three beliefs added locally. Not published.
+
+- New `scripts/offline_v2/measure_goal_timing.py`. Four numbers, z 3, two halves of the season (split 2026-09-15).
+  - Equaliser up to minute 80, 346 in 296 matches against 2,388 other level moments: shots after it -0.02 [-0.59, +0.56] beyond the expected, `NO`.
+    Goals after it -0.09 [-0.23, +0.04] z -1.4, `OPEN` by the rule since a loss of 0.2 goals is not ruled out; a gain above 0.04 is.
+    The team that equalised won 30.1 %, drew 35.8 %, lost 34.1 %.
+  - Goal from minute 41 to the break, 183 of 867 matches, same half-time score: goals after it -0.08 [-0.30, +0.14], shots +0.77 [-0.06, +1.59]. `OPEN`.
+    The check that had to be large was: +1.74 shots before the break, z 5.1.
+  - Most xG in the match: won 58.4 %, drew 22.9 %, lost 18.7 % of 1,409 matches. Described, not predicted: the xG holds the goals themselves.
+- New `scripts/offline_v2/measure_missing_shooter.py`: `BLOCKED` on data. Being away is read as no trace in three matches in a row. Only 10 absences and
+  38 matches, all after the split. Shots x 0.87, on target x 0.89, xG x 0.83, goals x 0.76, all `OPEN`; the shots interval could not even be
+  drawn. Not on the site, and the rule is not loosened now that the number is seen.
+- Next justified test: the missing shooter again with real lineups (saved from 2026-12-26), or at once if the player statistics are ever filled in, since
+  they say who played. That needs the user's yes.
+- Statistik > Stämmer det? has 40 beliefs. Checks: frontend 196 passed, types, lint and build clean. No Python product code changed.
+
 ### 2026-12-26 - A shorter match page on a phone
 
 Status: `VERIFIED` locally, looked at during a live match. Not published.
