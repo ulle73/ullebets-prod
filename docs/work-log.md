@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Chance of over and under for a team's tackles and throw-ins
+
+Status: `VERIFIED` offline and in a local preview, not published. No database writes. Value against odds `UNPROVEN`.
+
+- `scripts/offline_v2/test_count_lines.py`, read only: the expected counts of the match page with weights unchanged, spread fitted on 387
+  matches before 2026-09-15, checked on 969 later ones (276 in Championship and Eredivisie; goal kicks 693, none there). Gate written before
+  the first run: z >= 3 against the league mean, every tenth of the over chances at most 5 points off for lines three below to three above
+  the forecast, and every fifth at most 5 points off at the line nearest the league mean.
+- `PASSED` per team: tackles z 7.63, worst tenth 2.4, worst fifth 3.8. Throw-ins z 7.41, 2.0 and 2.6.
+- `FAILED`: goal kicks per team (worst fifth 6.1). Both teams together, added after the first run with the same gate: tackles 5.9,
+  throw-ins 7.3, goal kicks z 2.32. None of them is shown and the limit was not moved. Six combinations were tried in all.
+- Weights and later matches are those already used for the counts themselves, so only the spread and the chances are a fresh check.
+- New "Över eller under" under "Väntat i matchen" (`CountLines.tsx`, `domain/count-lines.ts`): pick tackles or throw-ins and one of the seven
+  tested lines per team, see the chance and the break-even odds. Same numbers as Python to five decimals. The text says that it is not tested
+  against odds and that the bookmaker may count in another way. Works with the profiles already stored; no profile job needed.
+- We store no odds for tackles or throw-ins (`market_snapshots` has corners, shots, shots on goal, offsides and yellow cards).
+- Tests: frontend 155 passed (35 files), tsc, eslint and build clean. No overflow at 360 or 1366 px. No change to Python that is run live.
+- Next justified test: rerun unchanged after at least 300 new matches.
+
 ### 2026-12-26 - A match being played says so, and the shortcuts on the match page land right
 
 Status: `VERIFIED` in a local preview against the live read API, not published. No database writes.

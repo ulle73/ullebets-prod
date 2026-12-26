@@ -1,5 +1,7 @@
 import { count } from '../../domain/count-bets';
+import { hasLines } from '../../domain/count-lines';
 import { COUNT_NAMES, type ExpectedCount } from '../../domain/habits';
+import { CountLines } from './CountLines';
 
 /** Fouls, cards, tackles and the like to expect from each team, beside the league's normal at the same venue. */
 export function ExpectedCounts({ rows, homeName, awayName }: { rows: ExpectedCount[]; homeName: string; awayName: string }) {
@@ -20,7 +22,8 @@ export function ExpectedCounts({ rows, homeName, awayName }: { rows: ExpectedCou
           </tbody>
         </table>
       </div>
-      <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Vi visar ingen chans för över eller under: den höll inte i vårt test av fouls, gula kort och offside, och är inte testad för de andra.</p>
+      <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. {rows.some((row) => hasLines(row.stat)) ? 'Chansen för över och under visas bara för tacklingar och inkast. För de andra höll den inte i vårt test.' : 'Vi visar ingen chans för över eller under, för den höll inte i vårt test.'}</p>
+      <CountLines rows={rows} homeName={homeName} awayName={awayName} />
     </section>
   );
 }

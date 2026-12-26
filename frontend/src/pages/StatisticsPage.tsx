@@ -127,7 +127,7 @@ export function StatisticsPage() {
             : coming ? (schedule.isLoading ? <Skeleton title="Hämtar matcherna" rows={10} /> : forecasts.length ? <>
               <UpcomingCounts rows={forecasts.slice(0, limit)} stat={stat} />
               {forecasts.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
-              <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Listan är inga speltips: chansen för över eller under höll inte i vårt test av fouls, gula kort och offside, och är inte testad för de andra.</p>
+              <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Listan är inga speltips. För tacklingar och inkast kan du öppna matchen och se chansen för över och under. För de andra höll den inte i vårt test.</p>
             </> : <StateNotice state="empty" title="Inget att visa just nu" detail="De väntade antalen räknas fram en gång per dygn för matcher som är inlagda. Prova en annan liga eller kom tillbaka senare." />)
             : cards ? (booked.length ? <>
               <BookedTable rows={booked.slice(0, limit)} />

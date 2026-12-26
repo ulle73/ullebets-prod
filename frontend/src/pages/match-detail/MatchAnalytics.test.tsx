@@ -194,7 +194,7 @@ describe('match analytics page', () => {
   it('shows habits, shooters and the live count only when the habits are calculated', async () => {
     const trait = (value: number, clear: boolean) => ({ value, leagueAverage: 13, expected: value, matches: 15, clear, rank: 1, teams: 20 });
     const habits = (shots: number, name: string) => ({
-      version: 'habits_v1', matches: 15, goals: { home: 1.5, away: 1.2, scored: shots / 14, given: 1 }, nextCounts: { fouls: { home: 11, away: 12, own: 0, drawn: 0 } },
+      version: 'habits_v1', matches: 15, goals: { home: 1.5, away: 1.2, scored: shots / 14, given: 1 }, nextCounts: { fouls: { home: 11, away: 12, own: 0, drawn: 0 }, totalTackle: { home: 16.2, away: 16.2, own: 0, drawn: 0 }, throwIns: { home: 21, away: 18.4, own: 0, drawn: 0 } },
       booked: [{ playerId: 1, name: `${name} 1`, position: 'F', matches: 3, cards: 1, last: [0, 1, 0], order: 0.12 }], traits: { shots: trait(shots, shots > 15), shotsAgainst: trait(13, false) }, form: {},
       shooters: Array.from({ length: 6 }, (_, index) => ({ playerId: index, name: `${name} ${index + 1}`, position: 'F', matches: 10, shots: 20, onTarget: 9, matchesWithShot: 9, matchesOnTarget: 5, last: [1], lastOnTarget: [1], nextShot: 0.8 - index / 10, nextOnTarget: 0.4 })),
     });
@@ -214,6 +214,13 @@ describe('match analytics page', () => {
     expect(jumps).toEqual(['Lagen', 'Väntat', 'Skyttar', 'Kort', 'Live', 'Statistik', 'Ställning']);
     for (const id of ['lagen', 'vantat', 'skyttar', 'kort', 'live', 'lagstatistik', 'stallning']) expect(document.getElementById(id)).not.toBeNull();
     expect(screen.getByRole('region', { name: 'Får kort oftare än andra' })).toHaveTextContent('1 av 3');
+
+    const expected = screen.getByRole('region', { name: 'Väntat i matchen' });
+    expect(within(expected).getAllByText('Över')[0]!.nextElementSibling).toHaveTextContent('45 %');
+    await user.selectOptions(within(expected).getAllByLabelText('Lina')[0]!, '19.5');
+    expect(within(expected).getAllByText('Över')[0]!.nextElementSibling).toHaveTextContent('24 %rättvist odds 4,18');
+    await user.click(within(expected).getByRole('button', { name: 'Inkast' }));
+    expect(within(expected).getAllByText('Över')[0]!.nextElementSibling).toHaveTextContent('44 %');
 
     const shooters = screen.getByRole('region', { name: 'Skyttar' });
     expect(within(shooters).queryByText('Hemma 6')).not.toBeInTheDocument();
