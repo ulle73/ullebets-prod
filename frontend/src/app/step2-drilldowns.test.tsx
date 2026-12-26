@@ -104,7 +104,7 @@ describe('step 2 drilldown pages',()=>{
  });
 
  it('match page shows result, market odds, actuals and registered forward evidence',async()=>{
-  renderApp('/matcher/m1',{'/api/v1/dashboard':emptyDashboard,'/api/v1/matches/m1':{
+  renderApp('/matcher/m1',{'/api/v1/dashboard':emptyDashboard,'/api/v1/prices/m1':{matchKey:'m1',eventUrl:null,earlier:{home:[],away:[]},lines:{},goalBets:{home:'Home FC',away:'Away FC',fetchedAt:null,three:[2,3.4,3.6],both:null,double:null,totals:[[2.5,1.9,1.9]],homeGoals:[],awayGoals:[],handicap:[],scores:[[1,0,7]],scorers:[['A Striker',2.5]]}},'/api/v1/matches/m1':{
    match,matchups:[],matchupSource:'missing',leagueAverageMatchups:[],checkpoints:[],teamStats:[],result:{homeScore:1,awayScore:2,fetchedAt:null,mappingConfidence:'exact',hasMatchDetails:true,hasIncidents:true,hasShotmap:true},
    actualStats:[{statKey:'fouls',period:'ALL',scope:'away',actualValue:14,mappingConfidence:'exact'}],marketOffers:[{offerKey:'o1',eventId:'e1',statKey:'fouls',scope:'away',period:'ALL',line:12.5,overOdds:1.9,underOdds:1.8,sourceProvider:'kambi',payloadKind:'kambi',updatedAt:'2026-08-13T15:00:00Z',modelSupport:'model_missing',modelSupportReason:'stat_key_not_trained',supportedDirections:[]}],
    forwardSelections:[{selectionKey:'s1',predictionKey:'p1',matchKey:'m1',leagueKey:'league-a',leagueName:'League A',homeTeamKey:'home',awayTeamKey:'away',homeTeamName:'Home FC',awayTeamName:'Away FC',statKey:'fouls',period:'ALL',scope:'away',direction:'over',lineValue:12.5,selectedOdds:1.9,predictedWinProbability:0.61,expectedRoiUnits:0.159,modelId:'v6',modelStatus:'forward_test_only',policyId:'p',policyStatus:null,snapshotKey:null,offerKey:null,oddsSnapshotTime:null,predictionCreatedAt:null,matchStartTime:null,validForForwardEvaluation:true,invalidForModel:false}],
@@ -115,6 +115,10 @@ describe('step 2 drilldown pages',()=>{
   expect(main().getByRole('region',{name:'Frisparkar'})).toBeInTheDocument();
   expect(main().getByText('1,90')).toBeInTheDocument();
   expect(main().getByRole('heading',{name:'Äldre modellers spel'})).toBeInTheDocument();
+  expect(await main().findByRole('button',{name:'Målskytt'})).toBeInTheDocument();
+  expect(within(main().getByRole('navigation',{name:'Hoppa på sidan'})).getAllByRole('button').map((button)=>button.textContent)).toEqual(['Unibet','Målspel','Målskytt']);
+  fireEvent.click(main().getByRole('button',{name:'Första halvlek'}));
+  expect(main().queryByRole('navigation',{name:'Hoppa på sidan'})).not.toBeInTheDocument();
   expect(main().getByText('CLV +5,5 %')).toBeInTheDocument();
  });
 });

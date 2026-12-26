@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The odds tab of a match: Unibet's odds first, shortcuts, and the older bets in plain words
+
+Status: `VERIFIED` locally. Not published. Display only: no chance, model or stored row changed.
+
+- Measured first at 374 px: the tab was 3,591 px tall and Unibet's odds on shots and corners began 1,455 px down, under the two new goal panels.
+- Changed: `MatchDetailPage.tsx` puts Unibet's odds before goal bets and scorers, and shows the shortcuts of the statistics tab (`SectionNav`) for the parts the
+  match has. One part alone gives no shortcuts. The panels for model history and older bets are left out when they are empty.
+- `OlderBets.tsx` (new): a bet and its result are one row, "Under 4,5 hörnor, Brighton", instead of "UNDER cornerKicks, away, ALL" and a second row "open".
+- Tested: frontend 243 passed (2 new), types, lint and build clean. Shortcuts land under the row at 374 and 900 px, no overflow at 320, 374 and 900 px. No Python changed.
+- "Modellhistoriken kunde inte hämtas" was seen locally: `/api/v1/forecasts/` is not on the live site until the local commits are published. The model history panel
+  itself is therefore `UNPROVEN` with real rows in the new order.
+- Next justified check: open the tab on the live site after publishing, with model history.
+
 ### 2026-12-26 - Who scores: the chance by Unibet's odds, and what the bet costs
 
 Status: the chance `VERIFIED` on later matches. That our own xG sharpens the odds: `FAILED`. No profit found. Not published.

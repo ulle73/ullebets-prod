@@ -14,7 +14,7 @@ export function ScorersPanel({ matchKey }: { matchKey: string }) {
   if (!bets || !players.length) return null;
   const top = scorerChance(players[0]![1]);
   return (
-    <section className="analytics-panel goal-bets scorers" aria-label="Vem gör mål?">
+    <section id="malskytt" className="analytics-panel goal-bets scorers" aria-label="Vem gör mål?">
       <header className="analytics-section-title"><h2>Vem gör mål?</h2></header>
       <p className="habit-note goal-bets__intro">Så ofta har spelare med samma odds gjort mål. Oddsen hämtades {bets.fetchedAt ? when(bets.fetchedAt) : 'vid okänd tid'}.</p>
       <div className="bet-table goal-bets__table">

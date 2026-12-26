@@ -11,7 +11,7 @@ export function BookComparison({ offers, other, homeName, awayName }: { offers: 
   const [unibet, bet365] = [count('unibet'), count('bet365')];
   const target = (scope: string) => (scope === 'home' ? homeName : scope === 'away' ? awayName : 'Hela matchen');
   return (
-    <section className="analytics-panel book-comparison" aria-label="Unibet mot bet365">
+    <section id="jamfor" className="analytics-panel book-comparison" aria-label="Unibet mot bet365">
       <header className="analytics-section-title"><h2>Unibet mot bet365</h2></header>
       <p className="habit-note">
         {unibet + bet365 > 0 ? `Unibet betalar mest på ${unibet} och bet365 på ${bet365} av spelen båda har. ` : ''}

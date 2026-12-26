@@ -6,18 +6,19 @@ import { SignalCard } from '../components/SignalCard';
 import { Skeleton } from '../components/Skeleton';
 import { MatchRareEvents } from '../components/RareEvents';
 import { StateNotice } from '../components/StateNotice';
-import { useCountBets, useMatchDetail } from '../data/queries';
+import { useCountBets, useForecasts, useMatchDetail, useMatchPrices } from '../data/queries';
 import { betCount } from '../domain/count-bets';
-import { formatClv, formatExpectedRoi, formatOdds, formatProbability } from '../domain/formatters';
 import { BetBuilder } from './match-detail/BetBuilder';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
 import { MatchForecasts } from './match-detail/ForecastHistory';
 import { expectedCounts } from '../domain/habits';
+import { compareBooks } from '../domain/other-books';
 import { goalsBefore } from '../domain/live-goals';
 import { minuteNow } from '../domain/match-clock';
 import { LiveShots, type LiveTeam } from './match-detail/LiveShots';
 import { MarketOdds } from './match-detail/MarketOdds';
 import { MatchHabits } from './match-detail/MatchHabits';
+import { OlderBets } from './match-detail/OlderBets';
 import { MatchLineups } from './match-detail/MatchLineups';
 import { ScorersPanel } from './match-detail/ScorersPanel';
 import { GoalBetsPanel } from './match-detail/GoalBetsPanel';
@@ -55,10 +56,6 @@ function abbreviation(name: string | null, fallback: string): string {
   return name?.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toLocaleUpperCase('sv-SE') || fallback;
 }
 
-function checkpointLabel(value: string | null | undefined): string {
-  return value?.replace('T_MINUS_', 'T-').replace(/M$/, 'm').replace(/H$/, 'H').replace(/D$/, 'D') ?? 'saknas';
-}
-
 export function MatchDetailPage() {
   const { matchId } = useParams();
   const detail = useMatchDetail(matchId);
@@ -67,6 +64,8 @@ export function MatchDetailPage() {
   const [period, setPeriod] = useState<MatchPeriod>('ALL');
   const [tab, setTab] = useState<MatchTab>('statistics');
   const [now] = useState(() => Date.now());
+  const goalBets = useMatchPrices(matchKey, tab === 'odds').data?.goalBets;
+  const forecasts = useForecasts(matchKey, tab === 'odds').data?.points.length;
 
   if (detail.isLoading) return <Skeleton title="Läser match" />;
   if (detail.isError || !detail.data) return <StateNotice state="failed" title="Matchen kunde inte läsas" detail="Försök igen om en stund." />;
@@ -110,6 +109,15 @@ export function MatchDetailPage() {
     ...(live?.[0] && live[1] ? [['live', 'Live']] satisfies Section[] : []),
     ['lagstatistik', 'Statistik'],
     ...(corners || hasTempo ? [['stallning', 'Ställning']] satisfies Section[] : []),
+  ];
+
+  const whole = period === 'ALL';
+  const oddsParts: Section[] = [
+    ...(whole && data.otherBooks?.lines && compareBooks(data.marketOffers, data.otherBooks.lines).some((row) => row.unibet !== null) ? [['jamfor', 'Jämför']] satisfies Section[] : []),
+    ['unibet', 'Unibet'],
+    ...(whole && goalBets ? [['malspel', 'Målspel']] satisfies Section[] : []),
+    ...(whole && goalBets?.scorers?.length ? [['malskytt', 'Målskytt']] satisfies Section[] : []),
+    ...(forecasts ? [['modeller', 'Modeller']] satisfies Section[] : []),
   ];
 
   return (
@@ -170,35 +178,16 @@ export function MatchDetailPage() {
 
       {tab === 'odds' ? (
         <div className="analytics-sections" role="tabpanel" aria-label="Odds">
+          {oddsParts.length > 1 && <SectionNav sections={oddsParts} />}
           {period === 'ALL' && <BookComparison offers={data.marketOffers} other={data.otherBooks?.lines} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
-          {period === 'ALL' && <><GoalBetsPanel matchKey={match.matchKey} /><ScorersPanel matchKey={match.matchKey} /></>}
           <MarketOdds matchKey={match.matchKey} offers={data.marketOffers} period={period} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
+          {period === 'ALL' && <><GoalBetsPanel matchKey={match.matchKey} /><ScorersPanel matchKey={match.matchKey} /></>}
           <MatchForecasts key={match.matchKey} matchKey={match.matchKey} period={period} />
           <section className="analytics-panel analytics-panel--padded">
             <header className="analytics-section-title"><h2>Oddshämtningar</h2><span>Svensk tid</span></header>
             {data.checkpoints.length ? <CheckpointTimeline checkpoints={data.checkpoints} /> : <StateNotice state="empty" title="Inga odds hämtade än" detail="De hämtas flera gånger fram till avspark." />}
           </section>
-          <section className="analytics-panel analytics-panel--padded">
-            <header className="analytics-section-title"><h2>Äldre modellers spel</h2><span>{forwardSelections.length + forwardResults.length} rader</span></header>
-            {forwardSelections.length || forwardResults.length ? (
-              <div className="analytics-evidence-list">
-                {forwardSelections.map((selection, index) => (
-                  <article className="analytics-evidence-row" key={selection.selectionKey ?? selection.predictionKey ?? `selection:${index}`}>
-                    <div><strong>{selection.direction?.toLocaleUpperCase('sv-SE') ?? '—'} {selection.statKey ?? 'Stat'} · {selection.scope ?? '—'} · {selection.period ?? '—'}</strong><small>Lina {selection.lineValue?.toLocaleString('sv-SE') ?? '—'} · odds {formatOdds(selection.selectedOdds)} · {selection.observationCount ?? 1} obs · bäst {checkpointLabel(selection.bestSnapshotLabel ?? selection.snapshotLabel)}</small></div>
-                    <span>Modell P {formatProbability(selection.predictedWinProbability)}</span>
-                    <span>EV {formatExpectedRoi(selection.expectedRoiUnits)}</span>
-                  </article>
-                ))}
-                {forwardResults.map((result, index) => (
-                  <article className="analytics-evidence-row analytics-evidence-row--settled" key={result.resultLoopKey ?? result.predictionKey ?? `result:${index}`}>
-                    <div><strong>{result.settlementResult?.toLocaleUpperCase('sv-SE') ?? result.resultLoopStatus ?? 'RESULTAT'}</strong><small>Utfall {result.actualValue?.toLocaleString('sv-SE') ?? '—'} · PnL {result.pnlUnits === null ? '—' : `${result.pnlUnits > 0 ? '+' : ''}${result.pnlUnits.toLocaleString('sv-SE')} u`} · {result.observationCount ?? 1} obs</small></div>
-                    <span>{result.officialClv ? `CLV ${formatClv(result.clvPct)}` : 'CLV saknas'}</span>
-                    <span>{result.closingOdds === null ? 'Closing saknas' : `Close ${formatOdds(result.closingOdds)}`}</span>
-                  </article>
-                ))}
-              </div>
-            ) : <StateNotice state="empty" title="Inga spel från äldre modeller" detail="De äldre modellerna hittade inget på den här matchen." />}
-          </section>
+          <OlderBets selections={forwardSelections} results={forwardResults} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
         </div>
       ) : null}
 

@@ -20,7 +20,7 @@ export function GoalBetsPanel({ matchKey }: { matchKey: string }) {
   const rows = goalRows(bets, grid, kind);
   const shown = all ? rows : rows.slice(0, FIRST);
   return (
-    <section className="analytics-panel goal-bets" aria-label="Målspel">
+    <section id="malspel" className="analytics-panel goal-bets" aria-label="Målspel">
       <header className="analytics-section-title"><h2>Målspel: vad borde oddset vara?</h2></header>
       <p className="habit-note goal-bets__intro">Räknat från Unibets egna odds på 1X2 och antal mål. Där är avgiften lägst. Oddsen hämtades {bets.fetchedAt ? when(bets.fetchedAt) : 'vid okänd tid'} och kan ha ändrats sedan dess.</p>
       <div className="goal-bets__choice"><Choice label="Sorts spel" value={kind} onChange={(value) => { setKind(value); setAll(false); }} options={KINDS} /></div>

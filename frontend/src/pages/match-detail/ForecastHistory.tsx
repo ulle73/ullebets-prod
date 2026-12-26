@@ -27,7 +27,7 @@ export function MatchForecasts({ matchKey, period }: { matchKey: string; period:
   const query = useForecasts(matchKey);
   if (query.isLoading) return <Skeleton title="Hämtar modellhistorik" />;
   if (query.isError) return <StateNotice state="failed" title="Modellhistoriken kunde inte hämtas" detail="Försök igen om en stund." />;
-  return <ForecastHistory points={query.data?.points ?? []} period={period} />;
+  return query.data?.points.length ? <ForecastHistory points={query.data.points} period={period} /> : null;
 }
 
 export function ForecastHistory({ points, period }: { points: ForecastPoint[]; period: MatchPeriod }) {
@@ -45,7 +45,7 @@ export function ForecastHistory({ points, period }: { points: ForecastPoint[]; p
   const close = series.find(p => p.closingOdds !== null)?.closingOdds;
 
   return (
-    <section className="analytics-panel forecast-history" aria-label="Modellhistorik">
+    <section id="modeller" className="analytics-panel forecast-history" aria-label="Modellhistorik">
       <header className="analytics-section-title"><h2>Odds och EV</h2><span>{formatPeriod(period)} · Simulering</span></header>
       {models.size > 0 && (
           <div className="forecast-controls">
