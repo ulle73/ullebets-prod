@@ -244,3 +244,26 @@
   .bet-table.standings table { min-width:0; }
   .bet-table.standings :is(th,td) { padding-inline:7px; }
 }
+
+/* How matches end from a score: one bar per score, home on the left and away on the right as on a match page. */
+.bet-choice:has(+ .leads) { justify-self:start; }
+.leads { display:grid; gap:0; margin:0; padding:0; list-style:none; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); }
+.leads li { padding:16px 20px 18px; }
+.leads li + li { border-top:1px solid var(--color-border); }
+.leads header { display:flex; justify-content:space-between; align-items:baseline; gap:14px; }
+.leads h2 { margin:0; font-size:16px; line-height:1.3; }
+.leads :is(small,dt) { color:var(--color-text-secondary); font-size:13px; }
+.leads small { flex:none; }
+.leads__bar { display:flex; gap:2px; height:12px; margin:12px 0 10px; }
+.leads__bar span { flex:0 1 0; min-width:2px; border-radius:3px; }
+.leads__bar .is-home { background:#4cc3ce; }
+.leads__bar .is-draw { background:#66788a; }
+.leads__bar .is-away { background:#e8954f; }
+.leads dl { display:grid; grid-template-columns:repeat(3,1fr); margin:0; }
+.leads dl .is-draw { text-align:center; }
+.leads dl .is-away { text-align:right; }
+.leads dt::before { content:''; display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:2px; }
+.leads .is-home dt::before { background:#4cc3ce; }
+.leads .is-draw dt::before { background:#66788a; }
+.leads .is-away dt::before { background:#e8954f; }
+.leads dd { margin:1px 0 0; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }

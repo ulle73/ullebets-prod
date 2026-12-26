@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - How often a lead holds, minute by minute; whether some teams are better at it cannot be told yet
+
+Status: league numbers `VERIFIED` offline, tab seen locally, not published. Team differences `UNPROVEN`. No database writes.
+
+- `scripts/offline_v2/test_holding_leads.py`, gates written before the only run: the lead at minute 60 against the chance that team strength,
+  score and minute already give. 581 matches without a red card. Leaders won 80.0 %, forecast 81.7 %.
+- Habit: only 34 and 36 matches had enough history, below the 300 the check needs. Spread between teams 0.94 (luck stays below 1.68) for
+  holding and 1.22 (below 1.90) for saving, but a real difference of 8 points would have been seen in only 28 % and 19 % of the draws. By the
+  rule set beforehand this is "too few matches", not "false". No team list is shown and no belief was added.
+- `scripts/offline_v2/measure_leads.py`: 1,486 matches in seven leagues, red cards included. One goal up at half time: home teams win 75 %
+  of 360, away teams 61 % of 267. One up at minute 75: 81 % of 334 and 73 % of 270. Level at half time: 38 / 34 / 28 % of 594.
+- New tab "Ledningar" on the statistics page (`?visa=ledningar`, `Leads.tsx`, `domain/leads.ts`), five minutes to choose from. Scores with
+  fewer than 80 matches are named but not shown. The text points to Räkna live for a certain match.
+- Checks: frontend 164 passed in four runs in a row, types, lint and build clean. The first run, with the local preview still running,
+  had 2 failures whose names were not kept, so their cause is unknown. Python tests not rerun, only two new offline scripts. Seen at 360 and 1366 px, no overflow.
+- Next justified test: rerun test_holding_leads.py unchanged when a team has about three times as many matches with a lead at minute 60.
+
 ### 2026-12-26 - The team page starts with the next matches, the last results and the place in the table
 
 Status: `VERIFIED` locally on live data read only, not published. No database writes.

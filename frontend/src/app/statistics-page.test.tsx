@@ -184,6 +184,15 @@ describe('statistics page', () => {
     expect(await screen.findByRole('cell', { name: '17,0' })).toBeInTheDocument();
   });
 
+  it('shows how matches end from a lead and leaves out scores with too few matches', async () => {
+    renderApp('/statistik?visa=ledningar', responses);
+    const endings = async () => within(await screen.findByRole('list', { name: 'Så slutar matcherna' })).getAllByRole('listitem');
+    expect((await endings())[1]).toHaveTextContent('Hemmalaget leder med ett360 matcherHemmaseger75 %Oavgjort15 %Bortaseger10 %');
+    fireEvent.click(screen.getByRole('button', { name: '15 min' }));
+    expect(await endings()).toHaveLength(3);
+    expect(screen.getByText(/för få matcher: hemmalaget leder med två eller fler, bortalaget leder med två eller fler/)).toBeInTheDocument();
+  });
+
   it('answers common beliefs with a verdict, a number and what it rests on', async () => {
     renderApp('/statistik?visa=myter', responses);
     const belief = (await screen.findByRole('heading', { name: 'Lag i underläge skjuter mer' })).closest('li')!;
