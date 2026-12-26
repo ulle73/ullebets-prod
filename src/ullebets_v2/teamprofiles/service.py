@@ -10,6 +10,7 @@ from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.support.schemas import build_support_documents
 from ullebets_v2.teamprofiles.habits import _active_teams, build_team_habits
 from ullebets_v2.teamprofiles.persistence import persist_teamprofile_records
+from ullebets_v2.teamprofiles.places import places
 from ullebets_v2.teamprofiles.reports import (
     build_teamprofile_audit_rows,
     build_teamprofile_health_rows,
@@ -98,6 +99,7 @@ def _add_comparison(profiles: list[dict[str, Any]], counts: dict[tuple[str, str]
                  for side in ("home", "away") if (team, side, group, stat, period) in values and (side, group, stat, period) in level]
         if sides:
             above[group, stat, period][team] = sum(gap * count for gap, count in sides) / sum(count for _, count in sides)
+    rank = {place: places({team: gap for team, gap in gaps.items() if team in active}) for place, gaps in above.items()}
     for profile in profiles:
         team, side = str(profile["team_key"]), profile["match_type"]
         comparison: dict[str, Any] = {"for": {}, "against": {}}
@@ -106,7 +108,7 @@ def _add_comparison(profiles: list[dict[str, Any]], counts: dict[tuple[str, str]
                 base = level[side, group, stat, period]
                 node = {"value": max(base + gaps[team], 0.0), "leagueAverage": base}
                 if team in active:
-                    node["rank"] = 1 + sum(other in active and gap > gaps[team] for other, gap in gaps.items())
+                    node["rank"] = rank[group, stat, period][team]
                 comparison[group].setdefault(stat, {})[period] = node
         profile["comparison"] = comparison
 
@@ -323,9 +325,9 @@ def build_teamprofile_docs(
                         for rank, (index, _) in enumerate(sorted(values, key=lambda row: row[1], reverse=True), start=1):
                             _ensure_period_node(league_profiles[index]["statistics"], stat_group, stat_key, period)["rank"] = rank
                         # `rank` is input to the trained model and stays as it is. `leagueRank` is the one to show.
-                        now = [(index, value) for index, value in values if str(league_profiles[index].get("team_key")) in active]
-                        for rank, (index, _) in enumerate(sorted(now, key=lambda row: row[1], reverse=True), start=1):
-                            _ensure_period_node(league_profiles[index]["statistics"], stat_group, stat_key, period)["leagueRank"] = rank
+                        now = {index: value for index, value in values if str(league_profiles[index].get("team_key")) in active}
+                        for index, place in places(now).items():
+                            _ensure_period_node(league_profiles[index]["statistics"], stat_group, stat_key, period)["leagueRank"] = place
         assign_special_ranks(current)
         specials_league_average = compute_specials_league_average(league_profiles)
         for profile in league_profiles:

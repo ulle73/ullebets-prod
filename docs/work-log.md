@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The waiting changes reviewed on real data; teams with the same number share the place
+
+Status: `VERIFIED` offline on the real rows, nothing written. Local, not published.
+
+- Built all 376 team profiles from the same 1,929 results and 516,643 numbers with the code on main (`84941ee`) and with the local code, and compared
+  every field. Under `statistics`, the input to model 218, only `leagueRank` is added; every old value and `rank` is identical. No other number in
+  `specials` changes, only places. The trainer reads no place from `specials`. The largest profile was 558 kB and became 587 kB, before the fix below.
+- Fault found, also live today: a place was handed out in order even when two teams had exactly the same number. 16,411 of 89,682 places (18.3 %) are
+  shared: corners 115 of 680, yellow cards 166 of 680. For habits (108 of 3,276) the order even changed from one build to the next, because it came
+  from a Python set: 140 differences between two builds of the same data.
+- Fix: `teamprofiles/places.py`, used for `leagueRank`, habits, the comparison and the specials. Equal numbers share the place, the next is counted
+  from how many lie above. Habits also get `rankLow`, so two teams that share the last place are both "minst i ligan". `rank` under `statistics` is
+  left as it is, it is model input.
+- Two builds now give the same answer to the last character. The match page's rows for 3,122 pairs of teams in nine leagues can all be written as JSON;
+  places are missing only for rare numbers (red cards, saved penalties, running distance).
+- Checks: Python 1,121 passed (two new), frontend 193 passed, types, lint and build clean.
+- Not proven: the answers on the server after a publish. The shared places show only after the profiles are rebuilt.
+
 ### 2026-12-26 - An unusual first half is hardly repeated after the break
 
 Status: `VERIFIED` as description for eight of nine numbers, corners `UNPROVEN`. Local, not published. Read only against the database.

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ullebets_v2.teamprofiles.places import places
+
 
 SCORE_STATES = ("leading", "trailing", "tied")
 BASE_WINDOW_LABELS = ("0-10", "11-20", "21-30", "31-40", "41-50", "51-60", "61-70", "71-80", "81-90")
@@ -385,69 +387,23 @@ def compute_profile_specials(
     return specials
 
 
+def _assign_places(nodes: list[dict[str, Any]], metric: str, *, lowest_first: bool = False) -> None:
+    found = places({i: float(node[metric]) for i, node in enumerate(nodes) if _is_finite_number(node.get(metric))}, lowest_first=lowest_first)
+    for i, node in enumerate(nodes):
+        node[f"rank-{metric}"] = found.get(i)
+
+
 def assign_special_ranks(profiles: list[dict[str, Any]]) -> None:
-    if not profiles:
-        return
-
-    sides = ("for", "against")
-    for side in sides:
+    for side in ("for", "against"):
+        by_state = [profile["specials"]["shotsPerMinute"][side] for profile in profiles]
         for state in SCORE_STATES:
-            ranked = sorted(
-                (
-                    (index, profile.get("specials", {}).get("shotsPerMinute", {}).get(side, {}).get(state))
-                    for index, profile in enumerate(profiles)
-                ),
-                key=lambda item: float(item[1]) if _is_finite_number(item[1]) else float("-inf"),
-                reverse=True,
-            )
-            rank = 1
-            for index, value in ranked:
-                if _is_finite_number(value):
-                    profiles[index]["specials"]["shotsPerMinute"][side][f"rank-{state}"] = rank
-                    rank += 1
-                else:
-                    profiles[index]["specials"]["shotsPerMinute"][side][f"rank-{state}"] = None
-
-    for side in sides:
-        labels = sorted(
-            {
-                *BASE_WINDOW_LABELS,
-                *(
-                    label
-                    for profile in profiles
-                    for label in profile.get("specials", {}).get("shotsPerTenMinutes", {}).get(side, {}).keys()
-                    if not str(label).startswith("rank-")
-                ),
-            },
-            key=lambda label: int(str(label).split("-", 1)[0]) if "-" in str(label) else 0,
-        )
-        for label in labels:
-            ranked = sorted(
-                (
-                    (index, profile.get("specials", {}).get("shotsPerTenMinutes", {}).get(side, {}).get(label))
-                    for index, profile in enumerate(profiles)
-                ),
-                key=lambda item: float(item[1]) if _is_finite_number(item[1]) else float("-inf"),
-                reverse=True,
-            )
-            rank = 1
-            for index, value in ranked:
-                profiles[index]["specials"]["shotsPerTenMinutes"][side][f"rank-{label}"] = rank if _is_finite_number(value) else None
-                if _is_finite_number(value):
-                    rank += 1
-
+            _assign_places(by_state, state)
+        by_window = [profile["specials"]["shotsPerTenMinutes"][side] for profile in profiles]
+        for label in {*BASE_WINDOW_LABELS, *(str(key) for node in by_window for key in node if not str(key).startswith("rank-"))}:
+            _assign_places(by_window, label)
+    first_goal = [profile["specials"]["firstGoal"] for profile in profiles]
     for metric in FIRST_GOAL_METRICS:
-        ascending = metric in {"averageTimeScoredFirst", "averageTimeConcededFirst"}
-        ranked = [(index, profile.get("specials", {}).get("firstGoal", {}).get(metric)) for index, profile in enumerate(profiles)]
-        ranked.sort(
-            key=lambda item: float(item[1]) if _is_finite_number(item[1]) else (float("inf") if ascending else float("-inf")),
-            reverse=not ascending,
-        )
-        rank = 1
-        for index, value in ranked:
-            profiles[index]["specials"]["firstGoal"][f"rank-{metric}"] = rank if _is_finite_number(value) else None
-            if _is_finite_number(value):
-                rank += 1
+        _assign_places(first_goal, metric, lowest_first=metric in {"averageTimeScoredFirst", "averageTimeConcededFirst"})
 
 
 def compute_specials_league_average(profiles: list[dict[str, Any]]) -> dict[str, Any]:

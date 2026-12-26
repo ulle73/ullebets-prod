@@ -12,6 +12,7 @@ from math import exp, log1p, sqrt
 from typing import Any, Callable
 
 from ullebets_v2.teamprofiles.leagues import league_numbers
+from ullebets_v2.teamprofiles.places import places
 
 HABITS_VERSION = "habits_v1"
 SET_PIECES = frozenset({"corner", "set-piece", "throw-in-set-piece", "free-kick"})
@@ -117,9 +118,11 @@ def _summary(rows: list[tuple[float, float, str]], league: dict[str, float], tru
 
 
 def _rank(teams: dict[str, dict[str, Any]], key: str, active: set[str]) -> None:
-    ranked = sorted((t for t in active if teams.get(t, {}).get(key)), key=lambda t: -teams[t][key]["value"])
-    for position, team in enumerate(ranked, start=1):
-        teams[team][key].update(rank=position, teams=len(ranked))
+    values = {team: teams[team][key]["value"] for team in active if teams.get(team, {}).get(key)}
+    # Counted from both ends: two teams that share the last place both have the least in the league.
+    from_the_bottom = places(values, lowest_first=True)
+    for team, place in places(values).items():
+        teams[team][key].update(rank=place, rankLow=from_the_bottom[team], teams=len(values))
 
 
 def _next_counts(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float]) -> dict[str, dict[str, Any]]:

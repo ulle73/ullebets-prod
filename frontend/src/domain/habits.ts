@@ -14,6 +14,8 @@ export interface Trait {
   clear: boolean;
   /** 1 is the highest value. Missing for teams that have left the league. */
   rank?: number;
+  /** The place from the bottom. Teams with the same value share a place, so it cannot be worked out from `rank`. */
+  rankLow?: number;
   teams?: number;
 }
 
@@ -142,7 +144,7 @@ export function findings(teamName: string, habits: TeamHabits | null | undefined
     const trait = habits?.traits[key];
     if (!trait?.clear || !trait.rank || !trait.teams || (TRAITS[key].group === 'style' && lacksShotData(habits))) return [];
     const high = trait.value > trait.leagueAverage;
-    const place = high ? trait.rank : trait.teams + 1 - trait.rank;
+    const place = high ? trait.rank : trait.rankLow ?? trait.teams + 1 - trait.rank;
     const rank = place === 1 ? (high ? 'mest i ligan' : 'minst i ligan') : `${place}:e ${high ? 'mest' : 'minst'} i ligan`;
     return [{ key, teamName, phrase: TRAITS[key][high ? 'high' : 'low'], value: traitValue(key, trait.value), league: traitValue(key, trait.leagueAverage), rank: rank.replace(/^([12]):e/, '$1:a'), size: Math.abs(trait.expected / trait.leagueAverage - 1) }];
   }).sort((a, b) => b.size - a.size)

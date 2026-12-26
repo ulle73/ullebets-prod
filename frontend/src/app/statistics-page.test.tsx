@@ -304,6 +304,9 @@ describe('statistics page', () => {
   it('only calls out habits that are clearly different from the league', () => {
     expect(findings('Arsenal', teams[1]!.habits)).toEqual([expect.objectContaining({ key: 'shots', phrase: 'skjuter mycket', value: '17,0', league: '13,0', rank: '2:a mest i ligan' })]);
     expect(findings('Everton', teams[0]!.habits)).toEqual([]);
+    // Two teams share the last place: both have the least.
+    const low = { ...trait(9, 13, true, 19), teams: 20, rankLow: 1 };
+    expect(findings('Everton', { ...teams[0]!.habits, traits: { shots: low } })[0]!.rank).toBe('minst i ligan');
     expect(findings('Everton', null)).toEqual([]);
   });
 });
