@@ -20,6 +20,7 @@ still worth testing. Detailed evidence remains in the linked reports.
 Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-26 - bet365's shots, shots on target and corners without OddsPapi: published, first live run read back
+
 ### 2026-12-26 - Home strength, lunch matches, breaks and top matches
 
 Status: strong at home `REJECTED` as a team trait. Lunch, after a break and top matches `UNPROVEN`. Not published.
@@ -121,7 +122,7 @@ the same moment, 2 of them the same bet. Goals came from Pinnacle and Betfair in
 Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams' names are checked). Whether the copy is better than 218.
 
 **Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
-**Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+
 ### 2026-12-26 - Places in the league counted relegated teams, shots missing from the comparison, faults on the older pages
 
 Status: `VERIFIED` locally against live answers, except the new places on the page: `UNPROVEN` until the profiles are rebuilt. Not published.
