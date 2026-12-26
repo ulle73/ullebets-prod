@@ -1,3 +1,4 @@
+import type { GoalBets } from './goal-bets';
 import type { OtherLines } from './other-books';
 
 export type PriceSide = 'over' | 'under';
@@ -12,6 +13,8 @@ export interface EarlierMatch {
 
 export interface MatchPrices {
   otherLines?: OtherLines | null;
+  /** Null once the match has started, or without 1X2 and total goals. */
+  goalBets?: GoalBets | null;
   matchKey: string; eventUrl: string | null;
   earlier: { home: EarlierMatch[]; away: EarlierMatch[] };
   lines: Record<string, { history: PricePoint[]; links: Partial<Record<PriceSide, string>> }>;

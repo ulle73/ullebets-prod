@@ -33,7 +33,7 @@ class Rows(list):
 
     def aggregate(self, stages):
         rows = sorted(self.find(stages[0]["$match"]), key=lambda r: r["fetched_at"], reverse=True)[:1]
-        return iter([dict(event_id=r["event_id"], offers=r["offers"]) for r in rows])
+        return iter([dict(event_id=r["event_id"], offers=r["offers"], fetched_at=r["fetched_at"], payload=dict(events=r.get("events", []))) for r in rows])
 
 
 def offer(criterion, label, line, *outcomes):
@@ -108,3 +108,17 @@ def test_the_route():
     db = database([CORNERS], {})
     assert dispatch_get(db, "/api/v1/prices/m", {})[0] == HTTPStatus.OK
     assert dispatch_get(db, "/api/v1/prices/none", {}) == (HTTPStatus.NOT_FOUND, {"error": "match_not_found"})
+
+
+def test_goal_bets_need_1x2_and_total_goals_and_leave_out_closed_scores():
+    from ullebets_v2.read_api.goal_bets import goal_bets
+    side = lambda kind, odds, line=None, status="OPEN", label=None: dict(type=kind, odds=odds, line=line, status=status, label=label)  # noqa: E731
+    made = lambda name, *sides: dict(criterion=dict(englishLabel=name), outcomes=list(sides))  # noqa: E731
+    winner = made("Full Time", side("OT_ONE", 2000), side("OT_CROSS", 3400), side("OT_TWO", 3500))
+    goals = [made(name, side("OT_OVER", 1900, line), side("OT_UNDER", 1850, line)) for name, line in (("Total Goals", 2500), ("Total Goals", 2000), ("Total Goals by Beta", 1500))]
+    scores = made("Correct Score", side("OT_UNTYPED", 7000, label="1-0"), side("OT_UNTYPED", None, status="SUSPENDED", label="0-9"))
+    event = dict(homeName="Alfa", awayName="Beta")
+    found = goal_bets([winner, *goals, scores], event, NOW)
+    assert found["three"] == [2.0, 3.4, 3.5] and found["totals"] == [[2.5, 1.9, 1.85]] and found["awayGoals"] == [[1.5, 1.9, 1.85]]
+    assert found["scores"] == [[1, 0, 7.0]] and found["both"] is None
+    assert goal_bets([winner], event, NOW) is None and goal_bets(goals, event, NOW) is None

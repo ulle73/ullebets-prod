@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Goal bets: what they ought to pay by Unibet's own 1X2 and total goals
+
+Status: chances `VERIFIED` for seven kinds, `FAILED` for two. That one bet pays better than another at the same odds: `UNPROVEN`. No profit found. Not published.
+
+- `scripts/offline_v2/test_goal_bets.py`, read only, rules written before the first run. 631 matches from 2026-07-29 to 2026-12-26, last reading before kickoff.
+  A grid of scores is fitted to 1X2 and the most even line on total goals with the fee taken off evenly. No result is used.
+- Worst fifth, points off (limit 5): total goals 0.2, one team's goals 0.6, correct score 0.8, both score 1.2, handicap with three outcomes 2.2, win to nil 2.6,
+  double chance 5.0 (barely). `FAILED` and not shown: draw no bet 5.3, win and both score 5.8. Log score no worse than Unibet's own odds on any kind.
+- Fifths of the bets in a match by chance x odds, odds below 20: expected back 62.1 / 82.5 / 92.0 / 94.5 / 96.3, real 61.2 / 77.9 / 90.7 / 93.9 / 96.0.
+  Highest minus lowest 34.8, z 14.0, halves 32.9 and 36.6 `PASSED`. The best fifth still loses, z -4.4.
+- Check added after the first run: inside the same size of odds the better half gave more only at 7 to 20 (z 3.6). At 1.2 to 7 z is between -1.4 and 1.6. So the
+  difference is mostly the kind of bet and long odds. The page therefore gives no advice on which bet to take.
+- Changed after the first run: one suspended score no longer throws away the whole correct score bet (114 -> 631 matches). First run: 24.3, z 7.2, same verdicts.
+- Equal stake on every correct score gave 47 of 100 back. New claim "Rätt resultat är ett dyrt spel".
+- Built: `read_api/goal_bets.py` (`goalBets` in the prices answer), `domain/goal-bets.ts` (same chances as the script to three decimals),
+  `GoalBetsPanel.tsx` under Odds on matches not started: chance, what the odds ought to be, Unibet's odds and what Unibet keeps.
+- Tested: 11 of the next 12 matches gave odds, the last has none stored. Python 374 + 205 + 258 + 295 = 1,132 passed (1 new). Frontend 239 passed (6 new), types, lint and build clean. Seen at 320, 374, 500 and 900 px.
+- Next justified test: the check inside each size of odds again after 600 new matches.
+
 ### 2026-12-26 - Penalties and red cards: the league matters, no pattern found for the teams
 
 - Objective: a chance for two events people bet on, from incidents already stored. `scripts/offline_v2/test_penalties.py`, rules written before the run.
