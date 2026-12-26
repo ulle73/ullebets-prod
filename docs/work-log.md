@@ -84,6 +84,28 @@ the same moment, 2 of them the same bet. Goals came from Pinnacle and Betfair in
 Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams' names are checked). Whether the copy is better than 218.
 
 **Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
+**Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+### 2026-12-26 - Published to 6d11760, league tables stored, team profiles rebuilt
+
+Status: `VERIFIED` live. A fix for the slow model page is local, not published. Added time, penalties and substitutes are measured, not shown.
+
+- Published after the user's choice "Publicera med tabeller": 27 commits, `3949f76..6d11760`. Vercel reported success. The 404 matches in Championship
+  and Eredivisie were not filled, so the input of model 218 is unchanged.
+- `refresh_league_tables.py` with writes: nine leagues, 12 to 24 teams each, none failed. Profile run 51957480593 (`profiles_only=true`,
+  `dry_run=false`): success at 13:58 UTC.
+- Live answers in six leagues with matches: table, place and goal shares there. Nine pages at 360 px load without an error or sideways scroll.
+- `FAILED` once: `/api/v1/model` gave 504 after 30.2 s on the first call, then 18.7 s, then 0.13 s from the cache. Cause: a sorted search for the
+  next model id made the database read and sort every remaining score document, 0.2 to 1.3 s a step when they are in memory. `_indexed_values` now
+  asks for one id at a time without sorting and stops when the counts add up to 121,600. Same answer as live.
+- The fix locally: 0.9 to 1.5 s with new connections, but 15.3 and 5.1 s in the first two calls while the tests ran. So a cold first call may still
+  be slow, `UNPROVEN` on Vercel. Match pages live: first calls 0.5 to 4.4 s.
+- `scripts/offline_v2/measure_added_time.py`, rules written before the only run, 1,487 matches (1,407 with added time), split 15 September:
+  close matches (level or one goal) get 0.66 [0.48, 0.83] minutes more than others, true. Penalties: 0.278 a match, 77.2 % scored, same in
+  both periods. Substitutes shoot 1.27 [1.25, 1.30] times their share of the players on the pitch, goals 1.27 [1.20, 1.35]; they are often forwards.
+  Home team chasing gets +0.16 [-0.07, 0.40] minutes, no verdict. Teams with many earlier penalties 1.26 [0.88, 1.81], no verdict.
+  Forecast of added time from the second half `FAILED`: z 6.18 but the fifths are up to 0.65 minutes too high, limit 0.35.
+- Checks: Python 355 + 202 + 253 + 295 = 1,105 passed in the end; one test failed first because its fake database did not know `$nin`.
+- Next justified test: publish the fix and time the first call of `/api/v1/model`.
 
 ### 2026-12-26 - Goal shares per team, a comparison with competitors, and a faster match page
 

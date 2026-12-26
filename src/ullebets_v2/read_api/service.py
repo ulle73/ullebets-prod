@@ -1752,23 +1752,26 @@ def read_results(
     }
 
 
-def _indexed_values(collection: Any, field: str) -> list[str]:
-    """Every text value of an indexed field, one index step per value. distinct() read all 121,000 documents, 14 seconds."""
-    values: list[str] = []
-    while True:
-        last = values[-1] if values else ""
-        row = collection.find_one({field: {"$gt": last}}, projection={"_id": 0, field: 1}, sort=[(field, 1)])
-        # Every step must go forward, or a wrong answer would keep the loop going for ever.
-        if not row or row[field] <= last:
-            return values
-        values.append(row[field])
+def _indexed_values(collection: Any, field: str) -> tuple[list[str], int]:
+    """Every value of an indexed field, and the number of documents. Asked one value at a time until the counts add up.
+
+    distinct() and a sorted search both read every document, up to 30 seconds when they are not in the database's memory."""
+    total, seen, values = collection.count_documents({}), 0, []
+    while seen < total:
+        row = collection.find_one({field: {"$nin": list(values)}}, projection={"_id": 0, field: 1})
+        value = (row or {}).get(field)
+        # Every step must find something new, or a wrong answer would keep the loop going for ever.
+        if not value or value in values:
+            break
+        values.append(value)
+        seen += collection.count_documents({field: value})
+    return sorted(values), total
 
 
 def read_model(database: Any) -> dict[str, Any]:
     scores = database[EV_MODEL_SCORES]
     read = _together(
-        model_ids=lambda: _indexed_values(scores, "model_id"),
-        score_count=lambda: scores.count_documents({}),
+        scores=lambda: _indexed_values(scores, "model_id"),
         bets=lambda: _find_rows(database, FORWARD_BETS, {}),
         results=lambda: _find_rows(database, FORWARD_RESULTS, {}),
     )
@@ -1777,11 +1780,11 @@ def read_model(database: Any) -> dict[str, Any]:
     canonical_forward, _ = canonicalize_forward_bet_docs(read["bets"])
     canonical_results, _ = canonicalize_forward_bet_docs(read["results"])
     return {
-        "modelIds": read["model_ids"],
+        "modelIds": read["scores"][0],
         "policyIds": policy_ids,
         "modelStatuses": model_statuses,
         "policyStatuses": policy_statuses,
-        "scoreCount": read["score_count"],
+        "scoreCount": read["scores"][1],
         "forwardSelectionCount": len(canonical_forward),
         "settledForwardCount": sum(
             1

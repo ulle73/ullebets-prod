@@ -40,6 +40,8 @@ def _matches_value(actual, expected) -> bool:
     for operator, value in expected.items():
         if operator == '$in' and actual not in value:
             return False
+        if operator == '$nin' and actual in value:
+            return False
         if operator == '$ne' and actual == value:
             return False
         if operator == '$gt' and (actual is None or actual <= value):

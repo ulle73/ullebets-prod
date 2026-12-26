@@ -99,12 +99,24 @@ def test_the_served_match_and_team_carry_the_context() -> None:
     assert team["place"] == {"position": 2, "points": 7, "teams": 2}
 
 
-def test_the_model_ids_come_one_step_at_a_time() -> None:
+def test_the_model_ids_are_asked_for_until_the_counts_add_up() -> None:
     from ullebets_v2.read_api.service import _indexed_values
 
     class Scores:
-        def find_one(self, query, projection, sort):
-            later = sorted(value for value in ("v2", "v1", "v2", "v6") if value > query["model_id"]["$gt"])
-            return {"model_id": later[0]} if later else None
+        def __init__(self, values, stuck=False):
+            self.values, self.stuck, self.asked = values, stuck, 0
 
-    assert _indexed_values(Scores(), "model_id") == ["v1", "v2", "v6"]
+        def count_documents(self, query):
+            return sum(not query or value == query["model_id"] for value in self.values)
+
+        def find_one(self, query, projection):
+            self.asked += 1
+            left = [value for value in self.values if self.stuck or value not in query["model_id"]["$nin"]]
+            return {"model_id": left[0]} if left else None
+
+    scores = Scores(["v2", "v1", "v2", "v6"])
+    assert _indexed_values(scores, "model_id") == (["v1", "v2", "v6"], 4)
+    assert scores.asked == 3  # a search for a fourth would read every document
+    assert _indexed_values(Scores(["v1", "v2"], stuck=True), "model_id") == (["v1"], 2)
+    assert _indexed_values(Scores(["v1", None]), "model_id") == (["v1"], 2)
+    assert _indexed_values(Scores([]), "model_id") == ([], 0)
