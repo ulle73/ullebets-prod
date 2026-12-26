@@ -142,10 +142,12 @@ def _next_counts(results: list[dict[str, Any]], stats: dict[tuple[str, str, str,
     return out
 
 
-def goal_rates(results: list[dict[str, Any]], shots_by_match: dict[str, list[dict[str, Any]]]) -> dict[str, dict[str, float]]:
+def goal_rates(results: list[dict[str, Any]], shots_by_match: dict[str, list[dict[str, Any]]],
+               stats: dict[tuple[str, str, str, str], float] | None = None) -> dict[str, dict[str, float]]:
     """Goals to expect next match: league mean at the venue * the team's scoring * what the opponent gives away.
 
-    Same steps as in scripts/offline_v2/test_live_goals.py, where the 1X2 chances built on it held on later matches.
+    Same steps as in scripts/offline_v2/test_live_goals.py, where the 1X2 chances built on it held on later matches. Without a shot
+    map the xG of the whole match is used: goals alone were too far off in Championship and Eredivisie (test_goals_from_match_xg.py).
     """
     level = [1.5 * 20, 1.2 * 20, 20.0]
     scored: dict[str, list[float]] = defaultdict(lambda: [0.0, 0])
@@ -155,11 +157,14 @@ def goal_rates(results: list[dict[str, Any]], shots_by_match: dict[str, list[dic
         if None in real or not all(teams):
             continue
         shots = [s for s in shots_by_match.get(str(r.get("match_key"))) or [] if s.get("xg") is not None]
+        xg = [(stats or {}).get((str(r.get("match_key")), "expectedGoals", "ALL", side)) for side in ("home", "away")]
+        if len(shots) >= MIN_MATCH_SHOTS:
+            xg = [sum(s["xg"] for s in shots if s.get("isHome") is home) for home in (True, False)]
         mean = (level[0] / level[2], level[1] / level[2])
-        for i, home in enumerate((True, False)):
+        for i in (0, 1):
             value = float(real[i])
-            if len(shots) >= MIN_MATCH_SHOTS:
-                value = (1 - GOALS_FROM_XG) * value + GOALS_FROM_XG * sum(s["xg"] for s in shots if s.get("isHome") is home)
+            if None not in xg:
+                value = (1 - GOALS_FROM_XG) * value + GOALS_FROM_XG * float(xg[i])
             for past, team in ((scored, teams[i]), (given, teams[1 - i])):
                 past[str(team)][0] += value / mean[i]
                 past[str(team)][1] += 1
@@ -352,7 +357,7 @@ def build_team_habits(
     counts = {key: _stat_rows(results, stats, stat, whose) for key, (stat, whose, _) in STAT_HABITS.items()}
     form = _form(results, stats)
     next_counts = _next_counts(results, stats)
-    goals = goal_rates(results, shots_by_match)
+    goals = goal_rates(results, shots_by_match, stats)
     luck = _goal_luck(results, shots_by_match)
     card_matches = _card_matches(results, stats, shots_by_match, incidents_by_match)
     active = _active_teams(results)

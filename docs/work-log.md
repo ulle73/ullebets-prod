@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Goals to expect use the xG of the match where there is no shot map
+
+Status: `VERIFIED` offline, locally only, not published. No database writes. Value against odds `UNPROVEN`.
+
+- Championship and Eredivisie have no shot maps, so their goals to expect, and the live 1X2 chance built on them, rested on goals alone. Both
+  teams' xG is stored for all 404 matches (`match_stats_canonical`). In 2,888 team matches with both, the two sums differ by 0.05 on average.
+- `scripts/offline_v2/test_goals_from_match_xg.py`, read only, gate written before the only run, nothing fitted. Two leagues, 294 matches:
+  match xG against goals alone z 2.98 (needed 2) `PASSED`; against the league mean z 2.72 and every fifth fits `PASSED`. Seven leagues, 691
+  matches: no worse, z 1.10 `PASSED`.
+- `FAILED`: what is live now. Goals alone against the league mean z 0.68, top fifth 2.66 forecast and 2.06 real.
+- Change: `goal_rates` in `teamprofiles/habits.py` takes the xG of the match when the shot map is missing. Works after publishing and a profile job.
+- Luck in the two leagues, same gate as before (`test_goal_luck.py --added`, 388 rows, 42 teams): own goals slope 0.14 [-0.23, 0.42] `PASSED`,
+  goals against 0.23 [-0.11, 0.55] `FAILED` (limit 0.5). Luck is therefore not shown there. The limit was not moved.
+- `UNPROVEN`: the live 1X2 chance itself in the two leagues. No goal times or half-time scores are stored for them.
+- Tests: Python 1,082 passed (343 + 202 + 250 + 287). No frontend change.
+- Next justified test: luck with the same gate after 200 new matches in the two leagues.
+
 ### 2026-12-26 - The expected counts hold in Championship and Eredivisie, except goal kicks
 
 Status: `VERIFIED` offline. Goal kicks `FAILED` there and are hidden, locally and not published. No database writes.

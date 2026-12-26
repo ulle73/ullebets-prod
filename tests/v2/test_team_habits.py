@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from ullebets_v2.read_api import service
 from ullebets_v2.read_api.habits import read_habits
-from ullebets_v2.teamprofiles.habits import build_team_habits
+from ullebets_v2.teamprofiles.habits import build_team_habits, goal_rates
 from ullebets_v2.teamprofiles.service import build_teamprofile_docs
 
 TEAMS = ["a", "b", "c", "d"]
@@ -90,6 +90,17 @@ class HabitTest(unittest.TestCase):
         self.assertGreater(other["given"], strong["given"])
         self.assertEqual((strong["home"], strong["away"]), (other["home"], other["away"]))
         self.assertIsNone(build_team_habits(results=results[:4], stats=stats, shots_by_match={}, incidents_by_match={})["a"]["goals"])
+
+    def test_goals_use_the_xg_of_the_match_without_a_shot_map(self) -> None:
+        results, _, shots, _ = league(rounds=8)
+        xg = {(r["match_key"], "expectedGoals", "ALL", side): 2.5 if r[f"{side}_team_key"] == "a" else 0.5 for r in results for side in ("home", "away")}
+        mapped = {key: [{**s, "xg": 0.1} for s in rows] for key, rows in shots.items()}
+        plain, better, by_map = (goal_rates(results, *source)["a"] for source in (({},), ({}, xg), (mapped, xg)))
+        self.assertGreater(better["scored"], plain["scored"])
+        self.assertEqual(by_map, goal_rates(results, mapped)["a"])  # the shot map goes first
+        self.assertEqual(goal_rates(results, {}, {k: v for k, v in xg.items() if k[3] == "home"})["a"], plain)
+        # Championship and Eredivisie: goals against beyond xG did not pass, so no luck without shot maps.
+        self.assertIsNone(build_team_habits(results=results, stats=xg, shots_by_match={}, incidents_by_match={})["a"]["luck"])
 
     def test_goals_are_set_beside_the_chances_of_the_last_ten_matches(self) -> None:
         results, _, shots, _ = league(rounds=8)
