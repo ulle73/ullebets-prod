@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Which team gets the most, and what Unibet keeps on each kind of bet
+
+Status: most counts `REJECTED`. Fee per kind of bet `VERIFIED` locally, not published. No database writes.
+
+- `scripts/offline_v2/test_most_counts.py`, read only, gate written before the first run, nine statistics, 969 later matches (693 goal kicks,
+  914 offsides, 932 cards). Only corners passed on fairness (z 6.07, worst fifth 4.7 points off). Failed on fifths more than 5 points off:
+  shots 9.6 (z 9.06), shots on goal 8.0, fouls 10.5, offsides 5.7, cards 6.3, tackles 7.8, throw-ins 7.7, goal kicks 7.2. Cards, tackles
+  and throw-ins also had z under 3.
+- With `--odds`, corners against Unibet's last stored price for most corners, gate added before that run: 376 matches, margin 13.9 %. Log loss
+  ours 0.9515, Unibet 0.9274 (z -1.99 for ours). 200 picks with chance * odds > 1.05 returned -12.9 % (z -1.27). So it is not shown.
+- Insight: a chance that is fair on average can still be worse than the price. The over and under calculator for tackles and throw-ins said
+  that higher odds than ours are on the bettor's side. That text is now changed to say that they are not a good bet in themselves.
+- New `scripts/offline_v2/measure_unibet_margins.py`, read only: last stored odds before kickoff, 174 matches, seven leagues, at most 25 a
+  league, even line only. Kept of 100 kr: 1X2 3.8, goals 5.5, corners 8.0, cards 8.7, most corners 12.4, most cards 15.3, most shots on
+  target 15.7. 1X2 by league: 2.2 to 2.7 in the five big ones, Brazil 6.7, Australia 7.7. Left out: Full Time 2UP, where two outcomes can
+  win, and handicaps and draw no bet with money back. Shots have only over at Unibet, so no fee can be measured.
+- Page: `/statistik?visa=avgift`, tab "Unibets avgift". The numbers are fixed in `frontend/src/domain/unibet-fees.ts` with the date.
+- Checks: 156 frontend tests passed, then 42 rerun after a text and lint fix; tsc, eslint and build clean. No overflow at 360 or 1366 px.
+- Unproven: Championship and Eredivisie, no match with stored odds and a result in the last 75 days came up there. That was not looked into.
+- Next justified test: rerun the fee script when those two leagues have matches with odds.
+
 ### 2026-12-26 - Readable text and larger touch areas on all pages
 
 Status: `VERIFIED` locally on 16 page views, not published. Styles only, plus one chart font size. No database writes.

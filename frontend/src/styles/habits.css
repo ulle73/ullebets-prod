@@ -183,3 +183,14 @@
 }
 .missing-shots { margin: 0; padding: 12px 14px; border-radius: 10px; color: var(--color-text-secondary); background: rgba(201, 164, 76, .1); font-size: 13px; line-height: 1.5; }
 .missing-shots strong { color: var(--color-proof); }
+
+/* What Unibet keeps: one colour, length is the amount. */
+.unibet-fees th:last-child, .unibet-fees td { width:50%; text-align:left; }
+.unibet-fees td > div { display:flex; align-items:center; gap:12px; }
+.unibet-fees td i { flex:1; min-width:0; }
+.unibet-fees td b { display:block; height:8px; border-radius:0 4px 4px 0; background:#4cc3ce; }
+.unibet-fees td strong { flex:0 0 58px; text-align:right; }
+@media (max-width:600px) {
+  .unibet-fees th:first-child { min-width:0; }
+  .unibet-fees thead th { white-space:normal; }
+}

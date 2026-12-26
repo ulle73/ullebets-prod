@@ -156,6 +156,18 @@ describe('statistics page', () => {
     expect(screen.getByText('Inget att visa just nu')).toBeInTheDocument();
   });
 
+  it('shows what Unibet keeps on each bet, cheapest first and without a league to pick', async () => {
+    renderApp('/statistik?visa=avgift', responses);
+    const rows = await screen.findAllByRole('rowheader');
+    expect(rows[0]).toHaveTextContent('1X2');
+    expect(rows.at(-1)).toHaveTextContent('Flest skott på mål');
+    const kept = screen.getAllByRole('cell').map((cell) => Number.parseFloat(cell.textContent.replace(',', '.')));
+    expect(kept).toEqual([...kept].sort((a, b) => a - b));
+    expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Lag' }));
+    expect(await screen.findByRole('cell', { name: '17,0' })).toBeInTheDocument();
+  });
+
   it('only calls out habits that are clearly different from the league', () => {
     expect(findings('Arsenal', teams[1]!.habits)).toEqual([expect.objectContaining({ key: 'shots', phrase: 'skjuter mycket', value: '17,0', league: '13,0', rank: '2:a mest i ligan' })]);
     expect(findings('Everton', teams[0]!.habits)).toEqual([]);

@@ -36,7 +36,7 @@ export function CountLines({ rows, homeName, awayName }: { rows: ExpectedCount[]
         <TeamLine key={`home ${row.stat}`} stat={row.stat} name={homeName} tone="home" expected={row.home} />
         <TeamLine key={`away ${row.stat}`} stat={row.stat} name={awayName} tone="away" expected={row.away} />
       </div>
-      <p className="habit-note">Rättvist odds är där spelet går jämnt ut: får du högre är det på din sida, om vår räkning stämmer. Testat på 969 matcher, men inte mot spelbolagens odds. Kolla att bolaget räknar på samma sätt. Inspark och båda lagen ihop klarade inte testet.</p>
+      <p className="habit-note">Rättvist odds är där spelet går jämnt ut enligt vår räkning. Ett högre odds hos spelbolaget är inte i sig ett bra spel: när vi räknade på samma sätt på flest hörnor träffade Unibets odds bättre än vi. Chanserna är testade på 969 matcher, men inte mot odds på tacklingar och inkast. Inspark och båda lagen ihop klarade inte testet.</p>
     </div>
   );
 }
