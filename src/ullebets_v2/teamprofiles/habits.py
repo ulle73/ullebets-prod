@@ -52,6 +52,8 @@ FIRST_GOAL_TRUST = 20
 # statistic -> matches needed before a team's own count, and what it draws from opponents, weigh as much as the league
 NEXT_COUNTS = {"fouls": (7, 14), "offsides": (45, 10), "yellowCards": (30, 20),
                "totalTackle": (14, 7), "throwIns": (45, 10), "goalKicks": (30, 30)}
+# Too far off in these leagues (scripts/offline_v2/test_added_league_counts.py), where the other eight counts held.
+NOT_SHOWN = {("championship", "goalKicks"), ("eredivisie", "goalKicks")}
 # xG weighs four times as much as goals, and six matches as much as the league (scripts/offline_v2/test_live_goals.py)
 GOALS_FROM_XG, GOAL_TRUST = .8, 6
 LUCK_MATCHES = 10  # as in scripts/offline_v2/test_goal_luck.py, where goals beyond xG did not last
@@ -123,7 +125,10 @@ def _next_counts(results: list[dict[str, Any]], stats: dict[tuple[str, str, str,
     first three failed, so only the count is given. Saves failed as a count too.
     """
     out: dict[str, dict[str, Any]] = defaultdict(dict)
+    league_key = str(results[0].get("league_key") or "") if results else ""
     for stat, (own_trust, drawn_trust) in NEXT_COUNTS.items():
+        if (league_key, stat) in NOT_SHOWN:
+            continue
         own, drawn = (_stat_rows(results, stats, stat, whose) for whose in ("for", "against"))
         league = {side: [x[0] for rows in own.values() for x in rows if x[2] == side] for side in ("home", "away")}
         if not all(league.values()):

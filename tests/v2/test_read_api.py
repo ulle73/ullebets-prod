@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import ullebets_v2.read_api.service as read_service
@@ -146,6 +146,16 @@ def test_match_forecasts_join_only_exact_prematch_observations_and_causal_close(
     database["formula_results"].rows = [{**grade, "observation_fingerprint_sha256": "changed"}]
     for point in read_service._forecast_history(database, fixture["match_key"], start):
         assert point["result"] is None and point["clvPct"] is None and point["actual"] is None
+
+
+def test_results_of_forecasts_are_not_read_before_the_match(monkeypatch) -> None:
+    read = []
+    monkeypatch.setattr(read_service, "_find_rows", lambda database, name, *args, **kwargs: read.append(name) or [])
+    now = datetime.now(UTC)
+    for minutes, names in ((60, ["formula_observations"]), (5, ["formula_observations", "formula_results"]), (-60, ["formula_observations", "formula_results"])):
+        read.clear()
+        assert read_service._forecast_history(None, "sofascore:123", now + timedelta(minutes=minutes)) == []
+        assert sorted(read) == names
 
 
 def test_match_detail_resolves_neutral_public_match_identifier() -> None:
@@ -550,6 +560,7 @@ def test_match_detail_exposes_complete_teamprofile_presentation_contract() -> No
     }
     assert payload["teamProfiles"]["home"]["profileDate"] == historical_date
     assert payload["teamProfiles"]["home"]["sampleSize"] == 6
+    assert "statistics" not in payload["teamProfiles"]["home"] and payload["teamStats"]
     assert payload["teamProfiles"]["home"]["specials"]["shotsPerMinute"]["for"]["drawing"] == 0.19
     assert payload["teamProfiles"]["away"]["specials"]["shotsPerTenMinutes"]["against"]["0-10"] == 1.56
     assert payload["teamProfiles"]["home"]["specials"]["firstGoal"]["averageTimeScoredFirst"] == 28.2

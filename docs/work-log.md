@@ -19,6 +19,34 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The expected counts hold in Championship and Eredivisie, except goal kicks
+
+Status: `VERIFIED` offline. Goal kicks `FAILED` there and are hidden, locally and not published. No database writes.
+
+- `scripts/offline_v2/test_added_league_counts.py`, read only, gate written before the only run, nothing fitted: the weights chosen on the
+  seven first leagues, on 257 and 147 matches. All nine counts together z 9.71 on 291 matches (needed 3) `PASSED`.
+- Less squared error than the league mean: shots 16.5 %, offsides 14.9, fouls 11.4, throw-ins 10.6, shots on goal 10.4, tackles 10.1, goal kicks
+  6.7, corners 4.5, yellow cards 2.2 (z 1.60 alone, so weak). Eight stay.
+- Goal kicks: the lowest fifth was 6.38 forecast and 5.59 real, outside the limit. `NOT_SHOWN` in `teamprofiles/habits.py` leaves them out in the two
+  leagues from the next profile job after publishing. They stay in the seven leagues, where they passed.
+- `UNPROVEN` there still: goals to expect, luck, shooters and cards per player. The last three are not shown, those leagues have no shot maps.
+- Next justified test: the same gate for goal kicks after 200 new matches in the two leagues.
+
+### 2026-12-26 - The first load of a match page
+
+Status: `VERIFIED` locally, not published. No database writes.
+
+- Measured live: most first loads take 1.0 to 1.4 s, now and then 4 to 8 s. Timed query by query on the real database: the slow ones were
+  `formula_results`, about 500 scattered rows for a match with forecasts (2.3 s cold).
+- Those rows hold results and closing odds. For the 91 coming matches there are 75,352 of them and none has a result or an official closing.
+  They are now read from 15 minutes before kick-off. The answer also carried every match behind every number (700 of 1,200 kB before
+  compression), which the match page never reads. It is taken out of `teamProfiles`; the team page keeps it.
+- Old and new answer compared for 25 coming and 12 played matches: identical apart from what was taken out. Size 1,002 to 311 kB and 512 to
+  165 kB. Slowest cold read of a coming match 1.06 s.
+- Not solved: a played match with forecasts can still be slow the first time (4.76 s for one of 12). An index that holds the fields
+  would write to the database, so it needs the user's yes.
+- Tests: Python 1,080 (342 + 1 repaired import, 202, 248, 287), frontend 150, tsc clean. New test for when the results are read.
+
 ### 2026-12-26 - Training repair published, and a second stop in the nightly check of 218
 
 **Objective.** Get 218 trained again, with the Championship matches in it.

@@ -70,6 +70,15 @@ class HabitTest(unittest.TestCase):
         self.assertLess(other["drawn"], 0)
         self.assertNotIn("fouls", teams["a"]["nextCounts"])
 
+    def test_goal_kicks_are_left_out_where_they_did_not_hold(self) -> None:
+        results, _, _, _ = league()
+        stats = {(r["match_key"], stat, "ALL", side): 5.0 for r in results for stat in ("goalKicks", "throwIns", "totalShots") for side in ("home", "away")}
+        shown = {}
+        for name in ("championship", "premier-league"):
+            rows = [{**r, "league_key": name} for r in results]
+            shown[name] = set(build_team_habits(results=rows, stats=stats, shots_by_match={}, incidents_by_match={})["a"]["nextCounts"])
+        self.assertEqual(shown, {"championship": {"throwIns"}, "premier-league": {"throwIns", "goalKicks"}})
+
     def test_goals_to_expect_are_pulled_toward_the_league(self) -> None:
         results, stats, _, _ = league()
         for r in results:

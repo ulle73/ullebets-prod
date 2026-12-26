@@ -685,6 +685,8 @@ def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -
     """Expose prematch ML quotes immediately, even before the first settlement pass."""
     if not kickoff:
         return []
+    # Results and closing odds come from the last ten minutes at the earliest. Before that there are hundreds of empty rows, slow to read.
+    graded = utc_now() >= kickoff - timedelta(minutes=15)
     query = {
         "match_key": match_key,
         "source_type": {"$in": ["adaptive_model", "frozen_ml_model"]},
@@ -702,7 +704,7 @@ def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -
         **identity, "settlement_status": 1, "settlement_result": 1, "actual_value": 1,
         "official_clv": 1, "closing_snapshot_time": 1, "closing_snapshot_label": 1,
         "closing_quality": 1, "clv_pct": 1, "closing_odds": 1,
-    }))
+    }) if graded else [])
     observations = read["observations"]
     by_key = {grade["observation_key"]: grade for grade in read["grades"]}
     history = []
@@ -834,6 +836,11 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         if row.get("team_key")
     }
     match = _match_summary(fixture, result)
+    # The match page reads teamStats. Every match behind the numbers is on the team page, and was most of this answer.
+    profile_summaries = {side: _profile_summary(row) for side, row in (("home", home_profile), ("away", away_profile))}
+    for summary in profile_summaries.values():
+        if summary is not None:
+            del summary["statistics"]
     match["homeTeamImageUrl"] = team_images.get(home_key)
     match["awayTeamImageUrl"] = team_images.get(away_key)
 
@@ -874,10 +881,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "result": _result_summary(result),
         "actualStats": [_actual_stat_summary(row) for row in actual_rows],
         "marketOffers": [{**_market_offer_summary(row), **values.get(row.get("offer_key"), {})} for row in market_rows],
-        "teamProfiles": {
-            "home": _profile_summary(home_profile),
-            "away": _profile_summary(away_profile),
-        },
+        "teamProfiles": profile_summaries,
         "forwardSelections": forward_selections,
         "forwardResults": [
             _result_read_model(row, fixture)
