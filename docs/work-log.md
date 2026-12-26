@@ -85,6 +85,21 @@ Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams'
 
 **Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
 **Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+### 2026-12-26 - Four more beliefs measured, and a choice of subject on "Stämmer det?"
+
+Status: early goal `VERIFIED`; 0-0 at half-time `VERIFIED` as no clear difference; after a heavy loss or win `UNPROVEN`. Built locally, not published.
+
+- `scripts/offline_v2/measure_more_beliefs.py`, written before the only run. Goals after minute 15: 2.67 after a goal in the first 15 minutes (468 matches),
+  2.43 at 0-0 (1,019), +0.23 [0.06, 0.41]. Goals after the break: 1.55 at 0-0 (427), else 1.65 (1,060), -0.11 [-0.25, 0.03]; none in 22.5 %, two or more in 47.1 %.
+- Match after a loss by three or more: 0.00 goals beyond normal [-0.20, 0.20], 286 matches; minus the match before +0.19 [-0.09, 0.47]. After a win by
+  three or more -0.03 [-0.22, 0.17], 294 matches; minus the match before -0.09 [-0.37, 0.18]. The rule gives no verdict, so a fourth
+  one was added: "Går inte att säga".
+- The page has 23 claims in four subjects, chosen in the menu and kept in the address (`amne=`).
+- Goalkeeper saves were considered again: already `REJECTED` (see "Tackles, throw-ins and goal kicks to expect"), not rerun.
+- Checks: frontend 169 passed, types, lint and build clean; one style line for the width of the menu was changed after that and seen in the browser.
+  No sideways scroll at 330 to 1366 px. Python product code unchanged.
+- Next justified test: the heavy losses again in the spring, with about twice as many matches.
+
 ### 2026-12-26 - Who takes the free kicks and the penalties
 
 Status: free kicks `VERIFIED` against the rule; penalty taker as a forecast `FAILED`, shown as history only. Built locally, not published,

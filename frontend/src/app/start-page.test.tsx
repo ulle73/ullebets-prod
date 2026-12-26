@@ -57,7 +57,7 @@ describe('start page', () => {
     renderApp('/', { '/api/v1/schedule': { matches: [] } });
     const fact = within(await screen.findByRole('region', { name: 'Stämmer det?' }));
     expect(BELIEFS.map((belief) => belief.claim)).toContain(fact.getByRole('heading', { level: 3 }).textContent);
-    expect(fact.getByText(/^Stämmer( inte)?\.$|^Delvis\.$/)).toBeInTheDocument();
+    expect(fact.getByText(/^Stämmer( inte)?\.$|^Delvis\.$|^Går inte att säga\.$/)).toBeInTheDocument();
     expect(fact.getByRole('link', { name: `Alla ${BELIEFS.length} påståenden` })).toHaveAttribute('href', '/statistik?visa=myter');
   });
 

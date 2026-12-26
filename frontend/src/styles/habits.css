@@ -213,7 +213,8 @@
 .beliefs__verdict { flex:none; font-size:14px; font-weight:700; }
 .beliefs__verdict.is-yes { color:#4cc3ce; }
 .beliefs__verdict.is-no { color:#f0a04b; }
-.beliefs__verdict.is-partly { color:var(--color-text-secondary); }
+@media (min-width:641px) { .beliefs-topics > .bet-choice { width:fit-content; } }
+.beliefs__verdict:is(.is-partly,.is-open) { color:var(--color-text-secondary); }
 @media (max-width:900px) { .beliefs { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:640px) {
   .beliefs li { grid-template-columns:minmax(0,1fr); gap:8px; padding:16px; }
