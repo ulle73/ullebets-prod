@@ -8,10 +8,25 @@ LABELS = ["Full Time", "Both Teams To Score", "Double Chance", "3-Way Handicap",
 THREE = ("OT_ONE", "OT_CROSS", "OT_TWO")
 
 
+def _whose(label: str, home: str, away: str) -> str | None:
+    """Which list the line belongs to. A bet can name the team in full, "Leeds United", when the match says "Leeds"."""
+    if label == "Total Goals":
+        return "totals"
+    team = label.removeprefix("Total Goals by ").strip()
+    if team == label or " - " in team:
+        return None
+    for same in (str.__eq__, str.startswith):
+        fits = [name for name, side in (("homeGoals", home), ("awayGoals", away)) if same(team, side)]
+        if len(fits) == 1:
+            return fits[0]
+    return None
+
+
 def goal_bets(offers: list[dict[str, Any]], event: dict[str, Any], fetched_at: Any) -> dict[str, Any] | None:
     """None without 1X2 and a line on total goals, which everything else is worked out from."""
-    home, away = event.get("homeName"), event.get("awayName")
-    totals = {"Total Goals": "totals", f"Total Goals by {home}": "homeGoals", f"Total Goals by {away}": "awayGoals"}
+    home, away = (str(event.get(side) or "").strip() for side in ("homeName", "awayName"))
+    if not home or not away:
+        return None
     found: dict[str, Any] = {"three": None, "both": None, "double": None, "totals": [], "homeGoals": [], "awayGoals": [], "handicap": [], "scores": []}
     for offer in offers:
         label = str((offer.get("criterion") or {}).get("englishLabel") or "")
@@ -30,9 +45,9 @@ def goal_bets(offers: list[dict[str, Any]], event: dict[str, Any], fetched_at: A
         elif label == "Correct Score":
             scores = [(re.fullmatch(r"(\d+)-(\d+)", str(s.get("label") or "")), s["odds"] / 1000) for s in sides]
             found["scores"] = [[int(m[1]), int(m[2]), price] for m, price in scores if m]
-        elif label in totals and line % 1 == 0.5 and (prices := whole(("OT_OVER", "OT_UNDER"))):
-            found[totals[label]].append([line, *prices])
-    if not home or not away or not found["three"] or not found["totals"]:
+        elif (name := _whose(label, home, away)) and line % 1 == 0.5 and (prices := whole(("OT_OVER", "OT_UNDER"))):
+            found[name].append([line, *prices])
+    if not found["three"] or not found["totals"]:
         return None
     for name in ("totals", "homeGoals", "awayGoals", "handicap"):
         found[name].sort()

@@ -14,6 +14,7 @@ function show(goalBets: GoalBets | null) {
 
 it('shows what a score ought to pay beside what Unibet pays, and the fee', () => {
   show(bets);
+  expect(screen.getByText(/Oddsen hämtades vid okänd tid/)).toBeInTheDocument();
   expect(screen.getByRole('row', { name: /1–0/ })).toHaveTextContent('1–09 %10,736,7537 kr');
   expect(screen.getByRole('row', { name: /5–4/ })).toHaveTextContent('under 1 %—');
   fireEvent.click(screen.getByRole('button', { name: 'Handikapp' }));

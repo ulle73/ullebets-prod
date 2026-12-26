@@ -121,4 +121,7 @@ def test_goal_bets_need_1x2_and_total_goals_and_leave_out_closed_scores():
     found = goal_bets([winner, *goals, scores], event, NOW)
     assert found["three"] == [2.0, 3.4, 3.5] and found["totals"] == [[2.5, 1.9, 1.85]] and found["awayGoals"] == [[1.5, 1.9, 1.85]]
     assert found["scores"] == [[1, 0, 7.0]] and found["both"] is None
+    named = [made(f"Total Goals by {name}", side("OT_OVER", 1900, 1500), side("OT_UNDER", 1850, 1500)) for name in ("Hull City", "Leeds United", "Leeds United - 1st Half")]
+    found = goal_bets([winner, goals[0], *named], dict(homeName="Hull ", awayName="Leeds"), NOW)
+    assert found["home"] == "Hull" and len(found["homeGoals"]) == len(found["awayGoals"]) == 1
     assert goal_bets([winner], event, NOW) is None and goal_bets(goals, event, NOW) is None

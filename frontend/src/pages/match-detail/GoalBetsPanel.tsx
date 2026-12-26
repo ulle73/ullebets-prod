@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Choice } from '../../components/Choice';
+import { when } from '../../domain/count-bets';
 import { useMatchPrices } from '../../data/queries';
 import { fitScores, goalRows, keeps, type GoalKind } from '../../domain/goal-bets';
 import { fairOdds, share } from '../../domain/habits';
@@ -21,7 +22,7 @@ export function GoalBetsPanel({ matchKey }: { matchKey: string }) {
   return (
     <section className="analytics-panel goal-bets" aria-label="Målspel">
       <header className="analytics-section-title"><h2>Målspel: vad borde oddset vara?</h2></header>
-      <p className="habit-note goal-bets__intro">Räknat från Unibets egna odds på 1X2 och antal mål. Där är avgiften lägst. Jämför med oddset hos ditt spelbolag.</p>
+      <p className="habit-note goal-bets__intro">Räknat från Unibets egna odds på 1X2 och antal mål. Där är avgiften lägst. Oddsen hämtades {bets.fetchedAt ? when(bets.fetchedAt) : 'vid okänd tid'} och kan ha ändrats sedan dess.</p>
       <div className="goal-bets__choice"><Choice label="Sorts spel" value={kind} onChange={(value) => { setKind(value); setAll(false); }} options={KINDS} /></div>
       {rows.length ? <div className="bet-table goal-bets__table">
         <table>

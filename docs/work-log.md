@@ -35,6 +35,9 @@ Status: chances `VERIFIED` for seven kinds, `FAILED` for two. That one bet pays 
 - Equal stake on every correct score gave 47 of 100 back. New claim "Rätt resultat är ett dyrt spel".
 - Built: `read_api/goal_bets.py` (`goalBets` in the prices answer), `domain/goal-bets.ts` (same chances as the script to three decimals),
   `GoalBetsPanel.tsx` under Odds on matches not started: chance, what the odds ought to be, Unibet's odds and what Unibet keeps.
+- Reviewed the same day and corrected: the panel now says when the odds were read (median 12 hours old, at most 25, on 19 coming matches), and a team's goal lines
+  are found when the bet names it otherwise than the match ("Hull " and "Hull City", "Leeds" and "Leeds United"; 5 of 19 matches lacked lines). The script skipped those
+  lines too, so team goals rest on slightly fewer bets. Teams stand in the same order as ours in all 19. The answer took 0.13 s with and 0.14 s without the goal bets.
 - Tested: 11 of the next 12 matches gave odds, the last has none stored. Python 374 + 205 + 258 + 295 = 1,132 passed (1 new). Frontend 239 passed (6 new), types, lint and build clean. Seen at 320, 374, 500 and 900 px.
 - Next justified test: the check inside each size of odds again after 600 new matches.
 
