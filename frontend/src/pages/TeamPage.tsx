@@ -16,6 +16,7 @@ import { TeamLeagueComparisonChart } from '../components/TeamLeagueComparisonCha
 import { useTeam } from '../data/queries';
 import { findings, groupsIn, type TraitGroup } from '../domain/habits';
 import { ordinal } from '../domain/recent';
+import { SectionNav, type Section } from './match-detail/SectionNav';
 import { buildTeamStatChartRows, type ProfileContextKey } from '../domain/team-stats';
 
 export function TeamPage(){
@@ -25,6 +26,8 @@ export function TeamPage(){
  const data=query.data;const{team,league,contexts}=data;const availableContext=contexts[contextKey]??contexts.home??contexts.away;const activeKey:ProfileContextKey=contexts[contextKey]?contextKey:contexts.home?'home':'away';
  const forRows=buildTeamStatChartRows(availableContext,activeKey,'for');const againstRows=buildTeamStatChartRows(availableContext,activeKey,'against');
  const habits=(contexts.home??contexts.away)?.specials?.habits;const teamName=team.teamName??team.teamKey;const sides:HabitSide[]=habits&&Object.keys(habits.traits).length?[{tone:'home',name:teamName,habits}]:[];const keys=findings(teamName,habits);const groups=groupsIn(sides.map((side)=>side.habits));
+ const hasHabits=Boolean(habits&&sides.length);
+ const parts:Section[]=[...(hasHabits?[['sticker-ut','Sticker ut'],['skyttar','Skyttar']] satisfies Section[]:[]),...(hasHabits&&habits?.booked?.length?[['kort','Kort']] satisfies Section[]:[]),...(hasHabits?[['vanor','Vanor'],['form','Form']] satisfies Section[]:[]),...(availableContext?[['nyckeltal','Nyckeltal']] satisfies Section[]:[])];
  return <div className="page-stack team-profile-page">
   <header className="team-profile-header">
    <div className="team-profile-header__identity">
@@ -48,15 +51,16 @@ export function TeamPage(){
    </div>
   </header>
   <TeamMatches teamKey={team.teamKey} matches={data.matches} recent={data.context?.recent??[]}/>
+  {parts.length>2&&<SectionNav sections={parts}/>}
   {habits&&sides.length?<>
-   <section className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
-   <section className="team-section"><header><h2>Skyttar</h2>{habits.shooters.length>0&&<ShooterChoice {...choice}/>}</header><MissingShots shooters teams={[{name:teamName,habits}]}/>{habits.shooters.length>0&&<><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></>}</section>
-   {habits.booked?.length?<section className="team-section"><h2>Får kort oftare än andra</h2><BookedTable rows={habits.booked.map((player)=>({player}))}/><BookedNote/></section>:null}
-   <section className="team-section"><header><h2>Vanor mot ligan</h2>{groups.length>1&&<Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups}/>}</header>{group==='style'&&<MissingShots teams={sides}/>}<HabitTable sides={sides} group={group}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
-   <section className="team-section"><h2>Form mot motståndet, senaste 5</h2><FormTable sides={sides}/><p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare.</p></section>
+   <section id="sticker-ut" className="team-section"><h2>Det här sticker ut</h2>{keys.length?<TeamKeys findings={keys}/>:<p className="habit-note">Laget skiljer sig inte tydligt från ligan i det vi mäter.</p>}</section>
+   <section id="skyttar" className="team-section"><header><h2>Skyttar</h2>{habits.shooters.length>0&&<ShooterChoice {...choice}/>}</header><MissingShots shooters teams={[{name:teamName,habits}]}/>{habits.shooters.length>0&&<><ShooterTable view={choice.view} line={choice.line} rows={habits.shooters.map((shooter)=>({shooter}))}/><ShooterNote line={choice.line}/></>}</section>
+   {habits.booked?.length?<section id="kort" className="team-section"><h2>Får kort oftare än andra</h2><BookedTable rows={habits.booked.map((player)=>({player}))}/><BookedNote/></section>:null}
+   <section id="vanor" className="team-section"><header><h2>Vanor mot ligan</h2>{groups.length>1&&<Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups}/>}</header>{group==='style'&&<MissingShots teams={sides}/>}<HabitTable sides={sides} group={group}/><p className="habit-note">Fylld prick och fet siffra: tydligt annorlunda än ligan. Annars kan det vara slump.</p></section>
+   <section id="form" className="team-section"><h2>Form mot motståndet, senaste 5</h2><FormTable sides={sides}/><p className="habit-note">”Normalt mot dem” är vad ett genomsnittligt lag får mot samma fem motståndare.</p></section>
   </>:null}
   {!availableContext?<StateNotice state="empty" title="Statistik saknas" detail="Ingen aktuell hemma- eller bortaprofil finns."/>:<>
-   <TeamLeagueComparisonChart title={`${team.teamName}, egna`} subtitle={`Lagets egna nyckeltal · ${activeKey==='home'?'hemma':'borta'} · totalt, 1:a och 2:a halvlek`} accessibleName="Lagets statistik jämfört med ligan" rows={forRows}/>
+   <TeamLeagueComparisonChart id="nyckeltal" title={`${team.teamName}, egna`} subtitle={`Lagets egna nyckeltal · ${activeKey==='home'?'hemma':'borta'} · totalt, 1:a och 2:a halvlek`} accessibleName="Lagets statistik jämfört med ligan" rows={forRows}/>
    <TeamLeagueComparisonChart title={`${team.teamName}, motståndarna`} subtitle={`Motståndarnas nyckeltal mot laget · ${activeKey==='home'?'hemma':'borta'} · totalt, 1:a och 2:a halvlek`} accessibleName="Motståndarnas statistik mot laget jämfört med ligan" rows={againstRows}/>
    {availableContext.games.length?<section className="product-section"><div className="section-heading"><h2>{activeKey==='home'?'Hemmamatcher':'Bortamatcher'}</h2></div><div className="entity-list">{availableContext.games.map((game,index)=><article className="entity-row" key={`${game.matchKey??game.matchId??index}`}><time>{game.date??'—'}</time><div className="entity-row__main"><span className="entity-row__team"><TeamCrest name={game.opponentName} teamKey={game.opponentTeamKey} size="xs"/><EntityLink kind="team" id={game.opponentTeamKey}>{game.opponentName??'Okänd motståndare'}</EntityLink></span></div>{game.homeScore!==null&&game.awayScore!==null?<EntityLink kind="match" id={game.matchKey}>{game.homeScore}–{game.awayScore}</EntityLink>:<EntityLink kind="match" id={game.matchKey}>Match</EntityLink>}</article>)}</div></section>:null}
   </>}

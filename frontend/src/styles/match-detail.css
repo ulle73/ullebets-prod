@@ -259,12 +259,13 @@
   background: var(--analytics-track);
 }
 
-.analytics-sections > [id] {
+.analytics-sections > [id],
+.team-profile-page > [id] {
   scroll-margin-top: 60px;
 }
 
-/* Seven parts on one row on a phone; two rows on the narrowest screens. */
-@media (max-width: 520px) {
+/* Up to eight parts take two rows on a phone. */
+@media (max-width: 680px) {
   .section-nav { gap: 0; }
   .section-nav button { padding: 0 5px; }
 }
@@ -273,12 +274,18 @@
   .section-nav button { font-size: 12px; }
 }
 
-@media (max-width: 345px) {
-  .analytics-sections > [id] { scroll-margin-top: 100px; }
+@media (max-width: 419px) {
+  .analytics-sections > [id] { scroll-margin-top: 104px; }
 }
 
-.analytics-sections > [id]:focus {
+@media (max-width: 329px) {
+  .team-profile-page > [id] { scroll-margin-top: 104px; }
+}
+
+.analytics-sections > [id]:focus,
+.team-profile-page > [id]:focus {
   outline: none;
+  box-shadow: none;
 }
 
 .analytics-sections {

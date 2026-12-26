@@ -55,13 +55,14 @@
   .team-comparison-chart__values--all-periods { display: block; margin: 8px 16px 12px; }
   .team-comparison-chart__value { display: grid; grid-template-columns: minmax(0, 1.7fr) 40px minmax(0, 1fr) 42px; align-items: center; gap: 8px; min-height: 34px; padding: 0; border-top: 1px solid var(--color-border); text-align: left; }
   .team-comparison-chart__value strong { order: 1; text-align: right; }
-  .team-comparison-chart__values--all-periods .team-comparison-chart__axis-label { position: static; display: flex; gap: 6px; width: auto; max-width: none; overflow: hidden; transform: none; text-align: left; font-size: 12px; }
+  .team-comparison-chart__values--all-periods .team-comparison-chart__axis-label { position: static; display: flex; gap: 6px; width: auto; max-width: none; overflow: hidden; transform: none; text-align: left; font-size: 12px; line-height: 1.5; }
   .team-comparison-chart__axis-label small { margin-top: 0; }
   .team-comparison-chart__value .team-comparison-chart__bar { position: relative; display: block; order: 2; height: 10px; }
   .team-comparison-chart__bar::before { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 1px; background: var(--chart-average); content: ""; }
   .team-comparison-chart__bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
   .team-comparison-chart__value .team-comparison-chart__deviation { display: block; order: 3; color: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
 }
+@media (max-width: 480px) { .team-comparison-chart__legend { gap: 4px 14px; } .team-comparison-chart__value { grid-template-columns: minmax(0, 2.5fr) 38px minmax(0, 1fr) 42px; } }
 @media (max-width: 767px) { .team-profile-header__filter .segmented button { min-height: 36px; } }
 
 /* Room for a finger without moving the text: 24 px is the least in WCAG 2.2, the padding is taken back by the margin. */

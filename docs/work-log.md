@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - A jump menu on the team page, and whole words in its charts on a phone
+
+Status: `VERIFIED` locally in the browser and by tests. Not published. No data or model change.
+
+- The team page was 8,578 px long on a 360 px phone with no way to jump. It now has the match page's menu (`SectionNav`) below the
+  matches: Sticker ut, Skyttar, Kort, Vanor, Form, Nyckeltal. Parts without data get no button. Files: `TeamPage.tsx`,
+  `TeamLeagueComparisonChart.tsx`, `match-detail.css`, `shell-hardening.css`, a test in `step2-drilldowns.test.tsx`.
+- In the comparison charts on a phone "Skott på mål 2:a halvlek" was cut off and so was the bottom of the g in "Tacklingar". Both whole now.
+- On the match page the menu took two rows just above 520 px and a jump stopped too high at 346 to 419 px. Both fixed. The frame drawn
+  around the part jumped to is gone.
+- Checked: jumps on two team pages and one match page at 340 to 1366 px end 8 to 12 px below the menu, except on the team page at
+  340 px, where the gap was up to 52 px; its limit was then moved from 349 to 329 px and not measured again. No overflow.
+- Checks: frontend 165 passed, types, lint and build clean. Python not rerun, nothing changed there.
+- Left as is: the standing 30-bar charts with slanted labels on wide screens, chosen on 2026-08-30.
+- Next justified test: after publishing, the same jumps on the site.
+
 ### 2026-12-26 - Everything unpublished run together against live data: one broken panel found, the old model page made faster
 
 Status: `VERIFIED` locally with the real read API on live data, read only. Not published. No database writes.

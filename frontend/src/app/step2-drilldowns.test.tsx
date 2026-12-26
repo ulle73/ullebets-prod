@@ -79,6 +79,17 @@ describe('step 2 drilldown pages',()=>{
   expect(main().getByText(/av 20, 30 poäng/)).toHaveTextContent('3:e av 20, 30 poäng');
  });
 
+ it('every button in the team page menu leads to a part that is on the page',async()=>{
+  const habits={version:'habits_v1',matches:15,traits:{shots:{value:17,leagueAverage:13,expected:16,matches:15,clear:true,rank:1,teams:20}},form:{},shooters:[],shotMaps:{have:10,of:10},booked:[]};
+  const side={profileKey:'p',profileDate:'current',generatedAt:'2026-08-12T20:00:00Z',matchType:'home',leagueTeamCount:18,savedAt:null,games:[],statistics:{for:statSide(1.3),against:statSide(.8),leagueAverage:{for:statSide(1),against:statSide(1)}},specials:{habits},behaviour:null};
+  renderApp('/lag/t1',{'/api/v1/dashboard':emptyDashboard,'/api/v1/teams/t1':{
+   team:{teamKey:'t1',leagueKey:'league-a',teamId:1,teamName:'Home FC',teamImageUrl:null,optaId:null,optaRank:null,optaRating:null,capturedAt:null},league:null,contexts:{home:side,away:null},matches:[]
+  }});
+  const menu=within(await main().findByRole('navigation',{name:'Hoppa på sidan'})).getAllByRole('button');
+  expect(menu.map((button)=>button.textContent)).toEqual(['Sticker ut','Skyttar','Vanor','Form','Nyckeltal']);
+  for(const id of ['sticker-ut','skyttar','vanor','form','nyckeltal'])expect(document.getElementById(id)).toBeInTheDocument();
+ });
+
  it('match page shows the last results with their chances, the meetings and the places',async()=>{
   const game={matchKey:'g1',startTime:'2026-12-20T15:00:00Z',atHome:true,opponentKey:'x',opponentName:'Rival FC',scored:2,conceded:0,expectedScored:.8,expectedConceded:1.7};
   renderApp('/matcher/m1',{'/api/v1/dashboard':emptyDashboard,'/api/v1/matches/m1':{

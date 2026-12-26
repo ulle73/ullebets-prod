@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, Responsiv
 import type { CSSProperties } from 'react';
 import type { TeamStatChartRow } from '../domain/team-stats';
 
-interface Props { title:string; subtitle:string; accessibleName:string; rows:TeamStatChartRow[]; }
+interface Props { id?:string; title:string; subtitle:string; accessibleName:string; rows:TeamStatChartRow[]; }
 
 const CHART_HEIGHT=420;
 
@@ -11,7 +11,7 @@ function domainFor(rows:TeamStatChartRow[]):[number,number]{const maximum=Math.m
 function barStyle(value:number,bound:number):CSSProperties{const width=Math.abs(value)/bound*50;return{left:`${value<0?50-width:50}%`,width:`${width}%`,background:barColor(value)};}
 function tooltipValue(_value:unknown,name:unknown,props:unknown){const row=(props as {payload?:TeamStatChartRow})?.payload;return[row?.deviationLabel??'—',name==='deviationPct'?`${row?.label??'Stat'} · ${row?.periodLabel??''}`:String(name)];}
 
-export function TeamLeagueComparisonChart({title,subtitle,accessibleName,rows}:Props){const bound=domainFor(rows)[1];const hasComparableData=rows.some((row)=>row.deviationPct!==null);return <section className="team-comparison-chart" role="region" aria-label={accessibleName}>
+export function TeamLeagueComparisonChart({id,title,subtitle,accessibleName,rows}:Props){const bound=domainFor(rows)[1];const hasComparableData=rows.some((row)=>row.deviationPct!==null);return <section id={id} className="team-comparison-chart" role="region" aria-label={accessibleName}>
  <header className="team-comparison-chart__header">
   <div><h2>{title}</h2><p>{subtitle}</p></div>
   <div className="team-comparison-chart__legend" aria-label="Förklaring"><span><i className="is-positive"/>Över ligasnitt</span><span><i className="is-neutral"/>Nära snitt</span><span><i className="is-negative"/>Under ligasnitt</span><span><i className="is-average"/>Ligasnitt</span></div>
