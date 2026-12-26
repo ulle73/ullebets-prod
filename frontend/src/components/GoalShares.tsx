@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import type { GoalCounts, TeamGoals } from '../domain/recent';
 
 type Row = Exclude<keyof GoalCounts, 'matches'>;
@@ -27,7 +28,7 @@ export function GoalShares({ teams, league }: { teams: { name: string; tone: 'ho
           </div>
         ))}
       </div>
-      <p className="habit-note">Den här säsongen. Det är vad som har hänt, inte vad som händer härnäst: på 969 senare matcher gissade lagens egna andelar inte säkert bättre än ligans.</p>
+      <p className="habit-note">Den här säsongen. Det är vad som har hänt, inte vad som händer härnäst: på 969 senare matcher gissade lagens egna andelar inte säkert bättre än ligans. Lita inte på skillnaden mellan hemma och borta: <Link to="/statistik?visa=myter&amne=form">den höll inte i vårt test</Link>.</p>
     </>
   );
 }

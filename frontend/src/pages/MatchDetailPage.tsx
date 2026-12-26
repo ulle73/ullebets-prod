@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { BetGroup } from '../components/BetRow';
 import { CheckpointTimeline } from '../components/CheckpointTimeline';
 import { SignalCard } from '../components/SignalCard';
@@ -146,7 +146,7 @@ export function MatchDetailPage() {
           {live?.[0] && live[1] && <LiveShots key={match.matchKey} teams={[live[0], live[1]]} goalsBefore={rates[0] && rates[1] ? goalsBefore(rates[0], rates[1]) : null} minuteByClock={minuteNow(match, now)} />}
           <section id="lagstatistik" className="analytics-panel" aria-label="Lagstatistik">
             <header className="analytics-section-title"><h2>Lagstatistik</h2><Choice label="Matchperiod" value={period} onChange={setPeriod} options={PERIODS.map((item) => [item.value, item.label])} /></header>
-            {statRows.length ? <StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Välj en annan period." />}
+            {statRows.length ? <><StatComparison rows={statRows} homeName={match.homeTeamName} awayName={match.awayTeamName} /><p className="habit-note">Hemmalagets siffror kommer från hemmamatcher och bortalagets från bortamatcher. Att ett lag har sett extra starkt ut hemma eller borta säger inget säkert om nästa match: <Link to="/statistik?visa=myter&amne=form">för mål och skott försvann skillnaden i vårt test</Link>.</p></> : <StateNotice state="empty" title="Statistik saknas för perioden" detail="Välj en annan period." />}
           </section>
           {corners && <HalfTimeCorners states={corners} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} homeLabel={homeShort} awayLabel={awayShort} />}
           {hasTempo || hasTenMinutes || hasFirstGoal ? <MissingShots teams={sides} />

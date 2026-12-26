@@ -20,6 +20,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-26 - bet365's shots, shots on target and corners without OddsPapi: published, first live run read back
+### 2026-12-26 - Home strength, lunch matches, breaks and top matches
+
+Status: strong at home `REJECTED` as a team trait. Lunch, after a break and top matches `UNPROVEN`. Not published.
+
+- `scripts/offline_v2/measure_match_beliefs.py`, read only, 1,891 matches. Rules in the file before the numbers, with one change: the home test was
+  first written as before and after 2026-09-15, but only 13 teams had enough matches before. It printed no result, so it was rewritten as two halves
+  of each team's matches (every other one). The other three tests had already been printed and were not changed.
+- Strong at home, 113 teams with at least 10 home and 10 away matches: the halves agree +0.01 [-0.20, +0.21] on goals and -0.02 [-0.20, +0.14] on
+  shots. The quarter that looked strongest in one half was +0.51 goals above the league's home edge there and +0.00 in the other. Home itself is
+  worth about +0.36 goals. The interval is over teams; the two halves share the same season.
+- Goals against the average of the league: before 14:00 local time +0.12 [-0.17, +0.42], 109 matches; neither team played a league match for 12 days
+  +0.02 [-0.21, +0.27], 226 matches; both teams in the best quarter +0.10 [-0.46, +0.70], 48 matches. Shots and corners the same, all intervals hold 0.
+  Cup and national team matches are not in our data, so "a break" means league matches only.
+- On the site: three more claims (27 in all), top matches left out as too few. The match page's team statistics (home team from home matches, away
+  team from away matches) and the goal shares now say that a team's own home or away difference did not hold.
+- Checks: frontend 175 passed, types, lint and build clean, no sideways scroll at 360 px on the claims and the match page.
+- Next justified test: whether the match page's comparison forecasts better from all matches of a team than from only home or only away matches.
+
 ### 2026-12-26 - Which bets on the same match go in together
 
 Status: `VERIFIED` as a description on later matches. Against odds: `UNPROVEN`, Unibet's prices for combined bets are not saved. Not published.
