@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - A spell of shots does not lead to more goals
+
+Status: `REJECTED` as a live signal for goals and for shots. Shown as a fact, not published. Against live odds `UNPROVEN`, they are not saved.
+
+- `scripts/offline_v2/test_pressure_spells.py`, rules in the file before its only run. Minute 15, 25, 35, 55, 65 and 75, each team, 308 earlier and
+  558 later matches without a red card. Expected from the minute, the score and the teams' strength.
+- Goals: the last ten minutes made the forecast no better (z -0.97, with the shots earlier in the match too -0.90; 3 was needed). After three shots
+  or more 17.0 % scored in the next ten minutes, expected 17.3 %, ratio 0.94 [0.82, 1.06], 1,308 moments. After none 14.2 %, expected 14.7 %.
+- Shots: z +1.21 and +1.54, so not good enough either. After three or more 1.78 in the next ten minutes, expected 1.60, ratio 1.11 [1.06, 1.16]:
+  a small rise that is there, but too small to help one forecast.
+- By the rules in the file both are "no": z under 3 and the whole interval within 0.8 and 1.25. A smaller effect on goals is not ruled out.
+- On the site: a fourth question under Statistik > Ledningar ("Efter tryck"), one more claim (28) and a link from the live count on the match page.
+- Looked for first: which team gets the most was already rejected, so it was not run again.
+- Checks: frontend 177 passed (1 new), types, lint and build clean, no sideways scroll at 360 and 920 px. No Python product code changed.
+- Next justified test: the same with xG in the spell instead of shots, once there are about 400 new matches.
+
 ### 2026-12-26 - The match page compares teams on all their matches
 
 Status: `VERIFIED` on later matches that it is closer, and locally with real numbers. Not published. On the live page `UNPROVEN` until the profiles

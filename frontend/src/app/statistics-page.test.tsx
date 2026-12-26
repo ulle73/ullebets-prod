@@ -187,6 +187,17 @@ describe('statistics page', () => {
     expect(await screen.findByRole('cell', { name: '17,0' })).toBeInTheDocument();
   });
 
+  it('says that a spell of shots does not lead to a goal, without a minute to choose', async () => {
+    renderApp('/statistik?visa=ledningar&fraga=tryck', responses);
+    expect(await screen.findByText('Tryck ger inte fler mål.')).toBeInTheDocument();
+    const row = screen.getByRole('rowheader', { name: /3 skott eller fler/ }).closest('tr')!;
+    expect(row).toHaveTextContent('17,0 %väntat 17,3 %');
+    expect(row).toHaveTextContent('1,78väntat 1,60');
+    expect(screen.queryByRole('button', { name: 'Halvtid' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Kvar av matchen' }));
+    expect(await screen.findByRole('button', { name: 'Halvtid' })).toBeInTheDocument();
+  });
+
   it('shows which bets go in together and the fair odds for both', async () => {
     renderApp('/statistik?visa=kombinera', responses);
     const together = within(await screen.findByRole('region', { name: 'Hör ihop' }));

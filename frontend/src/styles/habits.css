@@ -384,3 +384,7 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .bets-together td:last-child { font-weight:700; }
 .bets-page .bets-together + .habit-note { margin-top:4px; }
 @media (min-width:641px) { .bets-together td, .bets-together thead th:not(:first-child) { width:19%; white-space:normal; } }
+.after-spell :is(td small, th[scope='row'] span) { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:13px; font-weight:400; }
+.after-spell td strong { font-variant-numeric:tabular-nums; }
+.bets-page .leads-answer { font-size:15px; color:var(--color-text); }
+@media (max-width:640px) { .after-spell .bet-table--stack tr, .bet-table--stack.after-spell tr { grid-template-columns:repeat(2,minmax(0,1fr)); } }

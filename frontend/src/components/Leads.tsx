@@ -1,9 +1,9 @@
-import { ENDINGS, FEWEST, LEAD_NAMES, LEADS, LEFT, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
+import { AFTER_SPELL, ENDINGS, FEWEST, LEAD_NAMES, LEADS, LEFT, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
 import { Choice } from './Choice';
 
 const MINUTES: [LeadMinute, string][] = [['15', '15 min'], ['30', '30 min'], ['45', 'Halvtid'], ['60', '60 min'], ['75', '75 min']];
-export type Question = 'end' | 'next' | 'left';
-const QUESTIONS: [Question, string][] = [['end', 'Så slutar matchen'], ['next', 'Nästa mål'], ['left', 'Kvar av matchen']];
+export type Question = 'end' | 'next' | 'left' | 'spell';
+const QUESTIONS: [Question, string][] = [['end', 'Så slutar matchen'], ['next', 'Nästa mål'], ['left', 'Kvar av matchen'], ['spell', 'Efter tryck']];
 const SIDES = ['home', 'draw', 'away'] as const;
 const ANSWERS = {
   end: { counts: ENDINGS, names: ['Hemmaseger', 'Oavgjort', 'Bortaseger'], label: 'Så slutar matcherna' },
@@ -33,15 +33,42 @@ function WhatIsLeft({ minute }: { minute: LeadMinute }) {
   );
 }
 
+/** Whether a spell of shots leads to a goal. */
+function AfterSpell() {
+  const text = (value: number, digits: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return (
+    <>
+      <p className="habit-note leads-answer"><strong>Tryck ger inte fler mål.</strong> Ett lag som har skjutit tre gånger eller mer på tio minuter gör mål de följande tio ungefär lika ofta som laget brukar i samma läge. Det skjuter däremot lite mer.</p>
+      <div className="bet-table bet-table--stack after-spell">
+        <table>
+          <thead><tr><th scope="col">Senaste 10 minuterna</th><th scope="col">Gör mål nästa 10</th><th scope="col">Skott nästa 10</th></tr></thead>
+          <tbody>
+            {AFTER_SPELL.map((row) => (
+              <tr key={row.shots}>
+                <th scope="row">{row.shots}<span>{row.times.toLocaleString('sv-SE')} tillfällen</span></th>
+                <td data-label="Gör mål nästa 10"><strong>{text(row.scored, 1)}&nbsp;%</strong><small>väntat {text(row.scoredExpected, 1)}&nbsp;%</small></td>
+                <td data-label="Skott nästa 10"><strong>{text(row.next, 2)}</strong><small>väntat {text(row.nextExpected, 2)}</small></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="habit-note">”Väntat” räknas på minuten, ställningen och hur bra lagen är, utan att titta på de senaste tio minuterna. Lag som trycker på är ofta de bättre lagen, därför är även det väntade högre för dem.</p>
+      <p className="habit-note">Prövat den 26 december 2026 på 558 matcher från 15 september, utan rött kort, i sju ligor. Championship och Eredivisie är inte med. Vi har inte sparat Unibets liveodds, så vi vet inte om de sänks för mycket när ett lag trycker på.</p>
+    </>
+  );
+}
+
 /** How matches end and who scores next from the score at a minute, all teams together. */
 export function Leads({ minute, onMinute, question, onQuestion }: { minute: LeadMinute; onMinute: (value: LeadMinute) => void; question: Question; onQuestion: (value: Question) => void }) {
   const choices = (
     <>
       <Choice label="Vad du vill veta" value={question} onChange={onQuestion} options={QUESTIONS} />
-      <Choice label={question === 'left' ? 'Kvar vid' : 'Ställningen vid'} value={minute} onChange={onMinute} options={MINUTES} />
+      {question !== 'spell' && <Choice label={question === 'left' ? 'Kvar vid' : 'Ställningen vid'} value={minute} onChange={onMinute} options={MINUTES} />}
     </>
   );
   if (question === 'left') return <>{choices}<WhatIsLeft minute={minute} /></>;
+  if (question === 'spell') return <>{choices}<AfterSpell /></>;
   const { counts, names, label } = ANSWERS[question];
   const rows = LEADS.map((lead) => ({ lead, endings: counts[minute][lead], matches: matchesIn(counts[minute][lead]) }));
   const few = rows.filter((row) => row.matches < FEWEST);

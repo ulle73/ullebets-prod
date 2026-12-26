@@ -53,3 +53,15 @@ export const LEFT: { name: string; total: number; left: Partial<Record<LeadMinut
   { name: 'Frisparkar', total: 23.55, left: { 45: 12.43 } },
   { name: 'Inkast', total: 37.39, left: { 45: 18.64 } },
 ];
+
+/**
+ * The ten minutes after a team has taken so many shots in ten minutes, beside what the minute, the score and the teams' strength say.
+ * Measured 2026-12-26 with scripts/offline_v2/test_pressure_spells.py on 558 matches from 15 September 2026 without a red card, at minute 15, 25,
+ * 35, 55, 65 and 75. `scored`: percent of the times the team scored. The spell made neither forecast better (z -0.97 and +1.21, 3 was needed).
+ */
+export const AFTER_SPELL = [
+  { shots: 'Inget skott', times: 1900, scored: 14.2, scoredExpected: 14.7, next: 1.39, nextExpected: 1.44 },
+  { shots: '1 skott', times: 2074, scored: 13.8, scoredExpected: 15.5, next: 1.48, nextExpected: 1.49 },
+  { shots: '2 skott', times: 1414, scored: 15.6, scoredExpected: 16.2, next: 1.67, nextExpected: 1.53 },
+  { shots: '3 skott eller fler', times: 1308, scored: 17.0, scoredExpected: 17.3, next: 1.78, nextExpected: 1.6 },
+];
