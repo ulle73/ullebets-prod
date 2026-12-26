@@ -494,3 +494,16 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .booked-table td:nth-child(3)::before { display:inline; margin-right:6px; }
   .booked-table td:nth-child(4) { display:none; }
 }
+/* Bars from the league average on the team page. The sides match the row of values under them. */
+.team-comparison-chart__plot { position:relative; }
+.team-bars { position:absolute; inset:30px 26px 38px 60px; display:grid; grid-template-columns:repeat(30,minmax(0,1fr)); }
+.team-bars__line { position:absolute; inset-inline:0; height:1px; background:var(--color-border); }
+.team-bars__line.is-average { z-index:1; height:2px; margin-top:-1px; background:var(--chart-average); }
+.team-bars__line span { position:absolute; right:100%; top:50%; padding-right:8px; color:var(--color-text-muted); font-size:12px; font-style:normal; font-variant-numeric:tabular-nums; transform:translateY(-50%); }
+.team-bars__column { position:relative; }
+.team-bars__column:hover { background:rgba(255,255,255,.04); }
+.team-bars b { position:absolute; bottom:50%; left:50%; width:min(28px,78%); border-radius:3px 3px 0 0; transform:translateX(-50%); }
+.team-bars b.is-below { top:50%; bottom:auto; border-radius:0 0 3px 3px; }
+.team-bars b span { position:absolute; bottom:calc(100% + 3px); left:50%; color:var(--color-text); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; transform:translateX(-50%); }
+.team-bars b.is-below span { top:calc(100% + 3px); bottom:auto; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) { .signal-card { transition:transform .16s; } .signal-card:hover { transform:translateY(-2px); } }

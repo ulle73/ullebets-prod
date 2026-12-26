@@ -5,7 +5,6 @@ import { PageGuard } from '../components/PageGuard';
 import { ScrollToTop } from '../components/ScrollToTop';
 import { Skeleton } from '../components/Skeleton';
 import { matchDetailPath, publicMatchId } from '../domain/match-route';
-import { OverviewPage } from '../pages/OverviewPage';
 
 const AutoPage = lazy(() => import('../pages/AutoPage').then((module) => ({ default: module.AutoPage })));
 const BetsPage = lazy(() => import('../pages/BetsPage').then((module) => ({ default: module.BetsPage })));
@@ -18,6 +17,7 @@ const ModelPage = lazy(() => import('../pages/ModelPage').then((module) => ({ de
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
 const StartPage = lazy(() => import('../pages/StartPage').then((module) => ({ default: module.StartPage })));
 const StatisticsPage = lazy(() => import('../pages/StatisticsPage').then((module) => ({ default: module.StatisticsPage })));
+const OverviewPage = lazy(() => import('../pages/OverviewPage').then((module) => ({ default: module.OverviewPage })));
 const SystemStatusPage = lazy(() => import('../pages/SystemStatusPage').then((module) => ({ default: module.SystemStatusPage })));
 const TeamPage = lazy(() => import('../pages/TeamPage').then((module) => ({ default: module.TeamPage })));
 const WatchlistPage = lazy(() => import('../pages/WatchlistPage').then((module) => ({ default: module.WatchlistPage })));

@@ -1,6 +1,4 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
-import { signalCardHover } from '../domain/motion';
 import type { MatchupEntry } from '../domain/types';
 import { EntityLink } from './EntityLink';
 import { MarketBiasIndicator } from './MarketBiasIndicator';
@@ -20,14 +18,9 @@ function scopeLabel(scope: MatchupEntry['scope']): string {
 export function SignalCard({ signal, rankTotal }: SignalCardProps) {
   const isOver = signal.condition === 'OVER';
   const DirectionIcon = isOver ? ArrowUpRight : ArrowDownRight;
-  const reducedMotion = useReducedMotion() ?? false;
 
   return (
-    <motion.article
-      className={`signal-card signal-card--${signal.condition.toLowerCase()}`}
-      whileHover={signalCardHover(reducedMotion)}
-      transition={reducedMotion ? { duration: 0 } : { duration: 0.16 }}
-    >
+    <article className={`signal-card signal-card--${signal.condition.toLowerCase()}`}>
       <header className="signal-card__header">
         <div>
           <EntityLink kind="league" id={signal.leagueKey} className="signal-card__league">
@@ -63,6 +56,6 @@ export function SignalCard({ signal, rankTotal }: SignalCardProps) {
         {signal.rankPosition !== null ? <span>#{signal.rankPosition}{rankTotal ? ` av ${rankTotal}` : ''}</span> : null}
         <EntityLink kind="match" id={signal.matchKey} className="quiet-link" ariaLabel="Matchdetalj">Matchdetalj</EntityLink>
       </footer>
-    </motion.article>
+    </article>
   );
 }

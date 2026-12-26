@@ -27,9 +27,8 @@ describe('step 2 drilldown pages',()=>{
   expect(within(againstChart).getAllByText('Inkast')).toHaveLength(3);
   expect(forChart.querySelectorAll('[data-stat-bar]')).toHaveLength(30);
   expect(againstChart.querySelectorAll('[data-stat-bar]')).toHaveLength(30);
-  expect(forChart.querySelector('.recharts-responsive-container')).toBeInTheDocument();
-  expect(againstChart.querySelector('.recharts-responsive-container')).toBeInTheDocument();
-  expect(forChart.querySelector('.recharts-responsive-container')).toHaveStyle({height:'420px'});
+  expect(forChart.querySelectorAll('.team-bars__column')).toHaveLength(30);
+  expect(againstChart.querySelectorAll('.team-bars__column')).toHaveLength(30);
   expect(forChart.querySelectorAll('.team-comparison-chart__axis-label')).toHaveLength(30);
   expect(againstChart.querySelectorAll('.team-comparison-chart__axis-label')).toHaveLength(30);
   expect(forChart.querySelector('[data-stat-bar="shotsOnGoal:ALL"]')).toHaveAttribute('data-bar-origin','zero');

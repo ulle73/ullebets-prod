@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Two libraries less to download
+
+Status: `VERIFIED` locally. Not published. No numbers on the pages changed.
+
+- `recharts` was used for one picture, the 30 bars on the team page. They are drawn with plain elements now (`TeamLeagueComparisonChart.tsx`,
+  `.team-bars` in `habits.css`): same bars, scale, colours and labels. The hover box is a plain title. Team page code 356 -> 12 kB (106 -> 4 kB packed).
+- `motion` was used to lift one card two pixels under the mouse. One line of CSS does it, and only for those who have not asked for less motion.
+  `domain/motion.ts` and its test are gone. The overview page is loaded when it is opened, like the others.
+  Code every page loads: 472 -> 328 kB (150 -> 104 kB packed).
+- Both are out of `package.json` and the lock file. `npm ci` in an empty folder installed 299 packages without them, and the build passed.
+- Checks: frontend 195 passed (one test removed with its function), types and lint clean. Team page looked at before and after at 1530 px, and at
+  1190 and 374 px; the overview at 330 px; the three new beliefs share the page with the others. No sideways scroll.
+- Not proven: the gain in seconds on the live site.
+
 ### 2026-12-26 - Equalisers, goals before the break, and the missing shooter
 
 Status: two read-only measurements run, rules written before the only run of each. Three beliefs added locally. Not published.
