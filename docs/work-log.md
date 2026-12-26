@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Cards by score and by time, and what is left of a match
+
+Status: descriptions `VERIFIED` on stored matches, the views locally in the browser. Not published. Read only. Value against live odds
+`UNPROVEN`: we store no live odds.
+
+- `scripts/offline_v2/measure_card_state.py`, 1,206 matches without a red card, 4,652 cards, rules written before the only run. Cards
+  against the teams' own averages and the clock: trailing 0.976 [0.932, 1.023], level 0.999, leading 0.996. Ten percent more when trailing
+  is ruled out, so the claim is shown as false. This agrees with the rejected live card rule.
+- Time: 34.1 % of the cards from minute 76 on, 2.05 [1.97, 2.14] times an even spread, 14 % in the first half hour. Same before and after
+  15 September.
+- Seen but not in the rule, so not shown: one goal up 1.099 [1.032, 1.169], two or more up 0.826, two or more down 0.889. Needs new matches.
+- 51 cards have a minute below zero, given before or after the match. They count in the totals but in no score or quarter.
+- `scripts/offline_v2/measure_remaining.py`: share left at 15, 30, 45, 60 and 75 minutes. Goals 87, 74, 56, 40, 24 %; shots 87, 73, 55, 38, 23;
+  shots on goal 88, 73, 55, 38, 23; cards 95, 86, 67, 53, 35. At half time corners 54, fouls 53, throw-ins 50. Rule: at most 3 points between
+  matches before and after 15 September; the largest was 2.0. A first start stopped on a type error before any number was printed.
+- Offsides (50 %) passed but are left out: matches without an offside are missing, so the mean is too high.
+- Pages: "Kvar av matchen" as a third choice under Ledningar (`Leads.tsx`, `LEFT` in `leads.ts`, address `fraga=kvar`), and claims 13 and
+  14 under "Stämmer det?".
+- Checks: frontend 169 passed, types, lint and build clean. Seen at 360 and 1366 px, no sideways scroll at 340 to 1366. Bars on a phone had
+  different lengths per row, fixed. Python tests not rerun, only scripts are new.
+- Next justified test: cards when one goal up, with the same script and the rule "interval above 1", on matches played after today.
+
 ### 2026-12-26 - Even rows in every menu on a phone
 
 Status: `VERIFIED` locally in the browser. Not published.

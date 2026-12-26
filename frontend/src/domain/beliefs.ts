@@ -1,7 +1,7 @@
 /**
  * Common beliefs in football betting against our own matches. Measured 2026-12-26 with scripts/offline_v2/measure_beliefs.py on
  * 1,486 played matches in seven leagues. Those marked with another script come from tests logged in docs/work-log.md.
- * "Ja" and "Nej" only where the 95 % interval leaves out no effect. Run the scripts again to refresh the numbers.
+ * "Ja" and "Nej" only where the 95 % interval leaves out no effect. "Nej" on cards when trailing: it leaves out 10 % more. Run the scripts again to refresh the numbers.
  */
 export type Verdict = 'yes' | 'partly' | 'no';
 export interface Belief { claim: string; verdict: Verdict; figure: string; measure: string; text: string; basis: string; link?: { to: string; label: string }; }
@@ -15,6 +15,9 @@ export const BELIEFS: Belief[] = [
   { claim: 'Första målet avgör', verdict: 'yes', figure: '70\u00a0%', measure: 'vinner', text: 'Laget som gör första målet vinner 70\u00a0% av matcherna, spelar oavgjort i 18\u00a0% och förlorar 12\u00a0%.', basis: '1\u00a0390 matcher med mål' },
   { claim: 'Målen kommer sent', verdict: 'yes', figure: '24\u00a0%', measure: 'av målen från minut 76', text: 'Sista kvarten har flest mål, 24\u00a0%. Vore de jämnt fördelade skulle den ha 17\u00a0%. Tilläggstiden är med, så kvarten är också längre än de andra.', basis: '4\u00a0273 mål' },
   { claim: 'Bortalag får fler gula kort', verdict: 'yes', figure: '2,12', measure: 'mot 1,94 hemma', text: 'Skillnaden finns men är liten: ett extra kort på ungefär sex matcher.', basis: '1\u00a0486 matcher' },
+  // scripts/offline_v2/measure_card_state.py
+  { claim: 'Korten kommer sent', verdict: 'yes', figure: '34\u00a0%', measure: 'av korten från minut 76', text: 'Sista kvarten har dubbelt så många gula kort som om de vore jämnt fördelade. Första halvtimmen har bara 14\u00a0%. Tilläggstiden är med.', basis: '1\u00a0206 matcher utan rött kort', link: { to: '/statistik?visa=ledningar&fraga=kvar', label: 'Se hur mycket som är kvar' } },
+  { claim: 'Lag i underläge får fler gula kort', verdict: 'no', figure: '−2\u00a0%', measure: 'gula kort i underläge', text: 'Lag i underläge får ungefär lika många kort som de brukar vid samma tid i matchen. Skillnaden är så liten att den kan vara slump, och tio procent fler kan vi utesluta.', basis: '1\u00a0206 matcher utan rött kort' },
   { claim: 'Laget som skjuter mest vinner', verdict: 'partly', figure: '47\u00a0%', measure: 'vinner', text: 'Laget med flest skott vinner 47\u00a0% och förlorar 30\u00a0%. Skott på mål säger mer: där vinner laget med flest 61\u00a0% och förlorar 18\u00a0%.', basis: '1\u00a0438 och 1\u00a0328 matcher' },
   { claim: '2–0 är den farligaste ledningen', verdict: 'no', figure: '92\u00a0%', measure: 'vinner', text: 'Lag som har lett med 2–0 vinner 92\u00a0% och förlorar bara 2\u00a0%. Lag som har lett med ett mål vinner 71\u00a0%.', basis: '618 ledningar med 2–0' },
   { claim: 'Man är som sårbarast när man just har gjort mål', verdict: 'no', figure: '−32\u00a0%', measure: 'mål för motståndaren', text: 'Motståndaren gör färre mål än normalt de närmaste fem minuterna, 167 mot väntade 246. En del av det beror på att spelet står still efter ett mål.', basis: '1\u00a0335 matcher med mål' },

@@ -1,9 +1,9 @@
-import { ENDINGS, FEWEST, LEAD_NAMES, LEADS, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
+import { ENDINGS, FEWEST, LEAD_NAMES, LEADS, LEFT, matchesIn, NEXT_GOAL, type LeadMinute } from '../domain/leads';
 import { Choice } from './Choice';
 
 const MINUTES: [LeadMinute, string][] = [['15', '15 min'], ['30', '30 min'], ['45', 'Halvtid'], ['60', '60 min'], ['75', '75 min']];
-export type Question = 'end' | 'next';
-const QUESTIONS: [Question, string][] = [['end', 'Så slutar matchen'], ['next', 'Nästa mål']];
+export type Question = 'end' | 'next' | 'left';
+const QUESTIONS: [Question, string][] = [['end', 'Så slutar matchen'], ['next', 'Nästa mål'], ['left', 'Kvar av matchen']];
 const SIDES = ['home', 'draw', 'away'] as const;
 const ANSWERS = {
   end: { counts: ENDINGS, names: ['Hemmaseger', 'Oavgjort', 'Bortaseger'], label: 'Så slutar matcherna' },
@@ -11,15 +11,43 @@ const ANSWERS = {
 } as const;
 const share = (part: number) => (part > 0 && part < 0.01 ? 'under 1 %' : `${Math.round(100 * part)} %`);
 
+const decimals = (value: number) => value.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** What an average match still has to give at a minute. */
+function WhatIsLeft({ minute }: { minute: LeadMinute }) {
+  return (
+    <>
+      <ul className="leads leads--left" aria-label="Så mycket är kvar">
+        {LEFT.map(({ name, total, left }) => ({ name, total, value: left[minute] })).filter((row): row is typeof row & { value: number } => row.value !== undefined).map(({ name, total, value }) => (
+          <li key={name}>
+            <h2>{name}</h2>
+            <p><strong>{decimals(value)}</strong> kvar av {decimals(total)}</p>
+            <div className="leads__bar" aria-hidden="true"><span className="is-home" style={{ flexGrow: value }} /><span className="is-gone" style={{ flexGrow: total - value }} /></div>
+            <b>{share(value / total)}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="habit-note">Snitt för båda lagen tillsammans, alla ställningar, med tilläggstid. Korten kommer sent: i paus har bara en tredjedel av dem kommit, men nästan hälften av skotten.{minute !== '45' && ' Hörnor, frisparkar och inkast har vi bara per halvlek, så de visas vid halvtid.'}</p>
+      <p className="habit-note">Ett snitt räcker inte för att spela på. Unibets liveodds räknar också med klockan. För en viss match kan du öppna matchen och använda Räkna live, som tar hänsyn till lagen och ställningen. Räknat den 26 december 2026 på ungefär 1 490 matcher i sju ligor{minute === '45' && ', för hörnor, frisparkar och inkast på 1 900 matcher i alla nio'}.</p>
+    </>
+  );
+}
+
 /** How matches end and who scores next from the score at a minute, all teams together. */
 export function Leads({ minute, onMinute, question, onQuestion }: { minute: LeadMinute; onMinute: (value: LeadMinute) => void; question: Question; onQuestion: (value: Question) => void }) {
+  const choices = (
+    <>
+      <Choice label="Vad du vill veta" value={question} onChange={onQuestion} options={QUESTIONS} />
+      <Choice label={question === 'left' ? 'Kvar vid' : 'Ställningen vid'} value={minute} onChange={onMinute} options={MINUTES} />
+    </>
+  );
+  if (question === 'left') return <>{choices}<WhatIsLeft minute={minute} /></>;
   const { counts, names, label } = ANSWERS[question];
   const rows = LEADS.map((lead) => ({ lead, endings: counts[minute][lead], matches: matchesIn(counts[minute][lead]) }));
   const few = rows.filter((row) => row.matches < FEWEST);
   return (
     <>
-      <Choice label="Vad du vill veta" value={question} onChange={onQuestion} options={QUESTIONS} />
-      <Choice label="Ställningen vid" value={minute} onChange={onMinute} options={MINUTES} />
+      {choices}
       <ul className="leads" aria-label={label}>
         {rows.filter((row) => row.matches >= FEWEST).map(({ lead, endings, matches }) => (
           <li key={lead}>

@@ -38,3 +38,18 @@ export const NEXT_GOAL: Record<LeadMinute, Record<Lead, Endings>> = {
 };
 
 export const matchesIn = (endings: Endings) => endings[0] + endings[1] + endings[2];
+
+/**
+ * What is left of an average match at each minute, both teams together. Measured 2026-12-26 with scripts/offline_v2/measure_remaining.py
+ * on about 1,490 matches in seven leagues. The share that is left differs by at most 2 points between matches before and after 15 September.
+ * Corners, fouls and throw-ins are only known per half, there on 1,900 matches in all nine leagues.
+ */
+export const LEFT: { name: string; total: number; left: Partial<Record<LeadMinute, number>> }[] = [
+  { name: 'Mål', total: 2.88, left: { 15: 2.51, 30: 2.13, 45: 1.62, 60: 1.16, 75: 0.7 } },
+  { name: 'Skott', total: 27.66, left: { 15: 24.18, 30: 20.22, 45: 15.08, 60: 10.63, 75: 6.25 } },
+  { name: 'Skott på mål', total: 9.3, left: { 15: 8.13, 30: 6.8, 45: 5.1, 60: 3.57, 75: 2.12 } },
+  { name: 'Gula kort', total: 4.01, left: { 15: 3.81, 30: 3.44, 45: 2.68, 60: 2.12, 75: 1.4 } },
+  { name: 'Hörnor', total: 10.02, left: { 45: 5.37 } },
+  { name: 'Frisparkar', total: 23.55, left: { 45: 12.43 } },
+  { name: 'Inkast', total: 37.39, left: { 45: 18.64 } },
+];

@@ -204,6 +204,15 @@ describe('statistics page', () => {
     expect(rows()[2]).toHaveTextContent('Lika406 matcherHemmalaget26 %Inget mer mål50 %Bortalaget24 %');
   });
 
+  it('shows what is left of a match, with corners only at half time', async () => {
+    renderApp('/statistik?visa=ledningar&fraga=kvar', responses);
+    const rows = async () => within(await screen.findByRole('list', { name: 'Så mycket är kvar' })).getAllByRole('listitem').map((row) => row.textContent);
+    expect(await rows()).toEqual(['Mål1,6 kvar av 2,956 %', 'Skott15,1 kvar av 27,755 %', 'Skott på mål5,1 kvar av 9,355 %', 'Gula kort2,7 kvar av 4,067 %', 'Hörnor5,4 kvar av 10,054 %', 'Frisparkar12,4 kvar av 23,653 %', 'Inkast18,6 kvar av 37,450 %']);
+    fireEvent.click(screen.getByRole('button', { name: '75 min' }));
+    expect(await rows()).toHaveLength(4);
+    expect(screen.getByText(/visas vid halvtid/)).toBeInTheDocument();
+  });
+
   it('opens the next goal at the minute the match page asks for', async () => {
     expect([0, 20, 40, 55, 85].map(nextGoalPath).map((path) => path.split('minut=')[1])).toEqual(['15', '15', '45', '60', '75']);
     renderApp(nextGoalPath(75), responses);
