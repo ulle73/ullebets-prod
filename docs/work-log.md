@@ -20,6 +20,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-26 - bet365's shots, shots on target and corners without OddsPapi: published, first live run read back
+### 2026-12-26 - Which bets on the same match go in together
+
+Status: `VERIFIED` as a description on later matches. Against odds: `UNPROVEN`, Unibet's prices for combined bets are not saved. Not published.
+
+- `scripts/offline_v2/test_bets_together.py`, rules in the file written before its only run. 28 pairs. Expected numbers from earlier matches only, so a
+  strong team is already in the chances. Factor = both in / product of the chances, from 202 matches before 2026-09-15, tested on up to 893 later ones.
+- Together (factor before -> after): target + opponent's saves 1.73 -> 1.75, shots + target 1.38 -> 1.49, target + goals 1.31 -> 1.42, target + win
+  1.37 -> 1.38, shots + corners 1.36 -> 1.37, match target + over 2.5 1.30 -> 1.31, match shots + corners 1.22 -> 1.26, target + corners 1.16 -> 1.25,
+  match fouls + cards 1.22 -> 1.25, both teams' cards 1.08 -> 1.17, shots + win 1.06 -> 1.11. The last two barely passed (lower limit about 0) and
+  with 28 pairs one or two may be chance. The page says so.
+- Against: both teams' shots 0.82 -> 0.79, both teams' corners 0.99 -> 0.81.
+- No connection: corners with goals, win and cards, cards with over 2.5 and with shots, offsides with shots. Nine pairs OPEN and not shown.
+- New view Statistik > Kombinera spel with fair odds for two bets at 2.00 each, link on the start page, one more claim (24). Frozen numbers in
+  `frontend/src/domain/bets-together.ts`.
+- Checks: frontend 175 passed (1 new), types, lint and build clean, no sideways scroll at 330 to 1366 px. Python product code unchanged since the
+  1,116 passed after the rebase onto `05918e1`.
+- Next justified test: save Unibet's bet builder prices, if the source has them, and compare with the factors.
+
+### 2026-12-26 - bet365's shots, shots on target and corners without OddsPapi: built, not published
 
 **Objective.** Read bet365 through BetsAPI for matches paired with our own fixtures, so that the copy of 218 gets decisions although OddsPapi has
 no calls left, inside the free 24 calls a day. Find why the job's schedule does not fire.

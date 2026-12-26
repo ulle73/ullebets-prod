@@ -7,6 +7,7 @@ const LISTS = [
   { to: '/statistik?visa=kort', label: 'Vilka får flest kort?' },
   { to: '/statistik?visa=tur', label: 'Vilka lag har haft tur?' },
   { to: '/statistik?visa=avgift', label: 'Vad tar Unibet på varje spel?' },
+  { to: '/statistik?visa=kombinera', label: 'Vilka spel hör ihop?' },
 ];
 
 /** A new claim every day, and the way to the statistics. */

@@ -187,6 +187,18 @@ describe('statistics page', () => {
     expect(await screen.findByRole('cell', { name: '17,0' })).toBeInTheDocument();
   });
 
+  it('shows which bets go in together and the fair odds for both', async () => {
+    renderApp('/statistik?visa=kombinera', responses);
+    const together = within(await screen.findByRole('region', { name: 'Hör ihop' }));
+    const row = together.getByRole('rowheader', { name: 'Lagets skott och lagets hörnor' }).closest('tr')!;
+    expect(row).toHaveTextContent('62 %30 %2,90');
+    const odds = (name: string) => within(screen.getByRole('region', { name })).getAllByRole('row').slice(1).map((line) => Number.parseFloat(line.lastElementChild!.textContent.replace(',', '.')));
+    expect(Math.max(...odds('Hör ihop'))).toBeLessThan(4);
+    expect(Math.min(...odds('Motarbetar varandra'))).toBeGreaterThan(4);
+    expect(new Set(odds('Har inget med varandra att göra'))).toEqual(new Set([4]));
+    expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
+  });
+
   it('shows how matches end from a lead and leaves out scores with too few matches', async () => {
     renderApp('/statistik?visa=ledningar', responses);
     const endings = async () => within(await screen.findByRole('list', { name: 'Så slutar matcherna' })).getAllByRole('listitem');

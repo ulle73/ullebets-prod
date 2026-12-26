@@ -376,3 +376,11 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .auto-cell--match { padding-right:28px; }
   .auto-cell--match strong, .auto-cell--match strong a { white-space:normal; overflow:visible; }
 }
+
+.bets-together { display:grid; gap:8px; }
+.bets-together h2 { margin:0; font-size:18px; }
+.bets-together > p { margin:0 0 4px; max-width:68ch; color:var(--color-text-secondary); font-size:14px; line-height:1.5; }
+.bets-together th[scope='row'] span { color:var(--color-text-secondary); font-weight:400; }
+.bets-together td:last-child { font-weight:700; }
+.bets-page .bets-together + .habit-note { margin-top:4px; }
+@media (min-width:641px) { .bets-together td, .bets-together thead th:not(:first-child) { width:19%; white-space:normal; } }
