@@ -31,8 +31,11 @@ Valid empty source responses are not failures when no matches or markets exist.
 - Added after the run, for the text only: next match's shots on target rise 0.68 (+-0.09) per standard deviation of the team's earlier shot volume and
   0.21 (+-0.09) per standard deviation of its earlier accuracy.
 - Tested: frontend 224 passed, types, lint and build clean. Python source not touched. Seen at 320, 374 and 820 px.
-- Insight: a team with many shots on target from few shots is mostly due to fall back. Whether Unibet's lines already know this is UNPROVEN.
-- Next justified test: Unibet's lines for shots on target for teams far above or below the league in accuracy, with the gate set first.
+- Insight: a team with many shots on target from few shots is mostly due to fall back.
+- Then `scripts/offline_v2/test_accuracy_lines.py`, gate written before its only run: does Unibet's line trust accuracy too much? OPEN, no fault shown.
+  1,200 lines on shots on target. Per ten points of own accuracy +1.0 points over [-5.1, +7.1], z 0.31, halves +5.9 and -4.9; accuracy allowed by the
+  opponent -0.8 [-6.9, +5.2]. Over for the fifth with the lowest accuracy: 96 kr back of 100 [84, 107], all teams 97. No bet comes out of this.
+- Next justified test: none on this data. The lines again at about 4,000, when an effect of three points could be seen.
 
 ### 2026-12-26 - A reminder before the match, in the visitor's own calendar
 
