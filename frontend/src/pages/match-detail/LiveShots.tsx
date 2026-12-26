@@ -69,7 +69,8 @@ export function LiveShots({ teams, goalsBefore, minuteByClock }: { teams: [LiveT
           <p className="habit-note">Räknas på minuten, ställningen och lagens tidigare mål och xG. Skotten hittills påverkar inte. Testat i minut 15 till 75 på 558 matcher som inte användes för att ställa in räkningen: chanserna stämde på högst 5 procentenheter när, så 40 % kan i verkligheten vara 35 till 45. Vi har inte testat den mot liveodds. Gäller inte efter rött kort.</p>
         </div>
       )}
-      <p className="habit-note"><strong>Skotten:</strong> Lag som ligger under med ett mål skjuter i snitt 23 % mer resten av matchen, lag som leder 13 % mindre. Testat på 305 matcher som inte användes för att ställa in räkningen: den träffade bättre än prognosen före match. Vi har inte testat den mot liveodds. Gäller inte efter rött kort.</p>
+      <p className="habit-note"><strong>Skotten:</strong> Lag som ligger under med ett mål skjuter i snitt 23 % mer resten av matchen, lag som leder 13 % mindre. Testat på 305 matcher som inte användes för att ställa in räkningen: den träffade bättre än prognosen före match. Vi har inte testat den mot liveodds.</p>
+      <p className="habit-note"><strong>Efter rött kort stämmer den inte.</strong> I 121 matcher sköt laget med tio man i snitt 29 % färre skott resten av matchen än räknaren sa, och motståndaren 45 % fler. Vi har provat att räkna in kortet, men det klarade inte vårt test.</p>
     </section>
   );
 }

@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Red card in the live shot count, and the statistics on the start page
+
+Status: red card rule `FAILED` and not used. Text and start page `VERIFIED` locally, not published. No database writes.
+
+- `scripts/offline_v2/test_live_red_card.py` (new), read only, gate written before the only run. Two factors on top of the live rule after a
+  single sending-off, fitted on 39 earlier matches and checked on 82 matches (540 rows) from 2026-09-15.
+- Shots: log loss 2.6322 to 2.4188, z 4.48 (needed 3), thirds at most 5.1 points off (limit 8). Side that is short: real / forecast 0.827
+  [0.689, 0.972], limit 0.85 and an interval that holds 1. So `FAILED`. Side with eleven: 1.113 [0.987, 1.238]. The gate was not moved.
+- Shots on goal: z 2.52, short side 0.704 [0.524, 0.896], `FAILED`.
+- Insight: the rule without the card is far off, real / forecast 0.666 for ten men and 1.409 for eleven on the later matches. The factor from
+  39 matches was too weak (0.805); on all 121 matches it is 0.713 and 1.453.
+- The live count now says how wrong it is after a red card (29 % fewer, 45 % more) and that the correction did not pass. It is not applied.
+- `test_live_shots.py`: `rows_for` got `one_red`, off by default. Its rows without the flag are unchanged in content except for the new field `men`.
+- Start page: `components/StartFact.tsx` shows one claim a day from `domain/beliefs.ts` and links to shooters, cards, luck and fees. It fills the
+  empty room beside a long list of matches. The start page did not mention the statistics at all before.
+- Checks: 159 frontend tests passed (one new, one changed since it lists the parts of the page), tsc, eslint and build clean. Looked at 360,
+  820 and 1366 px.
+- Next justified test: the same script on matches after 2026-12-26 only, with 0.713 and 1.453 frozen, once 40 new matches have a red card.
+
 ### 2026-12-26 - Common beliefs measured on our own matches, page "Stämmer det?"
 
 Status: measured `VERIFIED` (read only), page `VERIFIED` locally, not published. Describes played matches, no forecast. Value against odds `UNPROVEN`.

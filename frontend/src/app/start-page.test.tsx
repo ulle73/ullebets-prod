@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { addRecords } from '../components/StartResults';
 import type { ClosingRecord, ClosingTip, CountBet, CountBetsResponse } from '../domain/count-bets';
 import type { ScheduledMatch } from '../domain/types';
+import { BELIEFS } from '../domain/beliefs';
 import { bestBets, nextMatches } from '../pages/StartPage';
 import { renderApp } from '../test/render-app';
 
@@ -35,7 +36,7 @@ describe('start page', () => {
     expect(falling.queryByText('Vår EV')).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Arsenal.*Chelsea.*1 spel/ })).toHaveAttribute('href', '/matcher/match-1');
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label')))
-      .toEqual(['Matcher', 'Bästa spelen', 'Odds som väntas sjunka', 'Så har det gått för bästa spelen', 'Så har det gått för CLV-modellen']);
+      .toEqual(['Matcher', 'Bästa spelen', 'Odds som väntas sjunka', 'Stämmer det?', 'Så har det gått för bästa spelen', 'Så har det gått för CLV-modellen']);
   });
 
   it('counts how many tips beat the last odds and by how much on average', async () => {
@@ -50,6 +51,14 @@ describe('start page', () => {
     expect(await screen.findByText(/Inga spel just nu/)).toBeInTheDocument();
     expect(document.title).toBe('Start · Ullebets');
     for (const text of [/Inga tips just nu/, '0 rättade', '0 jämförda']) expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it('shows one claim of the day and leads to the statistics, also while the bets are missing', async () => {
+    renderApp('/', { '/api/v1/schedule': { matches: [] } });
+    const fact = within(await screen.findByRole('region', { name: 'Stämmer det?' }));
+    expect(BELIEFS.map((belief) => belief.claim)).toContain(fact.getByRole('heading', { level: 3 }).textContent);
+    expect(fact.getByText(/^Stämmer( inte)?\.$|^Delvis\.$/)).toBeInTheDocument();
+    expect(fact.getByRole('link', { name: 'Alla 11 påståenden' })).toHaveAttribute('href', '/statistik?visa=myter');
   });
 
   it('keeps the newest bet per match and statistic, best first', () => {

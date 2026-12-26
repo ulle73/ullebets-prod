@@ -29,7 +29,8 @@ TRUST = {"for": 7, "against": 14}
 WEIGHTS = (3, 5, 8, 12, 20, 40, 1e9)
 
 
-def rows_for(stat: str, shots: dict, incidents: dict, results: dict) -> list[dict]:
+def rows_for(stat: str, shots: dict, incidents: dict, results: dict, one_red: bool = False) -> list[dict]:
+    """One row per team and clock. With one_red also the clocks after a single sending-off: men is -1 for the team that is short, else 1."""
     keep = (lambda s: s["shotType"] in ON_TARGET) if stat == "shotsOnGoal" else (lambda s: True)
     venue, teams, rows = defaultdict(lambda: [0.0, 0]), defaultdict(lambda: [0.0, 0.0]), []
     for key, r in sorted(results.items(), key=lambda kv: kv[1]["start_time"]):
@@ -38,6 +39,8 @@ def rows_for(stat: str, shots: dict, incidents: dict, results: dict) -> list[dic
             continue
         goals = goals_of(events)
         reds = [i["time"] for i in events if i.get("incidentType") == "card" and i.get("incidentClass") in ("red", "yellowRed")]
+        off = [(i["time"], i.get("isHome")) for i in events if i.get("incidentType") == "card" and i.get("incidentClass") in ("red", "yellowRed")
+               and (i.get("player") or {}).get("id") is not None]
         sides = {True: r["home_team_key"], False: r["away_team_key"]}
         counts = {home: [s["time"] for s in found if s["isHome"] is home and keep(s)] for home in sides}
         for home, team in sides.items():
@@ -49,8 +52,9 @@ def rows_for(stat: str, shots: dict, incidents: dict, results: dict) -> list[dic
                     pre *= (seen + trust) / (n + trust)
                 for clock in CLOCKS:
                     lead = sum(1 if h is home else -1 for t, h in goals if t <= clock)
-                    if not any(t <= clock for t in reds):
-                        rows.append({"match": key, "late": r["start_time"].replace(tzinfo=SPLIT.tzinfo) >= SPLIT, "clock": clock, "pre": pre,
+                    gone = [h for t, h in off if t <= clock]
+                    if not any(t <= clock for t in reds) or (one_red and len(gone) == 1 and isinstance(gone[0], bool)):
+                        rows.append({"match": key, "men": 0 if not gone else -1 if gone[0] is home else 1, "late": r["start_time"].replace(tzinfo=SPLIT.tzinfo) >= SPLIT, "clock": clock, "pre": pre,
                                      "lead": int(np.clip(lead, -2, 2)), "sofar": sum(t <= clock for t in counts[home]), "left": sum(t > clock for t in counts[home]),
                                      "times": counts[home]})
         for home, team in sides.items():

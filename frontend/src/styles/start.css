@@ -1,4 +1,4 @@
-.start-grid { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr); align-items:start; gap:16px; }
+.start-grid { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; gap:16px; }
 .start-results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:16px; }
 .start-wait { grid-column:span 2; }
 .start-card { display:grid; align-content:start; gap:12px; min-width:0; padding:18px; border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); box-shadow:var(--shadow-card); }
@@ -31,6 +31,15 @@
 .start-page dd.is-lost { color:#ff8a93; }
 .start-facts dd { font-size:20px; }
 .start-facts { gap:16px 10px; padding:4px 0; }
+/* Fills the room beside a long list of matches. */
+.start-card--matches { grid-row:span 2; }
+.start-card--fact { grid-column:span 2; }
+.start-fact { display:grid; grid-template-columns:minmax(110px,auto) minmax(0,1fr); gap:8px 24px; padding:14px; border-radius:12px; background:var(--color-elevated); }
+.start-fact > .beliefs__figure { max-width:150px; }
+.start-card .start-fact h3 { margin:0 0 4px; color:var(--color-text); font-size:17px; font-weight:700; line-height:1.3; }
+.start-fact p { max-width:62ch; margin:0; font-size:14px; line-height:1.5; }
+.start-lists { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; }
+.start-lists a { display:flex; align-items:center; min-height:40px; color:var(--color-brand); font-size:14px; font-weight:600; }
 .start-pick__foot { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; }
 .start-pick__foot a { display:inline-flex; align-items:center; gap:6px; min-height:32px; margin-left:auto; color:var(--color-brand); font-weight:600; }
 .start-card .bet-table th, .start-card .bet-table td { padding:9px 10px; }
@@ -38,12 +47,18 @@
 .start-card .bet-table td span { display:block; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
 @media (max-width:1040px) {
   .start-grid { grid-template-columns:minmax(0,.8fr) minmax(0,1fr); }
-  .start-card--matches { grid-row:span 2; }
-  .start-wait { grid-column:auto; }
+  .start-grid { grid-template-rows:auto auto 1fr; }
+  .start-card--matches { grid-area:1 / 1 / span 2; }
+  .start-card--best, .start-wait { grid-area:1 / 2; }
+  .start-card--falling { grid-area:2 / 2 / span 2; }
+  .start-card--fact { grid-area:3 / 1; }
+  .start-fact { grid-template-columns:minmax(0,1fr); }
+  .start-fact > .beliefs__figure { max-width:none; }
 }
 @media (max-width:700px) {
   .start-grid, .start-results { grid-template-columns:minmax(0,1fr); }
-  .start-card--matches { grid-row:auto; }
+  .start-grid { grid-template-rows:none; }
+  .start-grid > * { grid-area:auto; }
   .start-card--best { order:-1; }
   .start-card { padding:16px 14px; }
   .start-card .bet-table th, .start-card .bet-table td { padding:9px 7px; font-size:12px; }

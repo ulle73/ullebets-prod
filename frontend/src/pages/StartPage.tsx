@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { PageTitle } from '../components/PageTitle';
 import { Skeleton } from '../components/Skeleton';
+import { StartFact } from '../components/StartFact';
 import { BestBet, FallingOdds } from '../components/StartPicks';
 import { BetResults, FallingResults } from '../components/StartResults';
 import { StateNotice } from '../components/StateNotice';
@@ -73,7 +74,7 @@ export function StartPage() {
               {best.length ? best.slice(0, SHOWN).map((bet) => <BestBet bet={bet} key={bet.id} />) : <p className="start-empty">Inga spel just nu. De dyker upp när nya odds är värda att spela.</p>}
               {best.length > SHOWN && <Link className="start-more" to="/spel">Visa {best.length - SHOWN} till</Link>}
             </section>
-            <section className="start-card" aria-label="Odds som väntas sjunka">
+            <section className="start-card start-card--falling" aria-label="Odds som väntas sjunka">
               <header><h2>Odds som väntas sjunka</h2><Link to="/spel?visa=stangning">Alla tips</Link></header>
               <p>CLV-modellens tips, störst väntad rörelse först. De ska ge bättre odds än det sista före match, men är inte vinstspel.</p>
               {falling.length ? falling.slice(0, SHOWN).map((tip) => <FallingOdds tip={tip} key={tip.id} />) : <p className="start-empty">Inga tips just nu. Ett tips kommer när vi hämtar första oddset till en ny match.</p>}
@@ -81,6 +82,7 @@ export function StartPage() {
             </section>
           </>
         )}
+        <StartFact />
       </div>
       {data && <div className="start-results"><BetResults summary={data.summary} /><FallingResults stats={data.closing.stats} /></div>}
     </div>
