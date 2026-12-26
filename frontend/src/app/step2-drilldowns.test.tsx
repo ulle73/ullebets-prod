@@ -50,6 +50,22 @@ describe('step 2 drilldown pages',()=>{
   expect(main().getByText('+30,0 %')).toBeInTheDocument();
  });
 
+ it('league page shows the table with what the chances were worth, and a deduction',async()=>{
+  const row={played:10,won:0,drawn:0,lost:0,scored:20,conceded:10,points:0,expectedScored:12,expectedConceded:11,zone:null};
+  renderApp('/liga/league-a',{'/api/v1/dashboard':emptyDashboard,'/api/v1/leagues/league-a':{
+   league:{leagueKey:'league-a',leagueName:'League A',leagueId:1,country:'SE',seasonId:2026,categoryId:null,groupId:null,capturedAt:null},
+   teams:[{teamKey:'home',leagueKey:'league-a',teamId:1,teamName:'Home FC',teamImageUrl:null,optaId:null,optaRank:22,optaRating:81.2,capturedAt:null}],matches:[match],statRows:[],
+   table:{fetchedAt:'2026-12-26T05:00:00Z',rows:[
+    {...row,position:1,teamKey:'home',teamName:'Home',won:8,lost:2,points:20,zone:'Champions League'},
+    {...row,position:2,teamKey:'other',teamName:'Other FC',won:2,lost:8,points:6,scored:10,conceded:20,expectedScored:11,expectedConceded:12,zone:'Relegation'}]}
+  }});
+  const line=(await main().findByRole('rowheader',{name:/Home FC/})).closest('tr')!;
+  expect(line).toHaveTextContent('+10');expect(line).toHaveTextContent('+1');
+  expect(main().getByText(/Home FC ligger 9 mål över sina chanser\./)).toHaveTextContent('Other FC ligger 9 mål under. En stor del av sådant brukar vara tur som inte håller i sig. Home FC har 4 poängs avdrag.');
+  expect(main().getByRole('list',{name:'Vad placeringarna ger'})).toHaveTextContent('1Champions League2Nedflyttning');
+  expect(main().queryByRole('heading',{name:'Lag'})).not.toBeInTheDocument();
+ });
+
  it('match page shows result, market odds, actuals and registered forward evidence',async()=>{
   renderApp('/matcher/m1',{'/api/v1/dashboard':emptyDashboard,'/api/v1/matches/m1':{
    match,matchups:[],matchupSource:'missing',leagueAverageMatchups:[],checkpoints:[],teamStats:[],result:{homeScore:1,awayScore:2,fetchedAt:null,mappingConfidence:'exact',hasMatchDetails:true,hasIncidents:true,hasShotmap:true},

@@ -11,6 +11,7 @@ SUPPORT_SOURCES = "support_sources"
 SUPPORT_LEAGUES = "support_leagues"
 SUPPORT_TEAMS = "support_teams"
 SUPPORT_RANKINGS = "support_rankings"
+LEAGUE_TABLES = "league_tables"
 
 RAW_FIXTURES = "raw_fixtures"
 FIXTURES_CANONICAL = "fixtures_canonical"
@@ -75,6 +76,7 @@ CANONICAL_COLLECTION_NAMES = (
     SUPPORT_LEAGUES,
     SUPPORT_TEAMS,
     SUPPORT_RANKINGS,
+    LEAGUE_TABLES,
     RAW_FIXTURES,
     FIXTURES_CANONICAL,
     FIXTURE_SOURCE_LINKS,

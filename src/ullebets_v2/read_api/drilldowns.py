@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ullebets_v2.read_api import service
+from ullebets_v2.support.tables import read_league_table
 from ullebets_v2.storage.collections import (
     FIXTURES_CANONICAL,
     FORWARD_BETS,
@@ -58,12 +59,13 @@ def read_league(database: Any, league_key: str) -> dict[str, Any] | None:
     read = service._together(
         payload=lambda: service.read_league(database, league_key),
         profiles=lambda: _latest_current_profiles(database, league_key),
+        table=lambda: read_league_table(database, league_key),
     )
     payload = read["payload"]
     if payload is None:
         return None
     team_names = {str(row.get("teamKey")): str(row.get("teamName") or row.get("teamKey")) for row in payload["teams"]}
-    return {**payload, "statRows": _league_stat_rows(read["profiles"], team_names)}
+    return {**payload, "statRows": _league_stat_rows(read["profiles"], team_names), "table": service._iso(read["table"])}
 
 
 def _fixture_by_source_match_id(database: Any, match_ids: list[Any]) -> dict[str, dict[str, Any]]:

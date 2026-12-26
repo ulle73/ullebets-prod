@@ -224,3 +224,23 @@
   .bet-table.league-grid table { min-width:760px; }
   .bet-table.league-grid th:first-child { min-width:0; width:118px; max-width:118px; white-space:normal; }
 }
+
+.bet-table.standings th:first-child { min-width:0; }
+.bet-table.standings tbody :is(th,td) { padding-block:9px; }
+.bet-table.standings :is(th,td):not(:first-child) { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.standings abbr { text-decoration:none; }
+.bet-table.standings .standings__team { display:flex; align-items:center; gap:9px; margin:0; color:var(--color-text-primary,inherit); font-size:14px; font-weight:600; white-space:normal; }
+.standings__team b,.standings__zones b { flex:none; min-width:26px; padding:2px 5px; border-radius:6px; text-align:center; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; }
+.standings__team .team-crest { border:0; background:transparent; width:22px; height:22px; }
+.standings b.is-up,.standings__zones b.is-up { background:color-mix(in srgb,var(--color-brand) 22%,transparent); }
+.standings b.is-down,.standings__zones b.is-down { background:color-mix(in srgb,#f97316 24%,transparent); }
+.standings__expected { color:var(--color-text-secondary); }
+.standings__points { font-weight:700; }
+.standings__zones { display:flex; flex-wrap:wrap; gap:8px 16px; margin:12px 0 0; padding:0; list-style:none; font-size:13px; color:var(--color-text-secondary); }
+.standings__zones li { display:flex; align-items:center; gap:7px; }
+.standings__zones b { color:var(--color-text-primary,inherit); }
+@media (max-width:640px) {
+  .standings__wide { display:none; }
+  .bet-table.standings table { min-width:0; }
+  .bet-table.standings :is(th,td) { padding-inline:7px; }
+}

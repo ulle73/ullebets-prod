@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - League tables from the source, with the goal difference the chances were worth
+
+Status: `VERIFIED` locally with a dry run of all nine leagues, not published. No database writes. The night step on GitHub is `UNPROVEN`.
+
+- Replaces the plan in the entry below: the table is fetched, not counted from our results, so the 16 missing matches no longer block it.
+- Source: `/tournaments/get-standings` at the provider the schedules already come from, one request for each league and day. It leaves 50
+  requests on every key. Several keys were already used up today; the dry run still got all nine.
+- Checked against the ESPN tables of the same day: 150 of 150 teams in eight leagues equal in matches, wins, draws, losses, goals and points.
+  Brasileirao has 38 matches for every team and was not compared. Southampton has a deduction of 4 points, which our own count would miss.
+- New: `support/tables.py` (refuses a table that does not add up; a league that fails keeps its old one), collection `league_tables`,
+  `scripts/forward_v2/refresh_league_tables.py`, last step of `update-teamstats-and-teamprofiles.yml` (a failure warns, never stops the
+  job), `table` in `/api/v1/leagues/<league>`, `StandingsTable.tsx` and `domain/standings.ts` on the league page. The team cards are left out
+  when there is a table, since it links every team.
+- New number: "Väntat", expected goals for minus against over the season, beside the real goal difference. The page names the team furthest
+  over and under its chances. Largest today: Hull +13, Manchester United -13. That goals beyond the chances rarely last is the tested goal
+  luck habit; no claim of value against odds.
+- Without a stored table the page looks as before. The first table needs one run of the script with writes, or the first night job.
+- Checks: Python 350 + 202 + 253 + 295 = 1,100 passed. Frontend 161 passed, types, lint and build clean. Seen at 360 and 1366 px, no overflow.
+- Next justified test: after publishing, that the night job stores nine tables and the page shows the date of that night.
+
 ### 2026-12-26 - A league table is not possible yet: 16 played matches missing and one stopped match saved as 0-0
 
 Status: table `BLOCKED` on 16 results. Stopped match kept out of the profiles `VERIFIED` locally, not published. No database writes.

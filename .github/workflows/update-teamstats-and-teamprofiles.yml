@@ -66,3 +66,8 @@ jobs:
             --source-workflow update-teamstats-and-teamprofiles.yml \
             --dry-run
         fi
+        # Last, so that a refused request never costs the profiles. A league that fails keeps its old table.
+        if [ "${{ inputs.profiles_only }}" != "true" ]; then
+          python scripts/forward_v2/refresh_league_tables.py \
+            --dry-run || echo "::warning::A league table was not fetched"
+        fi

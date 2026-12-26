@@ -1,3 +1,4 @@
+import type { Standings } from './standings';
 import type { AutoSelection, ForwardResult, LeagueResponse, MatchDetailResponse, TeamProfileContext, TeamProfileGame, TeamResponse } from './types';
 
 export interface LeagueStatRow {
@@ -13,6 +14,8 @@ export interface LeagueStatRow {
 }
 
 export interface RichLeagueResponse extends LeagueResponse {
+  /** Missing until the night job has fetched it. */
+  table?: Standings | null;
   statRows: LeagueStatRow[];
 }
 

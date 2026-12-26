@@ -27,6 +27,7 @@ from ullebets_v2.storage.collections import (
     FORWARD_RESULTS,
     HEALTH_REPORTS,
     JOB_RUNS,
+    LEAGUE_TABLES,
     LINEUP_PRICES,
     MARKET_BIAS_OBSERVATIONS,
     MARKET_BIAS_PROFILES,
@@ -115,6 +116,10 @@ def build_core_index_plan() -> list[dict[str, Any]]:
                 {"keys": [("source_type", 1), ("source_version", 1)], "name": "source_type_version"},
                 {"keys": [("captured_at", -1)], "name": "captured_at"},
             ],
+        },
+        {
+            "collection": LEAGUE_TABLES,
+            "indexes": [{"keys": [("league_key", 1)], "name": "league_key_unique", "unique": True}],
         },
         {
             "collection": SUPPORT_LEAGUES,
