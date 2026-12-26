@@ -13,7 +13,7 @@ provat som kund. "Står inte" betyder inte att det saknas hos dem.
 | Hur ofta laget gått över en lina | Ja | Ja | Delvis | Ja | Ja |
 | Spelare: skott, skott på mål, kort | Ja | Ja | Delvis | Ja | Står inte |
 | Spelare: fouls och tacklingar | **Nej** | Ja | Delvis | Delvis | Står inte |
-| Odds från flera spelbolag | **Nej**, bara Unibet | Ja | Står inte | Står inte | Ja |
+| Odds från flera spelbolag | **Delvis**: bet365 bredvid Unibet på få matcher, och marknadens chans att vinna (byggt, inte publicerat) | Ja | Står inte | Står inte | Ja |
 | Egen prognos eller rättvist odds | Ja | Ja | Står inte | Ja | Står inte |
 | Alla egna spel redovisade, även förluster | Ja | Står inte | Delvis | Delvis | Står inte |
 | Spelen jämförda med stängningsoddset | Ja | Står inte | Står inte | Står inte | Står inte |
@@ -30,7 +30,7 @@ Läget: vi har två saker som ingen av dem skriver att de har (stängningsoddset
 | Lucka | Vad som krävs |
 |---|---|
 | Fouls och tacklingar per spelare | Hämtningen är byggd men inte körd. Omkring 1 540 anrop och skrivning i databasen, kräver ägarens ja |
-| Odds från flera spelbolag | En ny källa och troligen en kostnad, kräver beslut |
+| Odds från flera spelbolag på alla matcher | bet365 hämtas redan, men gratisgränsen räcker till få matcher om dagen. Större plan kostar, kräver beslut |
 | Domarstatistik | Domarnamn sparas för få matcher. Fylls på med tiden, eller hämtas bakåt med fler anrop |
 | Aviseringar som skickas ut | Kräver att besökaren lämnar mejl eller godkänner notiser, kräver beslut om personuppgifter |
 

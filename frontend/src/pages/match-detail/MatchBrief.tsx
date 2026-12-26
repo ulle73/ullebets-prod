@@ -3,7 +3,9 @@ import { count } from '../../domain/count-bets';
 import type { TeamHabits } from '../../domain/habits';
 import { lineupNote, type Lineup } from '../../domain/lineup';
 import { matchBrief, type Strength } from '../../domain/match-brief';
+import type { MarketResult } from '../../domain/other-books';
 import { one } from '../../domain/recent';
+import { MarketView } from './MarketView';
 
 const STRENGTH: Record<Strength, (home: string, away: string) => string> = {
   home: (home) => `${home} är klar favorit`,
@@ -14,7 +16,7 @@ const STRENGTH: Record<Strength, (home: string, away: string) => string> = {
 };
 
 /** The match in a few seconds: who is stronger, what each team stands out for and who shoots. */
-export function MatchBrief({ home, away, homeName, awayName, lineup }: { home: TeamHabits | undefined; away: TeamHabits | undefined; homeName: string; awayName: string; lineup: Lineup | null | undefined }) {
+export function MatchBrief({ home, away, homeName, awayName, lineup, result }: { home: TeamHabits | undefined; away: TeamHabits | undefined; homeName: string; awayName: string; lineup: Lineup | null | undefined; result?: MarketResult | null | undefined }) {
   const view = matchBrief(home, away);
   if (!view) return null;
   const { goals, teams, count: unusual } = view;
@@ -32,6 +34,7 @@ export function MatchBrief({ home, away, homeName, awayName, lineup }: { home: T
           <small>Väntade mål, från lagens tidigare mål och chanser</small>
         </div>
       )}
+      {result && <MarketView result={result} homeName={homeName} awayName={awayName} />}
       <div className="match-brief__teams">
         {([['home', homeName], ['away', awayName]] as const).map(([side, name]) => {
           const { findings, shooter } = teams[side];

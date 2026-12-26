@@ -1,4 +1,5 @@
 import type { MatchShots } from './match-shots';
+import type { OtherBooks } from './other-books';
 import type { Lineup, Referee } from './lineup';
 import type { TeamHabits } from './habits';
 import type { PeriodKey, ScopeKey, StatKey } from './formatters';
@@ -275,6 +276,7 @@ export interface ForecastPoint {
 }
 
 export interface MatchDetailResponse {
+  otherBooks?: OtherBooks | null;
   lineup?: Lineup | null;
   referee?: Referee | null;
   /** Only for a finished match with a whole shot map. */

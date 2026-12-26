@@ -673,3 +673,29 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .follow-team:hover { border-color:var(--color-text-secondary); }
 .follow-team.is-active svg { color:var(--color-brand); }
 .start-mine { margin-bottom:20px; }
+
+/* What the betting market thinks, as chances. */
+.market-view { display:grid; gap:10px; padding:16px; border-top:1px solid var(--color-border); }
+.match-brief .market-view h3 { padding:0; }
+.market-view__bar { display:flex; gap:3px; height:10px; }
+.market-view__bar i { flex:1 1 0; border-radius:3px; background:rgba(255,255,255,.22); }
+.market-view__bar .is-home { background:var(--team-home); }
+.market-view__bar .is-away { background:var(--team-away); }
+.market-view dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0; }
+.market-view dl div { display:flex; flex-direction:column-reverse; justify-content:flex-end; }
+.market-view dl div:nth-child(2) { text-align:center; }
+.market-view dl div:nth-child(3) { text-align:right; }
+.market-view dt { color:var(--color-text-secondary); font-size:13px; }
+.market-view dd { margin:0; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+.market-view small { color:var(--color-text-secondary); font-size:12px; }
+
+/* Two bookmakers on the same line. Few columns, so it stays a table on a phone. */
+.book-comparison table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.book-comparison :is(th,td) { padding:9px 16px; font-size:14px; font-weight:500; text-align:right; white-space:nowrap; }
+.book-comparison th:first-child { text-align:left; }
+.book-comparison thead th { color:var(--color-text-secondary); font-size:12px; }
+.book-comparison th[scope='rowgroup'] { padding-top:16px; font-size:13px; font-weight:700; white-space:normal; }
+.book-comparison tbody { border-top:1px solid var(--color-border); }
+.book-comparison td { color:var(--color-text-secondary); }
+.book-comparison td.is-best { color:var(--color-over); font-weight:700; }
+@media (max-width:420px) { .book-comparison :is(th,td) { padding-inline:10px; } }

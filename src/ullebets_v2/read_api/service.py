@@ -779,6 +779,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
     # These use this module's readers.
     from ullebets_v2.read_api.lineups import read_lineup, read_referee
     from ullebets_v2.read_api.match_shots import complete, read_match_shots
+    from ullebets_v2.read_api.other_books import read_other_books
     from ullebets_v2.read_api.recent import read_context
 
     fixture = _fixture_for_match_reference(database, match_key)
@@ -832,6 +833,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
             projection={"_id": 0, "team_key": 1, "team_image_url": 1}),
         bets=lambda: _find_rows(database, FORWARD_BETS, {"match_key": match_key}),
         bet_results=lambda: _find_rows(database, FORWARD_RESULTS, {"match_key": match_key}),
+        books=lambda: read_other_books(database, match_key, _as_utc(fixture.get("start_time"))),
         lineup=lambda: read_lineup(database, match_key),
         referee=lambda: read_referee(database, match_key),
         context=lambda: read_context(database, fixture, upcoming),
@@ -913,6 +915,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "matchupSource": matchup_source,
         "leagueAverageMatchups": [_iso(row) for row in league_avg_rows],
         "checkpoints": list(checkpoints.values()),
+        "otherBooks": read["books"],
         "lineup": read["lineup"],
         "referee": read["referee"],
         "context": read["context"],

@@ -31,6 +31,8 @@ describe('start page', () => {
     renderApp('/', { '/api/v1/bets': body({ bets: [bet], closing: { stats, tips: [tip] } }), '/api/v1/schedule': { matches: [match] } });
     const best = within(await screen.findByRole('region', { name: 'Bästa spelen' }));
     for (const text of ['Över 5,5 skott på mål', '6,6', '+4,2 %', 'Säkrare']) expect(best.getByText(text)).toBeInTheDocument();
+    // One over the chance: the odds where the bet breaks even at any bookmaker.
+    expect(best.getByText(/minst odds 1,56/)).toBeInTheDocument();
     const falling = within(screen.getByRole('region', { name: 'Odds som väntas sjunka' }));
     expect(falling.getByText('Under 9,5 hörnor')).toBeInTheDocument();
     expect(falling.queryByText('Vår EV')).not.toBeInTheDocument();

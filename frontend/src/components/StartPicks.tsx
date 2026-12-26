@@ -16,6 +16,7 @@ function PickCard({ bet, label, placedAt, chance, children }: { bet: Pick; label
   const prices = useMatchPrices(bet.matchKey);
   const line = prices.data?.lines[betOfferKey(bet)];
   const now = moves(line?.history, bet.side).at(-1)?.odds;
+  const other = prices.data?.otherLines?.rows.find((row) => row.statKey === bet.stat && row.scope === (bet.scope === 'all' ? 'total' : bet.scope) && row.line === bet.line)?.[bet.side];
   const link = line?.links[bet.side] ?? prices.data?.eventUrl;
   return (
     <article className="start-pick" aria-label={`${betTitle(bet)}, ${matchName(bet)}`}>
@@ -28,6 +29,7 @@ function PickCard({ bet, label, placedAt, chance, children }: { bet: Pick; label
       {now !== undefined && now !== bet.odds && (
         <p className="start-pick__now">Oddset är nu {odds(now)}{chance !== undefined && (chance * now > 1 ? `, vår EV är då ${percent(chance * now - 1)}` : '. Då är spelet inte plus längre')}.</p>
       )}
+      {chance !== undefined && <p className="start-pick__now">Modellen vill ha minst odds {odds(1 / chance)}, oavsett spelbolag.{other && ` bet365 hade ${odds(other)} ${when(prices.data!.otherLines!.at)}.`}</p>}
       <p className="start-pick__foot">{label}{link && <a href={link} target="_blank" rel="noreferrer">Öppna hos Unibet <ExternalLink size={14} aria-hidden="true" /></a>}</p>
     </article>
   );

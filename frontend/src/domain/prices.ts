@@ -1,3 +1,5 @@
+import type { OtherLines } from './other-books';
+
 export type PriceSide = 'over' | 'under';
 /** Time of the capture, odds on over and odds on under. */
 export type PricePoint = [string, number | null, number | null];
@@ -9,6 +11,7 @@ export interface EarlierMatch {
 }
 
 export interface MatchPrices {
+  otherLines?: OtherLines | null;
   matchKey: string; eventUrl: string | null;
   earlier: { home: EarlierMatch[]; away: EarlierMatch[] };
   lines: Record<string, { history: PricePoint[]; links: Partial<Record<PriceSide, string>> }>;

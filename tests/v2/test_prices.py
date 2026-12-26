@@ -3,7 +3,7 @@ from http import HTTPStatus
 
 from ullebets_v2.read_api.http import dispatch_get
 from ullebets_v2.read_api.prices import read_prices
-from ullebets_v2.storage.collections import FIXTURES_CANONICAL, MARKET_OFFERS, MARKET_SNAPSHOTS, RAW_ODDS_KAMBI, TEAMPROFILES
+from ullebets_v2.storage.collections import FIXTURES_CANONICAL, MARKET_OFFERS, MARKET_SNAPSHOTS, OTHER_BOOK_PRICES, RAW_ODDS_KAMBI, TEAMPROFILES
 
 NOW = datetime(2026, 12, 26, 12, tzinfo=UTC)
 START = NOW + timedelta(hours=8)
@@ -58,6 +58,7 @@ def database(offers, stored):
     history = lambda *games: dict(statistics={"for": {"cornerKicks": {"ALL": dict(history=list(games))}}})
     return {
         FIXTURES_CANONICAL: Rows([dict(match_key="m", start_time=START, home_team_name="Alfa", away_team_name="Beta", home_team_key="l:1", away_team_key="l:2")]),
+        OTHER_BOOK_PRICES: Rows(),
         MARKET_SNAPSHOTS: Rows([snapshot(TOTAL, 30, 1.9, 1.8), snapshot(TOTAL, 50, 2.0, 1.7), snapshot(TOTAL, 30, 1.9, 1.8, "B"), snapshot(TOTAL, -1, 1.1, 5.0)]),
         MARKET_OFFERS: Rows([dict(match_key="m", offer_key=k, over_odds=o, under_odds=u) for k, (o, u) in stored.items()]),
         RAW_ODDS_KAMBI: Rows([dict(match_key="m", payload_kind="event_odds", fetched_at=NOW, event_id="77", offers=offers)]),

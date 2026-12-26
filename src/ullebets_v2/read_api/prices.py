@@ -7,6 +7,7 @@ from typing import Any
 from ullebets_v2.odds.fetch import UNIBET_EVENT_BASE_URL
 from ullebets_v2.odds.mapper import map_unibet_odds
 from ullebets_v2.odds.market_evidence import excluded_market
+from ullebets_v2.read_api.other_books import read_other_books
 from ullebets_v2.storage.collections import FIXTURES_CANONICAL, MARKET_OFFERS, MARKET_SNAPSHOTS, RAW_ODDS_KAMBI, TEAMPROFILES
 
 SIDES = ("over", "under")
@@ -106,5 +107,5 @@ def read_prices(database: Any, match_key: str, *, now: datetime | None = None) -
             links = {key: {side: f"{event}?coupon=single%7C{outcome}%7C%7Cappend%7C" for side, outcome in sides.items()}
                      for key, sides in _outcomes(raw.get("offers") or [], fixture, stored).items()}
     stats = sorted({key.split("|")[1] for key in history})
-    return {"matchKey": match_key, "eventUrl": event, "earlier": _earlier(database, fixture, stats, now, kickoff),
+    return {"matchKey": match_key, "eventUrl": event, "otherLines": read_other_books(database, match_key, kickoff)["lines"], "earlier": _earlier(database, fixture, stats, now, kickoff),
             "lines": {key: {"history": history.get(key, []), "links": links.get(key, {})} for key in sorted({*history, *links})}}

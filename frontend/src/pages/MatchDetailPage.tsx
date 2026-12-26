@@ -18,6 +18,7 @@ import { LiveShots, type LiveTeam } from './match-detail/LiveShots';
 import { MarketOdds } from './match-detail/MarketOdds';
 import { MatchHabits } from './match-detail/MatchHabits';
 import { MatchLineups } from './match-detail/MatchLineups';
+import { BookComparison } from './match-detail/BookComparison';
 import { MatchBrief } from './match-detail/MatchBrief';
 import { MatchHeader, PERIODS } from './match-detail/MatchHeader';
 import { MatchShots } from './match-detail/MatchShots';
@@ -139,7 +140,7 @@ export function MatchDetailPage() {
         <div className="analytics-sections" role="tabpanel" aria-label="Statistik">
           <SectionNav sections={parts} />
           {data.shots && <MatchShots key={match.matchKey} data={data.shots} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
-          {match.state !== 'finished' && <MatchBrief home={teamProfiles.home?.specials.habits ?? undefined} away={teamProfiles.away?.specials.habits ?? undefined} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} lineup={data.lineup} />}
+          {match.state !== 'finished' && <MatchBrief home={teamProfiles.home?.specials.habits ?? undefined} away={teamProfiles.away?.specials.habits ?? undefined} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} lineup={data.lineup} result={data.otherBooks?.result} />}
           {bets.length > 0 && (
             <section className="analytics-panel match-bets" aria-label="Våra spel">
               <header className="analytics-section-title analytics-panel--padded"><h2>Våra spel</h2><span>{betCount(bets)}</span></header>
@@ -165,6 +166,7 @@ export function MatchDetailPage() {
 
       {tab === 'odds' ? (
         <div className="analytics-sections" role="tabpanel" aria-label="Odds">
+          {period === 'ALL' && <BookComparison offers={data.marketOffers} other={data.otherBooks?.lines} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
           <MarketOdds matchKey={match.matchKey} offers={data.marketOffers} period={period} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           <MatchForecasts key={match.matchKey} matchKey={match.matchKey} period={period} />
           <section className="analytics-panel analytics-panel--padded">

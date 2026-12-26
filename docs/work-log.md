@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Odds from other bookmakers shown: bet365 beside Unibet, and the market's chance of each result
+
+- Objective: show what `other_book_prices` already holds. The yardstick written earlier today said "only Unibet": wrong, corrected in `docs/basta-sidan.md`.
+- Status: built and VERIFIED locally on production data (read only), not published. Coverage PARTIAL: Pinnacle 64 matches, Betfair 33, bet365 6.
+- Changed: `read_api/other_books.py` (newest reading before kickoff; opening and closing prices left out), `otherBooks` in the match answer and
+  `otherLines` in the prices answer. `BookComparison.tsx` under Odds: same line, same side, and the odds where the bet breaks even by 218.
+  `MarketView.tsx` in "Matchen i korthet": home, draw, away and over 2.5 goals from Pinnacle, else Betfair with enough money, margin taken off evenly.
+  Start page: the lowest odds the model wants, at any bookmaker.
+- Rules: Pinnacle and Betfair have no Swedish licence, so only chances are shown, never their names, odds or a link. No one is said to pay more when
+  the two were read more than three hours apart. No bet at bet365 is suggested: nothing is known of how 218 does there, UNPROVEN.
+- Tested: Python 374 + 203 + 257 + 295 = 1,129 passed (3 new), frontend 220 passed (4 new), types, lint and build clean. Crystal Palace - Arsenal: 12, 19 and
+  69 %, 60 % for three goals. Seen at 320, 374, 440 and 760 px, nothing wider than the screen.
+- Insight: in five of the six matches Unibet's saved odds were 4 to 17 hours older than bet365's, so only one table can name who pays more.
+- Next justified test: when 100 matches have both within three hours, how often each pays more on the same line.
+
 ### 2026-12-26 - New since the last visit: bets made after the visitor was here are counted and marked
 
 - Objective: part of the gap "alerts" in `docs/basta-sidan.md` without an address, a permission or anything stored on our side.
