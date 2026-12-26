@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './app/App';
+import { reloadOnNewVersion } from './data/new-version';
 import './styles/global.css';
 import './styles/pages.css';
 import './styles/live-data.css';
@@ -18,5 +19,6 @@ import './styles/habits.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
+reloadOnNewVersion();
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } } });
 createRoot(root).render(<StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><App /></BrowserRouter></QueryClientProvider></StrictMode>);

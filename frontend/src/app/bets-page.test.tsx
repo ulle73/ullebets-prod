@@ -24,6 +24,13 @@ function body(change: Partial<CountBetsResponse>): CountBetsResponse {
 const requested = (fetchMock: ReturnType<typeof renderApp>['fetchMock']) => fetchMock.mock.calls.map(([input]) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url));
 
 describe('bets page', () => {
+  it('puts matches that have started after those still to come', async () => {
+    const started: CountBet = { ...open, id: 'b', matchKey: 'm0', homeTeamName: 'Leeds', status: 'waiting', startTime: '2026-12-26T12:00:00Z' };
+    renderApp('/spel', { '/api/v1/bets': body({ bets: [started, open] }) });
+    await screen.findByRole('heading', { name: 'Har börjat' });
+    expect(screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))).toEqual(['Över 10,5 skott · Arsenal, Arsenal – Chelsea', 'Över 10,5 skott · Leeds, Leeds – Chelsea']);
+  });
+
   it('opens on the bets and shows that a bet is registered before the match', async () => {
     renderApp('/spel', { '/api/v1/bets': body({}) });
     const card = await screen.findByRole('article', { name: 'Över 10,5 skott · Arsenal, Arsenal – Chelsea' });

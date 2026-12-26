@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
+import { PageGuard } from '../components/PageGuard';
 import { ScrollToTop } from '../components/ScrollToTop';
 import { Skeleton } from '../components/Skeleton';
 import { matchDetailPath, publicMatchId } from '../domain/match-route';
@@ -37,10 +38,11 @@ function LegacyResultsRedirect() {
 }
 
 export function App() {
+  const { pathname } = useLocation();
   return (
     <AppShell>
       <ScrollToTop />
-      <Suspense fallback={<Skeleton title="Laddar vy" />}>
+      <PageGuard page={pathname}><Suspense fallback={<Skeleton title="Laddar vy" />}>
         <Routes>
           <Route path="/" element={<StartPage />} />
           <Route path="/spel" element={<BetsPage />} />
@@ -59,7 +61,7 @@ export function App() {
           <Route path="/systemstatus" element={<SystemStatusPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </Suspense>
+      </Suspense></PageGuard>
     </AppShell>
   );
 }

@@ -29,13 +29,26 @@ function MatchCard({ bets, showDay = false }: { bets: CountBet[]; showDay?: bool
   );
 }
 
+/** Matches still to come first, by day. Those that have started can no longer be bet on and come last. */
 function MatchDays({ bets }: { bets: CountBet[] }) {
-  return groupBy(bets, (bet) => dayName(bet.startTime)).map(([day, rows]) => (
-    <section className="bet-day" key={day}>
-      <h2>{day}</h2>
-      <div className="bet-grid">{groupBy(rows, (bet) => bet.matchKey).map(([key, group]) => <MatchCard bets={group} key={key} />)}</div>
-    </section>
-  ));
+  const started = bets.filter((bet) => bet.status === 'waiting');
+  const days = groupBy(bets.filter((bet) => bet.status !== 'waiting'), (bet) => dayName(bet.startTime));
+  return (
+    <>
+      {days.map(([day, rows]) => (
+        <section className="bet-day" key={day}>
+          <h2>{day}</h2>
+          <div className="bet-grid">{groupBy(rows, (bet) => bet.matchKey).map(([key, group]) => <MatchCard bets={group} key={key} />)}</div>
+        </section>
+      ))}
+      {started.length > 0 && (
+        <section className="bet-day">
+          <h2>Har börjat</h2>
+          <div className="bet-grid">{groupBy(started, (bet) => bet.matchKey).map(([key, group]) => <MatchCard bets={group} showDay key={key} />)}</div>
+        </section>
+      )}
+    </>
+  );
 }
 
 function BetTable({ bets }: { bets: CountBet[] }) {

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { matchName, when, type CountBet } from '../domain/count-bets';
+import { dayName, matchName, when, type CountBet } from '../domain/count-bets';
 import { formatKickoff } from '../domain/formatters';
 import { matchDetailPath } from '../domain/match-route';
 import { TeamCrest } from './TeamCrest';
@@ -10,7 +10,7 @@ export function MatchHead({ match, showDay = false }: { match: CountBet; showDay
     <Link className="bet-match__head" to={matchDetailPath(match.matchKey)}>
       <span className="bet-match__crests"><TeamCrest name={match.homeTeamName} teamKey={match.homeTeamKey} /><TeamCrest name={match.awayTeamName} teamKey={match.awayTeamKey} /></span>
       <span className="bet-match__name"><strong>{matchName(match)}</strong><span>{match.leagueName}</span></span>
-      <time dateTime={match.startTime}>{showDay ? when(match.startTime) : formatKickoff(match.startTime)}</time>
+      <time dateTime={match.startTime}>{showDay && dayName(match.startTime) !== 'I dag' ? when(match.startTime) : formatKickoff(match.startTime)}</time>
     </Link>
   );
 }

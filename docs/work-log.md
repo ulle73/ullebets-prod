@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - A fault in one page no longer empties the site, bets that can still be placed first, shorter habits on a phone
+
+Status: `VERIFIED` locally. Not published. The reload after a new version is `UNPROVEN` in a real publish; the limit of one a minute is tested.
+
+- Found: nothing caught a fault in a page, so React removed the whole site and left an empty screen. Seen with a wrong address against the local test
+  server, which hid the 404; the live site answers 404 and shows a message there, so that very case was not live.
+- `PageGuard.tsx` shows a message in the page and keeps the menu; it is gone on the next page. Tried on the same address in the browser.
+- `data/new-version.ts`: Vite's `vite:preloadError` reloads the page, at most once a minute. A tab left open during a publish asks for files that are
+  gone, and `vercel.json` answers with index.html, which cannot be run as a script.
+- `/spel`: matches still to come first, by day; those that have started last, under "Har börjat". Before, the page opened on matches already being played.
+- Phone: habits are one name, the scale and a number on each side, 820 px high against about 1,430 before (two teams, ten habits). EV and result in the
+  bet table stay on one line. The form table fits at 330 px. The kickoff date no longer squeezes the team names.
+- Looked at 330, 360 and 390 px with live data: no sideways scroll, no table cut.
+- Checks: frontend 183 passed (3 new), types, lint and build clean. No Python changed.
+- Next justified test: keep a tab open on the live site during the next publish and go to a page not yet opened.
+
 ### 2026-12-26 - Which way Unibet's odds go during the last three days
 
 Status: direction `VERIFIED` for shots on target, saves, goals and corners; everything local, not published. Not a profit: `UNPROVEN`.
