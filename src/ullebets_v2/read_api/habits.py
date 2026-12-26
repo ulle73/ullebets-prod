@@ -5,6 +5,7 @@ from typing import Any
 
 from ullebets_v2.read_api import service
 from ullebets_v2.storage.collections import SUPPORT_LEAGUES, SUPPORT_TEAMS, TEAMPROFILES
+from ullebets_v2.teamprofiles.leagues import compare
 
 
 def _league_habits(database: Any, league_key: str, cutoff: str) -> list[dict[str, Any]]:
@@ -36,14 +37,20 @@ def read_habits(database: Any) -> dict[str, Any]:
     )
     names = {str(row.get("team_key")): row.get("team_name") for row in read["teams"]}
     rows = []
+    numbers: dict[str, dict[str, Any]] = {}
     for key in keys:
         for row in read[f"league:{key}"]:
             habits = (row.get("specials") or {}).get("habits")
             # A team without a rank has left the league; its old habits help nobody.
             if not habits or not any("rank" in trait for trait in habits["traits"].values()):
                 continue
+            # The same league block sits with every team; it is sent once.
+            habits = dict(habits)
+            if league := habits.pop("league", None):
+                numbers.setdefault(key, league)
             team = str(row["team_key"])
             rows.append({"teamKey": team, "teamName": names.get(team) or (row.get("meta") or {}).get("lagnamn"),
                          "leagueKey": key, "profileDate": row["profile_date"], "habits": habits})
-    return {"leagues": [{"leagueKey": row["league_key"], "leagueName": row.get("league_name")}
+    compared = compare(numbers)
+    return {"leagues": [{"leagueKey": row["league_key"], "leagueName": row.get("league_name"), "numbers": compared.get(str(row["league_key"]))}
                         for row in sorted(leagues, key=lambda row: str(row.get("league_name")))], "teams": rows}

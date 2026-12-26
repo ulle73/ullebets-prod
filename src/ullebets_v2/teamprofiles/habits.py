@@ -11,6 +11,8 @@ from datetime import date, timedelta
 from math import exp, log1p, sqrt
 from typing import Any, Callable
 
+from ullebets_v2.teamprofiles.leagues import league_numbers
+
 HABITS_VERSION = "habits_v1"
 SET_PIECES = frozenset({"corner", "set-piece", "throw-in-set-piece", "free-kick"})
 ON_TARGET = frozenset({"save", "goal"})
@@ -50,6 +52,7 @@ HABITS: dict[str, tuple[str, int, bool, Callable[[dict[str, Any]], bool]]] = {
 }
 FIRST_GOAL_TRUST = 20
 # statistic -> matches needed before a team's own count, and what it draws from opponents, weigh as much as the league
+ZERO_WHEN_MISSING = ("yellowCards", "offsides")
 NEXT_COUNTS = {"fouls": (7, 14), "offsides": (45, 10), "yellowCards": (30, 20),
                "totalTackle": (14, 7), "throwIns": (45, 10), "goalKicks": (30, 30)}
 # Too far off in these leagues (scripts/offline_v2/test_added_league_counts.py), where the other eight counts held.
@@ -203,6 +206,20 @@ def _add_trait(teams: dict[str, dict[str, Any]], key: str, rows: dict[str, list[
     _rank(teams, key, active)
 
 
+def with_zeros(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float]) -> dict[tuple[str, str, str, str], float]:
+    """The source leaves out yellow cards and offsides when neither team had any. Without the zeros every mean is too high."""
+    out = dict(stats)
+    for r in results:
+        key = str(r.get("match_key") or "")
+        if (key, "cornerKicks", "ALL", "home") not in stats:
+            continue  # no statistics at all
+        for stat in ZERO_WHEN_MISSING:
+            sides = [(key, stat, "ALL", side) for side in ("home", "away")]
+            if not any(side in stats for side in sides):
+                out.update(dict.fromkeys(sides, 0.0))
+    return out
+
+
 def _stat_rows(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float], stat: str,
                whose: str) -> dict[str, list[tuple[float, float, str]]]:
     """Counted per match for each team, from its own count or from its opponents'."""
@@ -335,6 +352,7 @@ def build_team_habits(
     incidents_by_match: dict[str, list[dict[str, Any]]],
 ) -> dict[str, dict[str, Any]]:
     """results: finished matches of one league, oldest first. Returns one block for each team."""
+    stats = with_zeros(results, stats)
     matches: dict[str, list[dict[str, Any]]] = defaultdict(list)
     mapped: dict[str, list[bool]] = defaultdict(list)
     for r in results:
@@ -361,6 +379,7 @@ def build_team_habits(
     luck = _goal_luck(results, shots_by_match)
     card_matches = _card_matches(results, stats, shots_by_match, incidents_by_match)
     active = _active_teams(results)
+    league = league_numbers(results, stats)
     teams: dict[str, dict[str, Any]] = {team: {} for team in {*matches, *form, *(t for rows in counts.values() for t in rows)}}
 
     for key, (whose, trust, share, counted) in HABITS.items():
@@ -382,6 +401,7 @@ def build_team_habits(
             "form": dict(form.get(team, {})),
             "nextCounts": dict(next_counts.get(team, {})),
             "goals": goals.get(team),
+            "league": league,
             "luck": luck.get(team) if team in active and sum(recent.get(team, [])) >= MOST_MAPS * len(recent.get(team, [])) else None,
             "shotMaps": {"have": sum(recent.get(team, [])), "of": len(recent.get(team, []))},
             "booked": _booked(card_matches.get(team, [])),

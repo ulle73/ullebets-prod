@@ -19,6 +19,31 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - The leagues side by side, and matches without a card counted as zero
+
+Status: league table and zero fix `VERIFIED` locally, not published. The live site shows neither until the team profiles are rebuilt. No database writes.
+
+- Fault found: the source leaves out yellow cards and offsides when neither team had any. No match has a stored total of 0, though 32 and 48
+  would be expected by chance. 55 of 1,929 played matches lack cards (38 of them have incidents, all without a yellow card, 17 have no
+  incidents) and 100 lack offsides; all have corners. Means were therefore too high, in Eredivisie 3.40 cards against 3.12.
+- `teamprofiles/habits.py` `with_zeros` fills the zeros in for matches that have statistics. It covers the habits block only. The means in the
+  older team profile (`statistics`) and so the model inputs are unchanged and still too high; changing them is a separate decision.
+- `test_match_counts.py` run again with the zeros, same gate: simple sum z 8.78 fouls, 7.45 offsides, 4.04 yellow cards (needed 3) on 969
+  later matches. The expected counts on the site still hold. The run is a check of a data fix on more matches, not a new independent test.
+- `measure_beliefs.py`: away 2.12 and home 1.94 yellow cards (was 2.18 and 1.99), 1,486 matches. Text on "Stämmer det?" changed.
+- Settlement: a card bet in a match without cards has no row to settle against and would stay open. No stored bet on such a match was found
+  under `match_key` and `stat_key` today, so nothing is wrong yet. Not fixed.
+- New tab `/statistik?visa=ligor`: ten numbers for nine leagues. Coloured only at three standard errors from the mean of the other leagues.
+  `teamprofiles/leagues.py` counts them in the nightly profile job; `/api/v1/habits` sends them once per league. Counting them in the request
+  was tried first and took 17.5 s, too slow.
+- Clear gaps: goals Eredivisie 3.68 and Bundesliga 3.37 up, Brasileirao 2.65 down. Cards Brasileirao 4.66 and La Liga 4.55 up, Eredivisie 3.12 down.
+  Home wins, draws, both teams scoring and corners do not differ clearly between any leagues.
+- The numbers span two seasons for the seven older leagues and one for Championship and Eredivisie. No claim of value against odds.
+- The league page now says Nederländerna.
+- Checks: Python 343 + 202 + 252 + 287 = 1,084 passed, frontend 160 passed, tsc, eslint and build clean. Looked at 360, 820 and 1366 px with the
+  numbers put into the live answer by a local preview, since the live API lacks them.
+- Next justified test: after the next approved profile build, compare the table on the site with the numbers above.
+
 ### 2026-12-26 - Red card in the live shot count, and the statistics on the start page
 
 Status: red card rule `FAILED` and not used. Text and start page `VERIFIED` locally, not published. No database writes.

@@ -77,12 +77,16 @@
 .habit-grid--few table { min-width:0; }
 .habit-grid th:first-child { position:sticky; left:0; z-index:1; background:var(--color-card); }
 .habit-grid td, .habit-grid thead th { padding:9px 10px; }
+.habit-grid thead th:first-child { padding-left:14px; }
 .habit-grid td { color:var(--color-text-secondary); }
 .habit-grid td.is-sorted { color:var(--color-text); }
 .habit-grid td.is-high, .habit-key.is-high { color:#4cc3ce; font-weight:700; }
 .habit-grid td.is-low, .habit-key.is-low { color:#eda05a; font-weight:700; }
 .habit-grid thead button { display:inline-flex; align-items:center; justify-content:flex-end; gap:3px; min-width:24px; min-height:32px; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
 .habit-grid thead [aria-sort='descending'] button, .habit-grid thead [aria-sort='ascending'] button { color:var(--color-text); }
+.league-grid__drag { display:none; }
+.league-grid__name { font-weight:600; }
+.league-grid tbody th span { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
 .habit-grid__team { display:flex; align-items:center; gap:9px; font-weight:600; }
 .habit-grid__team .team-crest { border:0; background:transparent; width:22px; height:22px; }
 
@@ -213,4 +217,10 @@
 @media (max-width:640px) {
   .beliefs li { grid-template-columns:minmax(0,1fr); gap:8px; padding:16px; }
   .beliefs__figure { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
+}
+
+@media (max-width:1040px) { .league-grid__drag { display:inline; } }
+@media (max-width:640px) {
+  .bet-table.league-grid table { min-width:760px; }
+  .bet-table.league-grid th:first-child { min-width:0; width:118px; max-width:118px; white-space:normal; }
 }

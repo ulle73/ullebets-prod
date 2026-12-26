@@ -5,8 +5,9 @@ from datetime import UTC, datetime, timedelta
 
 from ullebets_v2.read_api import service
 from ullebets_v2.read_api.habits import read_habits
-from ullebets_v2.teamprofiles.habits import build_team_habits, goal_rates
+from ullebets_v2.teamprofiles.habits import build_team_habits, goal_rates, with_zeros
 from ullebets_v2.teamprofiles.service import build_teamprofile_docs
+from ullebets_v2.teamprofiles.leagues import compare, league_numbers
 
 TEAMS = ["a", "b", "c", "d"]
 START = datetime(2026, 9, 1, 18, tzinfo=UTC)
@@ -69,6 +70,32 @@ class HabitTest(unittest.TestCase):
         self.assertGreater(trapper["drawn"], 1)
         self.assertLess(other["drawn"], 0)
         self.assertNotIn("fouls", teams["a"]["nextCounts"])
+
+    def test_a_match_without_a_card_counts_as_zero_and_not_as_missing(self) -> None:
+        results, stats, _, _ = league()
+        for number, r in enumerate(results):
+            for side in ("home", "away"):
+                stats[r["match_key"], "cornerKicks", "ALL", side] = 5.0
+                if number % 2:
+                    stats[r["match_key"], "yellowCards", "ALL", side] = 2.0
+        cards = build_team_habits(results=results, stats=stats, shots_by_match={}, incidents_by_match={})["a"]["nextCounts"]["yellowCards"]
+        self.assertAlmostEqual((cards["home"] + cards["away"]) / 2, 1.0, delta=0.05)
+        # A match without any statistics says nothing.
+        self.assertEqual(with_zeros([{"match_key": "x"}], {}), {})
+
+    def test_a_league_is_told_apart_only_when_the_gap_is_clear(self) -> None:
+        def numbers(home: int, corners: float) -> dict:
+            rows = [{"match_key": str(i), "source_date": f"2026-10-{i % 28 + 1:02d}", "home_score": home, "away_score": i % 2} for i in range(100)]
+            stats = {(str(i), "cornerKicks", "ALL", side): corners + i % 3 for i in range(100) for side in ("home", "away")}
+            return league_numbers([*rows, {"match_key": "x", "home_score": None, "away_score": None}], stats)
+
+        many, few = (compare({"many": numbers(4, 5.0), "few": numbers(1, 5.1)})[key] for key in ("many", "few"))
+        self.assertEqual((many["matches"], many["from"]), (100, "2026-10-01"))
+        self.assertEqual((many["stats"]["goals"], few["stats"]["goals"]), ({"value": 4.5, "clear": 1}, {"value": 1.5, "clear": -1}))
+        self.assertEqual((few["stats"]["draw"]["value"], many["stats"]["over25"]["value"], many["stats"]["bothScore"]["value"], many["stats"]["homeWin"]["value"]), (0.5, 1, 0.5, 1))
+        self.assertEqual(many["stats"]["cornerKicks"]["clear"], 0)
+        self.assertNotIn("fouls", many["stats"])
+        self.assertIsNone(league_numbers([], {}))
 
     def test_goal_kicks_are_left_out_where_they_did_not_hold(self) -> None:
         results, _, _, _ = league()
@@ -244,7 +271,11 @@ class ReadTest(unittest.TestCase):
     def test_statistics_page_reads_the_newest_day_once_per_team(self) -> None:
         payload = read_habits(self.database([("a", "2026-10-01"), ("a", "2026-10-02"), ("b", "2026-10-02"), ("a", "current")]))
         self.assertEqual([(t["teamKey"], t["teamName"], t["profileDate"]) for t in payload["teams"]], [("a", "Lag A", "2026-10-02"), ("b", "b", "2026-10-02")])
-        self.assertEqual(payload["leagues"], [{"leagueKey": "l", "leagueName": "Ligan"}])
+        self.assertEqual([(x["leagueKey"], x["leagueName"]) for x in payload["leagues"]], [("l", "Ligan")])
+        # The numbers of the league sit with every team in the database but are sent once.
+        self.assertEqual(payload["leagues"][0]["numbers"]["matches"], self.habits["league"]["matches"])
+        self.assertNotIn("league", payload["teams"][0]["habits"])
+        self.assertIn("league", self.habits)
 
     def test_latest_profile_is_found_in_the_last_weeks_and_otherwise_in_all(self) -> None:
         database = self.database([("a", "2026-06-01"), ("b", "2026-10-02")])

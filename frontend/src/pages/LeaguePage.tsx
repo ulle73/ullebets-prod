@@ -14,7 +14,7 @@ import { TEAM_PROFILE_PERIODS, TEAM_PROFILE_STATS } from '../domain/team-stats';
 
 function pct(value:number,average:number|null){if(average===null||average===0)return '—';const diff=((value-average)/average)*100;return `${diff>0?'+':''}${diff.toLocaleString('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:1})} %`;}
 
-const COUNTRIES:Record<string,string>={Australia:'Australien',Brazil:'Brasilien',England:'England',France:'Frankrike',Germany:'Tyskland',Italy:'Italien',Spain:'Spanien'};
+const COUNTRIES:Record<string,string>={Australia:'Australien',Brazil:'Brasilien',England:'England',France:'Frankrike',Germany:'Tyskland',Italy:'Italien',Netherlands:'Nederländerna',Spain:'Spanien'};
 
 export function LeaguePage(){
  const{leagueId}=useParams();const query=useLeague(leagueId);const[context,setContext]=useState('home');const[orientation,setOrientation]=useState('for');const[period,setPeriod]=useState('ALL');const[stat,setStat]=useState('');const[choice,setChoice]=useState<boolean|null>(null);const[now]=useState(()=>Date.now());

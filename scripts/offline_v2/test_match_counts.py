@@ -4,6 +4,8 @@ Forecast = league mean at the venue + a * the team's earlier gap + b * the gap o
 pulled toward the league. a, b and the spread are fitted before 2026-09-15 and checked on later matches only.
 Gate, set before the first run, on the later matches for each team count: lower log loss than the league mean with
 z >= 3, and over chances at most 3 points off in every fifth of the forecasts. Totals follow the same gate.
+
+Since 2026-12-26 a match without a row for yellow cards or offsides counts as zero, which is what the source means by it.
 """
 from __future__ import annotations
 
@@ -84,10 +86,14 @@ def main() -> None:
             {"_id": 0, "match_key": 1, "stat_key": 1, "scope": 1, "actual_value": 1}):
         if r["actual_value"] is not None:
             counts[r["match_key"]][r["stat_key"], r["scope"]] = float(r["actual_value"])
+    for found in counts.values():
+        for stat in ("yellowCards", "offsides"):
+            if (stat, "home") not in found and (stat, "away") not in found:
+                found[stat, "home"] = found[stat, "away"] = 0.0
     matches = [{"league": r["league_key"], "home": r["home_team_key"], "away": r["away_team_key"], "start": r["start_time"].replace(tzinfo=r["start_time"].tzinfo or UTC),
                 **counts[r["match_key"]]}
                for r in database.match_results_canonical.find({}, {"_id": 0, "match_key": 1, "league_key": 1, "home_team_key": 1, "away_team_key": 1, "start_time": 1})
-               if r.get("start_time") and r.get("home_team_key") and r["match_key"] in counts]
+               if r.get("start_time") and r.get("home_team_key") and r["match_key"] in counts and ("fouls", "home") in counts[r["match_key"]]]
     matches.sort(key=lambda m: m["start"])
     for stat in TRUST:
         data = rows_for([m for m in matches if (stat, "home") in m and (stat, "away") in m], stat)

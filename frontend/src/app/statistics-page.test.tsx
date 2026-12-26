@@ -32,6 +32,22 @@ describe('statistics page', () => {
     expect(names()[0]).toContain('Everton');
   });
 
+  it('sets the leagues side by side, and says so while the numbers are missing', async () => {
+    const numbers = (goals: number, clear: -1 | 0 | 1) => ({ matches: 249, from: '2025-10-18', stats: { goals: { value: goals, clear }, over25: { value: 0.534, clear: 0 } } });
+    const leagues = [{ leagueKey: 'premier-league', leagueName: 'Premier League', numbers: numbers(2.88, 0) }, { leagueKey: 'eredivisie', leagueName: 'Eredivisie', numbers: numbers(3.68, 1) }];
+    const both = [...teams, { ...teams[0]!, teamKey: 'c', leagueKey: 'eredivisie' }];
+    const { unmount } = renderApp('/statistik?visa=ligor', { ...responses, '/api/v1/habits': { leagues, teams: both } });
+    expect(await screen.findByRole('cell', { name: '3,68' })).toHaveClass('is-high');
+    expect(screen.getByRole('cell', { name: '2,88' })).not.toHaveClass('is-high');
+    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([expect.stringContaining('Eredivisie'), expect.stringContaining('249 matcher sedan')]);
+    expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mål' }));
+    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Premier League');
+    unmount();
+    renderApp('/statistik?visa=ligor', responses);
+    expect(await screen.findByText('Siffrorna är inte klara än')).toBeInTheDocument();
+  });
+
   it('switches to fouls, cards and offside', async () => {
     const trapping = { ...teams[1]!, habits: { ...teams[1]!.habits, traits: { ...teams[1]!.habits.traits, offsidesAgainst: trait(3.1, 1.8, true, 1) } } };
     renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: [teams[0], trapping] } });

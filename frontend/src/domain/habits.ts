@@ -77,7 +77,11 @@ export interface TeamHabits {
 }
 
 export interface HabitTeam { teamKey: string; teamName: string | null; leagueKey: string; profileDate: string; habits: TeamHabits; }
-export interface HabitsResponse { leagues: { leagueKey: string; leagueName: string | null }[]; teams: HabitTeam[]; }
+export type LeagueStat = 'goals' | 'over25' | 'bothScore' | 'homeWin' | 'draw' | 'totalShots' | 'shotsOnGoal' | 'cornerKicks' | 'yellowCards' | 'fouls';
+/** Per match, both teams together. clear: 1 clearly above the other leagues, -1 clearly below, 0 could be chance. */
+export interface LeagueNumbers { matches: number; from: string; stats: Partial<Record<LeagueStat, { value: number; clear: -1 | 0 | 1 }>>; }
+export interface HabitsLeague { leagueKey: string; leagueName: string | null; numbers?: LeagueNumbers | null; }
+export interface HabitsResponse { leagues: HabitsLeague[]; teams: HabitTeam[]; }
 
 /** Habits of the same kin say nearly the same thing, so only the strongest is told as a finding. */
 export interface TraitText { group?: TraitGroup; kin?: 'attack' | 'defence'; label: string; short: string; share?: boolean; digits?: number; unit?: string; high: string; low: string; }

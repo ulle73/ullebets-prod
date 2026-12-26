@@ -47,6 +47,9 @@ def ratio(seen: list[float], expected: list[float]) -> str:
 def main() -> None:
     database = get_database(V2Config.from_env(ROOT))
     shots, incidents, results, stats = load(database)
+    for found in stats.values():  # the source leaves out yellow cards when nobody got one
+        if ("cornerKicks", "ALL", "home") in found and ("yellowCards", "ALL", "home") not in found and ("yellowCards", "ALL", "away") not in found:
+            found["yellowCards", "ALL", "home"] = found["yellowCards", "ALL", "away"] = 0
     for r in database.match_stats_canonical.find({"scope": {"$in": ["home", "away"]}, "period": "ALL", "stat_key": {"$in": ["totalShots", "shotsOnGoal"]}},
                                                  {"_id": 0, "match_key": 1, "stat_key": 1, "scope": 1, "actual_value": 1}):
         stats[r["match_key"]][r["stat_key"], "ALL", r["scope"]] = r["actual_value"]
