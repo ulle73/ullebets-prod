@@ -4,6 +4,7 @@ import { ExpectedCounts } from '../../components/habits/ExpectedCounts';
 import { FormTable } from '../../components/habits/FormTable';
 import { HabitTable, type HabitSide } from '../../components/habits/HabitTable';
 import { LuckNote, LuckTable } from '../../components/habits/LuckTable';
+import { SetTakers } from '../../components/habits/SetTakers';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, useShooterChoice } from '../../components/habits/ShooterTable';
 import { TeamKeys } from '../../components/habits/TeamKeys';
 import { Choice } from '../../components/Choice';
@@ -52,6 +53,7 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
         </div>
         {!all && sides.some((side) => side.habits.shooters.length > 5) && <button type="button" className="builder-more" onClick={() => setAll(true)}>Visa alla skyttar</button>}
         <ShooterNote line={choice.line} />
+        <SetTakers sides={sides} />
       </section>}
       {sides.some((side) => side.habits.booked?.length) && <section id="kort" className="analytics-panel" aria-label="Får kort oftare än andra">
         <header className="analytics-section-title"><h2>Får kort oftare än andra</h2></header>

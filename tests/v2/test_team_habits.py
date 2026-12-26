@@ -166,6 +166,26 @@ class HabitTest(unittest.TestCase):
         self.assertEqual(shooters[2]["matchesWithShot"], shooters[2]["matches"] - 1)
         self.assertLess(shooters[2]["nextShot"], shooters[2]["matchesWithShot"] / shooters[2]["matches"])
 
+    def test_takers_of_free_kicks_and_penalties_still_play(self) -> None:
+        results, _, shots, _ = league()
+        mine = [r for r in results if "a" in (r["home_team_key"], r["away_team_key"])]
+        def add(match: int, player: int, situation: str, kind: str = "miss") -> None:
+            r = mine[match]
+            shots[r["match_key"]] = [*shots[r["match_key"]], {**shots[r["match_key"]][0], "isHome": r["home_team_key"] == "a", "situation": situation, "shotType": kind,
+                                                             "player": {"id": player, "name": f"P{player}", "position": "M"}}]
+        self.assertIsNone(self.build(shots=shots)["a"]["takers"])
+        for match, player in ((-9, 2), (-8, 2), (-7, 2), (-6, 1)):
+            add(match, player, "free-kick")
+        add(-9, 77, "penalty", "goal")  # has left the team
+        add(-8, 1, "penalty")
+        add(-7, 2, "penalty", "goal")
+        takers = self.build(shots=shots)["a"]["takers"]
+        self.assertEqual((takers["freeKicks"]["playerId"], takers["freeKicks"]["taken"], takers["freeKicks"]["of"]), (2, 3, 4))
+        self.assertEqual([(p["playerId"], p["taken"], p["scored"]) for p in takers["penalties"]], [(2, 1, 1), (1, 1, 0)])
+        for r in mine[-3:]:
+            shots[r["match_key"]] = []
+        self.assertIsNone(self.build(shots=shots)["a"]["takers"])  # the maps are too old to say who plays
+
     def test_no_chance_is_given_when_the_last_matches_lack_shots(self) -> None:
         results, _, shots, _ = league()
         self.assertEqual(self.build()["a"]["shotMaps"], {"have": 10, "of": 10})

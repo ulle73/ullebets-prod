@@ -33,6 +33,12 @@ export interface Shooter {
   nextOnTarget: number | null;
 }
 
+/** Free kicks shot straight at goal: most of the team's last ten. Penalties: the last five, newest taker first (scripts/offline_v2/test_set_takers.py). */
+export interface Takers {
+  freeKicks: { playerId: number; name: string; taken: number; of: number } | null;
+  penalties: { playerId: number; name: string; taken: number; scored: number }[];
+}
+
 /** How often a player gets a card (scripts/offline_v2/test_player_cards.py). */
 export interface Booked {
   playerId: number;
@@ -64,6 +70,8 @@ export interface TeamHabits {
   traits: Partial<Record<TraitKey, Trait>>;
   form: Partial<Record<FormStat, { matches: number; average: number; opponentNormal: number }>>;
   shooters: Shooter[];
+  /** Missing in profiles from before 27 December 2026, null when nothing is known. */
+  takers?: Takers | null;
   /** Missing in profiles from before the cards were counted per player. */
   booked?: Booked[];
   /** How many of the team's last matches have shot data. Missing in older profiles. */

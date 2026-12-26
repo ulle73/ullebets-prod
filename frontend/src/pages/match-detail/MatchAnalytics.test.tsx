@@ -207,6 +207,7 @@ describe('match analytics page', () => {
     const trait = (value: number, clear: boolean) => ({ value, leagueAverage: 13, expected: value, matches: 15, clear, rank: 1, teams: 20 });
     const habits = (shots: number, name: string) => ({
       version: 'habits_v1', matches: 15, goals: { home: 1.5, away: 1.2, scored: shots / 14, given: 1 }, nextCounts: { fouls: { home: 11, away: 12, own: 0, drawn: 0 }, totalTackle: { home: 16.2, away: 16.2, own: 0, drawn: 0 }, throwIns: { home: 21, away: 18.4, own: 0, drawn: 0 } },
+      takers: name === 'Hemma' ? { freeKicks: { playerId: 2, name: 'F. Skytt', taken: 6, of: 10 }, penalties: [{ playerId: 3, name: 'S. Traff', taken: 3, scored: 2 }] } : null,
       booked: [{ playerId: 1, name: `${name} 1`, position: 'F', matches: 3, cards: 1, last: [0, 1, 0], order: 0.12 }], traits: { shots: trait(shots, shots > 15), shotsAgainst: trait(13, false) }, form: {},
       shooters: Array.from({ length: 6 }, (_, index) => ({ playerId: index, name: `${name} ${index + 1}`, position: 'F', matches: 10, shots: 20, onTarget: 9, matchesWithShot: 9, matchesOnTarget: 5, last: [1], lastOnTarget: [1], nextShot: 0.8 - index / 10, nextOnTarget: 0.4 })),
     });
@@ -236,6 +237,7 @@ describe('match analytics page', () => {
 
     const shooters = screen.getByRole('region', { name: 'Skyttar' });
     expect(within(shooters).queryByText('Hemma 6')).not.toBeInTheDocument();
+    expect(shooters).toHaveTextContent('Flest frisparkarF. Skytt6 av lagets senaste 10Har slagit straffS. Traff2 mål på 3');
     await user.click(within(shooters).getByRole('button', { name: 'Visa alla skyttar' }));
     expect(within(shooters).getByText('Hemma 6')).toBeInTheDocument();
 

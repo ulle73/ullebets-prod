@@ -32,6 +32,7 @@ NEXT_ON_TARGET = (-2.54, -1.409, 1.921, 0.913, 1.056)
 # From scripts/offline_v2/test_player_cards.py. It ranks players well but reads too low, so it is never shown as a chance.
 CARD_SHARE = {"G": .025, "D": .101, "M": .087, "F": .060}
 CARD_TRUST, CARD_MATCHES, LEAST_CARDS = 38.5, 20, 2
+TAKER_KICKS, LEAST_KICKS, TAKER_PENALTIES = 10, 3, 5
 OFTEN_BOOKED = .108  # where the top fifth of the test starts; only that group was shown to be booked more often
 
 
@@ -271,6 +272,34 @@ def _shooters(matches: list[dict[str, Any]], current: bool) -> list[dict[str, An
     return rows[:8]
 
 
+def _takers(matches: list[dict[str, Any]], current: bool) -> dict[str, Any] | None:
+    """Who takes the shots straight from a free kick, and who took the last penalties, among players with a shot in the last three matches.
+
+    scripts/offline_v2/test_set_takers.py: the player with most of the last ten free kicks took 48 % of the next ones. The last penalty taker took
+    46 % of the next, too few to say who comes next, so penalties are only what has happened."""
+    if not current:
+        return None
+    here = {(s.get("player") or {}).get("id") for m in matches[-3:] for s in m["own"]} - {None}
+    taken: dict[str, list[dict[str, Any]]] = {"free-kick": [], "penalty": []}
+    for match in matches:
+        for shot in sorted(match["own"], key=lambda s: (s.get("time") or 0, s.get("addedTime") or 0)):
+            if shot.get("situation") in taken and (shot.get("player") or {}).get("id") is not None:
+                taken[shot["situation"]].append(shot)
+    name = lambda shot: shot["player"].get("shortName") or shot["player"].get("name")
+    last = taken["free-kick"][-TAKER_KICKS:]
+    first = Counter(s["player"]["id"] for s in reversed(last)).most_common(1)
+    kicks = None
+    if first and first[0][1] >= LEAST_KICKS and first[0][0] in here:
+        kicks = {"playerId": first[0][0], "name": name(next(s for s in reversed(last) if s["player"]["id"] == first[0][0])), "taken": first[0][1], "of": len(last)}
+    penalties: dict[Any, dict[str, Any]] = {}
+    for shot in reversed(taken["penalty"][-TAKER_PENALTIES:]):
+        if (pid := shot["player"]["id"]) in here:
+            row = penalties.setdefault(pid, {"playerId": pid, "name": name(shot), "taken": 0, "scored": 0})
+            row["taken"] += 1
+            row["scored"] += shot.get("shotType") == "goal"
+    return {"freeKicks": kicks, "penalties": list(penalties.values())} if kicks or penalties else None
+
+
 def _card_matches(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], float],
                   shots_by_match: dict[str, list[dict[str, Any]]],
                   incidents_by_match: dict[str, list[dict[str, Any]]]) -> dict[str, list[tuple[dict[Any, dict[str, Any]], set[Any]]]]:
@@ -393,6 +422,7 @@ def build_team_habits(
         _add_trait(teams, key, counts[key], trust, active)
 
     recent = {team: played[-SHOOTER_MATCHES:] for team, played in mapped.items()}
+    fresh = {team: sum(maps) >= MOST_MAPS * len(maps) for team, maps in recent.items()}
     return {
         team: {
             "version": HABITS_VERSION,
@@ -405,7 +435,8 @@ def build_team_habits(
             "luck": luck.get(team) if team in active and sum(recent.get(team, [])) >= MOST_MAPS * len(recent.get(team, [])) else None,
             "shotMaps": {"have": sum(recent.get(team, [])), "of": len(recent.get(team, []))},
             "booked": _booked(card_matches.get(team, [])),
-            "shooters": _shooters(matches.get(team, []), sum(recent.get(team, [])) >= MOST_MAPS * len(recent.get(team, []))),
+            "shooters": _shooters(matches.get(team, []), fresh.get(team, True)),
+            "takers": _takers(matches.get(team, []), fresh.get(team, True)),
         }
         for team, traits in teams.items()
     }

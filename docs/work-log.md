@@ -85,6 +85,24 @@ Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams'
 
 **Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
 **Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+### 2026-12-26 - Who takes the free kicks and the penalties
+
+Status: free kicks `VERIFIED` against the rule; penalty taker as a forecast `FAILED`, shown as history only. Built locally, not published,
+team profiles not rebuilt, nothing written to the database.
+
+- `scripts/offline_v2/test_set_takers.py`, rules written before the only run, matches from 2026-09-15: the player with most of the team's last ten
+  shots straight from free kicks took 134 of the next 277 = 48.4 % [41.3, 56.3], before the split 44.8 % of 125. Passed (lower end at least a third).
+  The last penalty taker took 69 of the next 150 = 46.0 % [36.1, 56.1], before 53.3 % of 90. Failed (lower end at least 50 %).
+- Left out after the split because nobody was known or the player had no shot in the last three matches: 270 free kicks and 59 penalties. The shares hold
+  only for teams where a taker is shown.
+- Shot maps and incidents hold the same 421 penalties, with no difference in any of 1,537 matches.
+- Profile: `takers` in `teamprofiles/habits.py`, left out when the last shot maps are missing. Pages: `SetTakers.tsx` under Skyttar on match and team
+  page; claim 19, "Den som slog förra straffen slår nästa" (partly, 46 %).
+- In memory on real matches: free kick taker for 80 teams and penalties for 115, none in Championship and Eredivisie (no shot maps).
+- Checks: Python 355 + 202 + 254 + 295 = 1,106 passed, frontend 169 passed, types, lint and build clean. No sideways scroll at 330 to 1366 px.
+- Unproven: whether knowing the free kick taker helps a bet on that player. Not tested against odds.
+- Next justified test: the same script in the spring, when about twice as many penalties exist.
+
 ### 2026-12-26 - Added time per league and three claims on the pages
 
 Status: `VERIFIED` locally in the browser against live answers. Not published.
