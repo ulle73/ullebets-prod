@@ -19,6 +19,66 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - bet365's shots, shots on target and corners without OddsPapi: built, not published
+
+**Objective.** Read bet365 through BetsAPI for matches paired with our own fixtures, so that the copy of 218 gets decisions although OddsPapi has
+no calls left, inside the free 24 calls a day. Find why the job's schedule does not fire.
+
+**Status.** PARTIAL. Verified locally and against the live source with nothing stored. Not published: no approval has been given. No job was
+started, no database written, nothing outside the repository changed.
+
+**Changed.**
+- `src/ullebets_v2/odds/other_books.py`: bet365's own list per league gives its match number (eight leagues; Brazil had no matches, so its number is
+  unknown). One reading 18 to 36 hours before kickoff, one more 10 to 150 minutes before when there is a bet on shots on target. The number is stored
+  in the links. OddsPapi is no longer needed for either.
+- Which matches are read when the calls do not reach all: the order of sha256(match_key). This replaces "earliest kickoff first, only through
+  OddsPapi" and was written down with 0 decisions stored (checked 12:28 UTC). The copy's rules, its gate at 300, 600 and 1,000 matches and 218 are unchanged.
+- `other_books_format.py`: corners from the same bet365 answer, and three team names (CD Alaves, Hamburg, PSG).
+- Betfair: a price up to five hours old is used again beside bet365, and nine calls a day are kept for the last hours before kickoff.
+- Pinnacle: at least 110 minutes between calls, unless a match starts within 150 minutes.
+- `collect-other-books.yml`: also runs when the odds job has finished on main. The cron is kept.
+
+**Fault found in the published code.** BetsAPI names its limit `x-ratelimit-rate-limitation-*`. The code read only `x-ratelimit-requests-*`, so bet365
+would have stopped after one call a day even with OddsPapi working. Never seen live, since no bet365 call has been made in production.
+
+**BetsAPI's hourly limit.** Not in the headers. Ten calls at 11:15 to 11:20 UTC stopped the eleventh; at 12:27 five were taken and the sixth refused.
+Both fit ten an hour with the hour before counted in proportion. That is a reading of two refusals, not the provider's word. The code stops at nine.
+
+**Tested.**
+- `pytest -q` over all 188 files of `tests/v2` in four parts: 269 + 296 + 227 + 269 = 1,061 passed. On the finished commit, built on main `6d11760`: 1,087 passed.
+- Live dry run 12:27 UTC, writes blocked: 44 matches paired (Premier League 23, Championship 10, A-League 11), no wrong team. Five matches were
+  18 to 36 hours away; two were read before the hourly refusal, both Premier League, both with shots, shots on target and corners.
+  The copy would have made 6 decisions (2 matches, 3 statistics), 2 with a bet; 218 had 2 bets at the same moment. Goals from Pinnacle and Betfair.
+- Two single calls at 12:46 UTC, not stored: Adelaide-Central Coast (A-League, the day before) and one Championship match (two hours before) both had
+  shots, shots on target and corners for the match and both teams. So all three leagues bet365 has listed have been seen with all three statistics.
+  18 of 24 calls were left after the sixth answer: a refused call does not count against the day.
+- 60 days of real kickoffs through the real `collect()` with invented answers and the measured limits. "After the odds job" repeats its real
+  finish times 20 to 26 December without the runs github-actions[bot] started (16.3 a day, 80 minutes apart as a median, 171 at most):
+
+| Code and schedule | Betfair late | Betfair left a month | Pinnacle left a month | bet365 day before | bet365 late, with a bet |
+|---|---|---|---|---|---|
+| Published, every second hour | 97.9 % | 69, 56 | 190, 190 | 0 % | 0 |
+| This, every second hour | 99.0 % | 58, 50 | 190, 190 | 70 % | 185 of 189 |
+| This, after the odds job | 98.9 % | 49, 40 | 242, 238 | 71 % | 182 of 189 |
+| This, after every run of the odds job | 99.4 % | 41, 31 | 185, 182 | 72 % | 181 of 189 |
+
+  Betfair the day before is 100 % in all. Every four hours only 49 % get a late Betfair price. The price paid for the late ones: 243 of 400 bet365
+  readings have a Betfair price beside them that is under six hours old, against 376 without the nine kept calls. All 400 have Pinnacle's.
+
+**Why the schedule does not fire.** The cron line is right and the workflow is active. GitHub starts few scheduled runs in this repository: the hourly
+odds job got 3 to 7 a day in October and November. Most of its runs now are started from the owner's account, in the pattern of the installed
+`guard_schedules.py`, and some by github-actions[bot] (25 of 130 since 20 December). `collect-other-books.yml` is not in the guard's list. Where the installed guard
+runs is not confirmed; it is not on this computer.
+
+**Insight.** A run started by github-actions[bot] does not set off `workflow_run` here: 0 of 3 for the closing watch, against 99 of 99 for runs started
+by the owner's account or by schedule. GitHub's documentation says `workflow_run` fires whatever the outcome, so a failed run or a dry run of the odds job
+starts this one too. That does no harm: it uses nothing of the odds job but the time, and `inputs` is empty, so `dry_run` is false.
+
+**Unproven.** That the new trigger fires for this job, since it works only from main. The hourly rule beyond two refusals. bet365's lists for La Liga,
+Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams' names are checked). Whether the copy is better than 218.
+
+**Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+
 ### 2026-12-26 - Goal shares per team, a comparison with competitors, and a faster match page
 
 Status: goal shares as a forecast `REJECTED`; shown as what has happened, `VERIFIED` locally against live data. Read speed `VERIFIED` locally,

@@ -118,8 +118,8 @@ def from_betfair(markets: list[dict]) -> dict:
 
 
 SHORT = {"utd": "united", "man": "manchester", "nottm": "nottingham", "sheff": "sheffield", "qpr": "queens park rangers", "brom": "bromwich", "wolves": "wolverhampton",
-         "g": "germain", "st": "saint", "mgladbach": "gladbach", "koln": "cologne", "spurs": "tottenham", "brestois": "brest", "rennais": "rennes", "lyonnais": "lyon", "munchen": "munich", "santander": ""}
-EMPTY = {"fc", "cf", "afc", "sc", "ac", "as", "ssc", "sv", "the", "de", "club", "1", "04", "05", "07", "1899", "borussia"}
+         "g": "germain", "st": "saint", "mgladbach": "gladbach", "koln": "cologne", "hamburger": "hamburg", "psg": "paris saint germain", "spurs": "tottenham", "brestois": "brest", "rennais": "rennes", "lyonnais": "lyon", "munchen": "munich", "santander": ""}
+EMPTY = {"fc", "cf", "cd", "deportivo", "afc", "sc", "ac", "as", "ssc", "sv", "the", "de", "club", "1", "04", "05", "07", "1899", "borussia"}
 
 
 def _words(team: str) -> set[str]:
@@ -160,11 +160,11 @@ def from_pinnacle(payload: dict) -> dict:
 
 # bet365's own names. A team market keeps the team in header and the side in handicap.
 BET365 = {"match_shots": ("totalShots", False), "team_shots": ("totalShots", True), "match_shots_on_target": ("shotsOnGoal", False),
-          "team_shots_on_target": ("shotsOnGoal", True)}
+          "team_shots_on_target": ("shotsOnGoal", True), "corners_2_way": ("cornerKicks", False), "team_corners": ("cornerKicks", True)}
 
 
 def from_bet365(payload: dict, fetched: float) -> dict | None:
-    """Shots and shots on target from BetsAPI's bet365 answer. The answer carries no time per price, so the time of the call is used."""
+    """Shots, shots on target and corners from BetsAPI's bet365 answer. The answer carries no time per price, so the time of the call is used."""
     rows = []
     for result in (payload.get("results") or [])[:1]:
         for group in [*(v for v in result.values() if isinstance(v, dict)), *(result.get("others") or [])]:

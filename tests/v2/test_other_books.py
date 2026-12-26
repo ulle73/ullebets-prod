@@ -143,7 +143,8 @@ def test_a_thin_or_closed_betfair_market_gives_no_price(change):
 
 def test_team_names_of_betfair_and_sofascore():
     for a, b in (("Man Utd", "Manchester United"), ("Nottm Forest", "Nottingham Forest"), ("QPR", "Queens Park Rangers"), ("Paris St-G", "Paris Saint-Germain"), ("FC Koln", "1. FC Köln"),
-                 ("Mgladbach", "Borussia M'gladbach"), ("Bayern Munich", "FC Bayern München"), ("Lyon", "Olympique Lyonnais"), ("West Brom", "West Bromwich Albion")):
+                 ("Mgladbach", "Borussia M'gladbach"), ("Bayern Munich", "FC Bayern München"), ("Lyon", "Olympique Lyonnais"), ("West Brom", "West Bromwich Albion"),
+                 ("CD Alaves", "Deportivo Alavés"), ("Hamburg", "Hamburger SV"), ("PSG", "Paris Saint-Germain")):
         assert fmt.same_team(a, b), (a, b)
     assert not fmt.same_team("Man City", "Manchester United") and not fmt.same_team("Bristol City", "Birmingham City") and not fmt.same_team("", "")
 
@@ -184,6 +185,37 @@ def test_a_match_listed_too_early_is_read_once_more_the_day_before():
     assert read(40) == read(30) == [] and [r["moment"] for r in read(21)] == ["now"] and [r["moment"] for r in read(2)] == ["late"] and read(.1) == []
 
 
+def test_a_fresh_betfair_price_is_used_again_and_late_comes_before_a_reading_beside_bet365():
+    db, transport, _ = world()
+    db[OTHER_BOOK_LINKS].rows.append(dict(match_key=KEY, start_time=START, league_key="premier-league", betfair_id=9, betfair_markets=["1.MATCH_ODDS", "1.OVER_UNDER_25"]))
+    book = fmt.from_betfair([{**m, "event": EVENT} for m in (RESULT, GOALS25)])[9]
+    db[OTHER_BOOK_PRICES].rows += ob.price_rows(KEY, dict(betfair=book), "now", START - timedelta(hours=30), ob.BETFAIR, 9)
+    def read(hours, budget=None):
+        at = START - timedelta(hours=hours)
+        return [r["moment"] for r in ob._exchange(db, ob.Source(ob.BETFAIR, ["k"], transport=transport, clock=lambda: at, budget=budget), db[OTHER_BOOK_LINKS].rows, {KEY}, set(), at)]
+    assert read(26) == [] and read(24) == ["now"]
+    assert read(24, ob.LATE_CALLS[ob.BETFAIR]) == [] and read(24, ob.LATE_CALLS[ob.BETFAIR] + 1) == ["now"]
+    assert read(1, 1) == ["late"]
+
+
+def test_pinnacle_rests_between_runs_unless_a_match_is_near():
+    db, transport, paths = world()
+    def asked(hours):
+        paths.clear()
+        ob.collect(db, ["k"], START - timedelta(hours=hours), write=True, transport=transport, clock=lambda: START - timedelta(hours=hours))
+        return paths.count("/kit/v1/markets")
+    assert [asked(h) for h in (30, 28.7, 28, 26.9, 2.4, 1.1)] == [1, 0, 1, 0, 1, 1]
+
+
+def test_the_job_follows_the_odds_job_and_stores_as_usual():
+    from pathlib import Path
+    text = (Path(__file__).parents[2] / ".github/workflows/collect-other-books.yml").read_text(encoding="utf-8")
+    odds = (Path(__file__).parents[2] / ".github/workflows/v2-odds-scheduler.yml").read_text(encoding="utf-8")
+    name = odds.splitlines()[0].removeprefix("name: ")
+    assert f'workflows: ["{name}"]' in text and "types: [completed]" in text and "branches: [main]" in text and "schedule:" in text
+    assert "dry_run: ${{ inputs.dry_run || false }}" in text  # inputs is empty when the run was not started by hand
+
+
 def test_a_match_that_moves_keeps_its_ids_and_gets_the_new_time():
     db, transport, _ = world()
     db[OTHER_BOOK_LINKS].rows.append(dict(match_key=KEY, start_time=START - timedelta(days=1), league_key="premier-league", fixture_id="f1", pinnacle_id=5, betfair_id=9, betfair_markets=["a", "b"]))
@@ -192,8 +224,10 @@ def test_a_match_that_moves_keeps_its_ids_and_gets_the_new_time():
     assert link["start_time"] == START and link["fixture_id"] == "f1" and link["betfair_markets"] == ["a", "b"]
 
 
+UPCOMING = dict(results=[dict(id="77", time=str(int(START.timestamp())), league=dict(id="10041282"), home=dict(name="Aston Villa"), away=dict(name="Leeds"))])
 BET365 = dict(results=[dict(others=[dict(sp=dict(
     match_shots_on_target=dict(odds=[dict(odds="1.8", header="Over", name="8.5"), dict(odds="1.9", header="Under", name="8.5")]),
+    corners_2_way=dict(odds=[dict(odds="1.9", header="Over", name="9.5"), dict(odds="1.8", header="Under", name="9.5")]),
     team_shots_on_target=dict(odds=[dict(odds="1.8", header="1", handicap="Over 4.5"), dict(odds="1.9", header="1", handicap="Under 4.5"), dict(odds="", header="2", handicap="Over 3.5")]),
     shots_on_target=dict(odds=[dict(odds="1.3", header="1+", name="A Player")])))])])
 
@@ -201,6 +235,7 @@ BET365 = dict(results=[dict(others=[dict(sp=dict(
 def test_bet365_shots_on_target():
     book = fmt.from_bet365(BET365, 5.)
     assert [(r["scope"], r["line"], r["over"], r["under"]) for r in book["ladders"]["shotsOnGoal"]] == [("all", 8.5, 1.8, 1.9), ("home", 4.5, 1.8, 1.9)]
+    assert [(r["scope"], r["line"], r["over"], r["under"]) for r in book["ladders"]["cornerKicks"]] == [("all", 9.5, 1.9, 1.8)]
     assert fmt.from_bet365(dict(results=[]), 5.) is None
 
 
@@ -242,7 +277,7 @@ def world():
             return answer(body=json.dumps(body).encode())
         body = {"/fixtures": [dict(fixtureId="f1", startTime=int(START.timestamp()), externalProviders=dict(sofascoreId=1, pinnacleId=5)),
                               dict(fixtureId="f2", startTime=int(START.timestamp()), externalProviders=dict(sofascoreId=None))],
-                "/kit/v1/markets": pinnacle(), "/v3/bet365/prematch": BET365,
+                "/kit/v1/markets": pinnacle(), "/v3/bet365/prematch": BET365, "/v1/bet365/upcoming": UPCOMING,
                 "/fixtures/odds": papi(dict(bet365=[*GOALS, *(price(o, v) for line in (12.5, 13.5, 14.5) for o, v in sides(14, 1.1, line))])),
                 "/fixtures/odds/clv": papi(dict(bet365=[price(o, v) for o, v in sides(15, 1.1, 13.5)]), "clv")}[paths[-1]]
         return answer(body=json.dumps(body).encode())
@@ -253,12 +288,12 @@ def test_a_dry_run_stores_nothing_and_a_second_run_asks_only_for_what_is_new():
     db, transport, paths = world()
     collect = lambda now, write: ob.collect(db, ["k"], now, write=write, transport=transport, clock=lambda: now)[0]
     first = collect(NOW, False)
-    assert first["on"] == dict(oddspapi=1, pinnacle=1, betfair=1) and first["read"] == dict(pinnacle=1, betfair=1) and first["prices"] == 4 and not any(t.rows for n, t in db.items() if n != FIXTURES_CANONICAL)
+    assert first["on"] == dict(oddspapi=1, pinnacle=1, betfair=1, bet365=1) and first["read"] == dict(pinnacle=1, betfair=1, bet365=1) and first["prices"] == 4 and not any(t.rows for n, t in db.items() if n != FIXTURES_CANONICAL)
     collect(NOW, True)
     assert {r["match_key"]: (r["pinnacle_id"], r["betfair_id"], len(r["betfair_markets"])) for r in db[OTHER_BOOK_LINKS].rows} == {KEY: (5, 9, 2)}
     assert {(r["book"], r["source"]) for r in db[OTHER_BOOK_PRICES].rows} == {("bet365", "oddspapi"), ("pinnacle", "pinnacle"), ("bet365", "bet365"), ("betfair", "betfair")}
     raw = db[RAW_OTHER_BOOKS].rows
-    assert len(raw) == 6 and "k" not in {v for r in raw for v in r.values() if isinstance(v, str)}
+    assert len(raw) == 7 and "k" not in {v for r in raw for v in r.values() if isinstance(v, str)}
     paths.clear()
     collect(NOW + timedelta(hours=2), True)
     assert paths == ["/kit/v1/markets"]
@@ -358,6 +393,89 @@ def test_no_decision_without_a_reading_or_after_kickoff(monkeypatch):
     assert placed(db, write=True) == []
     stale = ob.price_rows(KEY, dict(bet365=book(14.) | dict(changed=None)), "now", NOW - timedelta(hours=7), ob.ODDSPAPI)
     assert job.fresh_books(stale, NOW.timestamp()) == {}
+
+
+def daily(left, seconds=36000):
+    return {"x-ratelimit-rate-limitation-remaining": str(left), "x-ratelimit-rate-limitation-reset": str(seconds), "x-ratelimit-remaining": "3176281"}
+
+
+def bet365_only(matches, left=24, shots=True):
+    """OddsPapi is used up. BetsAPI answers with its own names for the daily limit. Returns the database, the transport and the numbers read."""
+    state, read = dict(left=left), []
+    known = {str(i): f for i, f in enumerate(matches)}
+    answer365 = BET365 if shots else dict(results=[dict(corners=dict(sp=dict(corners_2_way=BET365["results"][0]["others"][0]["sp"]["corners_2_way"])))])
+    def transport(url, headers, timeout):
+        if "betsapi2" not in url:
+            return answer(429, left=0)
+        state["left"] -= 1
+        if "/upcoming" in url:
+            league = url.split("league_id=")[1]
+            body = dict(results=[dict(id=i, time=str(int(f["start_time"].timestamp())), league=dict(id=league), home=dict(name=f["home_team_name"]), away=dict(name=f["away_team_name"])) for i, f in known.items()])
+        else:
+            read.append(url.split("FI=")[1])
+            body = dict(answer365, FI=read[-1])  # every answer is its own, as in reality
+        return ob.Answer(200, daily(state["left"]), json.dumps(body).encode())
+    return Database({FIXTURES_CANONICAL: Table(matches)}), transport, read
+
+
+def many(n):
+    word = lambda i: "".join(chr(97 + int(d)) for d in f"{i:03}")
+    return [{**fixture(), "match_key": f"sofascore:{i}", "home_team_name": f"h{word(i)}", "away_team_name": f"a{word(i)}"} for i in range(n)]
+
+
+def test_bet365_needs_no_oddspapi_and_starts_the_decision(monkeypatch):
+    db, transport, read = bet365_only([fixture()])
+    monkeypatch.setattr(job, "load_fixture_targets_from_database", lambda **_: [fixture()])
+    report_, _ = ob.collect(db, ["k"], NOW, write=True, transport=transport, clock=lambda: NOW)
+    assert report_["on"]["bet365"] == report_["read"]["bet365"] == 1 and report_["on"]["oddspapi"] == 0 and db[OTHER_BOOK_LINKS].rows[0]["bet365_id"] == "0"
+    (row,) = db[OTHER_BOOK_PRICES].rows
+    assert (row["book"], row["source"], row["moment"], sorted(row["ladders"])) == ("bet365", "bet365", "now", ["cornerKicks", "shotsOnGoal"])
+    ob.collect(db, ["k"], NOW + timedelta(hours=2), write=True, transport=transport, clock=lambda: NOW + timedelta(hours=2))
+    assert read == ["0"]
+    totals = [dict(r, stat_key="shotsOnGoal", line=r["line"] - 9) for r in [dict(match_key=KEY, event_id="1", period="ALL", scope=r["scope"], line=r["line"], over_odds=r["over"], under_odds=None,
+                                                                              snapshot_time=NOW, invalid_for_model=False) for r in ROWS]]
+    model = average(matches={KEY: dict(shotsOnGoal=SAVED["totalShots"])})
+    tips = job.place(db, NOW, {}, model=model, clock=lambda: NOW + timedelta(minutes=1), read=lambda *_: (totals, {KEY: (1.5, 1.2)}, []), write=False)
+    assert [t["stat_key"] for t in tips] == ["shotsOnGoal"]
+
+
+def test_the_matches_are_chosen_by_a_fixed_order_and_six_calls_are_left_for_late():
+    matches = many(30)
+    db, transport, read = bet365_only(matches)
+    for minutes in (0, 20, 61, 122, 130):  # nine calls in an hour, one more just after it, then the reserve for late stops the rest
+        at = NOW + timedelta(minutes=minutes)
+        ob.collect(db, ["k"], at, write=True, transport=transport, clock=lambda: at)
+        assert len(read) == {0: 8, 20: 8, 61: 9}.get(minutes, 15)
+    order = sorted(range(30), key=lambda i: ob.sha256(f"sofascore:{i}".encode()).hexdigest())
+    assert read == [str(i) for i in order[:len(read)]] and len(read) == 24 - ob.LATE_CALLS[ob.BET365] - ob.RESERVE[ob.BET365] - 1
+    db[COUNT_TIPS].rows += [dict(match_key=m["match_key"], match_start_time=START, stat_key="shotsOnGoal", bet=dict(scope="home")) for m in matches[:3]]
+    links = db[OTHER_BOOK_LINKS].rows
+    source = ob.open_source(db, ob.BET365, ["k"], NOW + timedelta(minutes=122), transport=transport, clock=lambda: START - timedelta(hours=1))
+    assert source.budget == 6 and len(ob._late(db, source, links, START - timedelta(hours=1))) == 3
+
+
+def test_a_bet365_answer_without_shots_is_not_stored_and_is_asked_for_again_after_eight_hours():
+    db, transport, read = bet365_only([fixture()], shots=False)
+    go = lambda hours: ob.collect(db, ["k"], START - timedelta(hours=hours), write=True, transport=transport, clock=lambda: START - timedelta(hours=hours))
+    for hours in (35, 33, 29):
+        go(hours)
+    assert read == ["0"] and db[OTHER_BOOK_PRICES].rows == [] and len(db[RAW_OTHER_BOOKS].rows) == 2
+    go(26)
+    assert read == ["0", "0"]
+
+
+def test_the_hour_before_counts_in_proportion():
+    ten, at = [datetime(2026, 12, 26, 11, 16, tzinfo=UTC)] * 10, datetime(2026, 12, 26, 12, 27, 30, tzinfo=UTC)
+    assert ob.hour_load(ten, ten[0]) == 10 and round(ob.hour_load(ten, at), 2) == 5.42
+    assert ob.hour_load(ten + [at] * 4, at) < 10 < ob.hour_load(ten + [at] * 5, at) and ob.hour_load(ten, at + timedelta(hours=1)) == 0
+
+
+def test_a_daily_limit_is_read_and_forgotten_when_it_is_renewed():
+    assert ob.quota(daily(20)) == (20, 36000) and ob.quota({"x-ratelimit-remaining": "9"}) == (None, None)
+    assert ob.allowance(daily(20), 2, 4) == 18
+    db = Database({RAW_OTHER_BOOKS: Table([dict(source=ob.BET365, fetched_at=NOW, quota=daily(2, 3600))])})
+    assert ob.open_source(db, ob.BET365, ["k"], NOW + timedelta(minutes=50)).budget == 0
+    assert ob.open_source(db, ob.BET365, ["k"], NOW + timedelta(minutes=70)).budget is None
 
 
 def test_the_report_measures_bets_against_the_last_prices():

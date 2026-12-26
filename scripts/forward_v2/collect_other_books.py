@@ -6,6 +6,8 @@ The test of the variant, written on 26 December 2026 before the first decision:
   counts  log loss of home and away counts of shots and shots on goal together against 218 on the same capture, one value per match,
           only decisions where another book moved the market count. Read at 300, 600 and 1,000 matches.
           Passed when the variant is better by at least 2.3 times the error of the difference. Not there at 1,000 matches: rejected.
+  matches which ones are read is decided in other_books.py by sha256(match_key), the odds sources' lists and their free calls, never by odds,
+          bets or results. Changed on 26 December 2026 from "earliest kickoff first, only through OddsPapi", with no decision stored yet.
   money   shown from the start, decides nothing before 300 bets.
 218 decides the bets on the page whatever this says. A pass gives the variant a start date of its own.
 """

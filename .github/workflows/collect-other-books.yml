@@ -3,6 +3,11 @@ name: V2 Collect Other Bookmakers
 on:
   schedule:
     - cron: "37 */2 * * *"
+  # GitHub starts few of the scheduled runs, so the job also follows the odds job. A run that github-actions[bot] started is not followed.
+  workflow_run:
+    workflows: ["V2 Match-Aware Odds Scheduler"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -20,6 +25,8 @@ permissions:
 
 jobs:
   collect:
+    # Whether the odds job succeeded does not matter: nothing of it is used but the time, and a price before kickoff can be read only once.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository
     uses: ./.github/workflows/v2-python-job.yml
     secrets: inherit
     with:
