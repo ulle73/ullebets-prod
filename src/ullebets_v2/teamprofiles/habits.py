@@ -16,7 +16,7 @@ from ullebets_v2.teamprofiles.places import places
 
 HABITS_VERSION = "habits_v1"
 SET_PIECES = frozenset({"corner", "set-piece", "throw-in-set-piece", "free-kick"})
-ON_TARGET = frozenset({"save", "goal"})
+ON_TARGET = frozenset({"save", "goal", "blocked-off-line"})  # as in the official count: 50 of 372 differed without the last
 MIN_MATCH_SHOTS = 8  # both teams together; fewer means a broken shot map
 MIN_MATCHES = 5
 ACTIVE_DAYS = 45
@@ -385,6 +385,8 @@ def build_team_habits(
 ) -> dict[str, dict[str, Any]]:
     """results: finished matches of one league, oldest first. Returns one block for each team."""
     stats = with_zeros(results, stats)
+    # The map holds own goals as goals of the team that gained from them, by a player of the other team. They are no shots.
+    shots_by_match = {key: [s for s in shots or [] if s.get("goalType") != "own"] for key, shots in shots_by_match.items()}
     matches: dict[str, list[dict[str, Any]]] = defaultdict(list)
     mapped: dict[str, list[bool]] = defaultdict(list)
     for r in results:

@@ -767,8 +767,9 @@ def _forecast_history(database: Any, match_key: str, kickoff: datetime | None) -
 
 
 def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
-    # lineups.py and recent.py use this module's readers.
+    # These use this module's readers.
     from ullebets_v2.read_api.lineups import read_lineup, read_referee
+    from ullebets_v2.read_api.match_shots import complete, read_match_shots
     from ullebets_v2.read_api.recent import read_context
 
     fixture = _fixture_for_match_reference(database, match_key)
@@ -826,6 +827,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         lineup=lambda: read_lineup(database, match_key),
         referee=lambda: read_referee(database, match_key),
         context=lambda: read_context(database, fixture, upcoming),
+        shots=lambda: None if upcoming else read_match_shots(database, match_key),
     )
     profiles, date_matchups, matchup_source = read["profiles"]
     matchup_rows = [row for row in date_matchups if str(row.get("match_key") or "") == match_key]
@@ -907,6 +909,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "lineup": read["lineup"],
         "referee": read["referee"],
         "context": read["context"],
+        "shots": complete(read["shots"], result) if read["shots"] and match["state"] == "finished" else None,
         "teamStats": _stat_rows(home_profile, away_profile),
         "result": _result_summary(result),
         "actualStats": [_actual_stat_summary(row) for row in actual_rows],

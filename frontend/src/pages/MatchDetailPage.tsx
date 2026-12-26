@@ -19,6 +19,7 @@ import { MarketOdds } from './match-detail/MarketOdds';
 import { MatchHabits } from './match-detail/MatchHabits';
 import { MatchLineups } from './match-detail/MatchLineups';
 import { MatchHeader, PERIODS } from './match-detail/MatchHeader';
+import { MatchShots } from './match-detail/MatchShots';
 import { RecentMatches } from './match-detail/RecentMatches';
 import { SectionNav, type Section } from './match-detail/SectionNav';
 import { shotForecast } from './match-detail/shot-forecast';
@@ -95,6 +96,7 @@ export function MatchDetailPage() {
 
   const context = data.context?.home.length || data.context?.away.length ? data.context : null;
   const parts: Section[] = [
+    ...(data.shots ? [['skotten', 'Skotten']] satisfies Section[] : []),
     ...(context ? [['form', 'Form']] satisfies Section[] : []),
     ...(sides.length ? [['lagen', 'Lagen']] satisfies Section[] : []),
     ...(match.state !== 'finished' && expectedCounts(teamProfiles.home?.specials.habits, teamProfiles.away?.specials.habits).length ? [['vantat', 'Väntat']] satisfies Section[] : []),
@@ -135,6 +137,7 @@ export function MatchDetailPage() {
       {tab === 'statistics' ? (
         <div className="analytics-sections" role="tabpanel" aria-label="Statistik">
           <SectionNav sections={parts} />
+          {data.shots && <MatchShots key={match.matchKey} data={data.shots} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
           {bets.length > 0 && (
             <section className="analytics-panel match-bets" aria-label="Våra spel">
               <header className="analytics-section-title analytics-panel--padded"><h2>Våra spel</h2><span>{betCount(bets)}</span></header>

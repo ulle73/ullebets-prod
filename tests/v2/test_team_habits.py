@@ -56,6 +56,15 @@ class HabitTest(unittest.TestCase):
         self.assertFalse(teams["b"]["traits"]["setPieceShare"]["clear"])
         self.assertGreater(teams["a"]["traits"]["firstGoal"]["value"], teams["b"]["traits"]["firstGoal"]["value"])
 
+    def test_an_own_goal_is_no_shot_and_a_shot_cleared_off_the_line_is_on_target(self) -> None:
+        _, _, shots, _ = league()
+        before = self.build()
+        own_goals = {key: [*found, {**shot(True, 999, kind="goal"), "goalType": "own"}] for key, found in shots.items()}
+        self.assertEqual(self.build(shots=own_goals), before)
+        cleared = {key: [{**s, "shotType": "blocked-off-line"} if s["shotType"] == "save" else s for s in found] for key, found in shots.items()}
+        self.assertEqual(self.build(shots=cleared)["a"]["shooters"], before["a"]["shooters"])
+        self.assertTrue(any(row["onTarget"] for row in before["a"]["shooters"]))
+
     def test_an_offside_trap_is_read_from_the_opponents_offsides(self) -> None:
         results, stats, _, _ = league()
         for number, r in enumerate(results):

@@ -19,6 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - How a played match went, shot by shot
+
+Status: `VERIFIED` locally. Not published. Nothing written to the database.
+
+- The match page of a finished match opens with "Så gick matchen": every shot on a pitch (size by xG, goals filled), xG over time, xG, shots, shots on
+  target and shots in the box, red cards, the five biggest chances and on request every shot. Leagues without xG get the map and the goals.
+  Files: `read_api/match_shots.py`, `domain/match-shots.ts`, `pages/match-detail/MatchShots.tsx`, `habits.css`, block `shots` in the match answer.
+- Only a map with every goal of the final score is shown. Of the last 260 results 186 have one, 74 have no map, none was incomplete.
+  Shots per team against the official count: 371 of 372 equal. On target without shots cleared off the line: 322 of 372. The extra read takes 0.06 s.
+- Fault found: an own goal lies in the shot map as a goal of the team that gained, by a player of the other team. `build_team_habits` counted it as a
+  shot, so an opponent could stand among a team's shooters. Left out now. A shot cleared off the line counts as on target, as in the official count.
+  The site shows this after the next profile run. No code under `ev_model` or `training_exports` reads this block.
+- `check_shooter_count.py` (gate: every tenth with 200 rows at most 3 points off, matches from 2026-09-15): on target worst 3.2 before, 2.4 now, `HOLDS`.
+  A shot at all: worst 3.2 both before and now, said 83.5, came 86.7, 301 rows, `FAILED` by 0.2. The site says too little there, not too much.
+  The rule and the gate were not touched.
+- `REJECTED`, not on the site: `test_deserved.py`, the chance of a win from the shots of the match. 1,408 matches; when it said 89 % the team won 81 %,
+  8.5 points off against 5 allowed. The first run counted own goals twice and lost 137 matches; corrected, same verdict.
+- Not run: blind returns of over against under. 626 matches are too few, and Unibet sells no under on shots.
+- Checks: Python 1,125 passed, frontend 199 passed, types, lint and build clean. Looked at with the local API at 320, 374, 800 and 1140 px: a match with
+  an own goal, one with a red card, one without xG. No sideways scroll. A red card the source puts at minute -5 is left out (tested, not looked at again).
+- Next test: the chance of a shot again when the top band has about 600 rows.
+
 ### 2026-12-26 - Two libraries less to download
 
 Status: `VERIFIED` locally. Not published. No numbers on the pages changed.
