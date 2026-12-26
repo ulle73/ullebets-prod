@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Referees: list of those who show most cards, and each match's referee beside others from the same country
+
+- Objective: use the referee data that is already saved. Earlier entries called referees `BLOCKED`; that still holds for the effect on cards, not for showing them.
+- Status: built and VERIFIED locally on production data (read only), not published. Coverage PARTIAL: 20 matches with 20 referees named before kickoff
+  (England 19, Australia 1). Whether the referee helps to forecast cards is BLOCKED until a few hundred matches have one.
+- Changed: `read_referee` and new `read_referees` in `read_api/lineups.py`, `/api/v1/referees` in `http.py`, `Referees.tsx` under Statistik, Kort,
+  `MatchLineups.tsx` (sendings-off per match, and the mean of the same country), `lineup.ts`, `habits.css`, `docs/basta-sidan.md`.
+- Rules: at least 50 career matches to be listed, at least 10 referees from a country to compare, and a difference is only pointed out from a tenth of the mean.
+  Career counts are read before kickoff. `raw_results` also names 9 referees, but after the match, so they are not used.
+- Tested: Python 374 + 204 + 257 + 295 = 1,130 passed (1 new; part 2 rerun after the last edit), frontend 222 passed (2 new), types, lint and build clean.
+  Seen at 320, 374, 440 and 1140 px. Two faults found by looking and fixed: the last column was cut at 320 px, and 3.7 against a mean of 3.7 was called more.
+- Insight: English referees range from 2.8 to 4.8 yellow cards per match, but those with most cards also have the fewest matches, and may have
+  refereed in lower divisions. The career mean covers all competitions, so the list describes and is no betting tip.
+- Next justified test: referee mean against the next match's cards, when a few hundred matches have a saved referee.
+
 ### 2026-12-26 - Odds from other bookmakers shown: bet365 beside Unibet, and the market's chance of each result
 
 - Objective: show what `other_book_prices` already holds. The yardstick written earlier today said "only Unibet": wrong, corrected in `docs/basta-sidan.md`.

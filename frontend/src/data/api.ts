@@ -1,6 +1,7 @@
 import type { HabitsResponse } from '../domain/habits';
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
 import type { CountBetsResponse, CountModel, CountStage, CountStat, OddsSpan, PlusResponse } from '../domain/count-bets';
+import type { RefereeRow } from '../domain/lineup';
 import type { MatchPrices } from '../domain/prices';
 import type { AutoResponse, DashboardResponse, ForecastPoint, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
 import { noteAge } from './freshness';
@@ -28,6 +29,7 @@ export function fetchCountBets(query:CountBetsQuery,signal?:AbortSignal):Promise
 export interface PlusQuery extends ApiQuery { stat:CountStat|null;stage:CountStage|null;odds:OddsSpan|null;status:'pending'|'settled';limit:number; }
 export function fetchPlusLines(query:PlusQuery,signal?:AbortSignal):Promise<PlusResponse>{return getJson(buildApiUrl('/plus',query),signal);}
 export function fetchSchedule(signal?:AbortSignal):Promise<ScheduleResponse>{return getJson(buildApiUrl('/schedule'),signal);}
+export function fetchReferees(signal?:AbortSignal):Promise<{referees:RefereeRow[]}>{return getJson(buildApiUrl('/referees'),signal);}
 export function fetchHabits(signal?:AbortSignal):Promise<HabitsResponse>{return getJson(buildApiUrl('/habits'),signal);}
 export function fetchModel(signal?:AbortSignal):Promise<ModelResponse>{return getJson(buildApiUrl('/model'),signal);}
 export function fetchFormulaPerformance(query:FormulaPerformanceQuery={},signal?:AbortSignal):Promise<FormulaPerformanceResponse>{return getJson(buildApiUrl('/formula-performance',query),signal);}

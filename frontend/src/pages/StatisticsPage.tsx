@@ -17,6 +17,7 @@ import { Leads, type Question } from '../components/Leads';
 import { LEAD_MINUTES } from '../domain/leads';
 import { Favourites } from '../components/Favourites';
 import { AddedTime } from '../components/AddedTime';
+import { Referees } from '../components/Referees';
 import { LeagueTable } from '../components/LeagueTable';
 import { BetsTogether } from '../components/BetsTogether';
 import { UnibetFees } from '../components/UnibetFees';
@@ -160,11 +161,11 @@ export function StatisticsPage() {
               {forecasts.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
               <p className="habit-note">Räknat på vad laget brukar göra och vad motståndaren brukar locka fram. Domaren är inte med. Listan är inga speltips. För tacklingar och inkast kan du öppna matchen och se chansen för över och under. För de andra höll den inte i vårt test.</p>
             </> : <StateNotice state="empty" title="Inget att visa just nu" detail="De väntade antalen räknas fram en gång per dygn för matcher som är inlagda. Prova en annan liga eller kom tillbaka senare." />)
-            : cards ? (booked.length ? <>
+            : cards ? <>{booked.length ? <>
               <BookedTable rows={booked.slice(0, limit)} />
               {booked.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
               <BookedNote />
-            </> : <StateNotice state="empty" title={word ? 'Ingen träff' : 'Inget att visa just nu'} detail={word ? 'Ändra sökningen eller välj en annan liga.' : 'Korten räknas fram en gång per dygn. För en ny liga kan de saknas helt.'} />)
+            </> : <StateNotice state="empty" title={word ? 'Ingen träff' : 'Inget att visa just nu'} detail={word ? 'Ändra sökningen eller välj en annan liga.' : 'Korten räknas fram en gång per dygn. För en ny liga kan de saknas helt.'} />}<Referees /></>
             : players ? (shooters.length ? <>
               <MissingShots shooters teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />
               <ShooterTable view={view} line={line} rows={shooters.slice(0, limit)} />

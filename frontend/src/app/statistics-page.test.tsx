@@ -102,6 +102,14 @@ describe('statistics page', () => {
     expect(await screen.findByText('Inget att visa just nu')).toBeInTheDocument();
   });
 
+  it('lists the referees under cards, also when no player is listed', async () => {
+    const referee = { country: 'England', games: 1092, redPerGame: 0.13, matches: 1 };
+    renderApp('/statistik?visa=kort', { ...responses, '/api/v1/referees': { referees: [{ ...referee, name: 'Sträng', yellowPerGame: 4.78 }, { ...referee, name: 'Snäll', yellowPerGame: 2.85, redPerGame: null }] } });
+    const table = within((await screen.findByRole('heading', { name: 'Domarna som visar flest kort' })).closest('section')!);
+    expect(table.getByRole('row', { name: /Sträng.*England.*4,8.*var 8:e match.*1\s?092/ })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: /Snäll.*2,9.*—/ })).toBeInTheDocument();
+  });
+
   it('tells only the strongest of the habits that say the same thing', () => {
     const rows = findings('Arsenal', { ...teams[1]!.habits, traits: { shots: trait(17, 13, true, 2), xg: trait(2.1, 1.4, true, 1), corners: trait(7, 5, true, 1) } });
     expect(rows.map((row) => row.key)).toEqual(['xg', 'corners']);

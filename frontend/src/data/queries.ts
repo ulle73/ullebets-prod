@@ -9,6 +9,7 @@ import {
   fetchHabits,
   fetchMatchDetail,
   fetchForecasts,
+  fetchReferees,
   fetchMatchPrices,
   fetchMatchupEvaluation,
   fetchMatches,
@@ -121,16 +122,20 @@ export function useSchedule() {
 }
 
 /** Every team's habits and shooters. Rebuilt once a night. */
+export function useReferees() {
+  return useQuery({ queryKey: ['referees'], queryFn: ({ signal }) => fetchReferees(signal), staleTime: 30 * 60_000 });
+}
+
 export function useHabits() {
   return useQuery({ queryKey: ['habits'], queryFn: ({ signal }) => fetchHabits(signal), staleTime: 30 * 60_000 });
 }
 
-/** Odds history, Unibet links and earlier matches. Only fetched when something on the page needs it. */
 /** The older models' forecasts. Many rows and slow the first time, so they are only asked for where they are shown. */
 export function useForecasts(matchKey: string) {
   return useQuery({ queryKey: ['forecasts', matchKey], queryFn: ({ signal }) => fetchForecasts(matchKey, signal), staleTime: 5 * 60_000 });
 }
 
+/** Odds history, Unibet links and earlier matches. Only fetched when something on the page needs it. */
 export function useMatchPrices(matchKey: string | undefined, enabled = true) {
   return useQuery({
     enabled: enabled && Boolean(matchKey),

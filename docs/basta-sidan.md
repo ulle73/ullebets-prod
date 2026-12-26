@@ -18,7 +18,7 @@ provat som kund. "Står inte" betyder inte att det saknas hos dem.
 | Alla egna spel redovisade, även förluster | Ja | Står inte | Delvis | Delvis | Står inte |
 | Spelen jämförda med stängningsoddset | Ja | Står inte | Står inte | Står inte | Står inte |
 | Startelvor | Ja | Ja | Står inte | Står inte | Står inte |
-| Domarstatistik | **Delvis**, gula kort i snitt | Ja | Ja | Ja | Ja |
+| Domarstatistik | **Delvis**: gula och utvisningar för domarna vi har namn på, 20 stycken (byggt, inte publicerat) | Ja | Ja | Ja | Ja |
 | Statistik efter ställning | Ja | Står inte | Står inte | Står inte | Delvis |
 | Visar vad som inte går att förutsäga | Ja | Står inte | Står inte | Står inte | Står inte |
 | Följa lag | Byggt, inte publicerat | Står inte | Står inte | Ja | Står inte |
@@ -31,7 +31,7 @@ Läget: vi har två saker som ingen av dem skriver att de har (stängningsoddset
 |---|---|
 | Fouls och tacklingar per spelare | Hämtningen är byggd men inte körd. Omkring 1 540 anrop och skrivning i databasen, kräver ägarens ja |
 | Odds från flera spelbolag på alla matcher | bet365 hämtas redan, men gratisgränsen räcker till få matcher om dagen. Större plan kostar, kräver beslut |
-| Domarstatistik | Domarnamn sparas för få matcher. Fylls på med tiden, eller hämtas bakåt med fler anrop |
+| Domarstatistik för alla domare | Namnen sparas sedan 26 december, listan växer med varje match. Bakåt kräver fler anrop |
 | Aviseringar som skickas ut | Kräver att besökaren lämnar mejl eller godkänner notiser, kräver beslut om personuppgifter |
 
 Uppdatera tabellen när en lucka stängs, med datum.

@@ -1,4 +1,4 @@
-import type { Lineup, LineupPlayer, LineupTeam, Referee } from '../../domain/lineup';
+import { every, refereeNote, type Lineup, type LineupPlayer, type LineupTeam, type Referee } from '../../domain/lineup';
 import { count } from '../../domain/count-bets';
 import { formatKickoff } from '../../domain/formatters';
 
@@ -28,7 +28,7 @@ export function MatchLineups({ lineup, referee, homeName, awayName }: { lineup: 
         {lineup && <span>{lineup.confirmed ? `Bekräftade ${formatKickoff(lineup.seenAt)}` : 'Preliminära, inte bekräftade'}</span>}
       </header>
       {lineup && <div className="lineups"><Team name={homeName} tone="home" team={lineup.home} /><Team name={awayName} tone="away" team={lineup.away} /></div>}
-      {referee && <p className="habit-note">Domare: <strong>{referee.name}</strong>{referee.yellowPerGame !== null && `, ${count(referee.yellowPerGame)} gula kort per match i karriären`}</p>}
+      {referee && <p className="habit-note">Domare: <strong>{referee.name}</strong>{referee.yellowPerGame !== null && `, ${count(referee.yellowPerGame)} gula kort per match i karriären`}{every(referee.redPerGame) && ` och en utvisning ${every(referee.redPerGame)}`}.{refereeNote(referee) && ` ${refereeNote(referee)}`}</p>}
     </section>
   );
 }

@@ -699,3 +699,4 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .book-comparison td { color:var(--color-text-secondary); }
 .book-comparison td.is-best { color:var(--color-over); font-weight:700; }
 @media (max-width:420px) { .book-comparison :is(th,td) { padding-inline:10px; } }
+@media (max-width:420px) { .referees .unibet-fees td:nth-child(3) { white-space:normal; } }
