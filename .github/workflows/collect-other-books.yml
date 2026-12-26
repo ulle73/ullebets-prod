@@ -1,0 +1,32 @@
+name: V2 Collect Other Bookmakers
+
+on:
+  schedule:
+    - cron: "37 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run without writes. The calls still count against the free quotas."
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ullebets-v2-other-books
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    uses: ./.github/workflows/v2-python-job.yml
+    secrets: inherit
+    with:
+      timeout_minutes: 20
+      checkout_legacy_repo: false
+      dry_run: ${{ inputs.dry_run || false }}
+      run_command: |
+        python scripts/forward_v2/collect_other_books.py \
+          --dry-run
+        python scripts/forward_v2/report_other_books.py

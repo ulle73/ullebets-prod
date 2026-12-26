@@ -39,6 +39,9 @@ from ullebets_v2.storage.collections import (
     MATCH_RESULTS_CANONICAL,
     MATCH_STATS_CANONICAL,
     MODEL_SNAPSHOTS,
+    OTHER_BOOK_LINKS,
+    OTHER_BOOK_PRICES,
+    OTHER_BOOK_TIPS,
     PARITY_REPORTS,
     PREDICTION_EXPORTS,
     RAW_FIXTURES,
@@ -47,6 +50,7 @@ from ullebets_v2.storage.collections import (
     RAW_MATCH_DETAILS,
     RAW_MATCH_STATISTICS,
     RAW_ODDS_KAMBI,
+    RAW_OTHER_BOOKS,
     RAW_RESULTS,
     RAW_SHOTMAPS,
     SETTLED_BETS,
@@ -499,6 +503,34 @@ def build_core_index_plan() -> list[dict[str, Any]]:
             "indexes": [
                 {"keys": [("snapshot_key", 1)], "name": "snapshot_key_unique", "unique": True},
                 {"keys": [("match_key", 1)], "name": "match_key"},
+            ],
+        },
+        {
+            "collection": RAW_OTHER_BOOKS,
+            "indexes": [
+                {"keys": [("raw_key", 1)], "name": "raw_key_unique", "unique": True},
+                {"keys": [("source", 1), ("fetched_at", -1)], "name": "source_fetched_at"},
+            ],
+        },
+        {
+            "collection": OTHER_BOOK_LINKS,
+            "indexes": [
+                {"keys": [("match_key", 1)], "name": "match_key_unique", "unique": True},
+                {"keys": [("start_time", 1)], "name": "start_time"},
+            ],
+        },
+        {
+            "collection": OTHER_BOOK_PRICES,
+            "indexes": [
+                {"keys": [("price_key", 1)], "name": "price_key_unique", "unique": True},
+                {"keys": [("match_key", 1), ("fetched_at", -1)], "name": "match_fetched_at"},
+            ],
+        },
+        {
+            "collection": OTHER_BOOK_TIPS,
+            "indexes": [
+                {"keys": [("match_key", 1)], "name": "match_key"},
+                {"keys": [("match_start_time", 1)], "name": "match_start_time"},
             ],
         },
         {

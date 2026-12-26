@@ -19,6 +19,86 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Odds from bet365, Pinnacle, Betfair and unibet.com: built and tried, nothing written
+
+**Objective.** Use the odds APIs subscribed to at RapidAPI: compare Unibet with other bookmakers, a copy of 218 that uses their odds, and
+CLV against them. Pinnacle and Betfair have no Swedish licence and are a reference only.
+
+**Status.** Collection, comparison and CLV: VERIFIED in dry-run. Shots and shots on goal: UNPROVEN, no history exists. Corners as a
+closing signal: failed its gate. Better forecasts from the variant: UNPROVEN. No database write, no job started, 218 unchanged.
+
+**Sources, live answers on the free plans.**
+
+| Source | Free | Has | Used for |
+|---|---|---|---|
+| OddsPapi (`odds-api1`) | 250 a month, $19 for 10,000 | bet365, Pinnacle and unibet.com in one call, time per price, SofaScore's match id, opening and closing for played matches. Shots and corners per team and match. No shots on goal totals | main source |
+| Pinnacle Betting Odds | 550 a month | goals and corners of every coming match in one call | fresh goal odds |
+| BetsAPI (`betsapi2`) | 24 a day | bet365 shots on goal and shots, over and under, match and team | shots on goal |
+| Pinnacle closing lines (laxity) | 500 a month | opening and closing 1X2, 2.5 goals, handicap since 2024. Pinnacle mostly withdrawn from autumn 2025 to January 2026 | not used, 241 already tested closing goal odds |
+| Betfair Exchange (`betfair-exchange`, rapidapi-org1) | 250 a month, $5.50 next | back, lay, money matched and time of the last trade. 1X2, goals, corners per match, shots on target per player. No shots per team or match | goal odds |
+| Betfair Betting API (APISphere), Betfair Exchange API (Fairodd) | - | the first answers "Base URL is missing", the second 502 | not usable |
+| Odds Feed | 500 a month | 1X2, goals, handicap. Its "volume" is Pinnacle's highest stake (10,000 and 1,000, the same as in Pinnacle's own answer), not money matched. Betfair is there with back odds only | not used |
+| Odds-API.io | 100 a day | every path answered 404 | not usable |
+
+**Betfair.** The rule for when its price counts was written before any comparison: back and lay on every side, spread at most 0.04 on 1X2 and
+0.03 on 2.5 goals, at least 1,000 pounds matched on 1X2 and 100 on 2.5 goals. Built in if half of the matches inside 36 hours pass.
+
+| Read 26 December about 02:00 UTC | Premier League | Championship | A-League |
+|---|---|---|---|
+| Matches inside 72 hours | 10 | 12 | 4 |
+| Median matched on 1X2, pounds | 83,318 | 6,111 | 1,609 |
+| Median matched on 2.5 goals, pounds | 2,607 | 160 | 11 |
+| Pass the rule inside 36 hours | 8 of 8 | 4 of 12 | 0 of 3 |
+
+- 12 of 23 pass, just over the limit. Only 3 of them were 18 to 36 hours away, where the variant decides, and 1 passed. Spain, Italy, Germany and
+  France had no match inside 36 hours. Eredivisie and Brazil had no markets, so they are left out.
+- Corners: at most 167 pounds on a line for Aston Villa - Leeds. Too thin to use.
+- Money close to kickoff is UNPROVEN: no match was closer than seven hours. The job stores it.
+- Expected goals in the same minute, per team: Betfair against Pinnacle sd 1.5 % (14 matches), both against Swedish Unibet sd 3.2 to 3.3 %
+  (12 matches), no lean. Total goals 0.8 %, 3.0 % and 2.9 %. Pinnacle's margin is 3.3 %, Betfair's spread 1.2 % on 1X2.
+- Age of the price, median: Betfair 44 minutes since the last trade in the older of its two markets, Pinnacle 113 since the last change.
+- The rule said: below 1 % a reserve, above it an average. So the variant uses the average of Pinnacle and Betfair, one of them when the other is
+  missing, then bet365. Fixed before the first stored decision. No result says that this forecasts better: UNPROVEN.
+
+**Test.** The protocol was locked before the download (sha256 `e6d250862af5`). 200 matches from September to December, 200 calls, one account.
+
+| Question | Result | Verdict |
+|---|---|---|
+| Does bet365's shot price tell where Unibet's goes? | OddsPapi has shots only from 20 December, 14 matches | UNPROVEN |
+| Same for corners, bet365 | squared error -174 [-407, +58] against no move, -132 [-273, +8] against 218 alone, 128 judged | gate missed |
+| Same for corners, Pinnacle | -86 [-255, +83] and -57 [-151, +37] | gate missed |
+| 218 with the average of the books' counts | +2.3 bp, z +0.3, 200 matches (corners -0.5 bp) | UNPROVEN |
+| Unibet corners that pay more than bet365 without margin | 37 bets: Unibet moved our way 73 %, away 16 %, CLV +4.3 %, but -3.0 % against bet365's last fair price and -29 % ± 15 in money | not a bet |
+
+Placebo for corners: with another match's odds the gain disappears (0 of 40 as good, both books). The signal is real, about a third of the
+gap to bet365 is closed by Unibet, but it is not large enough to pass. The 200-match limit stands, the gate is not tried again on these.
+
+**Insight.**
+- Swedish Unibet (`ubse`) pays 7 to 12 % less on shots than unibet.com on the same line. Corners are the same. unibet.com also shows the
+  under, so the margin can now be measured instead of guessed. On Aston Villa - Leeds the best shot price was -13 % against bet365 without
+  margin, shots on goal -5 %, corners -3 %.
+- The counts of the books lie within 5 % of each other on that match. bet365's shot count is 1.9 % above ours for Unibet (14 matches), which fits an
+  estimated add-on that is a little too large. 218 corrects its level on results, so it is left alone. The variant therefore removes the
+  usual difference first (40 matches). This was added after the test above, so only new matches count for it.
+
+**Changed.** `src/ullebets_v2/odds/other_books.py` and `other_books_format.py`, `src/ullebets_v2/ev_model/other_books_model.py` (version
+`average_218_other_books`), `scripts/forward_v2/collect_other_books.py` and `report_other_books.py`, `data/support/oddspapi-outcomes.json`,
+four collections (`raw_other_books`, `other_book_links`, `other_book_prices`, `other_book_tips`), workflow `collect-other-books.yml` every
+second hour. The page, 218 and the old collections do not read any of it.
+
+**Verified.** `pytest tests/v2/test_other_books.py`: 26 passed. The whole suite `tests/v2`: 1,041 passed. `collect_other_books.py --dry-run` live: 89
+matches, 28 linked by id with one call, 21 of them paired with Betfair with two calls, Pinnacle odds for 20. Betfair has no shared id, so league,
+kickoff and both names must fit one match only: every listed match was paired with the right one. The decision step ran on saved real answers and live Unibet prices for one
+match: three decisions, no bets from either model.
+
+**Not proven, limits.** The quota is spread evenly over the month. OddsPapi gives about four matches a day before links are counted, and one call a day until
+the quota is renewed, since this work used most of it. Every match in nine leagues needs roughly 700 calls a month. Shots on goal have no
+closing price anywhere, so bet365 is read once more in the last two and a half hours. CLV against Pinnacle or bet365 never approves the variant,
+which is fed with their odds. Betfair takes two calls per league every other day at most, then one call for twelve matches, about seven a day.
+
+**Next.** After publication: the variant against 218 at 300, 600 and 1,000 matches (rule in `collect_other_books.py`), and the closing test
+for shots with the same protocol once 100 matches can be judged.
+
 ### 2026-12-26 - Two more leagues, Championship and Eredivisie: built and tried, nothing written
 
 Status: `PARTIAL`. Tried with live data read-only. Not published when this was written.

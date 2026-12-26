@@ -38,6 +38,10 @@ UNIBET_EVENT_LINKS = "unibet_event_links"
 MARKET_OFFERS = "market_offers"
 MARKET_SNAPSHOTS = "market_snapshots"
 LINEUP_PRICES = "lineup_prices"
+RAW_OTHER_BOOKS = "raw_other_books"
+OTHER_BOOK_LINKS = "other_book_links"
+OTHER_BOOK_PRICES = "other_book_prices"
+OTHER_BOOK_TIPS = "other_book_tips"
 MODEL_SNAPSHOTS = "model_snapshots"
 EV_MODEL_SCORES = "ev_model_scores"
 ADAPTIVE_EV_MODELS = "adaptive_ev_models"
@@ -94,6 +98,10 @@ CANONICAL_COLLECTION_NAMES = (
     MARKET_OFFERS,
     MARKET_SNAPSHOTS,
     LINEUP_PRICES,
+    RAW_OTHER_BOOKS,
+    OTHER_BOOK_LINKS,
+    OTHER_BOOK_PRICES,
+    OTHER_BOOK_TIPS,
     MODEL_SNAPSHOTS,
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,
