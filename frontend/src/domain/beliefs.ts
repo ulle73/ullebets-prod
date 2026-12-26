@@ -1,0 +1,25 @@
+/**
+ * Common beliefs in football betting against our own matches. Measured 2026-12-26 with scripts/offline_v2/measure_beliefs.py on
+ * 1,486 played matches in seven leagues. The two marked with another script come from tests logged in docs/work-log.md.
+ * "Ja" and "Nej" only where the 95 % interval leaves out no effect. Run the scripts again to refresh the numbers.
+ */
+export type Verdict = 'yes' | 'partly' | 'no';
+export interface Belief { claim: string; verdict: Verdict; figure: string; measure: string; text: string; basis: string; link?: { to: string; label: string }; }
+
+export const VERDICTS: Record<Verdict, string> = { yes: 'Stämmer', partly: 'Delvis', no: 'Stämmer inte' };
+
+export const BELIEFS: Belief[] = [
+  { claim: 'Lag i underläge skjuter mer', verdict: 'yes', figure: '+14\u00a0%', measure: 'skott i underläge', text: 'Lag i underläge skjuter 14\u00a0% mer än de brukar vid samma tid i matchen. Lag i ledning skjuter 20\u00a0% mindre.', basis: 'Matcher utan rött kort' },
+  { claim: 'Första målet avgör', verdict: 'yes', figure: '70\u00a0%', measure: 'vinner', text: 'Laget som gör första målet vinner 70\u00a0% av matcherna, spelar oavgjort i 18\u00a0% och förlorar 12\u00a0%.', basis: '1\u00a0390 matcher med mål' },
+  { claim: 'Målen kommer sent', verdict: 'yes', figure: '24\u00a0%', measure: 'av målen från minut 76', text: 'Sista kvarten har flest mål, 24\u00a0%. Vore de jämnt fördelade skulle den ha 17\u00a0%. Tilläggstiden är med, så kvarten är också längre än de andra.', basis: '4\u00a0273 mål' },
+  { claim: 'Bortalag får fler gula kort', verdict: 'yes', figure: '2,18', measure: 'mot 1,99 hemma', text: 'Skillnaden finns men är liten: ett extra kort på ungefär fem matcher.', basis: '1\u00a0448 matcher' },
+  { claim: 'Laget som skjuter mest vinner', verdict: 'partly', figure: '47\u00a0%', measure: 'vinner', text: 'Laget med flest skott vinner 47\u00a0% och förlorar 30\u00a0%. Skott på mål säger mer: där vinner laget med flest 61\u00a0% och förlorar 18\u00a0%.', basis: '1\u00a0438 och 1\u00a0328 matcher' },
+  { claim: '2–0 är den farligaste ledningen', verdict: 'no', figure: '92\u00a0%', measure: 'vinner', text: 'Lag som har lett med 2–0 vinner 92\u00a0% och förlorar bara 2\u00a0%. Lag som har lett med ett mål vinner 71\u00a0%.', basis: '618 ledningar med 2–0' },
+  { claim: 'Man är som sårbarast när man just har gjort mål', verdict: 'no', figure: '−32\u00a0%', measure: 'mål för motståndaren', text: 'Motståndaren gör färre mål än normalt de närmaste fem minuterna, 167 mot väntade 246. En del av det beror på att spelet står still efter ett mål.', basis: '1\u00a0335 matcher med mål' },
+  { claim: 'Det blir färre skott efter ett rött kort', verdict: 'no', figure: '+46\u00a0%', measure: 'skott med en man mer', text: 'Laget med tio man skjuter 42\u00a0% mindre än det brukar, men motståndaren skjuter 46\u00a0% mer. Matchens antal skott blir ungefär detsamma.', basis: '136 matcher, rött kort i minut 15–75' },
+  { claim: 'Laget med flest hörnor vinner oftast', verdict: 'no', figure: '40\u00a0%', measure: 'vinner', text: 'Laget med flest hörnor vinner 40\u00a0% och förlorar 37\u00a0%. Så liten skillnad kan vara slump.', basis: '1\u00a0347 matcher' },
+  // scripts/offline_v2/test_team_lines.py
+  { claim: 'Gick det över förra gångerna går det över igen', verdict: 'no', figure: '1 av 5', measure: 'sorters spel höll', text: 'Hur ofta ett lag gått över Unibets lina sa inget säkert om nästa match för hörnor, skott, skott på mål eller gula kort. Bara för offside höll det, men där är Unibets odds så låga att alla spel på över tillsammans gick kraftigt back.', basis: '623 matcher med odds' },
+  // scripts/offline_v2/test_goal_luck.py
+  { claim: 'Lag som gör fler mål än chanserna fortsätter med det', verdict: 'no', figure: '−0,13', measure: 'mål mot chanserna i nästa match', text: 'De lag som låg högst hade gjort 0,43 mål mer per match än chanserna var värda. I nästa match låg de strax under. Överskottet försvann.', basis: '1\u00a0232 lagmatcher', link: { to: '/statistik?visa=tur', label: 'Se lagen just nu' } },
+];

@@ -168,6 +168,16 @@ describe('statistics page', () => {
     expect(await screen.findByRole('cell', { name: '17,0' })).toBeInTheDocument();
   });
 
+  it('answers common beliefs with a verdict, a number and what it rests on', async () => {
+    renderApp('/statistik?visa=myter', responses);
+    const belief = (await screen.findByRole('heading', { name: 'Lag i underläge skjuter mer' })).closest('li')!;
+    expect(belief).toHaveTextContent('+14 %');
+    expect(belief).toHaveTextContent('Stämmer');
+    expect(screen.getByRole('heading', { name: '2–0 är den farligaste ledningen' }).closest('li')).toHaveTextContent('Stämmer inte');
+    expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Se lagen just nu' })).toHaveAttribute('href', '/statistik?visa=tur');
+  });
+
   it('only calls out habits that are clearly different from the league', () => {
     expect(findings('Arsenal', teams[1]!.habits)).toEqual([expect.objectContaining({ key: 'shots', phrase: 'skjuter mycket', value: '17,0', league: '13,0', rank: '2:a mest i ligan' })]);
     expect(findings('Everton', teams[0]!.habits)).toEqual([]);

@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Common beliefs measured on our own matches, page "Stämmer det?"
+
+Status: measured `VERIFIED` (read only), page `VERIFIED` locally, not published. Describes played matches, no forecast. Value against odds `UNPROVEN`.
+
+- `scripts/offline_v2/measure_beliefs.py` (new), 1,486 matches in seven leagues whose goal events add up to the result. The measures were
+  written before the numbers were seen, except shots by the state of the score, which was added after the first results. No split in time.
+- Scores first: 69.9 % win, 18.0 % draw, 12.2 % lose (1,390). Has led by one: 71.0 % win. Has led 2-0: 92.2 % win, 1.8 % lose (618).
+- Goals from minute 76, stoppage time included: 24.3 % of 4,273. Yellow cards away 2.18, home 1.99, gap 0.19 +-0.09.
+- Shots against the team's own level, the opponent and the clock, no red card: trailing 1.143 [1.116, 1.171], level 1.037, leading 0.805
+  [0.784, 0.825]. The two teams of a match are counted as separate rows, so the intervals are somewhat narrow.
+- Goal by the other team within five minutes of a goal: 167 against 245.9 expected, 0.679 [0.568, 0.781]. The same team: 0.849 [0.747, 0.954].
+  Both are low, so part of it is the pause after a goal.
+- Red card in minute 15-75, 136 matches: ten men 0.580 [0.515, 0.653], eleven men 1.455 [1.359, 1.556], both together 1.039 [0.986, 1.094].
+- Most corners: 39.8 % win and 36.7 % lose, not distinguishable. Most shots: 47.3 and 29.7. Most shots on goal: 60.5 and 17.7.
+- Page: `domain/beliefs.ts`, `components/Beliefs.tsx`, tab `/statistik?visa=myter`, eleven claims with verdict, number and sample. Two come from
+  earlier tests (`test_team_lines.py`, `test_goal_luck.py`). For records against the line the page says that offsides did hold.
+- Fixed on the way: the first run failed since `load()` only returns four statistics; shots are now read separately.
+- Looked at 360 and 1366 px, no overflow. 158 frontend tests passed (one new), tsc, eslint and build clean.
+- Next justified test: whether live shot odds after a red card or a goal follow these numbers, once live odds are stored.
+
 ### 2026-12-26 - Championship and Eredivisie lack every goal, card and shot; empty panels removed
 
 Status: the gap `VERIFIED`, the filling `NOT STARTED` (writes to the database, needs a yes). Page fix `VERIFIED` locally, not published.
