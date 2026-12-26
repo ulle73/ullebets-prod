@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - What is lost on short and on long odds at Unibet
+
+Status: `VERIFIED` as history. Not a forecast and no profit. Local, not published. Read only against the database.
+
+- `scripts/offline_v2/test_odds_size.py`, rules written before the only run: last stored Unibet odds before kickoff (median 4.2 hours, 90 % within 35),
+  626 matches from 29 July to 26 December 2026, every open side taken once. Return is the mean per match. The stopped match 16421065 is left out.
+- Lost of 100, all kinds: 5.5 below 1.50, 5.6 at 1.50-2, 6.9 at 2-3, 13.4 at 3-5, 24.4 at 5 and up. Below 2.00 against 3.00 and up: +11.9 [6.4, 17.4], z 4.3,
+  same sign in both halves: TRUE. Goals +14.5 z 3.1 TRUE, corners +11.4 z 3.3 TRUE. 1X2 +27.4 z 2.6 OPEN (322 matches), shots -2.3 z -0.5 OPEN.
+- Profit rule (z 3 and plus in both halves): no cell of 24 passed. 1X2 below 1.50 gave 109.2 [99.4, 119.1] on 107 matches, which is within chance; not shown.
+- Over on shots gave about 105 in the earlier half and 87 in the later: the July jump in counts (168, 350), not a rule for long odds.
+- Agrees with research 168 for corners. New here: goals, and the size at 5 and up.
+- Page: "Låga eller höga odds?" under Unibets avgift (`OddsSize.tsx`, `domain/odds-size.ts`), claim "Höga odds är sämre betalda än låga" (30 in all), link on the
+  start page that lands on the section. First drawn as money back, where the bars looked alike; now money lost, the same measure as the fee table.
+- Checks: frontend 184 passed (1 new), types, lint and build clean; looked at 360, 400 and 1140 px, no sideways scroll. No Python product code changed.
+- Next justified test: 1X2 again when about 600 matches have both short and long odds.
+
 ### 2026-12-26 - A fault in one page no longer empties the site, bets that can still be placed first, shorter habits on a phone
 
 Status: `VERIFIED` locally. Not published. The reload after a new version is `UNPROVEN` in a real publish; the limit of one a minute is tested.

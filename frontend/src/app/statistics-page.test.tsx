@@ -6,6 +6,7 @@ import type { HabitTeam, Shooter, Trait } from '../domain/habits';
 import { MatchHabits } from '../pages/match-detail/MatchHabits';
 import { expectedCounts, findings } from '../domain/habits';
 import { renderApp } from '../test/render-app';
+import { ODDS_SIZE } from '../domain/odds-size';
 import { ODDS_DRIFT } from '../domain/when-to-bet';
 
 const trait = (value: number, leagueAverage: number, clear: boolean, rank: number): Trait => ({ value, leagueAverage, expected: value, matches: 15, clear, rank, teams: 20 });
@@ -178,14 +179,24 @@ describe('statistics page', () => {
 
   it('shows what Unibet keeps on each bet, cheapest first and without a league to pick', async () => {
     renderApp('/statistik?visa=avgift', responses);
-    const rows = await screen.findAllByRole('rowheader');
+    const [fees] = await screen.findAllByRole('table');
+    const rows = within(fees!).getAllByRole('rowheader');
     expect(rows[0]).toHaveTextContent('1X2');
     expect(rows.at(-1)).toHaveTextContent('Flest skott på mål');
-    const kept = screen.getAllByRole('cell').map((cell) => Number.parseFloat(cell.textContent.replace(',', '.')));
+    const kept = within(fees!).getAllByRole('cell').map((cell) => Number.parseFloat(cell.textContent.replace(',', '.')));
     expect(kept).toEqual([...kept].sort((a, b) => a - b));
     expect(screen.queryByRole('combobox', { name: 'Liga' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Vanor' }));
     expect(await screen.findByRole('cell', { name: '17,0' })).toBeInTheDocument();
+  });
+
+  it('shows that long odds give less back than short ones', async () => {
+    renderApp('/statistik?visa=avgift', responses);
+    const part = await screen.findByRole('region', { name: 'Låga eller höga odds?' });
+    expect(within(part).getByRole('row', { name: /5 och uppåt.*11 av 100 gick in.*24,4 kr/ })).toBeInTheDocument();
+    fireEvent.click(within(part).getByRole('button', { name: 'Hörnor' }));
+    expect(within(part).getByRole('row', { name: /5 och uppåt.*31,0 kr/ })).toBeInTheDocument();
+    for (const rows of Object.values(ODDS_SIZE)) expect(rows.map((row) => row.back)).toEqual(rows.map((row) => row.back).sort((a, b) => b - a));
   });
 
   it('shows which way the odds go before kickoff, in shares that add up', async () => {

@@ -452,3 +452,8 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .form-tables .bet-table :is(th,td) { padding-inline:5px; }
   .form-tables .bet-table th:first-child { min-width:104px; }
 }
+.odds-size { display:grid; gap:14px; margin-top:26px; scroll-margin-top:24px; }
+.odds-size h2, .odds-size > p { margin:0; }
+.odds-size > p:not(.habit-note) { max-width:680px; color:var(--color-text-secondary); font-size:14px; line-height:1.5; }
+.odds-size .habit-note { padding:0; }
+.odds-size .bet-choice { justify-self:start; }
