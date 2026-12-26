@@ -1,18 +1,23 @@
 import type { TeamHabits } from '../../domain/habits';
+import { lineupNote, type LineupTeam } from '../../domain/lineup';
 
 /** Who shoots the team's free kicks and who has taken its penalties. */
-export function SetTakers({ sides }: { sides: { name: string; tone: 'home' | 'away'; habits: TeamHabits }[] }) {
+export function SetTakers({ sides, confirmed = false }: { sides: { name: string; tone: 'home' | 'away'; habits: TeamHabits; lineup?: LineupTeam | undefined }[]; confirmed?: boolean }) {
+  const player = (lineup: LineupTeam | undefined, id: number, name: string, record: string) => {
+    const { note, out } = lineupNote(lineup, confirmed, id);
+    return <><strong className={out ? 'is-out' : undefined}>{name}</strong><span>{record}{note && ` · ${note}`}</span></>;
+  };
   const known = sides.flatMap(({ habits: { takers }, ...side }) => (takers ? [{ ...side, takers }] : []));
   if (!known.length) return null;
   return (
     <div className="set-takers">
       <h3>Frisparkar och straffar</h3>
       <div>
-        {known.map(({ name, tone, takers }) => (
+        {known.map(({ name, tone, takers, lineup }) => (
           <dl key={tone}>
             {sides.length > 1 && <div className="set-takers__team"><dt className={`team-dot team-dot--${tone}`}>{name}</dt></div>}
-            {takers.freeKicks && <div><dt>Flest frisparkar</dt><dd><strong>{takers.freeKicks.name}</strong><span>{takers.freeKicks.taken} av lagets senaste {takers.freeKicks.of}</span></dd></div>}
-            {takers.penalties.length > 0 && <div><dt>Har slagit straff</dt><dd>{takers.penalties.map((player) => <p key={player.playerId}><strong>{player.name}</strong><span>{player.scored} mål på {player.taken}</span></p>)}</dd></div>}
+            {takers.freeKicks && <div><dt>Flest frisparkar</dt><dd>{player(lineup, takers.freeKicks.playerId, takers.freeKicks.name, `${takers.freeKicks.taken} av lagets senaste ${takers.freeKicks.of}`)}</dd></div>}
+            {takers.penalties.length > 0 && <div><dt>Har slagit straff</dt><dd>{takers.penalties.map((row) => <p key={row.playerId}>{player(lineup, row.playerId, row.name, `${row.scored} mål på ${row.taken}`)}</p>)}</dd></div>}
           </dl>
         ))}
       </div>

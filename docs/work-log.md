@@ -85,6 +85,18 @@ Serie A, Bundesliga, Ligue 1 and Eredivisie paired with live matches (the teams'
 
 **Next.** Nothing to change. Read `report_other_books.py` when the first matches are settled; the copy is judged at 300, 600 and 1,000 matches, not before.
 **Next.** The owner decides about publishing. After that, read back the first run: bet365 readings, first decisions, refusals.
+### 2026-12-26 - Free kick takers against the lineup, and three numbers per team on a phone
+
+Status: `VERIFIED` locally in the browser against live answers. Not published.
+
+- Fault in the unpublished "Frisparkar och straffar": it named A. Stach for Leeds while the lineup on the same page had the player as missing. The players
+  now carry the same note as the shooters (startar, på bänken, borta), and a name that will not play is struck out.
+- Team table under Statistik at 640 px and narrower: narrow names and wrapped headings show three numbers per team instead of one, and a light
+  edge on the right tells that there is more to drag into view.
+- Looked through on a phone without other faults: match page (top, form, goals, shooters), league page, statistics for teams, model page (top).
+- The league table was stored today while matches were being played and holds those matches as they stood then. The nightly job replaces it.
+- Checks: frontend 174 passed (2 new), types, lint and build clean, no sideways scroll at 330 to 1366 px on eight pages. Python unchanged.
+
 ### 2026-12-26 - Matches being played on the start and team page, and shorter filters on a phone
 
 Status: `VERIFIED` locally in the browser against live answers. Not published.

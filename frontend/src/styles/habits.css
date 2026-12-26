@@ -331,3 +331,15 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .choice-list { display:grid; flex:1 1 130px; gap:4px; min-width:0; color:var(--color-text-secondary); font-size:12px; }
 .choice-list .bet-select { width:100%; min-width:0; font-size:16px; }
 .next-matches .match-stage { margin-left:8px; }
+
+/* Narrow names and wrapped headings, so that a phone shows several numbers per team at once. */
+@media (max-width:640px) {
+  .habit-grid:not(.habit-grid--few,.league-grid) table { width:max-content; min-width:100%; }
+  .habit-grid:not(.habit-grid--few,.league-grid) th:first-child { width:134px; min-width:134px; max-width:134px; padding:9px 4px 9px 12px; }
+  .habit-grid:not(.habit-grid--few,.league-grid) :is(td,thead th:not(:first-child)) { min-width:56px; max-width:66px; padding:9px 6px; }
+  .habit-grid:not(.habit-grid--few,.league-grid) thead button { white-space:normal; text-align:right; line-height:1.2; }
+  .habit-grid:not(.habit-grid--few,.league-grid) .habit-grid__team { gap:6px; line-height:1.25; }
+}
+.set-takers strong.is-out { color:var(--color-text-secondary); text-decoration:line-through; }
+/* A light edge on the right for as long as there is more to drag into view. The first layer follows the content and covers it at the end. */
+.bet-table.habit-grid { background:linear-gradient(to left,var(--color-card) 55%,transparent) right / 48px 100% no-repeat local, linear-gradient(to left,rgba(76,195,206,.34),transparent) right / 22px 100% no-repeat scroll, var(--color-card); }
