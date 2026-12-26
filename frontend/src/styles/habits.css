@@ -457,3 +457,25 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .odds-size > p:not(.habit-note) { max-width:680px; color:var(--color-text-secondary); font-size:14px; line-height:1.5; }
 .odds-size .habit-note { padding:0; }
 .odds-size .bet-choice { justify-self:start; }
+
+/* Search from any page. */
+.quick-search { position:fixed; z-index:60; top:72px; left:50%; width:min(560px,calc(100vw - 28px)); max-height:calc(100dvh - 104px); display:flex; padding:14px; border:1px solid var(--color-border-strong); border-radius:var(--radius-lg); background:var(--color-panel); transform:translateX(-50%); }
+.quick-search__body { display:flex; flex-direction:column; gap:10px; width:100%; min-height:0; }
+.quick-search .match-search { flex:0 0 auto; max-width:none; margin-right:52px; }
+.quick-search .match-search input { font-size:16px; }
+.quick-search__close { position:absolute; top:17px; right:14px; color:var(--color-text); }
+.quick-search__hits { overflow-y:auto; overscroll-behavior:contain; }
+.quick-search h3 { margin:10px 8px 4px; color:var(--color-text-secondary); font-size:12px; font-weight:600; }
+.quick-search ul { margin:0; padding:0; list-style:none; }
+.quick-search li a { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 8px; border-radius:10px; color:var(--color-text); text-decoration:none; }
+.quick-search li a:is(:hover,:focus-visible) { background:var(--color-elevated); }
+.quick-search li a:focus-visible { outline:2px solid var(--color-brand); outline-offset:-2px; }
+.quick-search li strong { flex:1; min-width:0; font-size:15px; font-weight:600; }
+.quick-search li span:not(.team-crest,.team-crest *) { color:var(--color-text-secondary); font-size:12px; text-align:right; }
+.quick-search li .team-crest { border:0; background:transparent; }
+.quick-search p { margin:8px; color:var(--color-text-secondary); font-size:13px; }
+.workspace-header__actions .icon-button { color:var(--color-text); }
+@media (max-width:700px) { .quick-search { top:8px; max-height:calc(100dvh - 16px); } .workspace-header__actions .icon-button { width:44px; height:44px; } }
+.quick-search:focus { outline:0; }
+@media (min-width:1101px) and (max-width:1190px) { .app-shell--wide .workspace-header .top-nav { gap:0 13px; } }
+@media (min-width:1101px) and (max-width:1500px) { .app-shell:not(.app-shell--wide) .workspace-header .top-nav { gap:0 13px; } .app-shell:not(.app-shell--wide) .preview-badge { display:none; } }

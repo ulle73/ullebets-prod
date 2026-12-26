@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Search for a team, a match or a league from every page
+
+Status: `VERIFIED` locally with live data. Not published.
+
+- Found: the 170 teams could only be reached through a match or a league; the search on /matcher filters matches only.
+- `QuickSearch.tsx` in the header of every page, also with / and Ctrl+K. `domain/quick-search.ts`: every word must start a word in the name, accents do not
+  matter, initials count (PSG). Shows up to 6 teams, 5 coming matches and 4 leagues; with nothing typed all nine leagues. Enter opens the first, arrows move.
+- Uses the stored answers of /habits and /schedule, fetched when the search is opened. No new endpoint. /habits took 6.3 s on one call and /schedule 0.5 s today, so
+  teams with a coming match are found first and a line says that the rest are on their way.
+- The header stays on one line at the widths where it did before, except 1366 on the older pages, which had two lines before as well. The badge "Live" is
+  hidden on the older pages between 1101 and 1500 px to make room.
+- Checks: frontend 187 passed (3 new), types, lint and build clean; looked at 360, 560, 780 and 925 px; keys tried in the browser. No Python changed.
+- Next justified test: none needed until it is live; then time the first /habits call.
+
 ### 2026-12-26 - What is lost on short and on long odds at Unibet
 
 Status: `VERIFIED` as history. Not a forecast and no profit. Local, not published. Read only against the database.

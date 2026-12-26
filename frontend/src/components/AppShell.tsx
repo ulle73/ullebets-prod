@@ -4,6 +4,7 @@ import { lazy, Suspense, useState, type PropsWithChildren } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { localDateKey, useDashboard } from '../data/queries';
 import { MatchRail } from './MatchRail';
+import { QuickSearch } from './QuickSearch';
 import { TopNav } from './TopNav';
 
 const MobileMatchDrawer = lazy(() => import('./MobileMatchDrawer').then((module) => ({ default: module.MobileMatchDrawer })));
@@ -48,8 +49,9 @@ export function AppShell({ children }: PropsWithChildren) {
                 <span className="preview-badge">Live</span>
               </div>
               <TopNav />
-              {showRail && <div className="workspace-header__actions">
-                <div className="mobile-menu">
+              <div className="workspace-header__actions">
+                <QuickSearch />
+                {showRail && <div className="mobile-menu">
                   <Dialog.Root open={mobileMatchesOpen} onOpenChange={setMobileMatchesOpen}>
                     <Dialog.Trigger asChild><button type="button" className="icon-button" aria-label="Öppna matcher"><CalendarDays size={20} aria-hidden="true" /></button></Dialog.Trigger>
                     <Dialog.Portal>
@@ -65,8 +67,8 @@ export function AppShell({ children }: PropsWithChildren) {
                       </Dialog.Content>
                     </Dialog.Portal>
                   </Dialog.Root>
-                </div>
-              </div>}
+                </div>}
+              </div>
             </header>
           <main className="workspace" id="main-content" tabIndex={-1}>{children}</main>
         </section>
