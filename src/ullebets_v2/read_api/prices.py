@@ -15,7 +15,7 @@ SIDES = ("over", "under")
 # Only what the mapper and the goal bets read. A whole payload is close to a megabyte.
 OFFER = {
     "criterion": {k: f"$$o.criterion.{k}" for k in ("id", "label", "englishLabel", "order")},
-    "outcomes": {"$map": {"input": "$$o.outcomes", "as": "x", "in": {k: f"$$x.{k}" for k in ("id", "label", "englishLabel", "line", "odds", "status", "type")}}},
+    "outcomes": {"$map": {"input": "$$o.outcomes", "as": "x", "in": {k: f"$$x.{k}" for k in ("id", "label", "englishLabel", "line", "odds", "status", "type", "participant")}}},
 }
 
 

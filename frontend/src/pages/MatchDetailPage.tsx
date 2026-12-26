@@ -19,6 +19,7 @@ import { LiveShots, type LiveTeam } from './match-detail/LiveShots';
 import { MarketOdds } from './match-detail/MarketOdds';
 import { MatchHabits } from './match-detail/MatchHabits';
 import { MatchLineups } from './match-detail/MatchLineups';
+import { ScorersPanel } from './match-detail/ScorersPanel';
 import { GoalBetsPanel } from './match-detail/GoalBetsPanel';
 import { BookComparison } from './match-detail/BookComparison';
 import { MatchBrief } from './match-detail/MatchBrief';
@@ -170,7 +171,7 @@ export function MatchDetailPage() {
       {tab === 'odds' ? (
         <div className="analytics-sections" role="tabpanel" aria-label="Odds">
           {period === 'ALL' && <BookComparison offers={data.marketOffers} other={data.otherBooks?.lines} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
-          {period === 'ALL' && <GoalBetsPanel matchKey={match.matchKey} />}
+          {period === 'ALL' && <><GoalBetsPanel matchKey={match.matchKey} /><ScorersPanel matchKey={match.matchKey} /></>}
           <MarketOdds matchKey={match.matchKey} offers={data.marketOffers} period={period} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           <MatchForecasts key={match.matchKey} matchKey={match.matchKey} period={period} />
           <section className="analytics-panel analytics-panel--padded">

@@ -9,7 +9,15 @@ export interface GoalBets {
   /** Goals added to the home team, then home, draw, away. */
   handicap: [number, number, number, number][];
   scores: [number, number, number][];
+  /** Name and odds on the player to score, lowest odds first. */
+  scorers?: [string, number][];
 }
+
+/**
+ * The chance that a player scores, by Unibet's odds. Counts the matches the player never took part in, for line-ups were not stored.
+ * scripts/offline_v2/test_scorer_odds.py: fitted on 318 matches, at most 1.5 points off in every group in the next 318.
+ */
+export const scorerChance = (odds: number) => 1 / (1 + Math.exp(0.6444 + 1.2174 * Math.log(odds - 1)));
 
 export type GoalKind = 'scores' | 'goals' | 'team' | 'handicap' | 'other';
 export interface GoalRow { name: string; group?: string; chance: number; odds: number | null; }

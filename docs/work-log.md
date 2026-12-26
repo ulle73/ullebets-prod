@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Who scores: the chance by Unibet's odds, and what the bet costs
+
+Status: the chance `VERIFIED` on later matches. That our own xG sharpens the odds: `FAILED`. No profit found. Not published.
+
+- `scripts/offline_v2/test_scorer_odds.py`, read only, rules written before the only run. "To Score", last reading before kickoff, 636 matches, 19,386 prices,
+  18,315 linked to a player, 1,415 scored. Curve on log(odds - 1) fitted on the earlier half (9,009 rows), checked on the later (9,306).
+- Test 1, forecast/real per fifth: 2.4/3.1, 3.6/3.7, 5.7/4.2, 9.9/9.8, 19.4/17.9, top twentieth 28.7/29.8. Worst 1.5 points (limit 3), z 9.22 (limit 3) `PASSED`.
+- Test 2, xG per match over ten matches added to the odds: z 2.6, limit 3, `FAILED`. The page makes no such claim. The limit was not moved.
+- Back of 100, low (all who did not score lost) to high (those never seen in the match left out): odds 1-3 61.5-69.4, 3-5 46.6-57.0, 5-8 36.4-51.6,
+  8-15 35.0-60.5, above 15 46.4-92.7, all 40.8-59.8. The truth lies between, since Unibet gives the stake back for players who take no part and line-ups were not stored.
+- Checked because the figures are so low: goals in the shot maps equal the results (1,870 of 1,870), and of 258 prices under 2.2 the bet names well-known forwards, 37 % scored.
+  271 of 1,686 scorers had no price or no linked name, most of them Brazilian short names. They are outside the test.
+- Built: `scorers` in `goalBets`, `scorerChance` in `domain/goal-bets.ts`, `ScorersPanel.tsx` under Odds on matches not started, and a claim under "Stämmer det?".
+- Tested: 11 of the next 12 matches gave 18 to 31 players. Python 374 + 205 + 258 + 295 = 1,132 passed. Frontend 241 passed (2 new), types, lint and build clean. Seen at 320, 374 and 900 px without overflow.
+- Unproven: the chance for a player known to start. Next justified test: test 2 unchanged after 300 new matches, and the chance split by starters once line-ups are stored.
+
 ### 2026-12-26 - Goal bets: what they ought to pay by Unibet's own 1X2 and total goals
 
 Status: chances `VERIFIED` for seven kinds, `FAILED` for two. That one bet pays better than another at the same odds: `UNPROVEN`. No profit found. Not published.
