@@ -1,5 +1,5 @@
-.skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(-160%);padding:9px 12px;border:1px solid var(--color-border-strong);border-radius:8px;background:var(--color-elevated);color:var(--color-text);font-size:11px;font-weight:850;transition:transform .14s ease}.skip-link:focus{transform:translateY(0)}
-.mobile-utility-nav{display:grid;gap:6px;padding:12px 14px 16px;border-top:1px solid var(--color-border)}.mobile-utility-nav a{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 9px;border-radius:8px;color:var(--color-text-secondary);font-size:11px;font-weight:750}.mobile-utility-nav a:hover{background:rgba(255,255,255,.04);color:var(--color-text)}
+.skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(-160%);padding:9px 12px;border:1px solid var(--color-border-strong);border-radius:8px;background:var(--color-elevated);color:var(--color-text);font-size:12px;font-weight:850;transition:transform .14s ease}.skip-link:focus{transform:translateY(0)}
+.mobile-utility-nav{display:grid;gap:6px;padding:12px 14px 16px;border-top:1px solid var(--color-border)}.mobile-utility-nav a{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 9px;border-radius:8px;color:var(--color-text-secondary);font-size:12px;font-weight:750}.mobile-utility-nav a:hover{background:rgba(255,255,255,.04);color:var(--color-text)}
 .stats-table,.result-table{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}.workspace{min-width:0}.top-nav{scrollbar-width:none}.top-nav::-webkit-scrollbar{display:none}
 @media(max-width:600px){.stats-table .stats-row{min-width:520px}.workflow-toolbar{max-width:100%}}
 @media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
@@ -63,3 +63,11 @@
   .team-comparison-chart__value .team-comparison-chart__deviation { display: block; order: 3; color: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
 }
 @media (max-width: 767px) { .team-profile-header__filter .segmented button { min-height: 36px; } }
+
+/* Room for a finger without moving the text: 24 px is the least in WCAG 2.2, the padding is taken back by the margin. */
+.start-card > header a, .start-more, .start-pick__match a, .quiet-link, .back-link, .signal-card__league, a.eyebrow, .stats-row__team a, .entity-row a, .team-profile-header__league, .formula-filter-panel__more summary, summary.formula-filter-panel__more { padding-block:6px; margin-block:-6px; }
+a.quiet-link, a.eyebrow, a.signal-card__league, .stats-row__team a, .entity-row a, a.team-profile-header__league { display:inline-block; }
+.entity-row a { min-width:24px; }
+.entity-row > time { white-space:nowrap; }
+.metric-tile, .evidence-lanes article { min-width:0; overflow-wrap:anywhere; }
+.result-row__identity small, .first-goal-ring small { font-size:12px; }

@@ -35,7 +35,7 @@
 .start-pick__foot a { display:inline-flex; align-items:center; gap:6px; min-height:32px; margin-left:auto; color:var(--color-brand); font-weight:600; }
 .start-card .bet-table th, .start-card .bet-table td { padding:9px 10px; }
 .start-card .bet-table th:first-child { min-width:0; }
-.start-card .bet-table td span { display:block; color:var(--color-text-secondary); font-size:11px; font-weight:400; }
+.start-card .bet-table td span { display:block; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
 @media (max-width:1040px) {
   .start-grid { grid-template-columns:minmax(0,.8fr) minmax(0,1fr); }
   .start-card--matches { grid-row:span 2; }

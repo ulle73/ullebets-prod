@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Readable text and larger touch areas on all pages
+
+Status: `VERIFIED` locally on 16 page views, not published. Styles only, plus one chart font size. No database writes.
+
+- Measured every page at 360 and 1366 px against the live API. Before: text of 9 to 11 px on most pages, links 14 to 21 px high on the start,
+  league, team, overview, history and old model pages.
+- Now no text under 12 px except the initials inside a missing team crest, and every button and link that stands alone is at least 24 x 24 px
+  (WCAG 2.2, 2.5.8). Links got padding taken back by an equal margin, so the layout did not move. Colour contrast was measured on the phone
+  only: all text at 4.5 or more, the one hit was a wrong reading of a label drawn above its bar.
+- The larger text first broke two things, both fixed: the old model page ran 28 px outside the phone screen (`1fr` without a least width of 0),
+  and dates on the team page split over two lines (column 60 -> 74 px, no wrap). The second was seen in a screenshot, not by the measurement,
+  so a check for short values on two lines was added and run on all 16 views.
+- Files: `frontend/src/styles/*.css`, `components/TeamLeagueComparisonChart.tsx`.
+- Checks: tsc, eslint and build clean, 155 frontend tests passed (before the date fix, which is styles only). No console errors on the team page.
+- Known and left: two long model keys are cut with an ellipsis on the old model page.
+
 ### 2026-12-26 - Yellow cards live from the clock and the score
 
 Status: `REJECTED`. Nothing built, no database writes.

@@ -92,7 +92,7 @@
   color: #718292;
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -119,7 +119,7 @@
 
 .match-team__copy small {
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -138,7 +138,7 @@
 
 .analytics-league {
   color: #3bc9d6;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -149,7 +149,7 @@
   align-items: center;
   gap: 6px;
   color: #788798;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .analytics-periods {
@@ -170,7 +170,7 @@
   border: 0;
   border-right: 1px solid var(--analytics-line);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -206,7 +206,7 @@
   background: none;
   border: 0;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.11em;
@@ -371,7 +371,7 @@
 .forecast-history thead { background: var(--analytics-track); color: #9bb9d3; font-size: 12px; }
 .forecast-history tbody tr { border-bottom: 1px solid var(--analytics-line); }
 .forecast-history .is-positive { color: var(--color-over); }
-.forecast-history small { display: block; margin-top: 3px; color: #9baabd; font-size: 11px; }
+.forecast-history small { display: block; margin-top: 3px; color: #9baabd; font-size: 12px; }
 .forecast-history p { color: #9baabd; font-size: 12px; margin: 16px; line-height: 1.5; }
 
 @media (max-width: 720px) {
@@ -395,7 +395,7 @@
     display: block;
     margin-bottom: 5px;
     color: #9bb9d3;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -418,7 +418,7 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.025);
   color: #c4d0db;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -447,7 +447,7 @@
 
 .stat-comparison__legend > strong {
   color: #8fa8bd;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -463,7 +463,7 @@
   align-items: center;
   gap: 24px;
   color: #8e9dad;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -585,7 +585,7 @@
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .opposing-bar {
@@ -639,7 +639,7 @@
 
 .stat-comparison__metric > strong {
   color: #a9c0d3;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.035em;
@@ -657,7 +657,7 @@
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 5px;
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .stat-delta--home {
@@ -706,7 +706,7 @@
   gap: 8px;
   min-height: 30px;
   color: #8090a1;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tempo-row small {
@@ -714,7 +714,7 @@
   margin-top: -8px;
   padding-bottom: 8px;
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tempo-row strong {
@@ -728,7 +728,7 @@
 
 .tempo-row em {
   text-align: right;
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 700;
 }
@@ -794,7 +794,7 @@
   padding: 14px;
   color: var(--analytics-home);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   text-align: center;
   text-transform: uppercase;
@@ -869,7 +869,7 @@
   grid-template-columns: repeat(9, minmax(0, 1fr));
   padding: 0 0 5px;
   color: var(--color-text-muted);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -899,7 +899,7 @@
 
 .first-goal-team > strong {
   color: var(--analytics-home);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
   text-transform: uppercase;
 }
@@ -919,7 +919,7 @@
   justify-items: center;
   gap: 8px;
   color: #8d9baa;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
   text-transform: uppercase;
 }
@@ -1033,7 +1033,7 @@
   gap: 0;
   margin: -6px 64px 0 236px;
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 @media (max-width: 1100px) {
@@ -1104,7 +1104,7 @@
   }
 
   .analytics-kickoff {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .analytics-periods button {
