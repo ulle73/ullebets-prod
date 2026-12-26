@@ -573,3 +573,29 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .team-shots__zones td { width:22%; font-weight:700; }
 .team-shots__zones td:nth-child(3) { color:var(--color-text-secondary); font-weight:500; }
 @media (max-width:700px) { .team-shots { grid-template-columns:minmax(0,1fr); } }
+/* What favourites have more and less of. */
+.favourites { display:grid; gap:12px; }
+.favourites h2 { margin:8px 0 0; font-size:18px; }
+.favourites td { font-variant-numeric:tabular-nums; }
+.favourites th small { display:block; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
+@media (min-width:621px) { .favourite-table td:last-child { width:42%; } }
+.most-bar { display:flex; gap:2px; height:8px; }
+.most-bar i { flex:0 1 0; min-width:3px; border-radius:2px; background:var(--team-home); }
+.most-bar .is-equal { background:rgba(255,255,255,.2); }
+.most-bar .is-other { background:var(--team-away); }
+.most-text { display:flex; justify-content:space-between; margin-top:4px; color:var(--color-text-secondary); font-size:12px; }
+.favourites .bet-choice { justify-self:start; }
+@media (max-width:620px) {
+  .favourites .bet-choice { justify-self:stretch; }
+  .favourite-table table { display:block; min-width:0; }
+  .favourite-table :is(thead,tbody) { display:block; }
+  .favourite-table tr { display:grid; grid-template-columns:minmax(0,1fr) 80px 112px; align-items:baseline; padding:10px 14px; border-bottom:1px solid var(--color-border); }
+  .favourite-table tbody tr:last-child { border-bottom:0; }
+  .favourite-table tr > :is(th,td) { min-width:0; padding:0; border:0; }
+  .favourite-table tr > :last-child { grid-column:1 / -1; width:auto; }
+  .favourite-table tbody tr > :last-child { margin-top:8px; }
+  .favourite-table thead tr > :last-child { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .favourites .upcoming-counts :is(th,td) { padding-inline:8px; }
+  .favourites .upcoming-counts :is(th,td):first-child { padding-left:14px; }
+  .favourites .upcoming-counts :is(th,td):last-child { padding-right:14px; }
+}

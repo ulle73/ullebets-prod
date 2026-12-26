@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-26 - Clear favourites: what they get more and less of; even matches, weekdays and evenings
+
+- Objective: find out whether the kind of match (even or not, weekday, evening) changes goals, shots, corners and yellow cards.
+- Status: VERIFIED locally, NOT published. Commit 30 on `nya-stats`. No database writes.
+- Changed: `scripts/offline_v2/measure_match_kinds.py`, `scripts/offline_v2/measure_favourite_counts.py` (rules written before each run),
+  `frontend/src/domain/favourites.ts`, `components/Favourites.tsx` + test, `StatisticsPage.tsx` (`/statistik?visa=favoriter`),
+  `ExpectedCounts.tsx`, `MatchHabits.tsx`, `beliefs.ts` (three more, 44), `habits.css`.
+- Match kinds, both teams together, against what the two teams usually have: even against uneven shots +0.41 and corners -0.11 (NO), goals -0.25
+  and cards +0.36 (OPEN). Weekday shots +0.38, corners -0.17 (NO), goals +0.14, cards -0.48 (OPEN). Evening shots +0.23, corners -0.19 (NO),
+  goals -0.11, cards -0.30 (OPEN). No question reached TRUE. 1,892 matches read, 1,368 with a strength.
+- Clear favourites (0.69 expected goals or more, 453 matches), favourite less opponent against the league at the same venue, 99 % interval:
+  cards -0.47 [-0.66, -0.27], fouls -0.87 [-1.51, -0.23], corners +1.56 [+1.03, +2.12], shots +4.57 [+3.54, +5.63], on target +1.74
+  [+1.31, +2.17]: TRUE. Offsides +0.15 [-0.13, +0.43]: NOT SHOWN, marked so on the page. Beyond the teams' own habits cards -0.33, corners
+  +0.87 and shots +1.84 hold; fouls, on target and offsides do not.
+- Caveat: the raw cards of favourites had been seen in the first script before the second was written; stated in the script.
+- Tests: Python 1,126 passed (371 + 203 + 257 + 295), frontend 204 passed, types, lint and build clean. Viewed at 320, 374, 800 and 1140 px
+  against the live API, no sideways scroll. First phone version hid the bar outside the edge and was rebuilt.
+- Insight: how even a match is moves shots and corners between the teams, not the total.
+- UNPROVEN: whether Unibet's odds miss any of this. Not compared with odds. Away favourites rest on 79 matches only.
+- Next justified test: favourite cards and corners against Unibet's saved lines, rule first; weekday and evening cards again in spring.
+
 ### 2026-12-26 - Where a team shoots from
 
 Status: `VERIFIED` locally. Not published. Nothing written to the database.

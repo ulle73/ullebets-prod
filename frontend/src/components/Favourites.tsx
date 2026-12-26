@@ -1,0 +1,57 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { when } from '../domain/count-bets';
+import { FAVOURITES, type ComingFavourite } from '../domain/favourites';
+import { matchDetailPath } from '../domain/match-route';
+import { one } from '../domain/recent';
+import { Choice } from './Choice';
+
+const PAGE = 20;
+
+/** What a clear favourite usually has against its opponent, and the coming matches that are of that kind. */
+export function Favourites({ coming, loading }: { coming: ComingFavourite[]; loading: boolean }) {
+  const [side, setSide] = useState<'home' | 'away'>('home');
+  const [limit, setLimit] = useState(PAGE);
+  const { matches, rows } = FAVOURITES[side];
+  return (
+    <>
+      <section className="favourites">
+        <Choice label="Var favoriten spelar" value={side} onChange={setSide} options={[['home', 'Favoriten hemma'], ['away', 'Favoriten borta']]} />
+        <div className="bet-table favourite-table">
+          <table>
+            <thead><tr><th scope="col">Per match</th><th scope="col"><span className="team-dot">Favoriten</span></th><th scope="col"><span className="team-dot team-dot--away">Motståndaren</span></th><th scope="col">Vem får flest?</th></tr></thead>
+            <tbody>{rows.map(({ name, favourite, other, most, real }) => (
+              <tr key={name}>
+                <th scope="row">{name}{!real && <small>Kan vara slump</small>}</th>
+                <td>{favourite > other ? <strong>{one(favourite)}</strong> : one(favourite)}</td>
+                <td>{other > favourite ? <strong>{one(other)}</strong> : one(other)}</td>
+                <td>
+                  <div className="most-bar" aria-hidden="true"><i style={{ flexGrow: most[0] }} /><i className="is-equal" style={{ flexGrow: most[1] }} /><i className="is-other" style={{ flexGrow: most[2] }} /></div>
+                  <div className="most-text"><span><span className="sr-only">Favoriten </span>{most[0]}{'\u00a0'}%</span><span>lika {most[1]}{'\u00a0'}%</span><span><span className="sr-only">Motståndaren </span>{most[2]}{'\u00a0'}%</span></div>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <p className="habit-note">Från {matches} matcher där favoriten väntades göra minst 0,7 fler mål. Skillnaderna håller även när vi räknar bort hemmafördelen och ligan, utom för offside. Det är inga speltips: Unibet vet också vem som är favorit, och vi har inte jämfört med deras odds.</p>
+      </section>
+      <section className="favourites" aria-labelledby="coming-favourites">
+        <h2 id="coming-favourites">Kommande klara favoriter</h2>
+        {coming.length ? <>
+          <div className="bet-table upcoming-counts">
+            <table>
+              <thead><tr><th scope="col">Favorit och match</th><th scope="col">Väntade mål</th><th scope="col">Emot</th></tr></thead>
+              <tbody>{coming.slice(0, limit).map(({ match, side: at, goals }) => (
+                <tr key={match.matchKey}>
+                  <th scope="row"><Link to={matchDetailPath(match.matchKey)}>{at === 'home' ? match.homeTeamName : match.awayTeamName}<small>{when(match.startTime!)}, {at === 'home' ? `hemma mot ${match.awayTeamName}` : `borta mot ${match.homeTeamName}`}</small></Link></th>
+                  <td><strong>{one(goals[at === 'home' ? 0 : 1])}</strong></td><td>{one(goals[at === 'home' ? 1 : 0])}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          {coming.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
+        </> : <p className="habit-note">{loading ? 'Hämtar matcherna.' : 'Ingen inlagd match har en klar favorit just nu.'}</p>}
+      </section>
+    </>
+  );
+}

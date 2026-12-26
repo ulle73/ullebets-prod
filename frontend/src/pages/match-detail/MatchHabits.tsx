@@ -1,3 +1,4 @@
+import { clearFavourite } from '../../domain/favourites';
 import { useState } from 'react';
 import { BookedNote, BookedTable } from '../../components/habits/BookedTable';
 import { ExpectedCounts } from '../../components/habits/ExpectedCounts';
@@ -28,7 +29,7 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
         {keys.length ? <TeamKeys findings={keys} showTeam /> : <p className="habit-note">Inget av lagen skiljer sig tydligt från ligan i det vi mäter.</p>}
       </section>
       {/* After the match the habits already contain its result, so it is no longer a forecast. */}
-      {!played && <ExpectedCounts rows={expectedCounts(home?.habits, away?.habits)} homeName={home?.name ?? ''} awayName={away?.name ?? ''} />}
+      {!played && <ExpectedCounts rows={expectedCounts(home?.habits, away?.habits)} homeName={home?.name ?? ''} awayName={away?.name ?? ''} favourite={{ home: home?.name, away: away?.name, none: undefined }[clearFavourite(home?.habits.goals, away?.habits.goals)?.side ?? 'none']} />}
       <section className="analytics-panel" aria-label="Lagens vanor">
         <header className="analytics-section-title"><h2>Lagens vanor</h2>{groups.length > 1 ? <Choice label="Vilka vanor" value={group} onChange={setGroup} options={groups} /> : <span>Hemma och borta ihop</span>}</header>
         {group === 'style' && <MissingShots teams={sides} />}
