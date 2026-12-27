@@ -59,7 +59,7 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
           {sides.filter((side) => side.habits.shooters.length).map((side) => <ShooterTable key={side.tone} title={side.name} tone={side.tone} view={choice.view} line={choice.line} most={all ? undefined : 5} rows={side.habits.shooters.map((shooter) => ({ shooter, ...lineupNote(lineup?.[side.tone], lineup?.confirmed ?? false, shooter.playerId) }))} />)}
         </div>
         {!all && sides.some((side) => side.habits.shooters.length > 5) && <button type="button" className="builder-more" onClick={() => setAll(true)}>Visa alla skyttar</button>}
-        <ShooterNote line={choice.line} shooters={sides.flatMap((side) => side.habits.shooters)}
+        <ShooterNote line={choice.line} view={choice.view} shooters={sides.flatMap((side) => side.habits.shooters)}
           bench={sides.some((side) => side.habits.shooters.some((shooter) => lineup?.[side.tone]?.bench.some((player) => player.playerId === shooter.playerId)))} />
         <SetTakers sides={sides.map((side) => ({ ...side, lineup: lineup?.[side.tone] }))} confirmed={lineup?.confirmed ?? false} />
       </section>}

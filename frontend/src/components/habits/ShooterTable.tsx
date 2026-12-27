@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { count } from '../../domain/count-bets';
 import { Choice } from '../Choice';
-import { fairOdds, hasNoShots, lacksShotData, share, type Shooter, type TeamHabits } from '../../domain/habits';
+import { fairOdds, firstQuarter, hasNoShots, lacksShotData, roughOdds, share, type Shooter, type TeamHabits } from '../../domain/habits';
 
 export type ShooterView = 'shot' | 'onTarget';
 export interface ShooterRow { shooter: Shooter; teamName?: string | null; teamKey?: string; note?: string; to?: string; /** Will not play, so no chance is shown. */ out?: boolean; }
@@ -61,7 +61,7 @@ export function ShooterTable({ rows, view, line, title, tone, most }: { most?: n
     <div className={`bet-table bet-table--stack shooter-table${tone === 'away' ? ' shooter-table--away' : ''}`}>
       {title && <h3 className={tone && `team-dot team-dot--${tone}`}>{title}</h3>}
       <table>
-        <thead><tr><th scope="col">Spelare</th><th scope="col">Senaste matcherna</th><th scope="col">Per match</th><th scope="col">{over}</th>{line < 1 ? <><th scope="col">Chans nästa match</th><th scope="col">Vårt odds</th></> : <th scope="col">Senaste 5</th>}</tr></thead>
+        <thead><tr><th scope="col">Spelare</th><th scope="col">Senaste matcherna</th><th scope="col">Per match</th><th scope="col">{over}</th>{line < 1 ? <><th scope="col">Chans nästa match</th><th scope="col">Vårt odds</th>{target && <th scope="col">Första kvarten</th>}</> : <th scope="col">Senaste 5</th>}</tr></thead>
         <tbody>
           {sortShooters(rows, view, line).slice(0, most).map((row) => {
             const { shooter, teamName, teamKey, note, to, out } = row;
@@ -74,7 +74,8 @@ export function ShooterTable({ rows, view, line, title, tone, most }: { most?: n
                 <td data-label="Per match">{count((target ? shooter.onTarget : shooter.shots) / shooter.matches)}</td>
                 <td data-label={over}>{cleared(shooter, view, line)} av {shooter.matches}</td>
                 {line < 1
-                  ? <><td data-label="Chans nästa"><strong>{out || chance === null ? '—' : share(chance)}</strong></td><td data-label="Vårt odds">{out || chance === null ? '—' : fairOdds(chance)}</td></>
+                  ? <><td data-label="Chans nästa"><strong>{out || chance === null ? '—' : share(chance)}</strong></td><td data-label="Vårt odds">{out || chance === null ? '—' : fairOdds(chance)}</td>
+                    {target && <td className="shooter-table__early" data-label="På mål första kvarten">{out || chance === null ? '—' : <>{share(firstQuarter(chance))} <span>odds {roughOdds(firstQuarter(chance))}</span></>}</td>}</>
                   : <td data-label="Senaste 5">{cleared(shooter, view, line, 5)} av {Math.min(5, shooter.matches)}</td>}
               </tr>
             );
@@ -105,10 +106,11 @@ export function MissingShots({ teams, shooters = false }: { teams: { name: strin
 }
 
 /** bench: a listed player is a substitute. Even those who came on had a shot less often than the chance says (test_playing_time.py). */
-export function ShooterNote({ line, shooters, bench = false }: { line: number; shooters: Shooter[]; bench?: boolean }) {
+export function ShooterNote({ line, shooters, view = 'shot', bench = false }: { line: number; shooters: Shooter[]; view?: ShooterView; bench?: boolean }) {
   return (
     <p className="habit-note">
       Noll kan betyda att spelaren vilade eller var skadad.{shooters.some((shooter) => shooter.cameOn?.some(Boolean)) && ' En prick under stapeln betyder att spelaren hoppade in. Utbytt räknas före minut 85.'}{' '}
+      {view === 'onTarget' && line < 1 && 'Första kvarten är chansen till skott på mål före 15:00, prövad på 704 matcher. '}
       {bench && line < 1 && <><strong>Räkna med lägre chans för den som sitter på bänken.</strong>{' '}</>}
       {line < 1
         ? <><strong>Högre odds hos Unibet än vårt är inget speltips.</strong> Vi testade det på höstens matcher och hittade ingen säker vinst. Spelarna klarade linan mer sällan än vi trodde, bland annat för att alla inte spelade. Kolla startelvan först.</>

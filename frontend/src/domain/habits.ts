@@ -191,4 +191,8 @@ export function expectedCounts(home: TeamHabits | null | undefined, away: TeamHa
 
 /** The bettor's own break-even odds for a chance. */
 export const fairOdds = (chance: number) => (chance <= 0.005 ? '—' : text(1 / chance, 2));
+/** Chance of a shot on target before 15:00, from the chance in the whole match (scripts/offline_v2/test_player_early.py). Before the break did not hold. */
+export const firstQuarter = (chance: number) => 1 - (1 - chance) ** 0.154;
+/** Long odds in whole numbers: decimals would say more than we know. */
+export const roughOdds = (chance: number) => (chance <= 0.005 ? '—' : text(1 / chance, chance < 0.1 ? 0 : 1));
 export const share = (chance: number) => `${text(chance * 100, 0)} %`;

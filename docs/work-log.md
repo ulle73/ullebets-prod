@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - A player's shot on target in the first quarter of an hour holds as a chance, before the break does not
+
+Status: first 15 minutes `VERIFIED` offline; before the break `FAILED`; built locally, not published. Read only, nothing written. Not a profit.
+
+- `scripts/offline_v2/test_player_early.py`, rules written before the only run. One share for all players on top of the chance the site already shows, fitted on 2,192
+  players before 2026-09-15, judged on 10,524 in 704 matches. Limits: every fifth within 3 points, z >= 3.
+- First 15 minutes: share 0.154, said/was 2.7/2.9 3.6/3.2 4.7/4.6 6.2/6.2 10.1/11.7, z 7.0: `PASSED`. Before the break: share 0.463, z 12.3 but the top fifth was
+  said 27.4 and was 31.7: `FAILED`, no chance is shown. The limit was not moved.
+- Unibet, over 0.5, last stored reading, players who came on. Back of 100: whole match 69.0 [67, 71] in 636 matches, before the break 65.3 [59, 72] in 172, first
+  15 minutes 78.6 [55, 103] in only 23. Players in the starting eleven: 78.8, 84.6 [77, 93], 78.6. Names not found: 5,804, 276, 7 (void bets and unlinked names together).
+- Pages: a column "Första kvarten" in the lists of shooters when "På mål" and over 0.5 are chosen (statistics, team, match), one line on a phone, long odds in whole
+  numbers; claim 69 under "Stämmer det?". Uses the chance already in the profiles, so no rebuild is needed.
+- Tests: frontend 258 passed, types, lint and build clean. Looked at 320, 374 and 1135 px on live data, nothing wider than the screen. Python code of the site is unchanged.
+- Goalkeeper saves were looked at again: already `REJECTED`, not rerun.
+- Next justified test: the return on the 15-minute bet once 150 matches have it (25 finished so far, the first on 2026-12-20).
+
 ### 2026-12-27 - Published: what the referee test found, and a nightly job that asks for fewer referees
 
 Status: the pages `VERIFIED` live; the new nightly step `UNPROVEN` until its first run. Published with the owner's yes, which is used up.
