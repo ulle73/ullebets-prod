@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Referees back in time: 1,926 calls, and the source names them for old matches
+
+Status: the size and the source `VERIFIED` on a sample; the fetch itself `NOT STARTED`, it needs the owner's yes. Nothing was stored.
+
+- Counted read only in `ullebets_v2`: 1,966 finished matches, 23 with a referee's name in `raw_results` (`sportapi7-event`, 25 of its 89 rows). 1,926 of the other 1,943 have cards or match events stored:
+  Brasileirao 303, Championship 252, La Liga 252, Serie A 250, Premier League 248, Ligue 1 207, Bundesliga 191, Eredivisie 135, A-League 88. One call a match.
+- Probe: 18 calls to `sport-api-real-time` `/matches/details`, two finished matches per league between 2025-11-30 and 2026-11-21. 18 of 18 named a referee with an id. A sample this small cannot rule out
+  that some 15 % of the matches lack one.
+- Insight: the career counts in the answer are as of today and leak the future, which is why this was called `BLOCKED`. The name does not: cards and fouls per referee can be counted from our own earlier matches.
+- At the pace of run 52008379936 (1,540 calls in 39 minutes) about 50 minutes. `statistics` in the profiles would not change.
+- `UNPROVEN`: whether a referee's earlier matches help to forecast cards. With few matches per referee it may not show.
+- Next justified test: after a fetch, cards in the match against the referee's own earlier matches with us, beyond the league and the two teams, with the rules written first.
+
 ### 2026-12-27 - Published: offsides per player, new starters, shots after throw-ins, seven claims and the shorter page of claims
 
 Status: `VERIFIED` on the live site. Published and rebuilt with the user's yes to exactly that; the yes is used up.
