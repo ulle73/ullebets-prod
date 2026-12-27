@@ -16,6 +16,9 @@ Written before the only run. The site shows what a player usually does. It has n
            Same rule, halves and gate. The weights printed are the ones the page may use, and only for a line that passes.
   Test 4   added when a player with 36 minutes a match got 25 % on the page, before its own run: the same chances by the mean of the last ten matches'
            minutes. A group more than 3 points off gets no chance on the page.
+  Test 5   added when the statistics page got a list with the highest chances first, before its own run: the later matches in blocks of 63 in time order,
+           about a week, and the 40 highest chances in each, which is what the first page of the list shows. The list keeps the chance if the forecast is
+           at most 4 points above what happened (600 rows give 2 points of chance). The ten highest are printed but decide nothing: too few.
 Usage: python scripts/offline_v2/test_player_meeting.py
 """
 from __future__ import annotations
@@ -164,6 +167,13 @@ def main() -> None:
             k = (minutes >= low) & (minutes < high)
             off = 100 * (p1[k].mean() - y[after][k].mean())
             print(f"  TEST 4 {low}-{high} minutes | {k.sum()} | forecast {100 * p1[k].mean():.1f} real {100 * y[after][k].mean():.1f} |", "ok" if abs(off) <= 3 else "NO CHANCE SHOWN")
+        played, y1 = match[after], y[after]
+        shown = minutes >= (30 if name == "fouls" else 0)
+        weeks = np.unique(played, return_inverse=True)[1] // 63
+        for most in (40, 10):
+            top = np.concatenate([k[np.argsort(-p1[k])[:most]] for k in (np.flatnonzero((weeks == week) & shown) for week in np.unique(weeks))])
+            print(f"  TEST 5 the {most} highest a week | {len(top)} in {weeks.max() + 1} weeks | forecast {100 * p1[top].mean():.1f} real {100 * y1[top].mean():.1f} |",
+                  "" if most == 10 else "ok" if 100 * (p1[top].mean() - y1[top].mean()) <= 4 else "NOT IN THE LIST")
 
 
 if __name__ == "__main__":

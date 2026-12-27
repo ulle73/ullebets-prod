@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - The players' chances against the next opponent in one list over all leagues
+
+Status: the list `VERIFIED` offline and on live data locally, not published. No price has been compared, so it is no evidence of +EV. "Best site" `UNPROVEN`. No model, data, API or profile change.
+
+- `/statistik?visa=fouls` now opens on over 1.5 and shows "Chans nu" for fouls and being fouled, highest first, for teams whose next match is within seven days. Other lines and counts are as before.
+  Same rule as on the match page (`frontend/src/domain/player-meeting.ts`). The line-up is not in the list, and the page says so. The claim about at least one foul links to over 0.5.
+- `scripts/offline_v2/test_player_meeting.py` test 5, rule written before its only run: a list with the highest first shows the exaggerated chances first, so its top was checked on its own.
+  Blocks of 63 later matches in time order, 15 in all. The 40 highest in each (600 rows): fouls forecast 40.7 %, real 45.0; fouled 55.0 and 55.3. Limit was at most 4 points too high: both ok.
+  The ten highest (150 rows, decides nothing): fouls 44.9 and 48.7, fouled 63.1 and 64.7. Same matches as tests 3 and 4, so a check of the list and not new proof.
+- Phone: name and match get the whole width beside the ten bars in all player tables but cards. The fouls list went from 7,115 to 6,643 px at 320.
+- Measured at 320, 768 and 1240 px: fouls, shooters, cards, one match, one team. No page wider than the screen, no new faults.
+- Tests: frontend 254 passed (one new), types, lint and build clean. Python tests not rerun: only an offline script changed.
+- Next justified test: unchanged, the player price check once readings within an hour of kickoff exist for 300 matches.
+
 ### 2026-12-27 - The opponent counted into a player's chance to foul, and the match page's other tabs measured
 
 Status: the chance `VERIFIED` offline for fouls and being fouled at 1.5, `REJECTED` for shots, tackles and the 0.5 lines, not published. No price has been compared, so it is no evidence of +EV.

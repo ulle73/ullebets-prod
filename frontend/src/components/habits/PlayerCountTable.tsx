@@ -73,9 +73,15 @@ export function PlayerCountTable({ rows, stat, line, title, tone, most }: { rows
 const LASTS: Record<PlayerCount, [most: number, least: number, what: string]> = { fouls: [67, 26, 'gjorde minst en foul'], fouled: [67, 25, 'blev foulade minst en gång'], tackles: [78, 20, 'gjorde minst en tackling'],
   keyPasses: [72, 26, 'passade fram till minst ett skott'], assists: [14, 3, 'gjorde assist'] };
 
+/** Test 5 in the same script: the 40 highest chances in each of 15 weeks, which is what the first page of the list shows. */
+export function MeetingListNote({ stat }: { stat: 'fouls' | 'fouled' }) {
+  const [real, expected] = stat === 'fouls' ? [45, 41] : [55, 55];
+  return <p className="habit-note"><strong>Så gick det för toppen av listan:</strong> av de 40 spelare som låg högst varje vecka i höst {stat === 'fouls' ? `gjorde ${real} % minst två fouls` : `blev ${real} % foulade minst två gånger`}. Väntat var {expected} %. Listan är inga speltips, för vi har inte jämfört med oddsen. Chansen visas när lagets nästa match är inom en vecka. Startelvan är inte med här, så titta på matchen först.</p>;
+}
+
 /** What the opponent means for fouls, and what the chance is worth (scripts/offline_v2/test_player_meeting.py). */
 export function MeetingNote() {
-  return <p className="habit-note"><strong>Chans nu</strong> är chansen till minst två i den här matchen, om spelaren är med. Den räknar in motståndaren: vissa lag foulas oftare och vissa foular mer. Den har prövats på 945 matcher. För andra linor och för tacklingar höll det inte tillräckligt bra, så där visar vi ingen chans. Inte heller för fouls av spelare med under 30 minuter i snitt.</p>;
+  return <p className="habit-note"><strong>Chans nu</strong> är chansen till minst två i matchen, om spelaren är med. Den räknar in motståndaren: vissa lag foulas oftare och vissa foular mer. Den har prövats på 945 matcher. För andra linor och för tacklingar höll det inte tillräckligt bra, så där visar vi ingen chans. Inte heller för fouls av spelare med under 30 minuter i snitt.</p>;
 }
 
 export function PlayerCountNote({ stat }: { stat: PlayerCount }) {

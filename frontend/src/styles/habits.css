@@ -112,6 +112,8 @@
   .shooter-table th:first-child { grid-column:1/3; min-width:0; }
   .shooter-table tr { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .shooter-table .shooter-table__last { grid-column:3/5; justify-self:end; }
+  /* The ten bars are 88 px wide; the name and the match get the rest. */
+  .shooter-table:not(.booked-table) tbody th:first-child { grid-row:1; grid-column:1/-1; padding-right:98px; }
   .live-shots__teams { grid-template-columns:minmax(0,1fr); }
   .live-shots__teams > div + div { border-left:0; border-top:1px solid var(--color-border); }
   .bet-select, .shooter-choice, .shooter-choice .bet-choice { flex:1 1 100%; }

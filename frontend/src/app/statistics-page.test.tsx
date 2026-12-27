@@ -360,6 +360,23 @@ describe('statistics page', () => {
     expect(screen.getAllByRole('rowheader')).toHaveLength(1);
   });
 
+  it('puts the highest chance against the next opponent first, and only when that match is near', async () => {
+    const player = (name: string, id: number) => ({ playerId: id, name, position: 'M', matches: 5, minutes: [90, 90, 90, 90, 90], fouls: [2, 1, 2, 1, 2], fouled: [1, 1, 1, 1, 1], tackles: [1, 1, 1, 1, 1] });
+    // Everton is fouled far more than Arsenal, so the player who meets Everton comes first.
+    const rows = teams.map((row, index) => ({ ...row, habits: { ...row.habits, nextCounts: { fouls: { home: 11, away: 11, own: 0, drawn: index ? -2 : 3 } }, players: [player(index ? 'Möter Everton' : 'Möter Arsenal', index + 1)] } }));
+    const served = { ...responses, '/api/v1/habits': { ...habits, teams: rows } };
+    const { unmount } = renderApp('/statistik?visa=fouls', served);
+    expect(await screen.findByRole('columnheader', { name: 'Chans nu' })).toBeInTheDocument();
+    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([expect.stringContaining('Möter Everton'), expect.stringContaining('Möter Arsenal')]);
+    expect(screen.getByText(/gjorde 45 % minst två fouls/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Över 0,5' }));
+    expect(screen.queryByRole('columnheader', { name: 'Chans nu' })).toBeNull();
+    unmount();
+    renderApp('/statistik?visa=fouls', { ...served, '/api/v1/schedule': { matches: schedule.matches.map((match) => ({ ...match, startTime: '2027-01-10T16:00:00Z' })) } });
+    await screen.findByRole('columnheader', { name: 'Över 1,5' });
+    expect(screen.queryByRole('columnheader', { name: 'Chans nu' })).toBeNull();
+  });
+
   it('folds the menu into one row on a phone once something is chosen', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
     try {

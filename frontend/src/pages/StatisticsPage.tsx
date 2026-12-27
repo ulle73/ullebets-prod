@@ -6,7 +6,7 @@ import { Choice, GroupedChoice } from '../components/Choice';
 import { EntityLink } from '../components/EntityLink';
 import { BookedNote, BookedTable, sortBooked } from '../components/habits/BookedTable';
 import { LuckLists, LuckNote } from '../components/habits/LuckTable';
-import { PlayerCountChoice, PlayerCountNote, PlayerCountTable, sortPlayerCounts, type PlayerCount } from '../components/habits/PlayerCountTable';
+import { MeetingListNote, MeetingNote, PlayerCountChoice, PlayerCountNote, PlayerCountTable, sortPlayerCounts, type PlayerCount } from '../components/habits/PlayerCountTable';
 import { MissingShots, ShooterChoice, ShooterNote, ShooterTable, sortShooters, type ShooterView } from '../components/habits/ShooterTable';
 import { UpcomingCounts, upcomingCounts } from '../components/habits/UpcomingCounts';
 import { SearchField } from '../components/SearchField';
@@ -30,16 +30,19 @@ import { dayName } from '../domain/count-bets';
 import { comingFavourites } from '../domain/favourites';
 import { COUNT_NAMES, groupKeys, groupsIn, TRAITS, traitValue, type CountStat, type HabitTeam, type TraitGroup, type TraitKey } from '../domain/habits';
 import { matchDetailPath } from '../domain/match-route';
+import { MEETING_LINE, meetingChance } from '../domain/player-meeting';
 import type { ScheduledMatch } from '../domain/types';
 
 const PAGE = 40;
+/** A chance further away than this would be counted again many times before the match. */
+const SOON = 7 * 24 * 3_600_000;
 
 function nextMatches(matches: ScheduledMatch[], now: number) {
-  const next = new Map<string, { note: string; to: string }>();
+  const next = new Map<string, { note: string; to: string; side: 'home' | 'away'; opponent: string | null; soon: boolean }>();
   for (const match of matches) {
     if (!match.startTime || match.state === 'finished' || Date.parse(match.startTime) < now) continue;
-    for (const [team, against] of [[match.homeTeamKey, `hemma mot ${match.awayTeamName}`], [match.awayTeamKey, `borta mot ${match.homeTeamName}`]] as const) {
-      if (team && !next.has(team)) next.set(team, { note: `${dayName(match.startTime)} ${against}`, to: matchDetailPath(match.matchKey) });
+    for (const [team, against, side, opponent] of [[match.homeTeamKey, `hemma mot ${match.awayTeamName}`, 'home', match.awayTeamKey], [match.awayTeamKey, `borta mot ${match.homeTeamName}`, 'away', match.homeTeamKey]] as const) {
+      if (team && !next.has(team)) next.set(team, { note: `${dayName(match.startTime)} ${against}`, to: matchDetailPath(match.matchKey), side, opponent, soon: Date.parse(match.startTime) - now < SOON });
     }
   }
   return next;
@@ -114,7 +117,10 @@ export function StatisticsPage() {
   const against = params.get('mal') === 'emot';
   const stat = (Object.keys(COUNT_NAMES) as CountStat[]).find((key) => key === params.get('antal')) ?? 'offsides';
   const view: ShooterView = params.get('skott') === 'mal' ? 'onTarget' : 'shot';
-  const line = { '1.5': 1.5, '2.5': 2.5 }[params.get('lina') ?? ''] ?? 0.5;
+  // Opens on the line that has a chance against the next opponent.
+  const meeting = fouls && (counted === 'fouls' || counted === 'fouled') ? counted : null;
+  const firstLine = meeting ? MEETING_LINE : 0.5;
+  const line = { '0.5': 0.5, '1.5': 1.5, '2.5': 2.5 }[params.get('lina') ?? ''] ?? firstLine;
   const group: TraitGroup = ({ kort: 'cards', stil: 'style' } as const)[params.get('vanor') ?? ''] ?? 'shots';
   const league = params.get('liga') ?? '';
   const change = (key: string, value: string) => {
@@ -137,8 +143,13 @@ export function StatisticsPage() {
     ? sortBooked(teams.flatMap((team) => (team.habits.booked ?? []).map((player) => ({ player, teamName: team.teamName, teamKey: team.teamKey, ...next.get(team.teamKey) })))
       .filter((row) => named(row.player.name, row.teamName)))
     : [];
+  const habitsOf = new Map(fouls ? all.map((team) => [team.teamKey, team.habits]) : []);
   const counts = fouls
-    ? sortPlayerCounts(teams.flatMap((team) => (team.habits.players ?? []).map((player) => ({ player, teamName: team.teamName, teamKey: team.teamKey, ...next.get(team.teamKey) })))
+    ? sortPlayerCounts(teams.flatMap((team) => {
+      const match = next.get(team.teamKey);
+      return (team.habits.players ?? []).map((player) => ({ player, teamName: team.teamName, teamKey: team.teamKey, ...(match && { note: match.note, to: match.to }),
+        chance: meeting && line === MEETING_LINE && match?.soon ? meetingChance(player, meeting, match.side, habitsOf.get(match.opponent ?? '')) : null }));
+    })
       .filter((row) => named(row.player.name, row.teamName)), counted, line)
     : [];
   // Nothing to choose until the statistics per player have been fetched.
@@ -160,7 +171,7 @@ export function StatisticsPage() {
         {lucky && <Choice label="Gjorda eller insläppta mål" value={against ? 'emot' : ''} onChange={(value) => change('mal', value)} options={[['', 'Gjorda mål'], ['emot', 'Insläppta mål']]} />}
         {!players && !cards && !fouls && !coming && !lucky && !measured && groups.length > 1 && <Choice label="Vilka vanor" value={group} onChange={(value) => change('vanor', { shots: '', style: 'stil', cards: 'kort' }[value])} options={groups} />}
         {cards && <Choice label="Vad om korten" value={part} onChange={(value) => change('del', value)} options={CARD_PARTS} />}
-        {fouls && <PlayerCountChoice players={all.flatMap((team) => team.habits.players ?? [])} stat={counted} onStat={(value) => change('raknar', { fouls: '', fouled: 'foulad', tackles: 'tacklingar', keyPasses: 'passar', assists: 'assist' }[value])} line={line} onLine={(value) => change('lina', value === 0.5 ? '' : String(value))} />}
+        {fouls && <PlayerCountChoice players={all.flatMap((team) => team.habits.players ?? [])} stat={counted} onStat={(value) => change('raknar', { fouls: '', fouled: 'foulad', tackles: 'tacklingar', keyPasses: 'passar', assists: 'assist' }[value])} line={line} onLine={(value) => change('lina', value === firstLine ? '' : String(value))} />}
         {players && <ShooterChoice view={view} onView={(value) => change('skott', value === 'shot' ? '' : 'mal')} line={line} onLine={(value) => change('lina', value === 0.5 ? '' : String(value))} />}
         {!measured && leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || cards || fouls || coming || lucky) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
         {(players || fouls || (cards && !part)) && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}
@@ -185,6 +196,7 @@ export function StatisticsPage() {
             : fouls ? (counts.length ? <>
               <PlayerCountTable stat={counted} line={line} rows={counts.slice(0, limit)} />
               {counts.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
+              {meeting && counts.some((row) => row.chance !== null) && <><MeetingNote /><MeetingListNote stat={meeting} /></>}
               <PlayerCountNote stat={counted} />
             </> : <StateNotice state="empty" title={word ? 'Ingen träff' : 'Inget att visa just nu'} detail={word ? 'Ändra sökningen eller välj en annan liga.' : 'Statistiken per spelare är inte hämtad för den här ligan än.'} />)
             : players ? (shooters.length ? <>
