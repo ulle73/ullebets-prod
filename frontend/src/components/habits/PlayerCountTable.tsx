@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { count } from '../../domain/count-bets';
 import { share as percentOf, type PlayerCounts } from '../../domain/habits';
+import type { MeetingCount } from '../../domain/player-meeting';
 import { Choice } from '../Choice';
 import { POSITIONS } from './ShooterTable';
 
-export type PlayerCount = 'fouls' | 'fouled' | 'tackles' | 'keyPasses' | 'assists';
+export type PlayerCount = 'fouls' | 'fouled' | 'tackles' | 'offsides' | 'keyPasses' | 'assists';
 export interface PlayerCountRow { player: PlayerCounts; teamName?: string | null; teamKey?: string; note?: string; to?: string; /** Will not play. */ out?: boolean; /** Chance to go over the line in one certain match. */ chance?: number | null; }
 
-const NAMES: Record<PlayerCount, string> = { fouls: 'Fouls', fouled: 'Blir foulad', tackles: 'Tacklingar', keyPasses: 'Passar till skott', assists: 'Assist' };
-const PASSES = ['keyPasses', 'assists'];
+const NAMES: Record<PlayerCount, string> = { fouls: 'Fouls', fouled: 'Blir foulad', tackles: 'Tacklingar', offsides: 'Offside', keyPasses: 'Passar till skott', assists: 'Assist' };
+// In every profile. The others are offered once they have been counted.
+const ALWAYS = ['fouls', 'fouled', 'tackles'];
 const counts = (row: PlayerCountRow, stat: PlayerCount) => row.player[stat] ?? [];
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const mean = (row: PlayerCountRow, stat: PlayerCount) => sum(counts(row, stat)) / row.player.matches;
@@ -21,16 +23,16 @@ export function sortPlayerCounts(rows: PlayerCountRow[], stat: PlayerCount, line
 }
 
 export function usePlayerCountChoice(firstLine = 0.5) {
-  const [stat, onStat] = useState<PlayerCount>('fouls');
+  const [stat, setStat] = useState<PlayerCount>('fouls');
   const [line, onLine] = useState(firstLine);
-  return { stat, onStat, line, onLine };
+  // Two offsides by the same player are rare: 1 in 50.
+  return { stat, onStat: (next: PlayerCount) => { setStat(next); if (next === 'offsides') onLine(0.5); }, line, onLine };
 }
 
 export function PlayerCountChoice({ stat, onStat, line, onLine, players }: { players: PlayerCounts[]; stat: PlayerCount; onStat: (stat: PlayerCount) => void; line: number; onLine: (line: number) => void }) {
-  const passes = players.some((player) => player.keyPasses);
   return (
     <div className="shooter-choice">
-      <Choice label="Vad som räknas" value={stat} onChange={onStat} options={(Object.entries(NAMES) as [PlayerCount, string][]).filter(([key]) => passes || !PASSES.includes(key))} />
+      <Choice label="Vad som räknas" value={stat} onChange={onStat} options={(Object.entries(NAMES) as [PlayerCount, string][]).filter(([key]) => ALWAYS.includes(key) || players.some((player) => player[key]))} />
       <Choice label="Lina" value={String(line)} onChange={(value) => onLine(Number(value))} options={[['0.5', 'Över 0,5'], ['1.5', 'Över 1,5'], ['2.5', 'Över 2,5']]} />
     </div>
   );
@@ -69,9 +71,9 @@ export function PlayerCountTable({ rows, stat, line, title, tone, most }: { rows
   );
 }
 
-/** scripts/offline_v2/test_player_fouls.py and test_assists.py: over 0.5 for the fifth of the players expected to do most and least of it, in 965 later matches. */
+/** scripts/offline_v2/test_player_fouls.py, test_player_kinds.py and test_assists.py: over 0.5 for the fifth of the players expected to do most and least of it, in 965 later matches. */
 const LASTS: Record<PlayerCount, [most: number, least: number, what: string]> = { fouls: [67, 26, 'gjorde minst en foul'], fouled: [67, 25, 'blev foulade minst en gång'], tackles: [78, 20, 'gjorde minst en tackling'],
-  keyPasses: [72, 26, 'passade fram till minst ett skott'], assists: [14, 3, 'gjorde assist'] };
+  keyPasses: [72, 26, 'passade fram till minst ett skott'], assists: [14, 3, 'gjorde assist'], offsides: [24, 3, 'var offside minst en gång'] };
 
 /** Test 5 in the same script: the 40 highest chances in each of 15 weeks, which is what the first page of the list shows. */
 export function MeetingListNote({ stat }: { stat: 'fouls' | 'fouled' }) {
@@ -80,7 +82,8 @@ export function MeetingListNote({ stat }: { stat: 'fouls' | 'fouled' }) {
 }
 
 /** What the opponent means for fouls, and what the chance is worth (scripts/offline_v2/test_player_meeting.py). */
-export function MeetingNote() {
+export function MeetingNote({ stat }: { stat: MeetingCount }) {
+  if (stat === 'offsides') return <p className="habit-note"><strong>Chans nu</strong> är chansen till minst en offside i matchen, om spelaren är med. Den räknar in motståndaren: vissa lag fångar anfallare i offside oftare än andra. Den har prövats på 948 matcher men inte jämförts med oddsen. Spelare med under 30 minuter per match får ingen chans, för där höll den inte.</p>;
   return <p className="habit-note"><strong>Chans nu</strong> är chansen till minst två i matchen, om spelaren är med. Den räknar in motståndaren: vissa lag foulas oftare och vissa foular mer. Den har prövats på 945 matcher. För andra linor och för tacklingar höll det inte tillräckligt bra, så där visar vi ingen chans. Inte heller för fouls av spelare med under 30 minuter i snitt.</p>;
 }
 

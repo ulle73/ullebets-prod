@@ -65,6 +65,13 @@ describe('statistics page', () => {
     expect(screen.queryByRole('columnheader', { name: 'Skott' })).toBeNull();
   });
 
+  it('puts the habit a link asks for first, sorted by it', async () => {
+    const changing = teams.map((row, index) => ({ ...row, habits: { ...row.habits, traits: { ...row.habits.traits, newStarters: trait(index ? 1.2 : 4.6, 2.5, true, index ? 20 : 1) } } }));
+    renderApp('/statistik?vanor=stil&forst=elvan', { ...responses, '/api/v1/habits': { ...habits, teams: changing } });
+    expect((await screen.findAllByRole('columnheader')).map((cell) => cell.textContent)).toEqual(['Lag', 'Nya i elvan', 'Kontringar']);
+    expect(screen.getAllByRole('rowheader')[0]).toHaveTextContent('Everton');
+  });
+
   it('says that the style of play rests on old matches, but not the numbers that need no shot data', async () => {
     const mapless = teams.map((row) => ({ ...row, habits: { ...row.habits, shotMaps: { have: 4, of: 10 }, traits: { ...row.habits.traits, xg: trait(1.62, 1.4, false, 4), possession: trait(58, 50, true, 2) } } }));
     renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: mapless } });

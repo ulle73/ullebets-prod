@@ -1,5 +1,5 @@
 from tests.v2.test_team_habits import league
-from ullebets_v2.teamprofiles.players import load_player_stats, player_counts
+from ullebets_v2.teamprofiles.players import load_player_stats, new_starters, player_counts
 from ullebets_v2.teamprofiles.service import build_teamprofile_docs
 
 
@@ -61,3 +61,40 @@ def test_reads_only_the_fields_in_use():
     assert len(load_player_stats({"raw_player_stats": Collection()}, {f"m{n}" for n in range(60)})) == 60
     assert [len(query["match_key"]["$in"]) for query, _ in asked] == [50, 10]
     assert asked[0][1]["home.statistics.totalTackle"] == 1 and "home.statistics" not in asked[0][1]
+
+
+def elevens(results: list[dict], fresh: int) -> list[dict]:
+    """Every team starts with players 0 to 10, but team a swaps `fresh` of them in every second of its matches."""
+    rows, played = [], {}
+    for result in results:
+        sides = {}
+        for side in ("home", "away"):
+            team = result[f"{side}_team_key"]
+            played[team] = number = played.get(team, 0) + 1
+            swapped = fresh if team == "a" and number % 2 else 0
+            sides[side] = [{"player_id": n + 100 * (n < swapped), "substitute": False, "statistics": {"minutesPlayed": 90}} for n in range(11)] + [
+                {"player_id": 50, "substitute": True, "statistics": {"minutesPlayed": 10}}]
+        rows.append({"match_key": result["match_key"], **sides})
+    return rows
+
+
+def test_new_starters_are_counted_from_the_match_before():
+    results = league()[0]
+    rows = new_starters(results, elevens(results, 4))
+    assert {row[0] for row in rows["a"]} == {4.0} and {row[0] for row in rows["b"]} == {0.0}
+    # A match without players, or a long break, has nothing before it to compare with.
+    hole = [row for row in elevens(results, 4) if row["match_key"] != results[len(results) // 2]["match_key"]]
+    assert len(new_starters(results, hole)["a"]) + len(new_starters(results, hole)["b"]) < len(rows["a"]) + len(rows["b"])
+    apart = [{**row, "start_time": row["start_time"] + 30 * index * (results[1]["start_time"] - results[0]["start_time"])} for index, row in enumerate(results)]
+    assert not any(new_starters(apart, elevens(results, 4)).values())
+
+
+def test_profiles_rank_the_team_that_changes_most():
+    results, stats, shots, goals = league()
+    docs = build_teamprofile_docs(
+        match_stats_canonical=[{"match_key": k[0], "stat_key": k[1], "period": k[2], "scope": k[3], "actual_value": v} for k, v in stats.items()],
+        match_results_canonical=results, support_docs={"teams": [], "leagues": []}, raw_player_stats=elevens(results, 4),
+        raw_incidents=[{"match_key": k, "payload": v} for k, v in goals.items()], raw_shotmaps=[{"match_key": k, "payload": v} for k, v in shots.items()])
+    traits = {doc["team_key"]: doc["specials"]["habits"]["traits"] for doc in docs}
+    assert traits["a"]["newStarters"]["rank"] == 1 and traits["a"]["newStarters"]["value"] > 3.5 and traits["a"]["newStarters"]["clear"]
+    assert traits["b"]["newStarters"]["value"] < 0.5

@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Offsides per player with the opponent, new starters, shots after throw-ins, and five more claims
+
+Status: offsides per player `VERIFIED` offline, also with the opponent; new starters and shots after throw-ins last `VERIFIED`. Local, not published. The pages show the new numbers only after
+a publishing and a rebuild of the profiles, both of which need the user's yes. `statistics` in the profiles, which the models read, is unchanged (test).
+
+- `scripts/offline_v2/test_player_kinds.py` (new, read only, rules written before the only run), 17,098 players in 688 later matches, over 0.5: headers z 13.5, beyond the number of shots z 12.4,
+  worst fifth 3.5 points off, `FAILED` on the limit of 3; outside the box z 16.0 and 9.8, worst 5.1, `FAILED` (over 1.5 passed); before the break z 12.2 but only 1.1 beyond the number of shots, `FAILED`;
+  offsides z 6.5, worst 1.5, `PASSED`. So only offsides got a place among the player counts. The gate was not moved. That headers and long shots last is told as claims, with the fifths.
+- `scripts/offline_v2/test_player_offsides.py` (new, one run), 22,574 players in 948 matches: the opponent adds z 4.03, worst fifth 1.5, `PASSED`. Hardest against easiest fifth of opponents 9.1 and 15.2 %
+  real, 7.3 and 14.1 % forecast. Under 30 minutes a match 12.4 against 9.2: no chance shown. The 40 highest a week 46.5 against 40.6: no chance in the list over all leagues, only on the match page.
+- `scripts/offline_v2/test_squad_habits.py` (new; the weight of the team's own mean was added after the first run, before its own): new starters z 12.2, trust 7; shots after throw-ins z 7.9, trust 10;
+  different shooters per shot z 9.9 but it follows how much the team shoots, so not shown; starters off before minute 60 z 2.6 `FAILED`.
+  Rest: 101 teams, +0.77 new starters [+0.49, +1.06] after 4 days or less against 6 to 8 (3.16 and 2.29). League matches only, so European weeks are not seen.
+- Changed: `teamprofiles/players.py` (`offsides`, `new_starters`), `teamprofiles/habits.py` (`throwInShots`, `newStarters`), `service.py`; `player-meeting.ts`, `PlayerCountTable.tsx`, `MatchHabits.tsx`,
+  `StatisticsPage.tsx` (a link can ask for one habit, `forst=elvan|inkast|offside`, which is then first and sorted by), `habits.ts`, five claims in `beliefs.ts`, `docs/basta-sidan.md`.
+- Checked with the new numbers worked out from the database, read only: 152 teams, 2,347 players. Most new starters Celta Vigo 5.0, fewest Wellington Phoenix 0.5; most shots after throw-ins Leeds United and Brentford 1.6.
+  Five addresses at 320 and 1240 px, looked at at 374 and 1140: none wider than the screen, no console errors.
+- Tests: Python 1,144 passed (386+205+258+295), frontend 257 passed, types, lint and build clean.
+- Unproven: any value against odds on offsides. Next justified test: headers and shots from outside the box again unchanged, fitted on more early matches, when 600 new matches are stored.
+
 ### 2026-12-27 - "Stämmer det?" shows twelve claims first
 
 Status: `VERIFIED` locally, not published. No numbers changed.

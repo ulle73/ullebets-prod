@@ -1,6 +1,6 @@
 export type TraitKey = 'shots' | 'shotsAgainst' | 'setPieceShare' | 'headerShare' | 'counters' | 'earlyShots' | 'earlyShotsAgainst' | 'boxShareAgainst' | 'firstGoal'
   | 'xg' | 'xgAgainst' | 'onTarget' | 'onTargetAgainst' | 'bigChances' | 'corners' | 'cornersAgainst' | 'possession'
-  | 'fouls' | 'foulsAgainst' | 'yellowCardsAgainst' | 'offsidesAgainst';
+  | 'throwInShots' | 'newStarters' | 'fouls' | 'foulsAgainst' | 'yellowCardsAgainst' | 'offsidesAgainst';
 export type TraitGroup = 'shots' | 'style' | 'cards';
 export type FormStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
 
@@ -84,6 +84,8 @@ export interface PlayerCounts {
   /** Passes that led to a shot, and assists. Missing in profiles from before 27 December 2026. */
   keyPasses?: number[];
   assists?: number[];
+  /** Missing in profiles from before offsides were counted per player. */
+  offsides?: number[];
 }
 
 export interface TeamHabits {
@@ -118,7 +120,7 @@ export interface HabitsResponse { leagues: HabitsLeague[]; teams: HabitTeam[]; }
 /** Habits of the same kin say nearly the same thing, so only the strongest is told as a finding. */
 export interface TraitText { group?: TraitGroup; kin?: 'attack' | 'defence'; label: string; short: string; share?: boolean; digits?: number; unit?: string; high: string; low: string; }
 
-/** Only habits that were shown to last from match to match (scripts/offline_v2/test_team_habits.py and test_more_team_habits.py). */
+/** Only habits that were shown to last from match to match (scripts/offline_v2/test_team_habits.py, test_more_team_habits.py and test_squad_habits.py). */
 export const TRAITS: Record<TraitKey, TraitText> = {
   shots: { kin: 'attack', label: 'Skott per match', short: 'Skott', high: 'skjuter mycket', low: 'skjuter lite' },
   shotsAgainst: { kin: 'defence', label: 'Skott emot per match', short: 'Skott emot', high: 'släpper till många skott', low: 'släpper till få skott' },
@@ -134,8 +136,10 @@ export const TRAITS: Record<TraitKey, TraitText> = {
   earlyShotsAgainst: { group: 'style', label: 'Skott emot första 15 minuterna', short: 'Tidiga emot', high: 'släpper till skott tidigt, första kvarten', low: 'håller tätt tidigt, skott emot första kvarten' },
   counters: { group: 'style', label: 'Skott på kontringar', short: 'Kontringar', high: 'kontrar mycket, skott på kontringar', low: 'kontrar sällan, skott på kontringar' },
   setPieceShare: { group: 'style', label: 'Skott från fasta situationer', short: 'Fasta', share: true, high: 'lever på fasta situationer, andel av skotten', low: 'får få skott från fasta situationer, andel av skotten' },
+  throwInShots: { group: 'style', label: 'Skott efter inkast', short: 'Inkast', high: 'gör inkasten farliga, skott efter inkast', low: 'får sällan skott efter inkast' },
   headerShare: { group: 'style', label: 'Skott med huvudet', short: 'Nickar', share: true, high: 'nickar ofta mot mål, andel av skotten', low: 'nickar sällan mot mål, andel av skotten' },
   boxShareAgainst: { group: 'style', label: 'Motståndarnas skott från straffområdet', short: 'Emot i boxen', share: true, high: 'släpper in motståndarna i straffområdet, andel av skotten emot', low: 'håller motståndarna utanför straffområdet, andel av skotten emot' },
+  newStarters: { group: 'style', label: 'Nya i startelvan från match till match', short: 'Nya i elvan', high: 'byter ofta i startelvan, nya spelare från match till match', low: 'startar nästan med samma elva varje match, nya spelare' },
   firstGoal: { group: 'style', label: 'Gör matchens första mål', short: 'Första målet', share: true, high: 'gör ofta matchens första mål', low: 'gör sällan matchens första mål' },
   fouls: { group: 'cards', label: 'Fouls per match', short: 'Fouls', high: 'gör många fouls', low: 'gör få fouls' },
   foulsAgainst: { group: 'cards', label: 'Motståndarnas fouls', short: 'Fouls emot', high: 'blir ofta foulade', low: 'blir sällan foulade' },
@@ -164,7 +168,7 @@ export const hasNoShots = (habits: TeamHabits | null | undefined) => habits?.sho
 export function findings(teamName: string, habits: TeamHabits | null | undefined): Finding[] {
   return TRAIT_KEYS.flatMap((key) => {
     const trait = habits?.traits[key];
-    if (!trait?.clear || !trait.rank || !trait.teams || (TRAITS[key].group === 'style' && lacksShotData(habits))) return [];
+    if (!trait?.clear || !trait.rank || !trait.teams || (TRAITS[key].group === 'style' && key !== 'newStarters' && lacksShotData(habits))) return [];
     const high = trait.value > trait.leagueAverage;
     const place = high ? trait.rank : trait.rankLow ?? trait.teams + 1 - trait.rank;
     const rank = place === 1 ? (high ? 'mest i ligan' : 'minst i ligan') : `${place}:e ${high ? 'mest' : 'minst'} i ligan`;

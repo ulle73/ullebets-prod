@@ -1,6 +1,6 @@
 # Vad "bäst" betyder
 
-Målet är den bästa fotbollsbettingsidan för våra nio ligor. Det går inte att bevisa, så här är målet omgjort till femton punkter som går att
+Målet är den bästa fotbollsbettingsidan för våra nio ligor. Det går inte att bevisa, så här är målet omgjort till sexton punkter som går att
 kontrollera. Målet är nått när vi har allt som någon av de jämförda sidorna har, och minst tre saker som ingen av dem skriver att de har.
 Antal ligor räknas inte: vi har bestämt att inte ha fler.
 
@@ -13,6 +13,7 @@ provat som kund. "Står inte" betyder inte att det saknas hos dem.
 | Hur ofta laget gått över en lina | Ja | Ja | Delvis | Ja | Ja |
 | Spelare: skott, skott på mål, kort | Ja | Ja | Delvis | Ja | Står inte |
 | Spelare: fouls och tacklingar | Ja | Ja | Delvis | Delvis | Står inte |
+| Spelare: offside, med chans mot motståndaren | Lokalt, inte publicerat | Inte kontrollerat | Inte kontrollerat | Inte kontrollerat | Inte kontrollerat |
 | Spelare: assist och passningar till skott | Publicerat 2026-12-27 | Ja | Delvis, assist | Står inte | Står inte |
 | Odds från flera spelbolag | **Delvis**: bet365 bredvid Unibet på få matcher, och marknadens chans att vinna | Ja | Står inte | Står inte | Ja |
 | Egen prognos eller rättvist odds | Ja | Ja | Står inte | Ja | Står inte |

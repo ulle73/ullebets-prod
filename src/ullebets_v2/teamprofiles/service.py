@@ -8,10 +8,10 @@ from zoneinfo import ZoneInfo
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.support.schemas import build_support_documents
-from ullebets_v2.teamprofiles.habits import _active_teams, build_team_habits
+from ullebets_v2.teamprofiles.habits import _active_teams, add_new_starters, build_team_habits
 from ullebets_v2.teamprofiles.persistence import persist_teamprofile_records
 from ullebets_v2.teamprofiles.places import places
-from ullebets_v2.teamprofiles.players import load_player_stats, player_counts
+from ullebets_v2.teamprofiles.players import load_player_stats, new_starters, player_counts
 from ullebets_v2.teamprofiles.reports import (
     build_teamprofile_audit_rows,
     build_teamprofile_health_rows,
@@ -352,6 +352,7 @@ def build_teamprofile_docs(
             for team_key, players in player_counts(rows, raw_player_stats).items():
                 if team_key in habits[league_key]:
                     habits[league_key][team_key]["players"] = players
+            add_new_starters(habits[league_key], rows, new_starters(rows, raw_player_stats))
     for profile in profile_docs:
         # Habits cover home and away matches together, so both profiles of a team carry the same block.
         profile["specials"]["habits"] = habits.get(str(profile["league_key"]), {}).get(str(profile["team_key"]))

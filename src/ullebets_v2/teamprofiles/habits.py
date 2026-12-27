@@ -48,11 +48,14 @@ HABITS: dict[str, tuple[str, int, bool, Callable[[dict[str, Any]], bool]]] = {
     "setPieceShare": ("for", 14, True, lambda s: s.get("situation") in SET_PIECES),
     "headerShare": ("for", 14, True, lambda s: s.get("bodyPart") == "head"),
     "counters": ("for", 20, False, lambda s: s.get("situation") == "fast-break"),
+    # scripts/offline_v2/test_squad_habits.py
+    "throwInShots": ("for", 10, False, lambda s: s.get("situation") == "throw-in-set-piece"),
     "earlyShots": ("for", 20, False, lambda s: (s.get("time") or 0) <= 15),
     "earlyShotsAgainst": ("against", 30, False, lambda s: (s.get("time") or 0) <= 15),
     "boxShareAgainst": ("against", 30, True, _in_box),
 }
 FIRST_GOAL_TRUST = 20
+NEW_STARTERS_TRUST = 7  # scripts/offline_v2/test_squad_habits.py
 # statistic -> matches needed before a team's own count, and what it draws from opponents, weigh as much as the league
 ZERO_WHEN_MISSING = ("yellowCards", "offsides")
 NEXT_COUNTS = {"fouls": (7, 14), "offsides": (45, 10), "yellowCards": (30, 20),
@@ -387,6 +390,15 @@ def _form(results: list[dict[str, Any]], stats: dict[tuple[str, str, str, str], 
             out[team][stat] = {"matches": len(last), "average": sum(m["value"] for m in last) / len(last),
                                "opponentNormal": against / len(last)}
     return out
+
+
+def add_new_starters(habits: dict[str, dict[str, Any]], results: list[dict[str, Any]], rows: dict[str, list[tuple[float, float, str]]]) -> None:
+    """How many of the starting eleven did not start the match before. Needs the players of each match, which the other habits do not."""
+    found: dict[str, dict[str, Any]] = {team: {} for team in rows}
+    _add_trait(found, "newStarters", rows, NEW_STARTERS_TRUST, _active_teams(results))
+    for team, trait in found.items():
+        if team in habits and trait["newStarters"]:
+            habits[team]["traits"]["newStarters"] = trait["newStarters"]
 
 
 def build_team_habits(

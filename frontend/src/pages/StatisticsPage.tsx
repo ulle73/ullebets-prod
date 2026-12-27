@@ -30,7 +30,7 @@ import { dayName } from '../domain/count-bets';
 import { comingFavourites } from '../domain/favourites';
 import { COUNT_NAMES, groupKeys, groupsIn, TRAITS, traitValue, type CountStat, type HabitTeam, type TraitGroup, type TraitKey } from '../domain/habits';
 import { matchDetailPath } from '../domain/match-route';
-import { MEETING_LINE, meetingChance } from '../domain/player-meeting';
+import { MEETING_LINES, meetingChance } from '../domain/player-meeting';
 import type { ScheduledMatch } from '../domain/types';
 
 const PAGE = 40;
@@ -48,8 +48,11 @@ function nextMatches(matches: ScheduledMatch[], now: number) {
   return next;
 }
 
-function TeamTable({ teams, group }: { teams: HabitTeam[]; group: TraitGroup }) {
-  const keys = groupKeys(group).filter((key) => teams.some((team) => team.habits.traits[key]));
+/** A link can ask for one habit: it is then sorted by and put first, or it would be off the side of a phone. */
+const FIRST_IN: Record<string, TraitKey> = { elvan: 'newStarters', inkast: 'throwInShots', offside: 'offsidesAgainst' };
+
+function TeamTable({ teams, group, first }: { teams: HabitTeam[]; group: TraitGroup; first?: TraitKey | undefined }) {
+  const keys = groupKeys(group).filter((key) => teams.some((team) => team.habits.traits[key])).sort((a, b) => Number(b === first) - Number(a === first));
   const [chosen, setSort] = useState<{ key: TraitKey; high: boolean }>({ key: keys[0] ?? groupKeys(group)[0]!, high: true });
   const sort = keys.includes(chosen.key) || !keys.length ? chosen : { key: keys[0]!, high: true };
   const value = (team: HabitTeam) => team.habits.traits[sort.key]?.value ?? (sort.high ? -Infinity : Infinity);
@@ -101,7 +104,7 @@ export function StatisticsPage() {
   const cards = params.get('visa') === 'kort';
   const part = cards ? CARD_PARTS.find(([key]) => key === params.get('del'))?.[0] ?? '' : '';
   const fouls = params.get('visa') === 'fouls';
-  const counted: PlayerCount = ({ foulad: 'fouled', tacklingar: 'tackles', passar: 'keyPasses', assist: 'assists' } as const)[params.get('raknar') ?? ''] ?? 'fouls';
+  const counted: PlayerCount = ({ foulad: 'fouled', tacklingar: 'tackles', offside: 'offsides', passar: 'keyPasses', assist: 'assists' } as const)[params.get('raknar') ?? ''] ?? 'fouls';
   const coming = params.get('visa') === 'matcher';
   const lucky = params.get('visa') === 'tur';
   const fees = params.get('visa') === 'avgift';
@@ -119,7 +122,7 @@ export function StatisticsPage() {
   const view: ShooterView = params.get('skott') === 'mal' ? 'onTarget' : 'shot';
   // Opens on the line that has a chance against the next opponent.
   const meeting = fouls && (counted === 'fouls' || counted === 'fouled') ? counted : null;
-  const firstLine = meeting ? MEETING_LINE : 0.5;
+  const firstLine = meeting ? MEETING_LINES[meeting] : 0.5;
   const line = { '0.5': 0.5, '1.5': 1.5, '2.5': 2.5 }[params.get('lina') ?? ''] ?? firstLine;
   const group: TraitGroup = ({ kort: 'cards', stil: 'style' } as const)[params.get('vanor') ?? ''] ?? 'shots';
   const league = params.get('liga') ?? '';
@@ -148,7 +151,7 @@ export function StatisticsPage() {
     ? sortPlayerCounts(teams.flatMap((team) => {
       const match = next.get(team.teamKey);
       return (team.habits.players ?? []).map((player) => ({ player, teamName: team.teamName, teamKey: team.teamKey, ...(match && { note: match.note, to: match.to }),
-        chance: meeting && line === MEETING_LINE && match?.soon ? meetingChance(player, meeting, match.side, habitsOf.get(match.opponent ?? '')) : null }));
+        chance: meeting && line === MEETING_LINES[meeting] && match?.soon ? meetingChance(player, meeting, match.side, habitsOf.get(match.opponent ?? '')) : null }));
     })
       .filter((row) => named(row.player.name, row.teamName)), counted, line)
     : [];
@@ -163,7 +166,7 @@ export function StatisticsPage() {
     <div className="page-stack bets-page">
       <header className="bets-header">
         <PageTitle name="Statistik" /><h1>Statistik</h1>
-        <p>{favourites ? 'Det här brukar favoriten få mer eller mindre av än motståndaren.' : timing ? 'Blir oddset bättre eller sämre om du väntar?' : pairs ? 'Vilka spel i samma match går in tillsammans? För dig som kombinerar.' : leads ? 'Så slutar matchen, vem som gör nästa mål och hur mycket som är kvar vid varje tidpunkt.' : compared ? 'Så skiljer sig ligorna åt i mål, hörnor, kort och skott.' : beliefs ? 'Vanliga sanningar om fotboll och spel, prövade mot våra egna matcher.' : fees ? 'Så mycket tar Unibet på varje sorts spel, räknat ur oddsen.' : lucky ? 'Lagen vars mål skiljer sig mest från chanserna de skapat eller släppt till.' : coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : part === 'orsaker' ? 'Fouls, protester eller maskning, och hur ställningen i matchen ändrar det.' : part === 'domare' ? 'Hur ofta domarna i våra matcher visar kort.' : cards ? 'Spelarna som oftast får gult eller rött kort.' : fouls ? 'Vilka som foular, blir foulade, tacklar och passar fram till skott mest.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
+        <p>{favourites ? 'Det här brukar favoriten få mer eller mindre av än motståndaren.' : timing ? 'Blir oddset bättre eller sämre om du väntar?' : pairs ? 'Vilka spel i samma match går in tillsammans? För dig som kombinerar.' : leads ? 'Så slutar matchen, vem som gör nästa mål och hur mycket som är kvar vid varje tidpunkt.' : compared ? 'Så skiljer sig ligorna åt i mål, hörnor, kort och skott.' : beliefs ? 'Vanliga sanningar om fotboll och spel, prövade mot våra egna matcher.' : fees ? 'Så mycket tar Unibet på varje sorts spel, räknat ur oddsen.' : lucky ? 'Lagen vars mål skiljer sig mest från chanserna de skapat eller släppt till.' : coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : part === 'orsaker' ? 'Fouls, protester eller maskning, och hur ställningen i matchen ändrar det.' : part === 'domare' ? 'Hur ofta domarna i våra matcher visar kort.' : cards ? 'Spelarna som oftast får gult eller rött kort.' : fouls ? 'Vilka som foular, blir foulade, tacklar, är offside och passar fram till skott mest.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
       </header>
       <div className="bet-filters">
         <GroupedChoice label="Vad som visas" value={favourites ? 'favoriter' : timing ? 'tidigt' : pairs ? 'kombinera' : leads ? 'ledningar' : compared ? 'ligor' : beliefs ? 'myter' : fees ? 'avgift' : lucky ? 'tur' : coming ? 'matcher' : cards ? 'kort' : fouls ? 'fouls' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} groups={views} />
@@ -171,7 +174,7 @@ export function StatisticsPage() {
         {lucky && <Choice label="Gjorda eller insläppta mål" value={against ? 'emot' : ''} onChange={(value) => change('mal', value)} options={[['', 'Gjorda mål'], ['emot', 'Insläppta mål']]} />}
         {!players && !cards && !fouls && !coming && !lucky && !measured && groups.length > 1 && <Choice label="Vilka vanor" value={group} onChange={(value) => change('vanor', { shots: '', style: 'stil', cards: 'kort' }[value])} options={groups} />}
         {cards && <Choice label="Vad om korten" value={part} onChange={(value) => change('del', value)} options={CARD_PARTS} />}
-        {fouls && <PlayerCountChoice players={all.flatMap((team) => team.habits.players ?? [])} stat={counted} onStat={(value) => change('raknar', { fouls: '', fouled: 'foulad', tackles: 'tacklingar', keyPasses: 'passar', assists: 'assist' }[value])} line={line} onLine={(value) => change('lina', value === firstLine ? '' : String(value))} />}
+        {fouls && <PlayerCountChoice players={all.flatMap((team) => team.habits.players ?? [])} stat={counted} onStat={(value) => change('raknar', { fouls: '', fouled: 'foulad', tackles: 'tacklingar', offsides: 'offside', keyPasses: 'passar', assists: 'assist' }[value])} line={line} onLine={(value) => change('lina', value === firstLine ? '' : String(value))} />}
         {players && <ShooterChoice view={view} onView={(value) => change('skott', value === 'shot' ? '' : 'mal')} line={line} onLine={(value) => change('lina', value === 0.5 ? '' : String(value))} />}
         {!measured && leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || cards || fouls || coming || lucky) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
         {(players || fouls || (cards && !part)) && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}
@@ -196,7 +199,7 @@ export function StatisticsPage() {
             : fouls ? (counts.length ? <>
               <PlayerCountTable stat={counted} line={line} rows={counts.slice(0, limit)} />
               {counts.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
-              {meeting && counts.some((row) => row.chance !== null) && <><MeetingNote /><MeetingListNote stat={meeting} /></>}
+              {meeting && counts.some((row) => row.chance !== null) && <><MeetingNote stat={meeting} /><MeetingListNote stat={meeting} /></>}
               <PlayerCountNote stat={counted} />
             </> : <StateNotice state="empty" title={word ? 'Ingen träff' : 'Inget att visa just nu'} detail={word ? 'Ändra sökningen eller välj en annan liga.' : 'Statistiken per spelare är inte hämtad för den här ligan än.'} />)
             : players ? (shooters.length ? <>
@@ -205,7 +208,7 @@ export function StatisticsPage() {
               {shooters.length > limit && <button type="button" className="bet-more" onClick={() => setLimit(limit + PAGE)}>Visa fler</button>}
               <ShooterNote line={line} shooters={shooters.map((row) => row.shooter)} />
             </> : word ? <StateNotice state="empty" title="Ingen träff" detail="Ändra sökningen eller välj en annan liga." /> : <StateNotice state="empty" title="Inget att visa just nu" detail="Skotten är inte hämtade för den här ligan än. Välj en annan liga." />)
-              : <>{group === 'style' && <MissingShots teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />}<TeamTable key={group} teams={teams} group={group} /><p className="habit-note">Färgad siffra: tydligt högre (<span className="habit-key is-high">blå</span>) eller lägre (<span className="habit-key is-low">orange</span>) än ligan. Övriga skillnader kan vara slump. Tryck på en rubrik för att sortera.</p></>}
+              : <>{group === 'style' && <MissingShots teams={teams.map((team) => ({ name: team.teamName ?? team.teamKey, habits: team.habits }))} />}<TeamTable key={group} teams={teams} group={group} first={FIRST_IN[params.get('forst') ?? '']} /><p className="habit-note">Färgad siffra: tydligt högre (<span className="habit-key is-high">blå</span>) eller lägre (<span className="habit-key is-low">orange</span>) än ligan. Övriga skillnader kan vara slump. Tryck på en rubrik för att sortera.</p></>}
     </div>
   );
 }

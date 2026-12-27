@@ -12,17 +12,17 @@ import { TeamKeys } from '../../components/habits/TeamKeys';
 import { Choice } from '../../components/Choice';
 import { expectedCounts, findings, groupsIn, type TraitGroup } from '../../domain/habits';
 import { lineupNote, type Lineup } from '../../domain/lineup';
-import { MEETING_LINE, meetingChance } from '../../domain/player-meeting';
+import { hasMeeting, MEETING_LINES, meetingChance } from '../../domain/player-meeting';
 
 /** What stands out, all habits side by side, form against the opponents met, and who shoots. */
 export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSide[]; lineup?: Lineup | null | undefined; played?: boolean }) {
   const choice = useShooterChoice();
   // The line that has a chance for this very match comes first.
-  const counted = usePlayerCountChoice(played ? 0.5 : MEETING_LINE);
+  const counted = usePlayerCountChoice(played ? 0.5 : MEETING_LINES.fouls);
   const [all, setAll] = useState(false);
   const [group, setGroup] = useState<TraitGroup>('shots');
   const [home, away] = (['home', 'away'] as const).map((tone) => sides.find((side) => side.tone === tone));
-  const meeting = !played && counted.line === MEETING_LINE && (counted.stat === 'fouls' || counted.stat === 'fouled') ? counted.stat : null;
+  const meeting = !played && hasMeeting(counted.stat) && counted.line === MEETING_LINES[counted.stat] ? counted.stat : null;
   const groups = groupsIn(sides.map((side) => side.habits));
   // The strongest of each team first, so one team cannot fill the list.
   const perTeam = sides.map((side) => findings(side.name, side.habits));
@@ -75,7 +75,7 @@ export function MatchHabits({ sides, lineup, played = false }: { sides: HabitSid
         <div className="shooter-tables">
           {sides.filter((side) => side.habits.players?.length).map((side) => <PlayerCountTable key={side.tone} title={side.name} tone={side.tone} stat={counted.stat} line={counted.line} most={5} rows={side.habits.players!.map((player) => ({ player, chance: meeting && meetingChance(player, meeting, side.tone, (side.tone === 'home' ? away : home)?.habits), ...lineupNote(lineup?.[side.tone], lineup?.confirmed ?? false, player.playerId) }))} />)}
         </div>
-        {meeting && home && away && <MeetingNote />}
+        {meeting && home && away && <MeetingNote stat={meeting} />}
         <PlayerCountNote stat={counted.stat} />
       </section>}
     </>

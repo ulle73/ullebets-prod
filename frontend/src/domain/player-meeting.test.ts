@@ -28,4 +28,12 @@ describe('meetingChance', () => {
     expect(meetingChance(player({ position: null }), 'fouls', 'home', team(0, 0))).toBeNull();
     expect(meetingChance(player({ minutes: [90, 90, 90, 90] }), 'fouls', 'home', team(0, 0))).toBeNull();
   });
+
+  it('has its own rule for offsides, and none until they have been counted', () => {
+    const rival = { nextCounts: { offsides: { home: 2, away: 1.8, own: 0, drawn: 1 } } } as unknown as TeamHabits;
+    expect(opponentPull('offsides', 'home', rival)).toBeCloseTo(1.5);
+    // By hand: -1.2963 + 0.0949 - 0.2537 ln 91 + 0.0981 + 3.3168 ln 1.4 + 1.2871 ln 1.5 = -0.6098
+    expect(meetingChance(player({ position: 'F', offsides: [1, 0, 1, 0, 0] }), 'offsides', 'home', rival)).toBeCloseTo(0.3521, 3);
+    expect(meetingChance(player({ position: 'F' }), 'offsides', 'home', rival)).toBeNull();
+  });
 });
