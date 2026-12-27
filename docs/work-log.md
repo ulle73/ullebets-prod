@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Referees fetched for 1,500 matches, and they do not help to forecast cards or fouls
+
+Status: publishing `VERIFIED`; the fetch `PARTIAL`, 1,500 stored and 410 of the oldest left; the forecast `FAILED`. The changes after the fetch are local, not published.
+
+- With the owner's yes: `git push`, `3867454..304c3b1`. Then only `scripts/forward_v2/capture_match_referees.py --write --days 0` from this machine, not the whole nightly job: first 20, then 1,486 asked,
+  1,480 stored, 1 without a referee (sofascore:16541565), 5 errors, stopped by itself. `match_referees`: 1,500 matches, 208 referees, no career counts.
+- Why it stopped: the quota. `sport-api-real-time` gives 500 calls a key and about a month. 11 of 15 keys answer, most were down at the reserve of 150, four are refused (403). About 1,700 calls left in all;
+  one key is renewed within a day, one within three days, the rest after 27 to 30 days. The lineup watch shares them (125 polls for 22 matches so far) and has a second provider. The margin until late January
+  is thin. This was not foreseen when the yes was asked for. The 410 should wait for the renewal.
+- `scripts/offline_v2/test_referees.py`, rules committed (`f9a6c00`) before any count per referee was seen. Judged on 677 matches from 2026-09-15, five earlier matches per referee in the middle.
+  Yellow cards: gain -0.031 a match, z -2.60, `FAILED`. Fouls: +0.0016, z 0.95, `FAILED`. The levels hold (worst 2.4 and 1.8 standard errors).
+- Weakness: only 27 matches were there to choose the pull on. So every pull was tried after the verdict, deciding nothing: best z 1.33 for cards and 2.74 for fouls, none reaches 3.
+  Strictest fifth against mildest, given the teams: cards 1.070 [0.959, 1.193], fouls 1.074 [1.019, 1.131]. A small effect on fouls is possible.
+- Decision: no own list of cards per referee, since the number did not last. The page of referees says what the test found, and one claim is added ("Domaren avgör hur många kort det blir", cannot be told).
+- Changed so that the quota lasts: the nightly step uses the referee the closing watch has already saved before kickoff and only asks for the rest (`known` in the summary).
+- Tests: Python 1,150 passed (392+205+258+295), frontend 257, types, lint and build clean. Looked at in 374 and 1120 px; at 320 px no page scroll once the desktop scroll bar is taken out.
+- Next justified test: the same script unchanged when the 410 are in and 600 more matches are played. It will be the second look.
+
 ### 2026-12-27 - The fetch of referees for finished matches is built, not run
 
 Status: code and tests `VERIFIED` locally; the fetch itself `NOT STARTED`. Not published, nothing written. The fetch and the publishing need the owner's yes.

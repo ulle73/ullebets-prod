@@ -33,7 +33,7 @@ export function Referees() {
         </table>
       </div>
       <p className="habit-note">{rows.length} domare som har dömt matcher vi följer. Fler kommer till efter hand. Siffrorna gäller hela karriären och alla tävlingar, så jämför helst domare från samma land.</p>
-      <p className="habit-note">Vi har inte kunnat testa om domaren hjälper till att förutsäga korten i nästa match. Det kräver några hundra matcher.</p>
+      <p className="habit-note">Se listan som bakgrund, inte som speltips. Vi har testat på 677 matcher om domarens tidigare matcher hos oss hjälper till att förutsäga korten i nästa. Det gjorde de inte säkert.</p>
     </section>
   );
 }

@@ -20,7 +20,7 @@ provat som kund. "Står inte" betyder inte att det saknas hos dem.
 | Alla egna spel redovisade, även förluster | Ja | Står inte | Delvis | Delvis | Står inte |
 | Spelen jämförda med stängningsoddset | Ja | Står inte | Står inte | Står inte | Står inte |
 | Startelvor | Ja | Ja | Står inte | Står inte | Står inte |
-| Domarstatistik | **Delvis**: gula och utvisningar för domarna vi har namn på, 20 stycken | Ja | Ja | Ja | Ja |
+| Domarstatistik | **Delvis**: gula och utvisningar för domarna vi har namn på, 22 stycken | Ja | Ja | Ja | Ja |
 | Statistik efter ställning | Ja | Står inte | Står inte | Står inte | Delvis |
 | Visar vad som inte går att förutsäga | Ja | Står inte | Står inte | Står inte | Står inte |
 | Följa lag | Ja | Står inte | Står inte | Ja | Står inte |
@@ -34,7 +34,7 @@ Läget: vi har två saker som ingen av dem skriver att de har (stängningsoddset
 | Fouls och tacklingar per spelare | Klart 2026-12-26: 1 534 matcher hämtade, visas på match, lag och statistik. Prövat: de håller i sig från match till match. Går inte att jämföra med Unibets foulodds, som ligger högre än vår räkning |
 | Spelarens chans mot just det här motståndet | Publicerat 2026-12-27. Chansen till minst två fouls, och att bli foulad minst två gånger, räknar in motståndaren. Prövat på 945 matcher. Finns på matchen och samlat för alla ligor under Statistik. Skott och tacklingar klarade inte provet och visas inte. Om andra sajter har det är inte kontrollerat |
 | Odds från flera spelbolag på alla matcher | bet365 hämtas redan, men gratisgränsen räcker till få matcher om dagen. Större plan kostar, kräver beslut |
-| Domarstatistik för alla domare | Namnen sparas sedan 26 december, listan växer med varje match. Bakåt kräver fler anrop |
+| Domarstatistik för alla domare | Vem som dömde är sparat för 1 500 matcher. Domarens tidigare matcher hjälpte inte till att förutsäga kort, så listan visar karriären och växer med varje match |
 | Aviseringar om nya spel som skickas ut | Kräver att besökaren lämnar mejl eller godkänner notiser, kräver beslut om personuppgifter |
 
 Uppdatera tabellen när en lucka stängs, med datum.

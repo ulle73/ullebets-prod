@@ -119,6 +119,20 @@ def study(stat: str, rows: list[dict]) -> None:
     one = {name: (t["seen"][late & (who == name)].sum() / plain[late & (who == name)].sum(), t["had"][late & (who == name)][0] / t["due"][late & (who == name)][0])
            for name in set(who[late]) if (late & (who == name)).sum() >= 3}
     pairs = np.array(list(one.values()))
+    # Added after the verdict and decides nothing: only 27 matches were there to choose the pull on, so would any pull have passed?
+    ids, rng = np.where(late)[0], np.random.default_rng(1)
+    tried = []
+    for p in (*PULLS, 160, 320):
+        model = t["mean"] * (t["had"] + p * usual) / (t["due"] + p * usual)
+        g = [loss(t["seen"][ids], m[ids] * t["seen"][ids].sum() / m[ids].sum()) for m in (t["mean"], model)]
+        g = g[0] - g[1]
+        tried.append(f"{p}: {g.mean() / (g.std(ddof=1) / np.sqrt(len(g))):+.2f}")
+    print("  after the verdict, z for every pull, set to the judged matches' level:", ", ".join(tried))
+    ranked = ids[np.argsort((t["had"] / t["due"])[ids])]
+    rate = lambda group: t["seen"][group].sum() / t["mean"][group].sum()  # noqa: E731
+    draws = [rate(rng.choice(ranked[-fifth:], fifth)) / rate(rng.choice(ranked[:fifth], fifth)) for _ in range(4000)]
+    low, high = np.percentile(draws, [2.5, 97.5])
+    print(f"  after the verdict, strictest fifth against mildest, given the teams: {rate(ranked[-fifth:]) / rate(ranked[:fifth]):.3f} [{low:.3f}, {high:.3f}]")
     print(f"  {len(pairs)} referees with three or more judged matches: before against after, correlation {np.corrcoef(pairs.T)[0, 1]:.2f}")
 
 

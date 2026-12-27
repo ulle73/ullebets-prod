@@ -59,3 +59,12 @@ def test_a_match_without_a_name_is_no_error_but_a_dead_source_stops_the_run():
 def test_the_nightly_job_only_looks_at_the_last_days():
     db = database(match(1, 30), match(2, 24 * 20))
     assert run(db, Source(), days=14, write=False)["asked"] == 1
+
+
+def test_does_not_ask_for_a_referee_saved_before_kickoff():
+    db, source = database(match(1, 30), match(2, 40)), Source()
+    db["raw_match_details"].rows = [{"match_key": "sofascore:1", "referee": {"id": 3, "name": "F. Ore", "games": 90}}]
+    result = run(db, source)
+    assert (result["known"], result["asked"], result["stored"]) == (1, 1, 2)
+    assert source.asked == ["2"]
+    assert db["match_referees"].rows[0]["referee_id"] == 3 and "games" not in db["match_referees"].rows[0]
