@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Players in form, the missing shooter with real line-ups, and the live site at desktop width
+
+Status: hot players `REJECTED` for fouls and being fouled, open for the rest. Missing shooter open: too few matches. Two claims added locally, not published. No model, data or API change.
+
+- Live site at 1240 px: 29 addresses, none wider than the screen, no console errors. This closes "not checked live: desktop width" in the entry below. Real phones still `UNPROVEN`.
+- `scripts/offline_v2/test_hot_player.py` (new, read only, rules written before the only run): 5,426 rows in 567 matches, judged on 2,722 in 225. Does the last three matches say more than the last ten?
+  No count passed (z -1.88 to 0.16, limit 3). Hottest fifth, last three over the ten, then more than expected in the next match: shots +69 %, +3.1 % [-5.6, +12.6] `OPEN`;
+  on target +124 %, +5.5 [-11.0, +23.4] `OPEN`; fouls +67 %, -2.6 [-11.5, +6.8] `NO`; fouled +75 %, -4.3 [-14.1, +6.6] `NO`; tackles +61 %, +5.0 [-4.6, +13.5] `OPEN`;
+  passes to a shot +79 %, +2.1 [-9.5, +14.7] `OPEN`. The site already counts the ten matches alike, so nothing needs to change.
+- `scripts/offline_v2/measure_missing_shooter_lineups.py` (new, read only, same shooter and limits as the blocked `measure_missing_shooter.py`): 72 matches without the shooter, 49 shooters, 650 with.
+  Ratio to expected: shots 0.949 [0.866, 1.041], on target 0.942 [0.824, 1.076], xG 0.983 [0.856, 1.128], goals 1.055 [0.852, 1.308]. All `OPEN`.
+  The others together 14.5 shots against 12.5 expected, z 3.09, but partly because one more player is counted, and no match lies before the split, so the rule gives `OPEN`.
+  The next shooter 2.15 against 2.08 `OPEN`. The placebo found nothing beyond 2 z.
+- Goalkeeper saves were looked at again: already `REJECTED`, not rerun.
+- Tests: frontend 254 passed, types, lint and build clean. Python tests not rerun: two offline scripts added. The two claims were not looked at in a browser.
+- Next justified test: the missing shooter again unchanged at about 250 matches without one; hot players when 600 more matches are stored.
+
 ### 2026-12-27 - Published: 8 commits, team profiles rebuilt, checked on the live site
 
 Status: `VERIFIED` on the live site. The user approved publishing and rebuilding the profiles. "Best site" `UNPROVEN`: no visitor's use has been looked at.
