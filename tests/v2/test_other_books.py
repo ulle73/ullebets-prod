@@ -9,11 +9,11 @@ pytest.importorskip("pandas")
 
 from scripts.forward_v2 import collect_other_books as job, report_other_books as report
 from tests.v2.test_average_model import average
-from ullebets_v2.ev_model import average_model as am, other_books_model as om
+from ullebets_v2.ev_model import average_model as am, bet365_model as bm, other_books_model as om
 from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.odds import other_books as ob, other_books_format as fmt
 from ullebets_v2.storage.collections import (
-    CANONICAL_COLLECTION_NAMES, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, FIXTURES_CANONICAL, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
+    BET365_TIPS, CANONICAL_COLLECTION_NAMES, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, FIXTURES_CANONICAL, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
 )
 from ullebets_v2.storage.indexes import build_core_index_plan
 
@@ -511,5 +511,79 @@ def test_a_reading_of_goals_alone_starts_no_decision(monkeypatch):
 
 
 def test_the_new_collections_are_known_and_indexed():
-    mine = {RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS}
+    mine = {RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, BET365_TIPS}
     assert mine <= set(CANONICAL_COLLECTION_NAMES) and mine <= {r["collection"] for r in build_core_index_plan()}
+
+
+def line365(mean, scope="home"):
+    """One line close to even, as bet365 sells it."""
+    line = math.floor(mean) + .5
+    p = over(line, mean, LEARNED["team_spread"])
+    return dict(scope=scope, line=line, over=1 / (p + .04), under=1 / (1 - p + .04))
+
+
+def test_bets_at_bet365_go_both_ways_and_need_a_gap():
+    go = lambda mean, stat="totalShots", odds=None: bm.decide(stat, [line365(mean) | (odds or {})], {stat: SAVED["totalShots"]}, LEARNED, (1., 1.), 24., "first")  # our forecast is 13
+    same = go(13.)  # no gap, so our chance is bet365's own and nothing is worth its margin
+    assert same["bet"] is None and same["quotes"][0]["blend"] == pytest.approx(over(13.5, 13, LEARNED["team_spread"])) and same["quotes"][0]["market_mean"] == pytest.approx(13)
+    low, high = go(10.)["bet"], go(17.)["bet"]
+    assert (low["side"], high["side"]) == ("over", "under") and high["probability"] == pytest.approx(1 - go(17.)["quotes"][0]["blend"])
+    assert high["ev"] == pytest.approx(high["probability"] * high["odds"] - 1) and high["ev"] > 0
+    assert go(17., "cornerKicks")["bet"] is None and go(17., "cornerKicks")["quotes"]
+    assert go(17., odds=dict(under=1.45))["bet"] is None and go(17., odds=dict(under=None)) == dict(quotes=[], bet=None)
+
+
+def bet365_world(three=True):
+    """A stored bet365 reading, with or without Pinnacle's goals."""
+    rows = ob.price_rows(KEY, dict(bet365=dict(three={}, totals=[], changed=None, ladders=dict(totalShots=[line365(18.)]))), "now", NOW, ob.BET365)
+    if three:
+        rows += ob.price_rows(KEY, dict(pinnacle=dict(three={"1": 2.1, "X": 3.5, "2": 3.6}, totals=[(2.5, 1.9, 1.95)], changed=None, ladders={})), "now", NOW - timedelta(hours=1), ob.PINNACLE)
+    return Database({FIXTURES_CANONICAL: Table([fixture()]), OTHER_BOOK_PRICES: Table(rows)})
+
+
+def test_the_job_stores_bet365_decisions_without_unibet():
+    go = lambda db, write=True, at=NOW + timedelta(minutes=1): job.place_bet365(db, at, write=write, model=average(matches={KEY: SAVED}), clock=lambda: at)
+    db = bet365_world()
+    assert len(go(db, write=False)) == 1 and db[BET365_TIPS].rows == []
+    (tip,) = go(db)
+    assert tip["bet"]["side"] == "under" and tip["observed_at"] == NOW and tip["goals_from"] == "pinnacle" and tip["stage"] == "1d" and tip["_id"] == f"{bm.VERSION}:{KEY}:totalShots"
+    assert go(db) == [] and len(db[BET365_TIPS].rows) == 1 and not db[OTHER_BOOK_TIPS].rows
+    assert go(bet365_world(three=False)) == []  # waits for goal odds
+    assert go(bet365_world(), at=NOW + timedelta(hours=7)) == [] and go(bet365_world(), at=START + timedelta(minutes=1)) == []
+    gone = bet365_world()
+    gone[FIXTURES_CANONICAL].rows[0]["status_type"] = "postponed"
+    assert go(gone) == []
+
+
+def late_world(bets, early, budget, later=0):
+    matches = many(12)
+    links = [dict(match_key=m["match_key"], start_time=START + timedelta(hours=5 if i >= 12 - later else 0), bet365_id=str(i)) for i, m in enumerate(matches)]
+    db, transport, read = bet365_only(matches, left=budget + ob.RESERVE[ob.BET365])
+    db[OTHER_BOOK_PRICES].rows += [dict(match_key=f"sofascore:{i}", book="bet365", source="bet365", moment="now", fetched_at=NOW) for i in early]
+    db[BET365_TIPS].rows += [dict(match_key=f"sofascore:{i}", stat_key="totalShots", bet=dict(side="under")) for i in (*bets, *range(12 - later, 12))]
+    source = ob.Source(ob.BET365, ["k"], transport=transport, clock=lambda: START - timedelta(hours=1), budget=budget)
+    ob._late(db, source, links, START - timedelta(hours=1))
+    return [int(i) for i in read]
+
+
+def test_the_last_price_is_read_with_or_without_a_bet_but_bets_come_first():
+    assert set(late_world([4], [1, 2, 3], 22)) == {1, 2, 3, 4}  # 5 to 11 have neither a reading nor a bet
+    assert late_world([4], [1, 2, 3], 22)[0] == 4
+    assert late_world([4], [1, 2, 3], 2, later=2) == [4]  # two bets later in the day keep the last calls
+    assert late_world([], [], 22) == []
+
+
+def test_the_report_grades_bets_at_bet365_and_follows_the_price():
+    start, quotes = NOW - timedelta(hours=5), lambda market, mean: [dict(scope=s, market_mean=market, mean=mean, blend_mean=mean) for s in ("home", "away")]
+    tip = lambda key: dict(_id=key, version=bm.VERSION, match_key=key, stat_key="totalShots", stage="1d", observed_at=start, match_start_time=start,
+                           bet=dict(scope="home", side="under", line=13.5, odds=1.9), quotes=quotes(16., 13.))
+    keys, middle = ("a", "b"), math.sqrt(16 * 13)
+    late = [r for k in keys for r in ob.price_rows(k, dict(bet365=dict(three={}, totals=[], changed=None, ladders=dict(totalShots=[line365(middle), line365(middle, scope="away")]))), "late", start, ob.BET365)]
+    stats = [dict(match_key=k, stat_key="totalShots", period="ALL", scope=s, actual_value=v, home_value=12, away_value=13, total_value=25) for k in keys for s, v in (("home", 12), ("away", 13), ("all", 25))]
+    db = Database({BET365_TIPS: Table([tip(k) for k in keys]), OTHER_BOOK_PRICES: Table(late), COUNT_MODELS: Table([average()]), MATCH_STATS_CANONICAL: Table(stats),
+                   MATCH_RESULTS_CANONICAL: Table([dict(match_key=k, status_type="finished", home_score=1, away_score=0) for k in keys])})
+    out = report.report(db, NOW, 30)["bet365"]
+    assert out["matches"] == out["with_late_price"] == 2 and out["over"] == {} and out["price_moves"]["share"] == pytest.approx(.5, abs=.01)
+    row = out["under"]["totalShots"]
+    assert row["bets"] == row["settled"] == 2 and row["profit_per_bet"] == .9 and row["books"]["bet365"]["bets"] == 2
+    assert out["counts_against_the_price"]["matches"] == 2 and out["counts_against_the_price"]["difference"] < 0

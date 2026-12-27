@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,43 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-28 - Paper bets at bet365, over and under, and its last price also for matches without a bet
+
+**Objective.** The owner's main target is bet365; Unibet came first because its odds are open. Same forecast for both, a price step of its own for bet365.
+
+**Status.** `VERIFIED` locally on stored odds, nothing written, no outside call made. Published on 28 December with the owner's yes. That 218 beats bet365 is `UNPROVEN`: no decision
+is stored yet and no result was looked at.
+
+- `ev_model/bet365_model.py`: the rule, written before the first decision. bet365's margin is read from both sides, 218's weight on the gap is borrowed from Unibet, no level
+  correction, over and under, at most one bet per match and statistic, odds 1.5 to 4. Corners are stored without a bet. Goals from Pinnacle and Betfair, otherwise no decision.
+- `collect_other_books.py` stores the decisions in the new collection `bet365_tips`, once per match. Unibet's odds are not needed, so A-League shots are covered too.
+- `odds/other_books.py`: the late reading was made only for a bet on shots on target. Now matches with a bet on either shot statistic go first, then every match with a reading
+  from the day before. A match without a bet leaves calls for bets later the same twelve hours. 218 and the variant are unchanged.
+- `report_other_books.py`: the part `bet365`, with the test in its heading. Counts against bet365's own at 300, 600 and 1,000 matches, z 2.3; price moves from 100; money from 300 bets.
+- Simulated on 582 real kickoffs in 60 days with invented answers, the measured limits and the odds job's finish times repeated by week, 60 % of matches with a bet:
+
+| Code, calls kept for late | Read the day before | Both readings | With a bet, late too | Without a bet, late too |
+|---|---|---|---|---|
+| Published, 6 | 380 | 179 | 179 of 238 | 0 of 142 |
+| This, 6 (kept) | 371 | 247 | 180 of 233 | 67 of 138 |
+| This, 9 | 308 | 265 | 179 of 194 | 86 of 114 |
+| This, 11 | 274 | 257 | 162 of 172 | 95 of 102 |
+
+  Six is kept: the main test needs the first reading only. 300 matches take about 49 days at that pace, not 40. The free calls, 24 a day, are the limit at weekends.
+- The rule on the six matches with a stored early reading: 18 decisions, 10 bets on 12 shot decisions, 6 over and 4 under. Not stored, since some have been played.
+- Tests: Python 1,156 passed (250 + 281 + 333 + 266 + 26), 4 of them new. The frontend is not touched.
+- Not checked: that BetsAPI's odds are the ones shown on Swedish bet365. One line per market in every answer so far.
+- Next justified test: publish with the owner's yes, then read back the first run: decisions in `bet365_tips` and a late reading for a match without a bet.
+
+### 2026-12-27 - Published: the corner bets on the match page
+
+Status: `VERIFIED` live. Published with the owner's yes, which is used up.
+
+- `git push origin HEAD:main`, `78c5ff7..a0a55e0`, one commit. Nobody else had pushed in between. Vercel: success. No fetching, writing or rebuild was run.
+- Live, Ipswich Town - Chelsea at 374 px: all six choices under Hörnspel and all eight under Målspel show rows, the first row of each equal to the local run. Nothing wider than the screen at 374 and 846 px.
+  "Stämmer det?" has 71 claims with the one about the corner handicap.
+- Next justified test: `test_corner_bets.py` unchanged after 300 more matches with odds, with the page's one setting (0.02, 15) judged on those alone.
 
 ### 2026-12-27 - Corner bets on the match page: what each ought to pay
 

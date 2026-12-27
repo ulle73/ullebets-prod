@@ -10,6 +10,8 @@ The test of the variant, written on 26 December 2026 before the first decision:
           bets or results. Changed on 26 December 2026 from "earliest kickoff first, only through OddsPapi", with no decision stored yet.
   money   shown from the start, decides nothing before 300 bets.
 218 decides the bets on the page whatever this says. A pass gives the variant a start date of its own.
+
+Beside it, paper bets at bet365's own odds, over and under: the rule is in bet365_model.py and the test in report_other_books.py.
 """
 from __future__ import annotations
 
@@ -32,16 +34,16 @@ from scripts.forward_v2.place_count_bets import latest_model
 from ullebets_v2.checkpoints.service import build_market_snapshot_docs
 from ullebets_v2.config import V2Config, load_dotenv_map
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig
-from ullebets_v2.ev_model import average_model, other_books_model as other
+from ullebets_v2.ev_model import average_model, bet365_model, other_books_model as other
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, window
 from ullebets_v2.ev_model.count_bets import quotes
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
-from ullebets_v2.odds.other_books import GOALS_ONLY, collect
+from ullebets_v2.odds.other_books import GOALS_ONLY, NOT_PLAYED, collect
 from ullebets_v2.odds.service import load_fixture_targets_from_database, run_unibet_odds_ingest
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
-    JOB_RUNS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
+    BET365_TIPS, FIXTURES_CANONICAL, JOB_RUNS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
 from ullebets_v2.storage.mongo import get_database
@@ -98,6 +100,62 @@ def decisions(prices, fixtures: list[dict], model: dict, readings: list[dict], e
     return rows
 
 
+def bet365_decisions(fixtures: list[dict], model: dict, readings: list[dict], now: datetime) -> list[dict]:
+    """One decision per match and statistic, on the first bet365 reading that has goal odds of the others beside it. Unibet is not needed."""
+    if not average_model.current(model, now):
+        raise RuntimeError("The average model is missing or too old")
+    per_match, rows = {}, []
+    for r in readings:
+        per_match.setdefault(r["match_key"], []).append(r)
+    for f in fixtures:
+        mine, saved = per_match.get(f["match_key"], []), model["matches"].get(f["match_key"])
+        at = [r["fetched_at"] for r in mine if r["book"] == bet365_model.BOOK and r["moment"] == "now" and now.timestamp() - other.FRESH <= r["fetched_at"].timestamp()]
+        if not at or saved is None or f["start_time"] <= now:
+            continue
+        books, hours = fresh_books(mine, max(at).timestamp()), (f["start_time"] - max(at)).total_seconds() / 3600
+        goals, source = other.goals({k: b for k, b in books.items() if k in GOALS_ONLY})
+        if goals is None:
+            continue
+        stage = window(hours * 60)
+        for stat in STATS:
+            ladder = books[bet365_model.BOOK]["ladders"].get(stat)
+            if not ladder or stat not in saved:
+                continue
+            said = bet365_model.decide(stat, ladder, saved, model["stats"][stat], goals, hours, stage)
+            if said["quotes"]:
+                rows.append(dict(_id=f"{bet365_model.VERSION}:{f['match_key']}:{stat}", version=bet365_model.VERSION, model_key=model["_id"], match_key=f["match_key"],
+                                 stat_key=stat, stage=stage, observed_at=max(at), created_at=now, match_start_time=f["start_time"], league_key=f.get("league_key"),
+                                 home_team_name=f.get("home_team_name"), away_team_name=f.get("away_team_name"), **said,
+                                 goals=dict(home=goals[0], away=goals[1]), goals_from=source))
+    return rows
+
+
+def place_bet365(db, now: datetime, *, write: bool, extra: list[dict] = (), model=None, clock=lambda: datetime.now(UTC)) -> list[dict]:
+    """Store what 218 says at bet365's odds, once per match."""
+    where = {"moment": "now", "fetched_at": {"$gte": now - timedelta(seconds=other.FRESH)}}
+    readings = [*db[OTHER_BOOK_PRICES].find({**where, "book": bet365_model.BOOK}, {"_id": 0}), *extra]
+    waiting = {r["match_key"] for r in readings if r["book"] == bet365_model.BOOK and r["moment"] == "now"}
+    waiting -= {r["match_key"] for r in db[BET365_TIPS].find({"match_key": {"$in": sorted(waiting)}}, {"match_key": 1})} if waiting else set()
+    if not waiting:
+        return []
+    keys = {"match_key": {"$in": sorted(waiting)}}
+    readings += db[OTHER_BOOK_PRICES].find({**where, **keys, "book": {"$ne": bet365_model.BOOK}}, {"_id": 0})
+    readings = [{**r, "fetched_at": _utc(r["fetched_at"])} for r in readings]
+    fixtures = [{**f, "start_time": _utc(f["start_time"])} for f in db[FIXTURES_CANONICAL].find(keys) if f.get("status_type") not in NOT_PLAYED]
+    rows = bet365_decisions(sorted(fixtures, key=lambda f: f["match_key"]), model or latest_model(db, AVERAGE), readings, clock())
+    if write and rows:
+        _insert_new(db[BET365_TIPS], rows)
+    return rows
+
+
+def _insert_new(table, rows: list[dict]) -> None:
+    try:
+        table.insert_many(rows, ordered=False)
+    except BulkWriteError as error:  # another run may have stored the same decision first. That one stands.
+        if any(e["code"] != 11000 for e in error.details["writeErrors"]):
+            raise
+
+
 def read_unibet(targets: list[dict], support: dict, now: datetime, transport=None) -> tuple[list[dict], dict, list[dict]]:
     """Swedish Unibet at the same moment as the others: price rows, expected goals per match, and the raw answers."""
     due = [{**row, "checkpoint_key": "OTHER_BOOKS", "checkpoint_snapshot_type": "other_books"} for row in targets]
@@ -131,11 +189,7 @@ def place(db, now: datetime, support: dict, *, write: bool, extra: list[dict] = 
         if raw:
             upsert_rows(db[RAW_OTHER_BOOKS], raw, key_fields=("raw_key",), insert_only=True)
         if rows:
-            try:
-                db[OTHER_BOOK_TIPS].insert_many(rows, ordered=False)
-            except BulkWriteError as error:  # another run may have stored the same decision first. That one stands.
-                if any(e["code"] != 11000 for e in error.details["writeErrors"]):
-                    raise
+            _insert_new(db[OTHER_BOOK_TIPS], rows)
     return rows
 
 
@@ -152,9 +206,11 @@ def main() -> None:
     db, now, write = get_database(config), datetime.now(UTC), not args.dry_run
     run = build_job_run_started_doc(job_name="collect_other_books", source_workflow=WORKFLOW, target_window={}, now=now)
     if write:
-        mine = (RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS)
+        mine = (RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, BET365_TIPS)
         bootstrap_indexes(db, plan=[row for row in build_core_index_plan() if row["collection"] in mine])
     report, prices = collect(db, keys, now, write=write)
+    at_bet365 = place_bet365(db, datetime.now(UTC), write=write, extra=prices)
+    report["bet365"] = dict(decisions=len(at_bet365), bets=dict(Counter(f"{t['stat_key']} {t['bet']['side']}" for t in at_bet365 if t["bet"])))
     support = load_support_documents(leagues_path=config.default_leagues_path(), league_urls_path=config.default_league_urls_path())
     tips = place(db, datetime.now(UTC), support, write=write, extra=prices)
     report["decisions"] = dict(total=len(tips), by_stat=dict(Counter(t["stat_key"] for t in tips)), bets=sum(t["bet"] is not None for t in tips),

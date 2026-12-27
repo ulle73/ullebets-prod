@@ -3,6 +3,13 @@
 value   our odds times the chance in the last price without margin, less one. Above 0 is a good price. This is the number to look at.
 beat    how often our odds were higher than the last odds on the same line. Beating the last odds is not a profit: the margin is still in them.
 The variant's own value against Pinnacle or bet365 is no proof of anything, since it is fed with their odds.
+
+Paper bets at bet365 (bet365_model.py). The test, written on 28 December 2026 before the first decision:
+  counts  log loss of home and away counts of shots and shots on goal together, our count against the one in bet365's own odds at the decision,
+          one value per match, every match with a decision and not only those with a bet. Read at 300, 600 and 1,000 matches.
+          Passed when ours is better by at least 2.3 times the error. Not there at 1,000 matches: rejected.
+  moves   how much of our gap to the price the price has closed when it is read again before kickoff. Looked at from 100 matches. A sign, no proof.
+  money   shown from the start, over and under apart, decides nothing before 300 bets.
 """
 from __future__ import annotations
 
@@ -18,13 +25,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 
+from scripts.forward_v2.settle_count_bets import results as settled
 from ullebets_v2.config import V2Config
 from ullebets_v2.ev_model.average_model import goals_from_odds
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, final_decisions, grade
 from ullebets_v2.ev_model.count_math import over
+from ullebets_v2.ev_model.bet365_model import BOOK, market_mean
 from ullebets_v2.ev_model.other_books_model import VERSION, closing_value
 from ullebets_v2.safety import ensure_v2_database
-from ullebets_v2.storage.collections import COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS
+from ullebets_v2.storage.collections import (
+    BET365_TIPS, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
+)
 from ullebets_v2.storage.mongo import get_database
 
 SHOTS = ("shotsOnGoal", "totalShots")
@@ -108,6 +119,40 @@ def exchange_summary(rows: list[dict]) -> dict:
     return out
 
 
+def price_moves(tips: list[dict], prices: dict, stats: dict) -> dict:
+    """Share of our gap to bet365's price that the price itself has closed at the late reading. 0: it does not move our way, 1: all the way."""
+    per_match = defaultdict(lambda: [0., 0.])
+    for tip in tips:
+        ladder = prices.get(tip["match_key"], {}).get(BOOK, {}).get("ladders", {}).get(tip["stat_key"], [])
+        for scope, q in {q["scope"]: q for q in tip["quotes"]}.items():
+            late = market_mean([r for r in ladder if r["scope"] == scope], stats[tip["stat_key"]], scope)
+            if late and tip["stat_key"] in SHOTS:
+                gap = log(q["mean"] / q["market_mean"])
+                pair = per_match[tip["match_key"]]
+                pair[0], pair[1] = pair[0] + gap * log(late / q["market_mean"]), pair[1] + gap * gap
+    size = sum(b for _, b in per_match.values())
+    if len(per_match) < 2 or not size:
+        return dict(matches=len(per_match))
+    share = sum(a for a, _ in per_match.values()) / size
+    n = len(per_match)
+    return dict(matches=n, share=round(share, 3), error=round(sqrt(n / (n - 1) * sum((a - share * b) ** 2 for a, b in per_match.values())) / size, 3))
+
+
+def bet365_summary(db, window: dict, stats: dict, now: datetime) -> dict:
+    """Paper bets at bet365. Graded here from the stored statistics, since Unibet may have had no price for the match."""
+    tips, prices, matches, found = list(db[BET365_TIPS].find(window)), [], [], []
+    keys = sorted({t["match_key"] for t in tips})
+    for i in range(0, len(keys), 50):
+        where = {"match_key": {"$in": keys[i:i + 50]}}
+        prices += db[OTHER_BOOK_PRICES].find({**where, "book": BOOK, "moment": {"$in": ["closing", "late"]}}, {"_id": 0})
+        matches += db[MATCH_RESULTS_CANONICAL].find(where, {"_id": 0})
+        found += db[MATCH_STATS_CANONICAL].find({**where, "period": "ALL", "stat_key": {"$in": sorted({t["stat_key"] for t in tips})}}, {"_id": 0})
+    counts, last = {(r["match_key"], r["stat_key"]): r["counts"] for r in settled(tips, matches, found, now)}, last_prices(prices)
+    price = [{**t, "market_moved": True, "base": dict(quotes=[{**q, "blend_mean": q["market_mean"]} for q in t["quotes"]])} for t in tips]
+    return dict(matches=len(keys), with_late_price=len(last), counts_against_the_price=against_218(price, stats, counts), price_moves=price_moves(tips, last, stats),
+                **{side: closing_summary([t for t in tips if t["bet"] and t["bet"]["side"] == side], last, stats, counts) for side in ("over", "under")})
+
+
 def report(db, now: datetime, days: int) -> dict:
     window = {"match_start_time": {"$gte": now - timedelta(days=days), "$lte": now}}
     average = [t for t in final_decisions(list(db[COUNT_TIPS].find({**window, "version": AVERAGE}, {"quotes": 0}))) if t.get("bet")]
@@ -127,7 +172,8 @@ def report(db, now: datetime, days: int) -> dict:
     return dict(days=days, matches_with_last_prices=len(last), average_218=closing_summary(average, last, stats, results),
                 variant=closing_summary([t for t in tips if t["bet"]], last, stats, results),
                 same_moment_218=closing_summary([{**t, "bet": t["base"]["bet"]} for t in tips if t["base"]["bet"]], last, stats, results),
-                variant_against_218=against_218(tips, stats, results), betfair=exchange_summary(exchange))
+                variant_against_218=against_218(tips, stats, results), betfair=exchange_summary(exchange),
+                bet365=bet365_summary(db, window, stats, now))
 
 
 def main() -> None:

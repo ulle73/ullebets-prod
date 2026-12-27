@@ -12,7 +12,8 @@ Eight kinds of calls, each inside the free plan of its source:
   numbers  bet365's list of matches in a league, when a match within 36 hours has no number yet, at most once a day
   before   one reading per match 18 to 36 hours before kickoff: shots, shots on target and corners from bet365 itself, and as many of the same
            matches as OddsPapi's plan allows: bet365, Pinnacle and unibet.com
-  late     bet365 once more, 10 to 150 minutes before kickoff, when there is a bet on shots on target. No source keeps a closing price for them
+  late     bet365 once more, 10 to 150 minutes before kickoff: matches with a bet on shots first, then every match with a reading from the day
+           before, so that the last prices are not known only where there was a bet. No source keeps a closing price for them
   after    opening and closing prices of a played match that has a bet
 
 Which matches are read first when the calls do not reach all: the order of sha256(match_key). It knows nothing of teams, odds, bets or results.
@@ -40,7 +41,7 @@ import zlib
 from ullebets_v2.odds.other_books_format import from_bet365, from_betfair, from_oddspapi, from_pinnacle, same_team
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
-    COUNT_TIPS, FIXTURES_CANONICAL, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
+    BET365_TIPS, COUNT_TIPS, FIXTURES_CANONICAL, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
 )
 
 ODDSPAPI, PINNACLE, BET365, BETFAIR = "oddspapi", "pinnacle", "bet365", "betfair"
@@ -67,6 +68,7 @@ EXCHANGE = "/api/betfair/v1"
 MARKETS = 24  # ids in one call, two for each match. The provider takes 25
 BEFORE = timedelta(hours=18), timedelta(hours=36)
 LATE = timedelta(minutes=10), timedelta(minutes=150)
+SAME_DAY = timedelta(hours=12)  # a late reading without a bet leaves calls for the matches with a bet that start this soon
 AFTER = timedelta(hours=3), timedelta(days=14)
 LINK_AHEAD, LINK_AGAIN = timedelta(days=4), timedelta(days=2)
 NUMBERS_AGAIN, SHOTS_AGAIN = timedelta(hours=23), timedelta(hours=8)
@@ -301,11 +303,18 @@ def _before(db, papi: Source, bet365: Source, links: list[dict], now: datetime) 
 
 
 def _late(db, bet365: Source, links: list[dict], now: datetime) -> list[dict]:
-    window = {"match_start_time": {"$gte": now + LATE[0], "$lte": now + LATE[1]}, "bet": {"$ne": None}, "stat_key": "shotsOnGoal"}
-    wanted = {r["match_key"] for name in (COUNT_TIPS, OTHER_BOOK_TIPS) for r in db[name].find(window, {"match_key": 1})}
-    done = {r["match_key"] for r in db[OTHER_BOOK_PRICES].find({"match_key": {"$in": sorted(wanted)}, "source": BET365, "moment": "late"}, {"match_key": 1})} if wanted else set()
-    rows = []
-    for link in sorted((r for r in links if r["match_key"] in wanted - done and r.get("bet365_id")), key=lambda r: (r["start_time"], r["match_key"])):
+    soon = {r["match_key"]: r for r in links if r.get("bet365_id") and LATE[0] <= r["start_time"] - now <= SAME_DAY}
+    if not soon:
+        return []
+    where = {"match_key": {"$in": sorted(soon)}}
+    read = {(r["match_key"], r["moment"]) for r in db[OTHER_BOOK_PRICES].find({**where, "book": BET365, "moment": {"$in": ["now", "late"]}}, {"match_key": 1, "moment": 1})}
+    bets = {r["match_key"] for name in (COUNT_TIPS, OTHER_BOOK_TIPS, BET365_TIPS)
+            for r in db[name].find({**where, "bet": {"$ne": None}, "stat_key": {"$in": ["shotsOnGoal", "totalShots"]}}, {"match_key": 1})}
+    due = [r for k, r in soon.items() if r["start_time"] - now <= LATE[1] and (k, "late") not in read and (k in bets or (k, "now") in read)]
+    later, rows = sum(soon[k]["start_time"] - now > LATE[1] for k in bets), []
+    for link in sorted(due, key=lambda r: (r["match_key"] not in bets, sha256(r["match_key"].encode()).hexdigest())):
+        if link["match_key"] not in bets and bet365.budget is not None and bet365.budget <= later:
+            break
         found = bet365.get("/v3/bet365/prematch", "late", FI=link["bet365_id"])
         book = from_bet365(found[0], found[1].timestamp()) if found else None
         if book and found[1] < link["start_time"]:
