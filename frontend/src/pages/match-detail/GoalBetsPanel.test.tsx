@@ -23,4 +23,16 @@ it('shows what a score ought to pay beside what Unibet pays, and the fee', () =>
   expect(screen.getByRole('row', { name: /Alfa vinner utan insläppt mål/ })).toHaveTextContent('——');
 });
 
+it('has the bets on a half only when the answer holds them', () => {
+  const { unmount } = show(bets);
+  expect(screen.queryByRole('button', { name: 'Första halvlek' })).toBeNull();
+  unmount();
+  show({ ...bets, halves: { firstResult: [2.6, 2.1, 4.1], secondResult: null, firstGoal: null, bothHalves: null, firstBoth: null, secondBoth: null, homeHalf: null, awayHalf: null, breakAndEnd: null, firstTotals: [], secondTotals: [], firstHomeGoals: [], secondHomeGoals: [], firstAwayGoals: [], secondAwayGoals: [] } });
+  fireEvent.click(screen.getByRole('button', { name: 'Första halvlek' }));
+  expect(screen.getByRole('row', { name: /Alfa vinner halvleken/ })).toHaveTextContent('35 %2,862,609 kr');
+  expect(screen.getByText(/prövade på 645 matcher/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Andra halvlek' }));
+  expect(screen.getByText('Unibet har inga sådana odds på matchen just nu.')).toBeInTheDocument();
+});
+
 it('is hidden without odds', () => { expect(show(null).container).toBeEmptyDOMElement(); });

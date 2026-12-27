@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - What the bets on each half ought to pay, from the same two odds as the other goal bets
+
+Status: nine of ten kinds `VERIFIED` offline, the score at the break `REJECTED`; built locally, not published. Read only, nothing written. No group gave a profit.
+
+- Found by listing what Unibet offers: 167 of 167 matches had the bets on halves, and the site had no number for any of them.
+- `scripts/offline_v2/test_half_goal_bets.py`, rules written before the only run, the limits of test_goal_bets.py. The goal rates from 1X2 and total goals are split in
+  two by one number, 0.435 of the goals before the break, from 519 matches before 2026-07-29. Judged on 645 later matches.
+- Worst fifth in points (limit 5) / log score against Unibet's own odds, z (limit -2) / back of 100: goals in a half 0.5 / 1.56 / 89.4, one team's goals in a half
+  0.6 / 1.66 / 88.2, break and full time 0.9 / 1.59 / 68.0, goal in both halves 1.2 / -0.04 / 90.7, both score in a half 1.6 / 0.76 / 88.4, result at the break
+  2.6 / 1.79 / 87.1, result of the second half 3.7 / 0.56 / 89.1, first goal 4.8 / -0.11 / 87.8 and win at least one half 4.8 / 2.09 / 87.2 (both barely).
+  `FAILED`: score at the break 1.5 / -2.88 / 61.0, so it is not shown.
+- `read_api/goal_bets.py`: `halves` in the prices answer; `domain/goal-bets.ts`: `fitRates`, `halfGrid`, `halfRows` (seven chances equal to the script to three
+  decimals); three new choices under Målspel on matches not started; claim 70 "Paus/fulltid är ett bra sätt att få högre odds" (68 back of 100).
+- Checked on the real database, reading only: 22 of 30 coming matches had goal bets and all 14 fields of `halves` in each. No fetching, writing or rebuild is needed.
+- Tests: Python 1,151 passed (392+206+258+295), frontend 260 passed, types, lint and build clean. Looked at 320, 374, 785 and 1135 px, nothing wider than the screen.
+- Next justified test: the two that barely passed, unchanged, after 300 more matches with odds.
+
 ### 2026-12-27 - A player's shot on target in the first quarter of an hour holds as a chance, before the break does not
 
 Status: first 15 minutes `VERIFIED` offline; before the break `FAILED`; built locally, not published. Read only, nothing written. Not a profit.

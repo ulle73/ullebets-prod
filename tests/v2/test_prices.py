@@ -131,3 +131,19 @@ def test_goal_bets_need_1x2_and_total_goals_and_leave_out_closed_scores():
     found = goal_bets([winner, goals[0], *named], dict(homeName="Hull ", awayName="Leeds"), NOW)
     assert found["home"] == "Hull" and len(found["homeGoals"]) == len(found["awayGoals"]) == 1
     assert goal_bets([winner], event, NOW) is None and goal_bets(goals, event, NOW) is None
+
+
+def test_goal_bets_on_one_half_stand_beside_the_others():
+    from ullebets_v2.read_api.goal_bets import goal_bets
+    made = lambda name, line=None, **odds: dict(criterion=dict(englishLabel=name), outcomes=[dict(type=f"OT_{kind}", odds=o, line=line, status="OPEN") for kind, o in odds.items()])  # noqa: E731
+    base = [made("Full Time", ONE=2000, CROSS=3400, TWO=3500), made("Total Goals", 2500, OVER=1900, UNDER=1850)]
+    nine = {f"{a}_{b}": 2000 + 100 * i for i, (a, b) in enumerate((a, b) for a in ("ONE", "CROSS", "TWO") for b in ("ONE", "CROSS", "TWO"))}
+    found = goal_bets([*base, made("Half Time/Full Time", **nine), made("Half Time", ONE=2600, CROSS=2100, TWO=4100), made("2nd Half", ONE=2600, CROSS=2500),
+                       made("Leeds United to Win At Least One Half", YES=1500, NO=2400), made("Total Goals - 1st Half", 1500, OVER=2700, UNDER=1400),
+                       made("Total Goals - 1st Half", 500, OVER=1300, UNDER=3200), made("Total Goals by Leeds United - 2nd Half", 500, OVER=1700, UNDER=2000)],
+                      dict(homeName="Hull ", awayName="Leeds"), NOW)
+    halves = found["halves"]
+    assert halves["breakAndEnd"] == [2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8] and halves["firstResult"] == [2.6, 2.1, 4.1]
+    assert halves["secondResult"] is None and halves["homeHalf"] is None and halves["awayHalf"] == [1.5, 2.4]
+    assert halves["firstTotals"] == [[.5, 1.3, 3.2], [1.5, 2.7, 1.4]] and halves["secondAwayGoals"] == [[.5, 1.7, 2.0]]
+    assert found["totals"] == [[2.5, 1.9, 1.85]] and found["awayGoals"] == []

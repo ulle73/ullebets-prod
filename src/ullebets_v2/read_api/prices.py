@@ -7,7 +7,7 @@ from typing import Any
 from ullebets_v2.odds.fetch import UNIBET_EVENT_BASE_URL
 from ullebets_v2.odds.mapper import map_unibet_odds
 from ullebets_v2.odds.market_evidence import excluded_market
-from ullebets_v2.read_api.goal_bets import LABELS as GOAL_LABELS, goal_bets
+from ullebets_v2.read_api.goal_bets import LABELS as GOAL_LABELS, ONE_HALF, goal_bets
 from ullebets_v2.read_api.other_books import read_other_books
 from ullebets_v2.storage.collections import FIXTURES_CANONICAL, MARKET_OFFERS, MARKET_SNAPSHOTS, RAW_ODDS_KAMBI, TEAMPROFILES
 
@@ -102,12 +102,13 @@ def read_prices(database: Any, match_key: str, *, now: datetime | None = None) -
             {"$match": {"match_key": match_key, "payload_kind": "event_odds"}}, {"$sort": {"fetched_at": -1}}, {"$limit": 1},
             {"$project": {"_id": 0, "event_id": 1, "fetched_at": 1, "payload.events.homeName": 1, "payload.events.awayName": 1, "offers": {"$map": {"input": {"$filter": {
                 "input": "$payload.betOffers", "as": "o", "cond": {"$or": [
-                    {"$eq": ["$$o.betOfferType.englishName", "Over/Under"]}, {"$in": ["$$o.criterion.englishLabel", GOAL_LABELS]}]}}}, "as": "o", "in": OFFER}}}}])), None)
+                    {"$eq": ["$$o.betOfferType.englishName", "Over/Under"]}, {"$in": ["$$o.criterion.englishLabel", GOAL_LABELS]},
+                    {"$regexMatch": {"input": {"$ifNull": ["$$o.criterion.englishLabel", ""]}, "regex": f"{ONE_HALF}$"}}]}}}, "as": "o", "in": OFFER}}}}])), None)
         if raw:
             event = f"{UNIBET_EVENT_BASE_URL}/{raw['event_id']}"
             offers = raw.get("offers") or []
             goals = goal_bets(offers, next(iter((raw.get("payload") or {}).get("events") or []), {}), _utc(raw.get("fetched_at")))
-            lined = [o for o in offers if (o.get("criterion") or {}).get("englishLabel") not in GOAL_LABELS]
+            lined = [o for o in offers if (name := str((o.get("criterion") or {}).get("englishLabel"))) not in GOAL_LABELS and not name.endswith(ONE_HALF)]
             stored = {row["offer_key"]: row for row in database[MARKET_OFFERS].find({"match_key": match_key}, {"_id": 0, "offer_key": 1, "over_odds": 1, "under_odds": 1})}
             # The address opens the match with the line in the bet slip, without a stake. Nothing is placed.
             links = {key: {side: f"{event}?coupon=single%7C{outcome}%7C%7Cappend%7C" for side, outcome in sides.items()}
