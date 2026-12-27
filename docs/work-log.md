@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - The fetch of referees for finished matches is built, not run
+
+Status: code and tests `VERIFIED` locally; the fetch itself `NOT STARTED`. Not published, nothing written. The fetch and the publishing need the owner's yes.
+
+- New: `match_referees.py`, `scripts/forward_v2/capture_match_referees.py`, collection `match_referees` with a unique match key, `tests/v2/test_match_referees.py`.
+  `missing_matches` in `player_stats.py` can now look at any collection. The nightly profile job gets a step after the profiles, at most 60 matches from the last 14 days.
+- Decision: own collection, not `raw_match_details`, since that one means "as it stood before kickoff". Only id, name and country are stored. The career counts of an answer about an old match
+  include matches played since, so they are left out and cannot leak into a test.
+- The script run for real against three matches without `--write`: 3 asked, 3 named, 0 stored. A full run would ask for 1,910 matches (not 1,926 as counted below: this counts by the script's own rule).
+- Tests: Python 1,149 passed (391+205+258+295), five of them new. The workflow file parses and renders in both modes.
+- To run after a yes and a push: `gh workflow run update-teamstats-and-teamprofiles.yml --ref main -f referee_matches=2000 -f referee_days=0`.
+- Next justified test: unchanged, see the entry below.
+
 ### 2026-12-27 - Referees back in time: 1,926 calls, and the source names them for old matches
 
 Status: the size and the source `VERIFIED` on a sample; the fetch itself `NOT STARTED`, it needs the owner's yes. Nothing was stored.

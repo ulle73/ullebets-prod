@@ -33,6 +33,16 @@ on:
         required: false
         default: "14"
         type: string
+      referee_matches:
+        description: "Most matches to fetch the referee for."
+        required: false
+        default: "60"
+        type: string
+      referee_days:
+        description: "How many days back to look for them. 0 is all matches."
+        required: false
+        default: "14"
+        type: string
 
 concurrency:
   group: ullebets-v2-teamstats
@@ -83,6 +93,14 @@ jobs:
             --as-of "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --source-workflow update-teamstats-and-teamprofiles.yml \
             --dry-run
+        fi
+        # After the profiles, which do not read it.
+        if [ "${{ inputs.profiles_only }}" != "true" ]; then
+          python scripts/forward_v2/capture_match_referees.py \
+            --write \
+            --limit "${{ inputs.referee_matches || 60 }}" \
+            --days "${{ inputs.referee_days || 14 }}" \
+            --dry-run || echo "::warning::Referees were not fetched"
         fi
         # Last, so that a refused request never costs the profiles. A league that fails keeps its old table.
         if [ "${{ inputs.profiles_only }}" != "true" ]; then

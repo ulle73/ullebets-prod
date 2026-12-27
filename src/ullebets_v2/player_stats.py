@@ -53,9 +53,9 @@ def player_document(match: dict[str, Any], payload: dict[str, Any], fouls: dict[
             "source": source, "fetched_at": now, **sides}
 
 
-def missing_matches(database: Any, now: datetime, limit: int, days: int | None = None) -> list[dict[str, Any]]:
-    """Finished matches without player statistics, newest first. `days` keeps the nightly job from asking for rejected matches forever."""
-    stored = {row["match_key"] for row in database[RAW_PLAYER_STATS].find({}, {"_id": 0, "match_key": 1})}
+def missing_matches(database: Any, now: datetime, limit: int, days: int | None = None, *, collection: str = RAW_PLAYER_STATS) -> list[dict[str, Any]]:
+    """Finished matches that `collection` lacks, newest first. `days` keeps the nightly job from asking for rejected matches forever."""
+    stored = {row["match_key"] for row in database[collection].find({}, {"_id": 0, "match_key": 1})}
     rows = [row for row in database[MATCH_RESULTS_CANONICAL].find({}, {"_id": 0})
             if str(row.get("match_key", "")).startswith("sofascore:") and row["match_key"] not in stored
             and row.get("start_time") and result_is_finished(row)]

@@ -5,6 +5,7 @@ from typing import Any
 from pymongo.database import Database
 
 from ullebets_v2.storage.collections import (
+    MATCH_REFEREES,
     ANALYSIS_CANDIDATES,
     ANALYSIS_RUNS,
     ANALYSIS_SNAPSHOTS,
@@ -509,6 +510,10 @@ def build_core_index_plan() -> list[dict[str, Any]]:
             "indexes": [
                 {"keys": [("match_key", 1)], "name": "match_key_unique", "unique": True},
             ],
+        },
+        {
+            "collection": MATCH_REFEREES,
+            "indexes": [{"keys": [("match_key", 1)], "name": "match_key_unique", "unique": True}],
         },
         {
             "collection": LINEUP_PRICES,
