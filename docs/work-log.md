@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Published: 8 commits, team profiles rebuilt, checked on the live site
+
+Status: `VERIFIED` on the live site. The user approved publishing and rebuilding the profiles. "Best site" `UNPROVEN`: no visitor's use has been looked at.
+
+- `main` went from `dd3c870` to `12bd40d`. No one else had pushed in between. Before: Python 1,142 passed in four parts, frontend 254 passed, types, lint and build clean.
+- Run 52086525926 of `update-teamstats-and-teamprofiles.yml` with `profiles_only=true`: success in under three minutes, 376 profiles built. No match data was fetched.
+- `/api/v1/habits` on the live site: 170 teams, all dated 2026-12-27; 2,475 players, all with passes to a shot and assists; all teams have the opponent numbers for fouls.
+- 29 addresses, and the odds and backtest tabs of two matches, opened on the live site at 374 px: none wider than the screen, no console errors. Seen: "Chans nu" on the list and the match,
+  assists, Översikt with one card per match, and the corrected notice about missing shot data. Backtest for Coventry - Chelsea 3,330 px, 42,507 before.
+- Not checked live: desktop width, and real phones.
+- Next justified test: unchanged, the player price check once readings within an hour of kickoff exist for 300 matches.
+
 ### 2026-12-27 - The notice about missing shot data speaks only of the teams it concerns
 
 Status: wording `VERIFIED` by test, not published and not looked at in a browser. No data, model or API change.

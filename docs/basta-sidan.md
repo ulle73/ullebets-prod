@@ -13,7 +13,7 @@ provat som kund. "Står inte" betyder inte att det saknas hos dem.
 | Hur ofta laget gått över en lina | Ja | Ja | Delvis | Ja | Ja |
 | Spelare: skott, skott på mål, kort | Ja | Ja | Delvis | Ja | Står inte |
 | Spelare: fouls och tacklingar | Ja | Ja | Delvis | Delvis | Står inte |
-| Spelare: assist och passningar till skott | Byggt 2026-12-27, inte publicerat | Ja | Delvis, assist | Står inte | Står inte |
+| Spelare: assist och passningar till skott | Publicerat 2026-12-27 | Ja | Delvis, assist | Står inte | Står inte |
 | Odds från flera spelbolag | **Delvis**: bet365 bredvid Unibet på få matcher, och marknadens chans att vinna | Ja | Står inte | Står inte | Ja |
 | Egen prognos eller rättvist odds | Ja | Ja | Står inte | Ja | Står inte |
 | Alla egna spel redovisade, även förluster | Ja | Står inte | Delvis | Delvis | Står inte |
@@ -31,7 +31,7 @@ Läget: vi har två saker som ingen av dem skriver att de har (stängningsoddset
 | Lucka | Vad som krävs |
 |---|---|
 | Fouls och tacklingar per spelare | Klart 2026-12-26: 1 534 matcher hämtade, visas på match, lag och statistik. Prövat: de håller i sig från match till match. Går inte att jämföra med Unibets foulodds, som ligger högre än vår räkning |
-| Spelarens chans mot just det här motståndet | Byggt 2026-12-27, inte publicerat. Chansen till minst två fouls, och att bli foulad minst två gånger, räknar in motståndaren. Prövat på 945 matcher. Finns på matchen och samlat för alla ligor under Statistik. Skott och tacklingar klarade inte provet och visas inte. Om andra sajter har det är inte kontrollerat |
+| Spelarens chans mot just det här motståndet | Publicerat 2026-12-27. Chansen till minst två fouls, och att bli foulad minst två gånger, räknar in motståndaren. Prövat på 945 matcher. Finns på matchen och samlat för alla ligor under Statistik. Skott och tacklingar klarade inte provet och visas inte. Om andra sajter har det är inte kontrollerat |
 | Odds från flera spelbolag på alla matcher | bet365 hämtas redan, men gratisgränsen räcker till få matcher om dagen. Större plan kostar, kräver beslut |
 | Domarstatistik för alla domare | Namnen sparas sedan 26 december, listan växer med varje match. Bakåt kräver fler anrop |
 | Aviseringar om nya spel som skickas ut | Kräver att besökaren lämnar mejl eller godkänner notiser, kräver beslut om personuppgifter |
