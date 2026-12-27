@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Published: offsides per player, new starters, shots after throw-ins, seven claims and the shorter page of claims
+
+Status: `VERIFIED` on the live site. Published and rebuilt with the user's yes to exactly that; the yes is used up.
+
+- `git push origin HEAD:main`, `12bd40d..3867454`, four commits. Nobody else had pushed in between.
+- `gh workflow run update-teamstats-and-teamprofiles.yml --ref main -f profiles_only=true`: run 52095048490 on `3867454`, success in 2 min 39 s, 376 profiles.
+- `/api/v1/habits` live: 170 teams, all dated 2026-12-27; 2,604 players, all with offsides; new starters for 170 teams (Celta Vigo 4.99, Wellington Phoenix 0.50), shots after throw-ins for 128
+  (Brentford 1.58, Leeds United 1.54). The other 42 teams have no value for throw-ins.
+- Live pages: 32 addresses at 374 and 1240 px, none wider than the screen, no console errors. Looked at: offsides with the chance on Coventry - Chelsea, the twelve claims with "Visa alla 67",
+  and the style table with new starters first.
+- `UNPROVEN`: real phones, any value against odds on offsides, "best site".
+- Next justified test: as in the entry below.
+
 ### 2026-12-27 - Offsides per player with the opponent, new starters, shots after throw-ins, and five more claims
 
 Status: offsides per player `VERIFIED` offline, also with the opponent; new starters and shots after throw-ins last `VERIFIED`. Local, not published. The pages show the new numbers only after
