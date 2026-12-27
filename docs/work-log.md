@@ -19,6 +19,14 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Published: what the referee test found, and a nightly job that asks for fewer referees
+
+Status: the pages `VERIFIED` live; the new nightly step `UNPROVEN` until its first run. Published with the owner's yes, which is used up.
+
+- `git push origin HEAD:main`, `304c3b1..a377b86`, two commits. Nobody else had pushed in between. Vercel: success.
+- Live at 374 and 1085 px: the page of referees (24 now) says what the test found, and "Stämmer det?" has 68 claims with the one about the referee. None wider than the screen.
+- Next justified check: the first nightly run of `update-teamstats-and-teamprofiles.yml` after this. `known` in the summary of `capture_match_referees.py` should be close to all, `asked` close to none.
+
 ### 2026-12-27 - Referees fetched for 1,500 matches, and they do not help to forecast cards or fouls
 
 Status: publishing `VERIFIED`; the fetch `PARTIAL`, 1,500 stored and 410 of the oldest left; the forecast `FAILED`. The changes after the fetch are local, not published.
