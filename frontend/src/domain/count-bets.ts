@@ -4,7 +4,12 @@ export type CountStage = 'first' | CountWindow;
 
 export type CountModel = 'count_model_v1' | 'average_218';
 
+export type Bookmaker = 'unibet' | 'bet365';
+export const bookNames: Record<Bookmaker, string> = { unibet: 'Unibet', bet365: 'bet365' };
+export const books = Object.keys(bookNames) as Bookmaker[];
+
 export interface CountBet {
+  /** Whose odds the bet was made at. Missing means Unibet. */ book?: Bookmaker;
   id: string; model: CountModel; matchKey: string; homeTeamKey: string | null; awayTeamKey: string | null; homeTeamName: string | null; awayTeamName: string | null; leagueName: string | null; startTime: string;
   stat: CountStat; stage: CountStage; window: CountWindow; scope: 'home' | 'away' | 'all'; side: 'over' | 'under'; line: number; odds: number; probability: number;
   ev: number; /** Our EV if we are only three quarters right. Only model 218 has it. */ safeEv?: number | null; expected: number; marketExpected: number; placedAt: string; minutesBefore: number;
@@ -54,6 +59,11 @@ export interface CountBetsResponse {
   curve: { at: string; profit: number; expected: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
 }
 
+/** Paper bets at bet365, over and under. They have an answer of their own and are never added to those at Unibet. */
+export interface Bet365Response {
+  generatedAt: string; summary: CountSummary; sides: Record<CountBet['side'], CountSummary>; counts: { pending: number; settled: number }; bets: CountBet[]; hasMore: boolean;
+}
+
 /** Odds from the first number up to, but not including, the second. The last one includes 4. */
 export type OddsSpan = 'low' | 'middle' | 'high';
 export const spanNames: Record<OddsSpan, string> = { low: '1,50–2', middle: '2–3', high: '3–4' };
@@ -76,6 +86,8 @@ export const stageNames: Record<CountStage, string> = {
   first: 'Första oddset', '3d': '3 dagar före', '2d': '2 dagar före', '1d': '1 dag före', '12h': '12 timmar före', '2h': '2 timmar före', '30m': '30 minuter före', last: 'Sista oddset',
 };
 export const stages = Object.keys(stageNames) as CountStage[];
+
+export const bookOf = (bet: Pick<CountBet, 'book'>): Bookmaker => bet.book ?? 'unibet';
 
 export function before(minutes: number): string {
   if (minutes < 90) return `${minutes} min före`;
@@ -109,6 +121,17 @@ export function dayName(iso: string, now = new Date()): string {
 export function betCount(bets: CountBet[]): string {
   const kinds = new Set(bets.map((bet) => bet.stat)).size;
   return `${kinds} spel på papper${bets.length > kinds ? `, ${kinds > 1 ? 'lagda' : 'lagt'} ${bets.length} gånger` : ''}`;
+}
+
+export const byBook = (bets: CountBet[]): Record<Bookmaker, CountBet[]> => ({
+  unibet: bets.filter((bet) => bookOf(bet) === 'unibet'), bet365: bets.filter((bet) => bookOf(bet) === 'bet365'),
+});
+
+/** Bets of several bookmakers as one list, earliest kickoff first. A list that was cut short sets the end, so that a match never looks as if one of them had no bet on it. */
+export function upcoming(answers: { bets: CountBet[]; hasMore: boolean }[]): CountBet[] {
+  const end = answers.filter((answer) => answer.hasMore).map((answer) => answer.bets.at(-1)?.startTime ?? '').sort()[0];
+  return answers.flatMap((answer) => answer.bets).filter((bet) => end === undefined || bet.startTime <= end)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.matchKey.localeCompare(b.matchKey));
 }
 
 /** Keeps the order the bets arrive in. */

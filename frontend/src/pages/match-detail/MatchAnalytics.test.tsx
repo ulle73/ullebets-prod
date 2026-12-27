@@ -183,8 +183,8 @@ describe('match analytics page', () => {
     expect(within(comparison).getByText('7,1')).toBeInTheDocument();
     const requested = fetchMock.mock.calls.map(([input]) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url));
     expect(requested.filter((url) => url.startsWith('/api/v1/matches/'))).toHaveLength(1);
-    // The only other request is our own bets on this match.
-    expect(requested.filter((url) => !url.startsWith('/api/v1/matches/')).every((url) => url.startsWith('/api/v1/bets?'))).toBe(true);
+    // The only other requests are our own bets on this match, at each bookmaker.
+    expect(requested.filter((url) => !url.startsWith('/api/v1/matches/')).every((url) => /^\/api\/v1\/bets(\/bet365)?\?/.test(url))).toBe(true);
 
     // The older models' forecasts are slow. Nothing asked for them above, only the tab that shows them does.
     await user.click(screen.getByRole('tab', { name: 'Odds' }));

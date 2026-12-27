@@ -1,0 +1,70 @@
+from datetime import timedelta
+from http import HTTPStatus
+
+import pytest
+
+from scripts.forward_v2.settle_count_bets import settle_bet365
+from tests.v2.test_other_books import NOW, Database, Table as Rows
+from ullebets_v2.ev_model import bet365_model as bm
+from ullebets_v2.read_api.http import dispatch_get
+from ullebets_v2.storage.collections import (
+    BET365_RESULTS, BET365_TIPS, COUNT_RESULTS, FIXTURES_CANONICAL, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES,
+)
+
+START = NOW - timedelta(hours=5)
+
+
+class Table(Rows):
+    def update_one(self, where, change, upsert):
+        assert upsert and list(change) == ["$setOnInsert"]
+        if not self.find(where):
+            self.rows.append({**where, **change["$setOnInsert"]})
+
+
+def tip(key, side="under", bet=True, start=START, stat="totalShots"):
+    return dict(_id=f"{bm.VERSION}:{key}:{stat}", version=bm.VERSION, match_key=key, stat_key=stat, stage="1d", observed_at=start - timedelta(hours=24), created_at=start - timedelta(hours=24),
+                match_start_time=start, home_team_name="Sydney", away_team_name="Perth", quotes=[],
+                bet=dict(scope="home", side=side, line=13.5, odds=1.9, probability=.56, ev=.064, expected=12.4, market_expected=13.4) if bet else None)
+
+
+def world(late_line=13.5):
+    stats = [dict(match_key=k, stat_key="totalShots", period="ALL", scope=s, actual_value=v, home_value=12, away_value=13, total_value=25)
+             for k in ("a", "b", "c") for s, v in (("home", 12), ("away", 13), ("all", 25))]
+    return Database({
+        BET365_RESULTS: Table(),
+        BET365_TIPS: Table([tip("a"), tip("b", side="over"), tip("c", bet=False), tip("d", start=NOW + timedelta(hours=20))]),
+        OTHER_BOOK_PRICES: Table([dict(match_key="a", book="bet365", moment=m, fetched_at=START - timedelta(hours=h), ladders=dict(totalShots=[dict(scope="home", line=line, over=2., under=under)]))
+                                  for m, h, line, under in (("late", 1, late_line, 1.8), ("now", 24, 13.5, 1.9))]),
+        MATCH_STATS_CANONICAL: Table(stats), MATCH_RESULTS_CANONICAL: Table([dict(match_key=k, status_type="finished", home_score=1, away_score=0) for k in "abc"]),
+        FIXTURES_CANONICAL: Table([dict(match_key="a", home_team_key="l:1", away_team_key="l:2", league_name="A-League")]),
+    })
+
+
+def test_bets_at_bet365_are_graded_once_in_their_own_collection():
+    db = world()
+    assert settle_bet365(db, NOW, dry_run=True)["graded"] == 3 and not db[BET365_RESULTS].rows
+    assert settle_bet365(db, NOW, dry_run=False) == dict(waiting=3, graded=3, bets=2, dry_run=False)
+    assert settle_bet365(db, NOW, dry_run=False)["waiting"] == 0 and len(db[BET365_RESULTS].rows) == 3 and not db[COUNT_RESULTS].rows
+    rows = {r["match_key"]: r for r in db[BET365_RESULTS].rows}
+    assert rows["a"]["won"] and rows["a"]["profit"] == pytest.approx(.9) and rows["a"]["closing_odds"] == 1.8
+    assert rows["b"]["profit"] == -1 and rows["b"]["closing_odds"] is None and rows["c"]["won"] is None
+
+
+def test_a_moved_line_has_no_last_price():
+    db = world(late_line=12.5)
+    settle_bet365(db, NOW, dry_run=False)
+    assert all(r["closing_odds"] is None for r in db[BET365_RESULTS].rows)
+
+
+def test_the_page_gets_bet365_apart_with_both_sides():
+    db = world()
+    settle_bet365(db, NOW, dry_run=False)
+    status, body = dispatch_get(db, "/api/v1/bets/bet365", {})
+    assert status == HTTPStatus.OK and body["counts"] == {"pending": 1, "settled": 2} and len(body["bets"]) == 3
+    assert body["sides"]["under"]["won"] == 1 and body["sides"]["over"]["won"] == 0 and body["summary"]["profit"] == pytest.approx(-.1)
+    (won,) = [b for b in body["bets"] if b["status"] == "won"]
+    assert (won["book"], won["model"], won["homeTeamKey"], won["leagueName"], won["closingOdds"], won["minutesBefore"]) == ("bet365", "average_218", "l:1", "A-League", 1.8, 1440)
+    few = dispatch_get(db, "/api/v1/bets/bet365", {"status": ["settled"], "limit": ["1"], "stat": ["totalShots"]})[1]
+    assert len(few["bets"]) == 1 and few["hasMore"]
+    assert dispatch_get(db, "/api/v1/bets/bet365", {"match": ["d"]})[1]["counts"] == {"pending": 1, "settled": 0}
+    assert dispatch_get(db, "/api/v1/bets/bet365", {"stat": ["cornerKicks"]})[1]["bets"] == []

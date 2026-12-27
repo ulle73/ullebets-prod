@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - The bets at bet365 beside those at Unibet, and three more accounts
+
+**Status.** `VERIFIED` locally on real data. Published on 28 December with the owner's yes. No bet at bet365 has been graded yet, so that path is proven by tests only (`UNPROVEN` live).
+
+- Accounts: three that got 403 the night before now answer, one call each: 9 of 15, 216 calls a day. No change in the code was needed. Checked with the local keys;
+  that the job on GitHub has the same keys is seen when its first run with several accounts is read back.
+- `/api/v1/bets/bet365` (`read_api/bet365_bets.py`): bets, result, over and under apart. The answer for Unibet and its figures are unchanged.
+- `settle_count_bets.py` also grades the bets at bet365, once, into the new collection `bet365_results`. The last odds are the late reading's on the same line, otherwise none.
+- Bets page: a choice of Båda, Unibet or bet365. Båda shows each match with one column per bookmaker, green for Unibet and yellow for bet365, and under Rättade both results beside each other.
+  The match page has the same columns when there is a bet at bet365. The start page still shows Unibet only. If bet365 cannot be read, Unibet is shown anyway.
+- Unibet's figures count a match once per time it was played, bet365's once per match. The page says so.
+- Looked at 320, 374 and 1280 px, nothing wider than the screen. Graded bets at bet365 were looked at with invented ones on a local server, nothing stored.
+- Tests: Python 1,162 passed (253 + 281 + 333 + 269 + 26), frontend 270 passed, types, lint and build clean. 3 and 5 of them are new.
+- Next justified test: compare the page after Melbourne Victory - Wellington on 29 December with the stored statistics.
+
 ### 2026-12-28 - bet365 read through every account that has BetsAPI
 
 **Status.** Published first: `aa4f09c`, Vercel success, the first run (27 December 23:20 UTC) `VERIFIED`: 3 decisions in `bet365_tips` for one match, 2 of them bets.

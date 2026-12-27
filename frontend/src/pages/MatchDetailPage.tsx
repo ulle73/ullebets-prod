@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BetGroup } from '../components/BetRow';
+import { BookColumns } from '../components/BookColumns';
 import { CheckpointTimeline } from '../components/CheckpointTimeline';
 import { Skeleton } from '../components/Skeleton';
 import { MatchRareEvents } from '../components/RareEvents';
 import { StateNotice } from '../components/StateNotice';
-import { useCountBets, useForecasts, useMatchDetail, useMatchPrices } from '../data/queries';
+import { useBet365Bets, useCountBets, useForecasts, useMatchDetail, useMatchPrices } from '../data/queries';
 import { betCount } from '../domain/count-bets';
 import { BetBuilder } from './match-detail/BetBuilder';
 import { FirstGoalPanel } from './match-detail/FirstGoalPanel';
@@ -62,6 +63,7 @@ export function MatchDetailPage() {
   const detail = useMatchDetail(matchId);
   const matchKey = detail.data?.match.matchKey;
   const bets = useCountBets({ stat: null, match: matchKey ?? '', model: 'all', limit: 100 }, Boolean(matchKey)).data?.bets ?? [];
+  const bets365 = useBet365Bets({ stat: null, match: matchKey ?? '', limit: 100 }, Boolean(matchKey)).data?.bets ?? [];
   const [period, setPeriod] = useState<MatchPeriod>('ALL');
   const [tab, setTab] = useState<MatchTab>('statistics');
   const [now] = useState(() => Date.now());
@@ -155,10 +157,10 @@ export function MatchDetailPage() {
           <SectionNav sections={parts} />
           {data.shots && <MatchShots key={match.matchKey} data={data.shots} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
           {match.state !== 'finished' && <MatchBrief home={teamProfiles.home?.specials.habits ?? undefined} away={teamProfiles.away?.specials.habits ?? undefined} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} lineup={data.lineup} result={data.otherBooks?.result} />}
-          {bets.length > 0 && (
+          {bets.length + bets365.length > 0 && (
             <section className="analytics-panel match-bets" aria-label="Våra spel">
-              <header className="analytics-section-title analytics-panel--padded"><h2>Våra spel</h2><span>{betCount(bets)}</span></header>
-              <BetGroup bets={bets} />
+              <header className="analytics-section-title analytics-panel--padded"><h2>Våra spel</h2>{!bets365.length && <span>{betCount(bets)}</span>}</header>
+              {bets365.length ? <BookColumns bets={{ unibet: bets, bet365: bets365 }} /> : <BetGroup bets={bets} />}
             </section>
           )}
           <MatchLineups lineup={data.lineup} referee={data.referee} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />

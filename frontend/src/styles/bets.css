@@ -123,6 +123,33 @@
 .bets-older summary { width:max-content; padding:10px 0; color:var(--color-text-secondary); font-size:13px; cursor:pointer; }
 .bets-older nav { display:flex; flex-wrap:wrap; gap:8px; }
 .bets-older a { padding:10px 14px; border:1px solid var(--color-border); border-radius:10px; font-size:13px; }
+/* Two bookmakers beside each other: each has its own colour on the mark and along the top of its column. */
+.bet-stack { display:grid; gap:14px; }
+.book-mark { display:inline-flex; align-items:center; min-height:24px; padding:0 10px; border-radius:6px; font-size:13px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; }
+.book-mark--unibet { background:#147b45; color:#fff; }
+.book-mark--bet365 { background:#ffdf1b; color:#10251c; }
+.book-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.book-column { min-width:0; border-top:3px solid #147b45; }
+.book-column--bet365 { border-top-color:#ffdf1b; }
+.book-column + .book-column { border-left:1px solid var(--color-border-strong); }
+.book-column > header, .book-section > header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.book-column > header { padding:12px 18px; }
+.book-column > header span:not(.book-mark) { color:var(--color-text-secondary); font-size:13px; }
+.book-column .bet-group { border-top:1px solid var(--color-border); }
+.book-column .bet-row__head { flex-wrap:wrap; }
+.book-column .bet-row__head p { flex:1 0 60%; }
+.book-columns--results { gap:14px; }
+.book-columns--results .book-column { padding:0 16px 16px; border:1px solid var(--color-border); border-top:3px solid #147b45; border-radius:var(--radius-md); background:var(--color-panel); }
+.book-columns--results .book-column--bet365 { border-top-color:#ffdf1b; }
+.book-columns--results .book-column > header { padding:14px 0; }
+.bets-page .book-columns--results .metric-tile-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.book-section { display:grid; gap:18px; }
+.book-section--unibet, .book-section--bet365 { padding-top:16px; border-top:3px solid #147b45; }
+.book-section--bet365 { border-top-color:#ffdf1b; }
+@media (max-width:760px) {
+  .book-columns { grid-template-columns:minmax(0,1fr); }
+  .book-column + .book-column { border-left:0; }
+}
 .match-leagues { display:grid; gap:14px; }
 .match-league { border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); overflow:hidden; }
 .match-league h3 { margin:0; padding:11px 18px; background:var(--color-elevated); font-size:13px; font-weight:600; }
@@ -195,6 +222,9 @@
   .bet-choice:has(> :nth-child(3):last-child) { display:grid; grid-template-columns:repeat(3,auto); }
   .bet-choice:is(:has(> :nth-child(4):last-child),:has(> :nth-child(8):last-child)) { display:grid; grid-template-columns:repeat(4,auto); }
   .bet-choice:is(:has(> :nth-child(3):last-child),:has(> :nth-child(4):last-child),:has(> :nth-child(8):last-child)) button { padding:0 5px; line-height:1.2; }
+}
+@media (max-width:350px) {
+  .bet-choice:has(> :nth-child(4):last-child) button { padding:0 2px; font-size:12px; }
 }
 /* Nine choices make three rows of three until they fit on one. */
 @media (max-width:860px) {
