@@ -24,6 +24,14 @@ function strengthOf(gap: number): Strength {
   return Math.abs(gap) >= CLEAR_FAVOURITE ? side : `slight-${side}`;
 }
 
+/** Who the odds have as favourite. They decide the headline when we have them, so that it never says something else than the chances below it. */
+export function strengthFromOdds({ home, away }: { home: number; away: number }): Strength {
+  const gap = home - away;
+  if (Math.abs(gap) < 0.1) return 'even';
+  const side = gap > 0 ? 'home' : 'away';
+  return Math.max(home, away) >= 0.6 ? side : `slight-${side}`;
+}
+
 /** The player with most shots a match. */
 const topShooter = (habits: TeamHabits | undefined) => [...(habits?.shooters ?? [])].filter((player) => player.matches >= LEAST_MATCHES)
   .sort((a, b) => b.shots / b.matches - a.shots / a.matches)[0] ?? null;

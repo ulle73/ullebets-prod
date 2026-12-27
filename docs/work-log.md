@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Every page measured the same way at four widths, and the faults that turned up fixed
+
+Status: design review `VERIFIED` for the measured points below, not published. "Best site" `UNPROVEN`: no measurement can show it. No model, data or API change.
+
+- Measured on live data: 28 addresses at 320, 374, 768 and 1240 px (every page, all 13 statistics views, one match, one league, one team), the not-found page at 320 and 374.
+  Checked: page wider than the screen, content outside the screen, text under 12 px, contrast under 4.5, controls under 24 px, heading order.
+- No page is wider than the screen at any width. Found and fixed: contrast on table places and the "Svagt" label (4.2 to 4.5), 11 px text and skipped heading level on Översikt,
+  controls of 17 to 22 px, team name cut off at the bottom. Remeasured the eight affected pages at 320 and 1240: clean. The remaining hit is false: the line's number
+  stands above its white mark, on dark. The search field itself is 21 px but lies in a taller label that takes the press. Only the first tab of a match was measured.
+- Contradiction fixed on the match page: "En jämn match" stood above odds giving Chelsea 57 % (the teams' earlier goals say 1.4 against 1.6). The headline now follows the odds when we have them
+  and says when the teams' own goals point elsewhere. The limits (10 points apart, 60 % for a clear favourite) are wording, not a tested rule.
+- Översikt: one card for each match and side, the rest folded, because one match held 13 of 20 cards. 9,287 px down to 2,046 at 320 px. Nothing is removed.
+- A bet says "35 tim före" instead of "1 dag före, 35 tim före".
+- Tests: frontend 248 passed, types, lint and build clean. No Python file changed.
+- Next justified test: unchanged, the player price check once readings within an hour of kickoff exist for 300 matches.
+
 ### 2026-12-27 - The last older pages begin with the answer: Modell & proof, Systemstatus, Watchlist and the older models on the match page
 
 Status: built and looked at on live data `VERIFIED`, not published. "Best site" `UNPROVEN` and cannot be proven; the comparison table is the nearest thing. No model, data or API change.

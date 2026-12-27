@@ -32,7 +32,7 @@ function BetRow({ bet, showModel, since }: { bet: CountBet; showModel: boolean; 
   return (
     <article className="bet-row" aria-label={`${betTitle(bet)}, ${matchName(bet)}`}>
       <div className="bet-row__head">
-        <p><strong>{pick(bet)}{isNew(bet.placedAt, since) && <> <NewLabel /></>}</strong><span>{showModel && `${modelNames[bet.model]} · `}{target(bet)} · {stageNames[bet.stage].toLowerCase()}, {before(bet.minutesBefore)}</span></p>
+        <p><strong>{pick(bet)}{isNew(bet.placedAt, since) && <> <NewLabel /></>}</strong><span>{showModel && `${modelNames[bet.model]} · `}{target(bet)} · {(bet.stage === 'first' || bet.stage === 'last') && `${stageNames[bet.stage].toLowerCase()}, `}{before(bet.minutesBefore)}</span></p>
         <span className="bet-row__odds"><BetOdds bet={bet} /></span>
         <Badge bet={bet} />
       </div>

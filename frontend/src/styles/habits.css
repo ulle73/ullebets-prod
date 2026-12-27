@@ -235,10 +235,11 @@
 .bet-table.standings .standings__team { display:flex; align-items:center; gap:9px; margin:0; color:var(--color-text-primary,inherit); font-size:14px; font-weight:600; white-space:normal; }
 .standings__team b,.standings__zones b { flex:none; min-width:26px; padding:2px 5px; border-radius:6px; text-align:center; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; }
 .standings__team .team-crest { border:0; background:transparent; width:22px; height:22px; }
-.standings b.is-up,.standings__zones b.is-up { background:color-mix(in srgb,var(--color-brand) 22%,transparent); }
-.standings b.is-down,.standings__zones b.is-down { background:color-mix(in srgb,#f97316 24%,transparent); }
+.standings b.is-up,.standings__zones b.is-up { background:color-mix(in srgb,var(--color-brand) 22%,transparent); color:var(--color-text); }
+.standings b.is-down,.standings__zones b.is-down { background:color-mix(in srgb,#f97316 24%,transparent); color:var(--color-text); }
 .standings__expected { color:var(--color-text-secondary); }
 .standings__points { font-weight:700; }
+.standings__team a { padding-block:4px; }
 .standings__zones { display:flex; flex-wrap:wrap; gap:8px 16px; margin:12px 0 0; padding:0; list-style:none; font-size:13px; color:var(--color-text-secondary); }
 .standings__zones li { display:flex; align-items:center; gap:7px; }
 .standings__zones b { color:var(--color-text-primary,inherit); }
@@ -371,7 +372,7 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .analytics-section-title.odds-title { display:block; padding-bottom:10px; }
   .odds-title > span { display:block; margin-top:2px; }
   .matchup-score { flex:none; }
-  .matchup-score span { max-width:none; font-size:11px; letter-spacing:0; }
+  .matchup-score span { max-width:none; font-size:12px; letter-spacing:0; }
   .workflow-filter { min-width:0; }
   .workflow-filter select { width:100%; min-width:0; }
 }
@@ -733,7 +734,7 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .old-bet__outcome--win { color:var(--color-over); }
 .old-bet__outcome--loss { color:var(--color-under); }
 .old-bet__outcome--open, .old-bet__outcome--excluded { color:var(--color-text-secondary); }
-.old-bet__open { align-self:center; color:var(--color-text-secondary); }
+.old-bet__open { align-self:center; min-height:24px; color:var(--color-text-secondary); }
 .old-bet__open::after { position:absolute; top:0; right:0; width:44px; height:100%; content:''; }
 @container old-bets (max-width:719px) {
   .old-bet { grid-template-columns:minmax(0,1fr) 20px; }
@@ -792,3 +793,11 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
   .status-list li { grid-template-columns:62px minmax(0,1fr); padding:12px 14px; }
   .status-list time { grid-column:2; }
 }
+
+/* Översikt: one card for each match, the match's other cards folded away */
+.signal-match details { margin-top:6px; }
+.signal-match summary { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; padding:0 14px; border:1px solid var(--color-border); border-radius:10px; color:var(--color-text-secondary); font-size:13px; font-weight:600; cursor:pointer; list-style:none; }
+.signal-match summary::-webkit-details-marker { display:none; }
+.signal-match summary:hover { color:var(--color-text); }
+.signal-match details[open] > summary svg { transform:rotate(180deg); }
+.signal-match details > .signal-list { margin-top:8px; }

@@ -2,7 +2,7 @@ import { TeamKeys } from '../../components/habits/TeamKeys';
 import { count } from '../../domain/count-bets';
 import type { TeamHabits } from '../../domain/habits';
 import { lineupNote, type Lineup } from '../../domain/lineup';
-import { matchBrief, type Strength } from '../../domain/match-brief';
+import { matchBrief, strengthFromOdds, type Strength } from '../../domain/match-brief';
 import type { MarketResult } from '../../domain/other-books';
 import { one } from '../../domain/recent';
 import { MarketView } from './MarketView';
@@ -10,8 +10,8 @@ import { MarketView } from './MarketView';
 const STRENGTH: Record<Strength, (home: string, away: string) => string> = {
   home: (home) => `${home} är klar favorit`,
   away: (_, away) => `${away} är klar favorit`,
-  'slight-home': (home) => `${home} är lite starkare`,
-  'slight-away': (_, away) => `${away} är lite starkare`,
+  'slight-home': (home) => `${home} är favorit`,
+  'slight-away': (_, away) => `${away} är favorit`,
   even: () => 'En jämn match',
 };
 
@@ -20,18 +20,20 @@ export function MatchBrief({ home, away, homeName, awayName, lineup, result }: {
   const view = matchBrief(home, away);
   if (!view) return null;
   const { goals, teams, count: unusual } = view;
+  const strength = result ? strengthFromOdds(result) : goals?.strength;
+  const side = (value: Strength | undefined) => value?.replace('slight-', '');
   return (
     <section id="korthet" className="analytics-panel match-brief" aria-label="Matchen i korthet">
       <header className="analytics-section-title"><h2>Matchen i korthet</h2></header>
       {goals && (
         <div className="match-brief__goals">
-          <p>{STRENGTH[goals.strength](homeName, awayName)}</p>
+          <p>{STRENGTH[strength ?? goals.strength](homeName, awayName)}</p>
           <dl>
             <div><dt className="sr-only">Väntade mål {homeName}</dt><dd>{one(goals.home)}</dd></div>
             <div className="match-brief__bar" aria-hidden="true"><i style={{ flexGrow: goals.home }} /><i style={{ flexGrow: goals.away }} /></div>
             <div><dt className="sr-only">Väntade mål {awayName}</dt><dd>{one(goals.away)}</dd></div>
           </dl>
-          <small>Väntade mål, från lagens tidigare mål och chanser</small>
+          <small>Väntade mål, från lagens tidigare mål och chanser{side(strength) !== side(goals.strength) && '. Oddsen ser matchen annorlunda, och rubriken följer oddsen.'}</small>
         </div>
       )}
       {result && <MarketView result={result} homeName={homeName} awayName={awayName} />}

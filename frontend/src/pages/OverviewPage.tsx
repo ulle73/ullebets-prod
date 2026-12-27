@@ -6,6 +6,8 @@ import { SignalCard } from '../components/SignalCard';
 import { StateNotice } from '../components/StateNotice';
 import { VerdictIcon } from '../components/VerdictIcon';
 import { useDashboard, useMatchupEvaluation } from '../data/queries';
+import { groupBy } from '../domain/count-bets';
+import type { MatchupEntry } from '../domain/types';
 
 function formatPct(value: number | null): string {
   return value === null ? 'Saknas' : `${value.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} %`;
@@ -17,6 +19,25 @@ function formatSigned(value: number | null, suffix = ''): string {
 
 function resolvedLabel(count: number): string {
   return `${count} ${count === 1 ? 'rättad' : 'rättade'}`;
+}
+
+/** The strongest card of each match, with the match's other cards folded away: one match can hold half the list. */
+function SignalList({ rows }: { rows: MatchupEntry[] }) {
+  return (
+    <div className="signal-list">
+      {groupBy(rows, (row) => row.matchKey ?? row.entryKey).map(([key, [first, ...rest]]) => first && (
+        <div className="signal-match" key={key}>
+          <SignalCard signal={first} rankTotal={rows.length} />
+          {rest.length > 0 && (
+            <details>
+              <summary>{rest.length} till i {first.homeTeamName ?? 'okänt lag'} – {first.awayTeamName ?? 'okänt lag'}<ChevronDown size={15} aria-hidden="true" /></summary>
+              <div className="signal-list">{rest.map((row) => <SignalCard key={row.entryKey} signal={row} rankTotal={rows.length} />)}</div>
+            </details>
+          )}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 const dayAfter = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -85,7 +106,7 @@ export function OverviewPage() {
         <div className="matchup-results-overview">
           <div className="matchup-summary-panels">
             <section className="matchup-summary-panel" aria-label="Hade vi rätt?">
-              <header><span className="matchup-summary-panel__icon"><Target size={17} aria-hidden="true" /></span><div><h3>Hade vi rätt?</h3><p>Blev det fler eller färre än ligans snitt, som vi trodde</p></div></header>
+              <header><span className="matchup-summary-panel__icon"><Target size={17} aria-hidden="true" /></span><div><h2>Hade vi rätt?</h2><p>Blev det fler eller färre än ligans snitt, som vi trodde</p></div></header>
               <div className="matchup-summary-panel__metrics">
                 <article><span>Rättade</span><strong>{evaluation.data.predictor.resolved}</strong><small>av {evaluation.data.predictor.contexts}</small></article>
                 <article><span>Träffsäkerhet</span><strong>{formatPct(evaluation.data.predictor.nonPushHitRatePct)}</strong><small className="matchup-verdict-counts"><span><VerdictIcon label="Antal predictorträffar" tone="success" />{evaluation.data.predictor.hits}</span><span><VerdictIcon label="Antal predictormissar" tone="failure" />{evaluation.data.predictor.misses}</span>{evaluation.data.predictor.pushes ? <span><VerdictIcon label="Antal predictorpushar" tone="push" />{evaluation.data.predictor.pushes}</span> : null}</small></article>
@@ -95,7 +116,7 @@ export function OverviewPage() {
             </section>
 
             <section className="matchup-summary-panel" aria-label="Om man hade spelat">
-              <header><span className="matchup-summary-panel__icon"><Crosshair size={17} aria-hidden="true" /></span><div><h3>Om man hade spelat</h3><p>Där Unibet hade samma spel</p></div></header>
+              <header><span className="matchup-summary-panel__icon"><Crosshair size={17} aria-hidden="true" /></span><div><h2>Om man hade spelat</h2><p>Där Unibet hade samma spel</p></div></header>
               <div className="matchup-summary-panel__metrics">
                 <article><span>Spel som fanns</span><strong>{evaluation.data.market.eligible}</strong><small>{evaluation.data.coverage.marketEligiblePct === null ? 'Andel saknas' : `${formatPct(evaluation.data.coverage.marketEligiblePct)} av alla`}</small></article>
                 <article><span>Rättade</span><strong>{evaluation.data.market.resolved}</strong><small>räknas i resultatet</small></article>
@@ -140,12 +161,12 @@ export function OverviewPage() {
 
       <div className="signal-columns">
         <section className="signal-column">
-          <header className="signal-column__header"><span className="signal-column__dot signal-column__dot--over" /><h3>Fler än snittet</h3><span>{over.length}</span></header>
-          <div className="signal-list">{over.map((row) => <SignalCard key={row.entryKey} signal={row} rankTotal={over.length} />)}</div>
+          <header className="signal-column__header"><span className="signal-column__dot signal-column__dot--over" /><h2>Fler än snittet</h2><span>{over.length}</span></header>
+          <SignalList rows={over} />
         </section>
         <section className="signal-column">
-          <header className="signal-column__header"><span className="signal-column__dot signal-column__dot--under" /><h3>Färre än snittet</h3><span>{under.length}</span></header>
-          <div className="signal-list">{under.map((row) => <SignalCard key={row.entryKey} signal={row} rankTotal={under.length} />)}</div>
+          <header className="signal-column__header"><span className="signal-column__dot signal-column__dot--under" /><h2>Färre än snittet</h2><span>{under.length}</span></header>
+          <SignalList rows={under} />
         </section>
       </div></>}
     </div>
