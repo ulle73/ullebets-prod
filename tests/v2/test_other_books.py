@@ -587,3 +587,47 @@ def test_the_report_grades_bets_at_bet365_and_follows_the_price():
     row = out["under"]["totalShots"]
     assert row["bets"] == row["settled"] == 2 and row["profit_per_bet"] == .9 and row["books"]["bet365"]["bets"] == 2
     assert out["counts_against_the_price"]["matches"] == 2 and out["counts_against_the_price"]["difference"] < 0
+
+
+def accounts(quota, matches=30):
+    """BetsAPI with several accounts. quota: key -> calls left, None for no subscription. Returns the database, a run and who answered."""
+    state, used = dict(quota), []
+    db, single, _ = bet365_only(many(matches))
+    def transport(url, headers, timeout):
+        key = headers["x-rapidapi-key"]
+        if "betsapi2" not in url:
+            return answer(429, left=0)
+        used.append(key)
+        if state[key] is None:
+            return ob.Answer(403, {}, b"{}")
+        if state[key] <= 0:
+            return ob.Answer(429, daily(0), b"{}")
+        state[key] -= 1
+        return ob.Answer(200, daily(state[key]), single(url, headers, timeout).body)
+    def run(at=NOW):
+        return ob.collect(db, list(quota), at, write=True, transport=transport, clock=lambda: at)[0]["sources"]["bet365"]
+    return db, run, used
+
+
+def test_bet365_uses_every_account_each_inside_its_own_limits():
+    db, run, used = accounts(dict(a=24, b=None, c=24, d=24))
+    said = run()
+    assert [used.count(k) for k in "abcd"] == [9, 1, 9, 9] and said["calls"] == 27  # nine an hour each
+    stored = {r.get("account") for r in db[RAW_OTHER_BOOKS].rows if r["source"] == ob.BET365}
+    assert stored == {ob.account_id(k) for k in "abcd"} and not {"a", "b", "c", "d"} & stored
+    run(NOW + timedelta(hours=2, minutes=1))
+    assert used.count("b") == 1 and len({r["match_key"] for r in db[OTHER_BOOK_PRICES].rows}) == 30  # the refused one rests a day
+
+
+def test_a_used_up_account_gives_way_and_old_answers_count_for_the_first():
+    db, run, used = accounts(dict(a=0, c=24), matches=3)
+    assert run()["problem"] is None and used[0] == "a" and used.count("a") == 1 and used.count("c") == 4
+    old = Database({RAW_OTHER_BOOKS: Table([dict(source=ob.BET365, kind="before", fetched_at=NOW, quota=daily(5))])})
+    pool = ob.open_accounts(old, ob.BET365, ["a", "c"], NOW)
+    assert [s.budget for s in pool.each] == [3, None] and pool.budget is None
+
+
+def test_a_fault_at_the_provider_does_not_burn_the_other_accounts():
+    used = []
+    pool = ob.open_accounts(Database(), ob.BET365, ["a", "c"], NOW, transport=lambda url, headers, timeout: used.append(1) or ob.Answer(500, {}, b""), clock=lambda: NOW)
+    assert pool.get("/x", "before") is None and pool.get("/x", "before") is None and pool.problem == "status 500" and len(used) == 1

@@ -22,6 +22,8 @@ otherwise use up the one decision the match gets. The last LATE_CALLS of the day
 The same goes for Betfair: a reading beside bet365 is skipped before a late one is, since Pinnacle has the goals of every match.
 
 One account per source is used, the first that has a subscription. When it is used up the source rests until its quota is renewed.
+bet365 is the exception, by the owner's decision on 28 December 2026: every account with BetsAPI is used, one after the other, each inside its own
+limits a day and an hour.
 Everything lives in collections of its own. Models, closing lines and the page read none of it.
 """
 from __future__ import annotations
@@ -48,6 +50,7 @@ ODDSPAPI, PINNACLE, BET365, BETFAIR = "oddspapi", "pinnacle", "bet365", "betfair
 GOALS_ONLY = (PINNACLE, BETFAIR)  # a reading of these alone is no reason to make a decision about shots
 HOSTS = {ODDSPAPI: "odds-api1.p.rapidapi.com", PINNACLE: "pinnacle-betting-odds.p.rapidapi.com", BET365: "betsapi2.p.rapidapi.com",
          BETFAIR: "betfair-exchange.p.rapidapi.com"}
+REFUSED = "refused"  # kind of the row that remembers an account without a subscription
 RESERVE = {ODDSPAPI: 10, PINNACLE: 20, BET365: 2, BETFAIR: 20}  # calls that are always left
 HOURLY = {BET365: 9}  # BetsAPI takes ten calls an hour, counted as hour_load does. One is left as a margin
 BURST = {BETFAIR: 2}  # may use this many times its even share in a day: matches come at weekends, a month needs less than the plan gives
@@ -139,6 +142,7 @@ class Source:
     hour: float = 0
     problem: str | None = None
     raw: list = field(default_factory=list)
+    account: str | None = None  # which account a stored answer came from, see account_id
 
     def get(self, path: str, kind: str, **query) -> tuple[Any, datetime] | None:
         if self.problem or self.budget is not None and self.budget <= 0 or self.hour >= HOURLY.get(self.name, 1000):
@@ -167,13 +171,75 @@ class Source:
             return None
         self.raw.append(dict(raw_key=f"{self.name}|{kind}|{at.isoformat()}|{sha256(answer.body).hexdigest()[:16]}", source=self.name, kind=kind, query=query,
                              fetched_at=at, payload=zlib.compress(answer.body, 9), bytes=len(answer.body), sha256=sha256(answer.body).hexdigest(),
+                             **({"account": self.account} if self.account else {}),
                              quota={k: v for k, v in answer.headers.items() if k.startswith(("x-ratelimit-requests", "x-ratelimit-rate-limitation"))}))
         return data, at
 
 
-def open_source(db, name: str, keys: list[str], now: datetime, **options) -> Source:
+def account_id(key: str) -> str:
+    """Tells accounts apart in the database without storing the key."""
+    return sha256(key.encode()).hexdigest()[:8]
+
+
+@dataclass
+class Accounts:
+    """Several accounts at one provider, used like one Source. The next one is asked when an account is used up, resting for the hour or refused."""
+    name: str
+    each: list[Source]
+    clock: Callable[[], datetime]
+    problem: str | None = None
+    refused: list = field(default_factory=list)
+
+    def _open(self) -> list[Source]:
+        return [s for s in self.each if not s.problem and (s.budget is None or s.budget > 0)]
+
+    @property
+    def budget(self) -> int | None:
+        """Calls left today over all accounts. None while an account has not told."""
+        left = [s.budget for s in self._open()]
+        return None if None in left else sum(left)
+
+    @property
+    def calls(self) -> int:
+        return sum(s.calls for s in self.each)
+
+    @property
+    def raw(self) -> list[dict]:
+        return [r for s in self.each for r in s.raw] + self.refused
+
+    def get(self, path: str, kind: str, **query) -> tuple[Any, datetime] | None:
+        if self.problem:
+            return None
+        for source in sorted(self._open(), key=lambda s: s.budget is None):  # those known to have calls left come first
+            if source.hour >= HOURLY.get(self.name, 1000):
+                continue
+            found = source.get(path, kind, **query)
+            if found:
+                return found
+            if source.problem == "no subscription":
+                at = self.clock()
+                self.refused.append(dict(raw_key=f"{self.name}|{REFUSED}|{source.account}|{at.date()}", source=self.name, kind=REFUSED, query={}, fetched_at=at, account=source.account, quota={}))
+            elif source.problem != "status 429":  # the provider is at fault, not the account
+                self.problem = source.problem
+                return None
+        if not self._open():
+            self.problem = "no account left"
+        return None
+
+
+def open_accounts(db, name: str, keys: list[str], now: datetime, **options) -> Accounts:
+    """One Source per key. An account that was refused is left alone for a day. Answers stored before accounts were noted came from the first key."""
+    since = {"source": name, "fetched_at": {"$gte": now - timedelta(days=1)}}
+    refused = {r.get("account") for r in db[RAW_OTHER_BOOKS].find({**since, "kind": REFUSED}, {"account": 1})}
+    keys = list(dict.fromkeys(keys))
+    each = [open_source(db, name, [key], now, account=account_id(key), only={"account": {"$in": [account_id(key), *([None] if i == 0 else [])]}}, **options)
+            for i, key in enumerate(keys) if account_id(key) not in refused]
+    return Accounts(name, each, options.get("clock") or (lambda: datetime.now(UTC)))
+
+
+def open_source(db, name: str, keys: list[str], now: datetime, only: dict | None = None, **options) -> Source:
     """Remembers what was spent the last day and what the provider last said was left."""
-    recent = list(db[RAW_OTHER_BOOKS].find({"source": name, "fetched_at": {"$gte": now - timedelta(days=1)}}, {"quota": 1, "fetched_at": 1}))
+    recent = list(db[RAW_OTHER_BOOKS].find({"source": name, "kind": {"$ne": REFUSED}, "fetched_at": {"$gte": now - timedelta(days=1)}, **(only or {})}, {"quota": 1, "fetched_at": 1}))
     source = Source(name, keys, spent=len(recent), hour=hour_load([r["fetched_at"] for r in recent], now), **options)
     if recent:
         last = max(recent, key=lambda r: (r["fetched_at"], -(quota(r["quota"])[0] or 0)))
@@ -268,7 +334,7 @@ def _numbers(db, source: Source, links: list[dict], names: dict, now: datetime) 
     return ids
 
 
-def _before(db, papi: Source, bet365: Source, links: list[dict], now: datetime) -> list[dict]:
+def _before(db, papi: Source, bet365: Source | Accounts, links: list[dict], now: datetime) -> list[dict]:
     order = lambda r: sha256(r["match_key"].encode()).hexdigest()
     due = sorted((r for r in links if BEFORE[0] < r["start_time"] - now <= BEFORE[1]), key=order)
     read = {r["match_key"] for r in db[OTHER_BOOK_PRICES].find({"match_key": {"$in": [r["match_key"] for r in due]}, "source": {"$in": [ODDSPAPI, BET365]}, "moment": "now"},
@@ -302,7 +368,7 @@ def _before(db, papi: Source, bet365: Source, links: list[dict], now: datetime) 
     return rows
 
 
-def _late(db, bet365: Source, links: list[dict], now: datetime) -> list[dict]:
+def _late(db, bet365: Source | Accounts, links: list[dict], now: datetime) -> list[dict]:
     soon = {r["match_key"]: r for r in links if r.get("bet365_id") and LATE[0] <= r["start_time"] - now <= SAME_DAY}
     if not soon:
         return []
@@ -406,7 +472,8 @@ def _after(db, papi: Source, now: datetime) -> list[dict]:
 
 def collect(db, keys: list[str], now: datetime, *, write: bool, transport=fetch, clock=lambda: datetime.now(UTC)) -> tuple[dict, list[dict]]:
     """One pass. Without write nothing is stored, but the calls are made and count against the quota."""
-    papi, pinnacle, bet365, betfair = sources = tuple(open_source(db, name, keys, now, transport=transport, clock=clock) for name in (ODDSPAPI, PINNACLE, BET365, BETFAIR))
+    papi, pinnacle, bet365, betfair = sources = tuple((open_accounts if name == BET365 else open_source)(db, name, keys, now, transport=transport, clock=clock)
+                                                            for name in (ODDSPAPI, PINNACLE, BET365, BETFAIR))
     coming = {f["match_key"]: f for f in db[FIXTURES_CANONICAL].find({"start_time": {"$gt": now, "$lte": now + timedelta(days=8)}, "league_key": {"$in": list(LEAGUES)}},
                                                                      {"match_key": 1, "start_time": 1, "league_key": 1, "status_type": 1, "home_team_name": 1, "away_team_name": 1})
               if f.get("status_type") not in NOT_PLAYED}

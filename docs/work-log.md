@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - bet365 read through every account that has BetsAPI
+
+**Status.** Published first: `aa4f09c`, Vercel success, the first run (27 December 23:20 UTC) `VERIFIED`: 3 decisions in `bet365_tips` for one match, 2 of them bets.
+The use of several accounts is `VERIFIED` locally and published after that with the owner's yes. Its first run is not read back yet.
+
+- One call per key, 27 December 23:19 UTC: 6 of the 15 accounts answered, 9 got 403. So 144 calls a day instead of 24, 132 when two are left on each.
+- `odds/other_books.py`: `Accounts` asks the next account when one is used up, has made nine calls in the hour or is refused. Each keeps its own limits. A refused account
+  rests a day. An error of the provider stops the run and does not move on. The database gets a short hash of the key, never the key. Only bet365; the other sources are as before.
+- The owner decided this after hearing that providers may forbid it. The terms of RapidAPI and BetsAPI could not be read (empty page, 403), so what they say is unknown.
+- The simulation in the entry below with six accounts: 579 of 582 matches read the day before, 570 also late, the 300th match with both on day 31.
+- Real check, nothing stored: a refused key was passed over and the next one answered. No match was due, so no odds were read.
+- Tests: Python 1,159 passed (250 + 281 + 333 + 269 + 26), 3 of them new.
+- Next justified test: see two accounts in `raw_other_books` after a weekend and a late reading for a match without a bet.
+
 ### 2026-12-28 - Paper bets at bet365, over and under, and its last price also for matches without a bet
 
 **Objective.** The owner's main target is bet365; Unibet came first because its odds are open. Same forecast for both, a price step of its own for bet365.
