@@ -21,14 +21,15 @@ it('keeps price, EV, outcome and official CLV together for one model, period, si
     { ...first, modelId: 'ml:v6', modelLabel: 'V6', odds: 1.6, ev: -0.07, clvPct: 3.8, result: null, actual: null },
   ];
   const { rerender } = render(<ForecastHistory points={points} period="ALL" />);
-  await user.selectOptions(screen.getByLabelText('Marknad och lina'), 'Skott på mål · Bortalaget · över 3,5');
+  await user.selectOptions(screen.getByLabelText('Spel'), 'Skott på mål · Bortalaget · över 3,5');
   const table = within(screen.getByRole('table'));
   expect(table.getAllByRole('row')).toHaveLength(3);
-  expect(table.getByText(/03:31:48/)).toBeInTheDocument();
+  expect(table.getByText('2 timmar före')).toBeInTheDocument();
+  expect(table.getByText(/03:31/)).toBeInTheDocument();
   expect(table.getAllByText('+1,2 %')).toHaveLength(2);
   expect(table.getByText('0,0 %')).toBeInTheDocument();
-  expect(table.getByText('Stängning')).toBeInTheDocument();
-  expect(table.getAllByText('Antal 0')).toHaveLength(2);
+  expect(table.getByText('Sista')).toBeInTheDocument();
+  expect(table.getAllByText('Det blev 0')).toHaveLength(2);
   await user.selectOptions(screen.getByLabelText('Modell'), 'V6');
   expect(table.getByText('−7,0 %')).toBeInTheDocument();
   expect(table.getByText('+3,8 %')).toBeInTheDocument();

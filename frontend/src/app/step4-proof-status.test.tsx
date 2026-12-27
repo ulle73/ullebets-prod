@@ -12,9 +12,9 @@ describe('step 4 proof and operations status',()=>{
    '/api/v1/model':{modelIds:['v6'],policyIds:['policy-a'],modelStatuses:['forward_test_only'],policyStatuses:['shadow'],scoreCount:120,forwardSelectionCount:18,settledForwardCount:7,officialClvCount:5},
   });
   expect(await main().findByRole('heading',{name:'Modell & proof'})).toBeInTheDocument();
-  expect(main().getByText('Forward test only')).toBeInTheDocument();
-  expect(main().getByText('Shadow')).toBeInTheDocument();
-  expect(main().getByText(/antal observationer är inte proof/i)).toBeInTheDocument();
+  expect(await main().findByText('Prövas på nya matcher')).toBeInTheDocument();
+  expect(main().getByText('Körs i bakgrunden')).toBeInTheDocument();
+  expect(main().getByText(/Att de är många bevisar inget/)).toBeInTheDocument();
   expect(main().queryByText(/ev_model_scores|forward_bets|V2-collections/i)).not.toBeInTheDocument();
  });
 

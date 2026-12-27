@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - The last older pages begin with the answer: Modell & proof, Systemstatus, Watchlist and the older models on the match page
+
+Status: built and looked at on live data `VERIFIED`, not published. "Best site" `UNPROVEN` and cannot be proven; the comparison table is the nearest thing. No model, data or API change.
+
+- Modell & proof: starts with "Ingen av 20 strategier klarar kraven", three tiles per test, all formulas in one table, the shared filter folded away. 12,573 px down to about 4,300 at 374 px.
+  On the page now: 0 of 20 formulas are plus, together -5.9 % on 557,767 paper bets in 375 matches; 0.25 is what always guessing 50 % gives in Brier, and several formulas are worse.
+  The filter on formula family is gone from the page (the address still takes it), and a lower bound under -100 % is shown as -100 %.
+- Systemstatus: one row for each job in plain words, problems first, instead of 90 rows. A job that runs for one match at a time shows its worst latest run, so a failure is never
+  hidden by a later run for another match (`domain/system-status.ts` with a test). Known English messages are translated, unknown ones shown as they are.
+- Watchlist: kickoff on every match, no zero badge, already watched matches leave the list below. Match page: "3 dagar före" instead of "83 h 9 min till start", no seconds.
+- Removed `StatusBadge` and `EvidenceBadge`, both unused, and dead CSS for the old tables.
+- Comparison: assists and passes to a shot are not something only we have. FootyMetrics states both, Football Stat Sheets states assists, StatPair and Corner-Stats state neither.
+- Tests: frontend 247 passed, types, lint and build clean. Python not rerun, no Python file changed since 1,142 passed earlier today. Looked at 320, 374 and 1240 px, nothing wider than the page.
+- Next justified test: unchanged, the player price check once readings within an hour of kickoff exist for 300 matches.
+
 ### 2026-12-27 - Passes to a shot foretell the next assist, assist bets pay back 41 of 100, and the older pages say each bet in one sentence
 
 Status: assists and passes to a shot last `VERIFIED`; chance of an assist, and of a goal or an assist, for a starter by Unibet's odds `VERIFIED`; own chance of

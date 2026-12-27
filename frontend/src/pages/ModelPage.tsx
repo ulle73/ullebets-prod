@@ -1,5 +1,6 @@
-import { Activity, BrainCircuit, GitBranch, Scale, ShieldCheck, Target, TrendingUp } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { Choice } from '../components/Choice';
 import { FormulaPerformanceFilters } from '../components/FormulaPerformanceFilters';
 import { FormulaPerformanceTable } from '../components/FormulaPerformanceTable';
 import { MetricTile } from '../components/MetricTile';
@@ -9,52 +10,39 @@ import { StateNotice } from '../components/StateNotice';
 import { formulaPerformanceQueryFromSearch } from '../data/formula-performance-query';
 import { useFormulaPerformance, useModel } from '../data/queries';
 import { patchSearchParams } from '../data/workflow-query';
-import type { FormulaPerformanceQuery } from '../data/api';
+import { when } from '../domain/count-bets';
 import type { FormulaPerformanceResponse, ModelResponse } from '../domain/types';
 
-
-function humanizeStatus(value: string): string {
-  const normalized = value.trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').toLocaleLowerCase('sv-SE');
-  return normalized ? `${normalized[0]?.toLocaleUpperCase('sv-SE') ?? ''}${normalized.slice(1)}` : 'Okänd status';
-}
+const count = (value: number) => value.toLocaleString('sv-SE');
+const plural = (value: number, one: string, many: string) => `${count(value)} ${value === 1 ? one : many}`;
 
 function percentage(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—';
-  const prefix = value > 0 ? '+' : value < 0 ? '−' : '';
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  // A tiny change must not look like none at all.
   const digits = value !== 0 && Math.abs(value) < 0.05 ? 4 : 1;
-  return `${prefix}${Math.abs(value).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: digits })} %`;
+  return `${sign}${Math.abs(value).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: digits })} %`;
 }
 
-function units(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '—';
-  const prefix = value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${prefix}${Math.abs(value).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} u`;
-}
+const toneOf = (value: number | null | undefined) => (value === null || value === undefined ? 'neutral' as const : value >= 0 ? 'good' as const : 'bad' as const);
 
 function PolicyReview({ data }: { data: NonNullable<FormulaPerformanceResponse['policyReview']> }) {
   return (
-    <section className="runtime-proof adaptive-evidence" aria-labelledby="policy-review-heading">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Alla matcher oavsett filter · {new Date(data.asOf).toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short' })}</p>
-          <h2 id="policy-review-heading">Förregistrerade strategier på nya matcher</h2>
-        </div>
-      </div>
-      <p className="proof-caveat">
-        {data.passed} av {data.evaluated} strategier klarar kraven. Här visas huvudstrategin och dess förvalda utmanare.
-        {' '}Intervallet för ROI tar hänsyn till att flera spel kan gälla samma match.
-      </p>
+    <section className="old-model" aria-labelledby="policy-review-heading">
+      <h2 id="policy-review-heading">{data.passed === 0 ? `Ingen av ${data.evaluated} strategier klarar kraven` : `${data.passed} av ${data.evaluated} strategier klarar kraven`}</h2>
+      <p>En strategi är en modell med regler för vilka spel den får ta. Reglerna bestämdes innan matcherna spelades. Här är de två viktigaste.</p>
       <div className="policy-comparison">
         {data.policies.map((row) => (
           <article key={row.id}>
             <h3>{row.label}</h3>
-            <strong className={row.roiPct !== null && row.roiPct < 0 ? 'is-negative' : ''}>ROI {percentage(row.roiPct)}</strong>
-            <p>{row.settled} rättade spel på {row.matches} matcher</p>
-            <p>95 % intervall {percentage(row.lowPct)} till {percentage(row.highPct)}</p>
-            <p>{row.official === null ? 'Väntar på ny kontroll av CLV' : `CLV ${percentage(row.meanClvPct)} · ${row.official} av ${row.selected} val med officiell closing`}</p>
+            <strong className={row.roiPct !== null && row.roiPct < 0 ? 'is-negative' : ''}>{percentage(row.roiPct)}</strong>
+            <p>{plural(row.settled, 'avgjort spel', 'avgjorda spel')} i {plural(row.matches, 'match', 'matcher')}</p>
+            {row.lowPct !== null && row.highPct !== null && <p>Troligen mellan {percentage(row.lowPct)} och {percentage(row.highPct)}</p>}
+            <p>{row.official === null ? 'Inte jämfört med sista oddset än' : `Mot sista oddset ${percentage(row.meanClvPct)}, räknat på ${row.official} av ${row.selected} spel`}</p>
           </article>
         ))}
       </div>
+      <p className="habit-note">Uppdaterat {when(data.asOf)}. ”Troligen mellan” betyder 95 % säkerhet, och räknar med att flera spel kan gälla samma match.</p>
     </section>
   );
 }
@@ -64,200 +52,127 @@ type Evaluation = NonNullable<NonNullable<FormulaPerformanceResponse['adaptive']
 function EvaluationChecks({ report }: { report: Evaluation }) {
   const { gates, earlier, official, roiLower95, adjustedP } = report;
   if (!gates) return null;
-  const coverage = earlier && official != null
-    ? `${official} av ${earlier} tidigare priser har officiell CLV.`
-    : 'Inga tidigare priser att jämföra ännu.';
-  const confidence = roiLower95 != null && adjustedP != null
-    ? `Nedre gräns ${percentage(100 * roiLower95)}. Justerat p-värde ${adjustedP.toLocaleString('sv-SE', { maximumSignificantDigits: 4 })}.`
-    : 'För litet underlag för ett intervall.';
+  const closing = earlier && official != null
+    ? `${official} av ${earlier} tidiga spel gick att jämföra, ${percentage(report.meanClvPct)} i snitt.`
+    : 'Inga tidiga spel att jämföra än.';
+  const result = roiLower95 != null && adjustedP != null
+    ? `Lägsta troliga resultat är ${percentage(Math.max(-100, 100 * roiLower95))}. Risken att det är slump är ${adjustedP.toLocaleString('sv-SE', { maximumSignificantDigits: 2 })}.`
+    : 'För få spel för att räkna än.';
   const checks = [
-    [gates.sample, 'Underlag', `${report.selections} av minst 300 rättade +EV-priser på ${report.selectionMatches} av minst 150 matcher.`],
-    [gates.brier, 'Träffsäkerhet', 'Modellens Brier-värde ska vara lägre än alla jämförelsevärden.'],
-    [gates.closing, 'Stängningsodds', `${coverage} Minst 80 % krävs och snittet ska vara positivt.`],
-    [gates.roi, 'Avkastning', `${confidence} Den nedre 95-procentsgränsen för ROI ska vara positiv och justerat p-värde under 0,05.`],
-    [gates.integrity, 'Datakvalitet', `${report.invalid} ogiltiga prognoser. Kravet är noll.`],
+    [gates.sample, 'Tillräckligt många spel', `${report.selections} av minst 300 spel, i ${report.selectionMatches} av minst 150 matcher.`],
+    [gates.brier, 'Träffsäkerhet', 'Ska ha mindre fel än allt den jämförs med.'],
+    [gates.closing, 'Slår sista oddset', `${closing} Minst 80 % ska gå att jämföra och snittet ska vara plus.`],
+    [gates.roi, 'Går plus', `${result} Resultatet ska vara över noll även i det sämre fallet, och risken under 0,05.`],
+    [gates.integrity, 'Rätt data', `${report.invalid} ogiltiga gissningar. Det ska vara noll.`],
   ] as const;
   return (
     <details className="evaluation-checks">
-      <summary>Villkor för granskning · {checks.filter(([passed]) => passed).length} av {checks.length} uppfyllda</summary>
+      <summary>Krav innan vi litar på den: {checks.filter(([passed]) => passed).length} av {checks.length} klara</summary>
       <ul>{checks.map(([passed, name, description]) => (
-        <li key={name}>
-          <strong>{name}</strong>
-          <span className={passed ? 'is-passed' : undefined}>{passed ? 'Uppfyllt' : 'Ej uppfyllt'}</span>
-          <p>{description}</p>
-        </li>
+        <li key={name}><strong>{name}</strong><span className={passed ? 'is-passed' : undefined}>{passed ? 'Klart' : 'Inte än'}</span><p>{description}</p></li>
       ))}</ul>
     </details>
   );
 }
 
-function AdaptiveEvidence({ data }: { data: NonNullable<FormulaPerformanceResponse['adaptive']> }) {
+/** A model that learns from its own results, held against the price it was up against. */
+function LearningTest({ data }: { data: NonNullable<FormulaPerformanceResponse['adaptive']> }) {
   const report = data.evaluation;
   const shots = data.v6Weight === null;
   const heading = shots ? 'shot-heading' : 'adaptive-heading';
-  const time = (iso: string) => new Date(iso).toLocaleString('sv-SE', {
-    timeZone: 'Europe/Stockholm', dateStyle: 'short', timeStyle: 'short',
-  });
-  const brier = (score: number | null) => score?.toLocaleString('sv-SE', {
-    minimumFractionDigits: 4, maximumFractionDigits: 4,
-  }) ?? '—';
-  const weight = (value: number) => value.toLocaleString('sv-SE', {
-    style: 'percent', maximumFractionDigits: 2,
-  });
+  const error = (score: number | null | undefined) => score?.toLocaleString('sv-SE', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) ?? '—';
+  const untaught = shots ? [['totalShots', 'skott'], ['shotsOnGoal', 'skott på mål']].filter(([key]) => !data.trainedStats?.includes(key!)).map(([, name]) => name) : [];
   return (
-    <section className="runtime-proof adaptive-evidence" aria-labelledby={heading}>
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Skuggtest · {shots ? 'Skott och skott på mål' : 'Hörnor på halvlinor'} · Alla matcher oavsett filter</p>
-          <h2 id={heading}>{shots ? 'Skottmodellen mot oddset' : 'Självlärande modell mot marknaden'}</h2>
-        </div>
-      </div>
-      <p className="proof-caveat">
-        Senaste träningen {time(data.fittedAt)} byggde på {data.trainingRows} prognoser från {data.trainingMatches} matcher.
-        {data.v6Weight === null
-          ? ' Bara överoddset finns. Vi jämför laghistorik och V6 med en kontrollmodell som bara använder odds och skottyp. Brytpunkten är 1 delat med oddset och innehåller spelbolagets marginal.'
-          : ` V6 väger ${weight(data.v6Weight)} och marknaden ${weight(1 - data.v6Weight)} efter avdrag för spelbolagets marginal.`}
-        {data.v6Weight === 0 && ' Modellen ger just nu samma sannolikhet som marknaden.'}
-        {shots && !data.trainedStats?.includes('totalShots') && ' Totalt antal skott väntar på rättade prognoser med laghistorik.'}
-        {shots && !data.trainedStats?.includes('shotsOnGoal') && ' Skott på mål väntar på rättade prognoser med laghistorik.'}
+    <section className="old-model" aria-labelledby={heading}>
+      <h2 id={heading}>{shots ? 'Skott: lagstatistik mot oddset' : 'Hörnor: modellen som lär sig själv'}</h2>
+      <p>
+        Lärde sig senast {when(data.fittedAt)}, av {plural(data.trainingMatches, 'match', 'matcher')}.
+        {data.v6Weight === null ? ' Den väger ihop lagens statistik med oddset.'
+          : data.v6Weight === 0 ? ' Just nu litar den helt på oddset, så den hittar inga egna spel.'
+            : ` Den litar ${data.v6Weight.toLocaleString('sv-SE', { style: 'percent', maximumFractionDigits: 1 })} på vår modell V6 och resten på oddset.`}
+        {untaught.length > 0 && ` Den väntar på matcher att lära sig ${untaught.join(' och ')} av.`}
       </p>
       {report && report.pairedRows > 0 ? (
         <>
-          <div className="formula-performance-summary">
-            <MetricTile label="Rättade prognoser" value={report.pairedRows} detail={`${report.pairedMatches === 1 ? '1 match' : report.pairedMatches + ' unika matcher'} · ${report.pending} väntar`} />
-            <MetricTile label="Brier för modellen" value={brier(report.brier.adaptive)} detail={shots
-              ? `Kontroll ${brier(report.brier.control ?? null)} · Brytpunkt ${brier(report.brier.market)} · V6 ${brier(report.brier.v6)}`
-              : `Marknaden ${brier(report.brier.market)} · V6 ${brier(report.brier.v6)}`} />
-            <MetricTile label="Rättade +EV-priser" value={report.selections} detail={[
-              report.selectionMarkets == null ? null : report.selectionMarkets === 1 ? '1 spelmarknad' : `${report.selectionMarkets} spelmarknader`,
-              report.selectionMatches === 1 ? '1 match' : `${report.selectionMatches} matcher`,
-            ].filter(Boolean).join(' · ')} />
-            <MetricTile label="ROI för skuggspel" value={percentage(report.roi === null ? null : report.roi * 100)} detail={`Officiell CLV ${percentage(report.meanClvPct)}`} />
+          <div className="metric-tile-grid metric-tile-grid--3 old-totals">
+            <MetricTile label="Prövad på" value={plural(report.pairedMatches, 'match', 'matcher')} detail={`${count(report.pairedRows)} gissningar · ${count(report.pending)} väntar`} />
+            <MetricTile label="Fel i snitt" value={error(report.brier.adaptive)} detail={[`Oddset ${error(report.brier.market)}`, `V6 ${error(report.brier.v6)}`, ...(shots ? [`Utan lagstatistik ${error(report.brier.control)}`] : [])].join(' · ')} />
+            <MetricTile label="Resultat" value={percentage(report.roi === null ? null : report.roi * 100)} detail={report.selections ? `${plural(report.selections, 'spel', 'spel')} i ${plural(report.selectionMatches, 'match', 'matcher')}` : 'Inga spel än'} tone={toneOf(report.roi)} />
           </div>
-          <p className="proof-caveat">
-            {report.selectionMarkets != null && report.selections > report.selectionMarkets &&
-              'ROI räknar varje positivt EV-pris som ett virtuellt spel. Flera priser gäller samma utfall. '}
-            Utvärderad {time(report.asOf)} på nya matcher. Varje match väger lika i Brier-måttet. Lägre är bättre.
-            {report.invalid > 0 && ` Ogiltiga observationer i kontrollen ${report.invalid}.`}
-            {report.reviewRequired ? ' Resultatet kräver manuell granskning.' : ' Ingen statistiskt säkerställd fördel mot marknaden.'}
-          </p>
+          <p>{report.reviewRequired ? 'Resultatet ser bra ut och ska granskas för hand.' : 'Ingen säker fördel mot oddset.'}{report.invalid > 0 && ` ${report.invalid} ogiltiga gissningar räknas inte.`}</p>
           <EvaluationChecks report={report} />
         </>
-      ) : <p className="proof-caveat">
-        Väntar på första utvärderingen av nya matcher.
-        {report && report.pending > 0 && ` ${report.pending} prognoser väntar på rättning.`}
-        {report && report.invalid > 0 && ` Ogiltiga observationer i kontrollen ${report.invalid}.`}
-      </p>}
+      ) : <p>Väntar på de första avgjorda matcherna.{report && report.pending > 0 && ` ${count(report.pending)} gissningar är inte avgjorda.`}</p>}
     </section>
   );
 }
 
-function RuntimeProof({ data }: { data: ModelResponse }) {
-  const modelStatuses = data.modelStatuses ?? [];
-  const policyStatuses = data.policyStatuses ?? [];
+const STATUS_NAMES: Record<string, string> = {
+  forward_test_only: 'Prövas på nya matcher', shadow_only: 'Körs i bakgrunden', shadow: 'Körs i bakgrunden', forward_test_exploratory: 'Extra test', forward_test_primary: 'Huvudtest',
+};
+const statusName = (value: string) => STATUS_NAMES[value] ?? value.replace(/[_-]+/g, ' ');
+
+function Stored({ data }: { data: ModelResponse }) {
+  const lists = [['Modeller', data.modelIds], ['Regler för spel', data.policyIds], ['Läge', [...new Set([...(data.modelStatuses ?? []), ...(data.policyStatuses ?? [])].map(statusName))]]] as const;
   return (
-    <section className="runtime-proof" aria-labelledby="runtime-proof-title">
-      <div className="section-heading">
-        <div><p className="eyebrow">Registrerad produktion</p><h2 id="runtime-proof-title">Modell & proof</h2></div>
+    <details className="evaluation-checks">
+      <summary>Vad som finns sparat</summary>
+      <div className="old-stored">
+        <p>{count(data.scoreCount)} gissningar och {count(data.forwardSelectionCount)} spel, varav {count(data.settledForwardCount)} är avgjorda och {count(data.officialClvCount)} har ett sista odds. Att de är många bevisar inget.</p>
+        {lists.map(([name, values]) => values.length > 0 && <div key={name}><h3>{name}</h3><ul>{values.map((value) => <li key={value}>{value}</li>)}</ul></div>)}
       </div>
-      <p className="proof-caveat">Det här är driftstatus för de riktiga förregistrerade valen. Den hålls separat från den breda skuggjämförelsen ovan. Antal observationer är inte proof. Positiv forward-ROI eller CLV måste verifieras separat innan det får behandlas som evidens för framtida beslut.</p>
-      <div className="metric-tile-grid metric-tile-grid--4">
-        <MetricTile label="Modellscorer" value={data.scoreCount} detail="Registrerade scorer" icon={<Activity size={14} />} />
-        <MetricTile label="Forward-val" value={data.forwardSelectionCount} detail="Förregistrerade observationer" tone="brand" icon={<GitBranch size={14} />} />
-        <MetricTile label="Avgjorda forward" value={data.settledForwardCount} detail="Giltiga för utvärdering" />
-        <MetricTile label="Officiell closing" value={data.officialClvCount} detail="T-10-mätningar" tone="good" icon={<ShieldCheck size={14} />} />
-      </div>
-      <div className="evidence-lanes">
-        <article>
-          <span className="evidence-lane__label">Modellstatus</span>
-          {modelStatuses.length ? <div className="league-chip-grid">{modelStatuses.map((status) => <span className="status-badge status-badge--unproven" key={status}>{humanizeStatus(status)}</span>)}</div> : <p>Ingen registrerad modellstatus finns i läsvyn.</p>}
-        </article>
-        <article>
-          <span className="evidence-lane__label evidence-lane__label--forward">Policystatus</span>
-          {policyStatuses.length ? <div className="league-chip-grid">{policyStatuses.map((status) => <span className="status-badge status-badge--partial" key={status}>{humanizeStatus(status)}</span>)}</div> : <p>Ingen registrerad policystatus finns i läsvyn.</p>}
-        </article>
-      </div>
-      <div className="runtime-proof__identities">
-        <article>
-          <span>Modeller</span>
-          {data.modelIds.length ? <div className="league-chip-grid">{data.modelIds.map((id) => <span key={id}>{id}</span>)}</div> : <p>Inga modell-ID registrerade.</p>}
-        </article>
-        <article>
-          <span>Policy-ID</span>
-          {data.policyIds.length ? <div className="league-chip-grid">{data.policyIds.map((id) => <span key={id}>{id}</span>)}</div> : <p>Inga policy-ID registrerade.</p>}
-        </article>
-      </div>
-    </section>
+    </details>
   );
 }
 
 export function ModelPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const readQuery = formulaPerformanceQueryFromSearch(searchParams);
-  const performance = useFormulaPerformance(readQuery);
+  const query = formulaPerformanceQueryFromSearch(searchParams);
+  const performance = useFormulaPerformance(query);
   const model = useModel();
-  const limit = readQuery.limit ?? 50;
-  const offset = readQuery.offset ?? 0;
-  const changeFilter = (key: keyof FormulaPerformanceQuery, value: string) => {
-    setSearchParams(patchSearchParams(searchParams, { [key]: value }, { resetOffset: true }));
-  };
+  const limit = query.limit ?? 50;
+  const offset = query.offset ?? 0;
+  const change = (key: string, value: string) => setSearchParams(patchSearchParams(searchParams, { [key]: value }, { resetOffset: true }));
+  const data = performance.data;
+  const everyFormula = data && offset === 0 && !data.page.hasMore;
+  const plus = data?.groups.filter((group) => (group.roiPct ?? 0) > 0).length ?? 0;
+  const waiting = data ? data.summary.shadowBets - data.summary.settledBets : 0;
 
   return (
     <div className="page-stack formula-performance-page">
-      <PageHeader
-        eyebrow="Alla aktiva formler · immutable forward-journal"
-        title="Modelljämförelse"
-        subtitle="Varje giltig +EV-signal räknas som ett virtuellt 1u-spel vid exakt den tidpunkt oddset hämtades. Filtrera för att se var modellerna faktiskt fungerar bäst."
-      />
+      <PageHeader eyebrow="Äldre modeller" title="Modell & proof" subtitle="Så har de äldre modellerna och formlerna gått på nya matcher. Alla spel är på papper. Dagens modeller finns under Modell." />
 
-      {performance.isLoading ? (
-        <StateNotice state="loading" title="Läser modelljämförelsen" detail="Summerar skuggspel, rättning och closing utan att blanda in Auto-valen." />
-      ) : performance.isError || !performance.data ? (
-        <StateNotice state="failed" title="Modelljämförelsen kunde inte läsas" detail="Ingen lokal beräkning eller reserv-ROI visas när journal-API:t saknas." />
-      ) : (
-        <>
-          {performance.data.policyReview && <PolicyReview data={performance.data.policyReview} />}
-          {performance.data.adaptive && <AdaptiveEvidence data={performance.data.adaptive} />}
-          {performance.data.shotCalibration && <AdaptiveEvidence data={performance.data.shotCalibration} />}
-          <h2 className="formula-results-heading">Formler och modeller i valt urval</h2>
-          <p className="formula-results-note">Här summeras virtuella spel från flera modeller och tidpunkter. Samma marknad kan räknas flera gånger.</p>
-          <section className="formula-performance-summary" aria-label="Sammanfattning av formeljämförelsen">
-            <MetricTile label="Virtuella +EV-spel" value={performance.data.summary.shadowBets} detail={`${performance.data.summary.observations} scorer · ${performance.data.summary.uniqueMatches} matcher`} tone="brand" icon={<BrainCircuit size={14} />} />
-            <MetricTile label="Rättade spel" value={performance.data.summary.settledBets} detail={`${performance.data.summary.wins} vunna · ${performance.data.summary.losses} förlorade · ${performance.data.summary.pushes} push`} icon={<Scale size={14} />} />
-            <MetricTile label="P/L och ROI" value={percentage(performance.data.summary.roiPct)} detail={performance.data.summary.roiPct === null ? `${performance.data.summary.shadowBets - performance.data.summary.settledBets} öppna 1u-spel väntar på rättning` : `${units(performance.data.summary.pnlUnits)} på ${units(performance.data.summary.stakeUnits)}`} tone={performance.data.summary.roiPct === null ? 'neutral' : performance.data.summary.roiPct >= 0 ? 'good' : 'bad'} icon={<TrendingUp size={14} />} />
-            <MetricTile label="Officiell CLV" value={percentage(performance.data.summary.averageClvPct)} detail={performance.data.summary.averageClvPct === null ? 'Väntar på officiell T-10-closing' : `${percentage(performance.data.summary.clvBeatRatePct)} slår closing · ${performance.data.summary.officialClvObservations} obs`} tone={performance.data.summary.averageClvPct === null ? 'neutral' : performance.data.summary.averageClvPct >= 0 ? 'good' : 'bad'} icon={<Target size={14} />} />
-          </section>
-
-          <FormulaPerformanceFilters query={readQuery} facets={performance.data.facets} onChange={changeFilter} />
-
-          <div className="formula-performance-explainer" role="note">
-            <div><strong>Underlag före topplista.</strong><span>Raderna sorteras efter rättade spel och unika matcher, inte efter högst ROI.</span></div>
-            <div><strong>CLV mäter priset.</strong><span>Positiv CLV betyder att oddset var bättre än den officiella T-10-closinglinan.</span></div>
-            <div><strong>Kalibrering mäter sannolikheten.</strong><span>Brier visar hur väl sannolikheterna är kalibrerade. Lägre är bättre.</span></div>
-          </div>
-
-          {performance.data.groups.length ? (
-            <FormulaPerformanceTable groups={performance.data.groups} />
-          ) : (
-            <StateNotice state="empty" title="Inga formelresultat matchar filtret" detail="Ändra formel, statkey, scope, period eller checkpoint. Inga värden fylls i artificiellt." />
+      {performance.isLoading ? <StateNotice state="loading" title="Hämtar modellerna" detail="Det tar bara ett ögonblick." />
+        : performance.isError || !data ? <StateNotice state="failed" title="Modellerna kunde inte hämtas" detail="Försök igen om en stund." />
+          : (
+            <>
+              {data.policyReview && <PolicyReview data={data.policyReview} />}
+              {data.adaptive && <LearningTest data={data.adaptive} />}
+              {data.shotCalibration && <LearningTest data={data.shotCalibration} />}
+              <section className="old-model" aria-labelledby="formula-heading">
+                <h2 id="formula-heading">Alla äldre formler</h2>
+                <p>
+                  {everyFormula && data.groups.length > 1 && data.summary.settledBets > 0 && `${plus === 0 ? 'Ingen' : plus} av ${data.groups.length} formler går plus${searchParams.size ? ' i det här urvalet' : ''}. `}
+                  Samma odds räknas en gång för varje formel och tid, så spelen är många fler än matcherna.
+                </p>
+                <div className="metric-tile-grid metric-tile-grid--3 old-totals" role="group" aria-label="Alla formler tillsammans">
+                  <MetricTile label="Avgjorda spel" value={count(data.summary.settledBets)} detail={waiting > 0 ? `${count(waiting)} spel väntar` : `I ${plural(data.summary.uniqueSettledMatches, 'match', 'matcher')}`} />
+                  <MetricTile label="Resultat" value={percentage(data.summary.roiPct)} detail={data.summary.roiPct === null ? 'Inga avgjorda spel' : `${count(data.summary.wins)} vunna · ${count(data.summary.losses)} förlorade`} tone={toneOf(data.summary.roiPct)} />
+                  <MetricTile label="Mot sista oddset" value={percentage(data.summary.averageClvPct)} detail={data.summary.averageClvPct === null || data.summary.clvBeatRatePct === null ? 'Väntar på oddset strax före start' : `Slog det ${Math.round(data.summary.clvBeatRatePct)} % av gångerna`} tone={toneOf(data.summary.averageClvPct)} />
+                </div>
+                <Choice label="Vad som räknas" value={query.mode ?? 'positive_ev'} onChange={(value) => change('mode', value)} options={[['positive_ev', 'Bara spel den tror på'], ['all_scores', 'Allt den har räknat på']]} />
+                <details className="matchup-filter-panel">
+                  <summary><span><SlidersHorizontal size={15} aria-hidden="true" />Filter</span><ChevronDown size={15} aria-hidden="true" /></summary>
+                  <FormulaPerformanceFilters query={query} facets={data.facets} pageLimit={limit} onChange={change} onPageLimitChange={(value) => change('limit', String(value))} />
+                </details>
+                {data.groups.length ? <FormulaPerformanceTable groups={data.groups} /> : <StateNotice state="empty" title="Inga formler matchar" detail="Ändra filtret för att se andra." />}
+                {(offset > 0 || data.page.hasMore) && <PaginationBar offset={offset} limit={limit} total={offset + data.groups.length + (data.page.hasMore ? 1 : 0)} hasMore={data.page.hasMore} onPageChange={(value) => setSearchParams(patchSearchParams(searchParams, { offset: value }))} />}
+                <p className="habit-note">Resultat är vad man hade fått med lika stor insats på varje spel. Fel i snitt visar hur långt chanserna låg från det som hände (Brier). Lägre är bättre, och den som alltid gissar 50 % får 0,25.</p>
+              </section>
+            </>
           )}
-          {performance.data.groups.length ? (
-            <PaginationBar
-              offset={offset}
-              limit={limit}
-              total={offset + performance.data.groups.length + (performance.data.page.hasMore ? 1 : 0)}
-              hasMore={performance.data.page.hasMore}
-              onPageChange={(value) => setSearchParams(patchSearchParams(searchParams, { offset: value }))}
-            />
-          ) : null}
-        </>
-      )}
 
-      {model.isLoading ? (
-        <StateNotice state="loading" title="Läser registrerad runtime" detail="Hämtar modell- och policystatus." />
-      ) : model.isError || !model.data ? (
-        <StateNotice state="failed" title="Runtime-status kunde inte läsas" detail="Skuggjämförelsen används inte som ersättning för saknad forward-status." />
-      ) : <RuntimeProof data={model.data} />}
+      {model.isError ? <StateNotice state="failed" title="Det sparade kunde inte läsas" detail="Försök igen om en stund." /> : model.data && <Stored data={model.data} />}
     </div>
   );
 }

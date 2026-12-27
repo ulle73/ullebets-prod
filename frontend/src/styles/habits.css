@@ -754,3 +754,41 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .matchup-claim strong { font-size:16px; line-height:1.4; }
 .matchup-claim span { font-size:13px; }
 .matchup-claim small { color:var(--color-text-secondary); font-size:12px; }
+
+/* The older models, their formulas and the jobs behind them */
+.old-model { display:grid; gap:12px; min-width:0; }
+.old-model > h2 { margin:0; font-size:19px; line-height:1.3; }
+.old-model > p { max-width:70ch; margin:0; color:var(--color-text-secondary); font-size:14px; line-height:1.55; }
+.old-model > .habit-note { font-size:12px; }
+.evaluation-checks summary { display:flex; align-items:center; min-height:44px; padding:8px 14px; }
+.old-stored { display:grid; gap:14px; padding:0 14px 14px; overflow-wrap:anywhere; }
+.old-stored > p { margin:0; line-height:1.55; }
+.old-stored h3 { margin:0 0 4px; font-size:13px; }
+.evaluation-checks .old-stored ul { padding:0; }
+.evaluation-checks .old-stored li { display:block; padding:6px 0; color:var(--color-text-secondary); }
+.old-formulas tbody th { font-size:14px; }
+.old-formulas thead th { white-space:normal; }
+.status-verdict { display:grid; gap:2px; margin:0; padding:14px 16px; border:1px solid var(--color-border); border-left:3px solid var(--color-over); border-radius:12px; background:var(--color-card); }
+.status-verdict.is-bad { border-left-color:var(--color-under); }
+.status-verdict strong { font-size:17px; }
+.status-verdict span { color:var(--color-text-secondary); font-size:13px; }
+.status-list { margin:0; padding:0; overflow:hidden; list-style:none; border:1px solid var(--color-border); border-radius:12px; background:var(--color-card); }
+.status-list li { display:grid; grid-template-columns:72px minmax(0,1fr) auto; align-items:baseline; gap:4px 12px; padding:12px 16px; }
+.status-list li + li { border-top:1px solid var(--color-border); }
+.status-list li > div { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; }
+.status-list strong { font-size:14px; }
+.status-list div > span { font-size:13px; line-height:1.45; }
+.status-list small, .status-list time { color:var(--color-text-secondary); font-size:12px; }
+.status-list small:empty { display:none; }
+.status-list__state { font-size:13px; font-weight:700; }
+.status-list__state.is-good { color:var(--color-over); }
+.status-list__state.is-warn { color:var(--color-proof); }
+.status-list__state.is-bad { color:#ff8a93; }
+@media (max-width:640px) {
+  .old-model .metric-tile-grid--3 > :last-child { grid-column:1 / -1; }
+  .old-formulas th, .old-formulas td { padding:11px 8px; }
+  .old-formulas th:first-child { min-width:0; padding-left:14px; }
+  .old-formulas th:last-child, .old-formulas td:last-child { padding-right:14px; }
+  .status-list li { grid-template-columns:62px minmax(0,1fr); padding:12px 14px; }
+  .status-list time { grid-column:2; }
+}

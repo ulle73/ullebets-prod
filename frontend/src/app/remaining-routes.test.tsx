@@ -67,7 +67,7 @@ describe('complete Style-1 route surface', () => {
       '/api/v1/model': { modelIds: ['model-live'], policyIds: ['policy-live'], scoreCount: 12, forwardSelectionCount: 3, settledForwardCount: 2, officialClvCount: 1 },
     });
     expect(await screen.findByRole('heading', { name: 'Modell & proof' })).toBeInTheDocument();
-    expect(screen.getByText('model-live')).toBeInTheDocument();
+    expect(await screen.findByText('model-live')).toBeInTheDocument();
     expect(screen.getByText('policy-live')).toBeInTheDocument();
   });
 

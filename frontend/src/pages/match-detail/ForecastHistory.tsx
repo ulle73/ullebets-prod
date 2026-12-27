@@ -2,17 +2,14 @@ import { useState } from 'react';
 import { Skeleton } from '../../components/Skeleton';
 import { StateNotice } from '../../components/StateNotice';
 import { useForecasts } from '../../data/queries';
-import { formatClv, formatExpectedRoi, formatOdds, formatPeriod, formatProbability, formatScope, formatStat } from '../../domain/formatters';
+import { formatCheckpoint, formatClv, formatExpectedRoi, formatOdds, formatPeriod, formatProbability, formatScope, formatStat } from '../../domain/formatters';
 import type { ForecastPoint } from '../../domain/types';
 import type { MatchPeriod } from './view-model';
 
 const time = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  timeZone: 'Europe/Stockholm', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 });
-const date = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Europe/Stockholm', day: 'numeric', month: 'short',
-});
-const outcomes = { win: 'Vinst', loss: 'Förlust', push: 'Återbetalning' };
+const outcomes = { win: 'Vinst', loss: 'Förlust', push: 'Pengarna tillbaka' };
 
 function marketKey(p: ForecastPoint) {
   return [p.statKey, p.period, p.scope, p.line, p.direction].join('|');
@@ -25,8 +22,8 @@ function marketName(p: ForecastPoint) {
 
 export function MatchForecasts({ matchKey, period }: { matchKey: string; period: MatchPeriod }) {
   const query = useForecasts(matchKey);
-  if (query.isLoading) return <Skeleton title="Hämtar modellhistorik" />;
-  if (query.isError) return <StateNotice state="failed" title="Modellhistoriken kunde inte hämtas" detail="Försök igen om en stund." />;
+  if (query.isLoading) return <Skeleton title="Hämtar de äldre modellerna" />;
+  if (query.isError) return <StateNotice state="failed" title="De äldre modellerna kunde inte hämtas" detail="Försök igen om en stund." />;
   return query.data?.points.length ? <ForecastHistory points={query.data.points} period={period} /> : null;
 }
 
@@ -46,7 +43,7 @@ export function ForecastHistory({ points, period }: { points: ForecastPoint[]; p
 
   return (
     <section id="modeller" className="analytics-panel forecast-history" aria-label="Modellhistorik">
-      <header className="analytics-section-title"><h2>Odds och EV</h2><span>{formatPeriod(period)} · Simulering</span></header>
+      <header className="analytics-section-title"><h2>Så räknade de äldre modellerna</h2><span>{formatPeriod(period)}</span></header>
       {models.size > 0 && (
           <div className="forecast-controls">
             <label>Modell
@@ -54,37 +51,37 @@ export function ForecastHistory({ points, period }: { points: ForecastPoint[]; p
                 {modelOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </label>
-            <label>Marknad och lina
+            <label>Spel
               <select value={market ?? ''} disabled={!options.length} onChange={event => setMarket(event.target.value)}>
-                {!options.length && <option value="">Inga linor för perioden</option>}
+                {!options.length && <option value="">Inga spel för perioden</option>}
                 {options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </label>
           </div>
       )}
-      {!series.length ? <p>Inga giltiga prognoser för vald modell och period.</p> : (
+      {!series.length ? <p>Modellen har inte räknat på något här. Byt modell eller period.</p> : (
         <>
-          <table aria-label="Prognoser före avspark">
-            <thead><tr><th>Odds hämtat</th><th>Odds</th><th>Modell P</th><th>EV</th><th>CLV</th><th>Utfall</th></tr></thead>
+          <table aria-label="Modellens räkning före avspark">
+            <thead><tr><th>När</th><th>Odds</th><th>Chans</th><th>EV</th><th>Mot sista</th><th>Resultat</th></tr></thead>
             <tbody>
               {series.map(p => (
                 <tr key={p.checkpoint + p.capturedAt}>
                   <th scope="row">
-                    <time dateTime={p.capturedAt}>{date.format(new Date(p.capturedAt))} {time.format(new Date(p.capturedAt))}</time>
-                    <small>Prognos {time.format(new Date(p.predictedAt))}</small>
+                    {formatCheckpoint(p.checkpoint)}
+                    <small><time dateTime={p.capturedAt}>{time.format(new Date(p.capturedAt))}</time></small>
                   </th>
                   <td data-label="Odds">{formatOdds(p.odds)}</td>
-                  <td data-label="Modell P">{formatProbability(p.probability)}</td>
+                  <td data-label="Chans">{formatProbability(p.probability)}</td>
                   <td data-label="EV" className={p.ev > 0 ? 'is-positive' : undefined}>{formatExpectedRoi(p.ev)}</td>
-                  <td data-label="CLV">{p.clvPct !== null ? formatClv(p.clvPct) : p.checkpoint === 'T_MINUS_10M' ? 'Stängning' : '—'}</td>
-                  <td>{p.result ? outcomes[p.result] : 'Väntar'}{p.actual !== null && <small>Antal {p.actual}</small>}</td>
+                  <td data-label="Mot sista">{p.clvPct !== null ? formatClv(p.clvPct) : p.checkpoint === 'T_MINUS_10M' ? 'Sista' : '—'}</td>
+                  <td>{p.result ? outcomes[p.result] : 'Väntar'}{p.actual !== null && <small>Det blev {p.actual}</small>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p>Svensk tid. EV är modellens förväntade avkastning. {close != null
-            ? `CLV jämför med stängningsoddset ${formatOdds(close)} på samma lina.`
-            : 'CLV kräver ett senare officiellt stängningsodds på samma lina.'}</p>
+          <p>EV är vad modellen trodde att spelet skulle ge i snitt. {close != null
+            ? `Mot sista jämför med oddset strax före avspark, ${formatOdds(close)}.`
+            : 'Mot sista fylls i när oddset strax före avspark finns.'}</p>
         </>
       )}
     </section>

@@ -443,7 +443,8 @@
 }
 
 .analytics-evidence-row small {
-  color: #77889a;
+  color: #9baabd;
+  font-size: 12px;
 }
 
 .analytics-evidence-row--settled {
