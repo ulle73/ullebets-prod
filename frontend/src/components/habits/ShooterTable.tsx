@@ -92,12 +92,14 @@ export function MissingShots({ teams, shooters = false }: { teams: { name: strin
   if (teams.every(({ habits }) => hasNoShots(habits))) {
     return <p className="missing-shots" role="status"><strong>Skottdata saknas.</strong> Vi har inte hämtat skotten från {teams.length > 2 ? 'den här ligans' : teams.length > 1 ? 'de här lagens' : 'lagets'} matcher än. {shooters ? 'Därför kan vi inte visa några skyttar.' : 'Därför saknas en del av siffrorna.'}</p>;
   }
+  // Some of the teams only: the others have their numbers and chances as usual.
+  const some = old.length < teams.length;
   return (
     <p className="missing-shots" role="status">
       <strong>Skottdata saknas.</strong>{' '}
       {teams.length > 2 ? `${old.length} av ${teams.length} lag saknar skottdata från flera av sina senaste matcher.`
         : old.map(({ name, habits }) => `${name}: ${habits.shotMaps!.of - habits.shotMaps!.have} av de senaste ${habits.shotMaps!.of} matcherna.`).join(' ')}{' '}
-      {shooters ? 'Siffrorna kommer från äldre matcher, så vi visar ingen chans.' : 'Siffrorna bygger därför mest på äldre matcher.'}
+      {some ? 'Deras siffror' : 'Siffrorna'} {shooters ? `kommer från äldre matcher, så ${some ? 'för dem visar vi' : 'vi visar'} ingen chans.` : 'bygger därför mest på äldre matcher.'}
     </p>
   );
 }

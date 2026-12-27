@@ -19,6 +19,15 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - The notice about missing shot data speaks only of the teams it concerns
+
+Status: wording `VERIFIED` by test, not published and not looked at in a browser. No data, model or API change.
+
+- On the shooters list the notice said that we show no chance, above a list with chances: 42 of 170 teams lacked shot data. It now says "Deras siffror ... för dem visar vi ingen chans" when only some of the teams lack it.
+  The text is unchanged when every listed team does. Same component on the match and team pages. Changed: `frontend/src/components/habits/ShooterTable.tsx`.
+- Tests: frontend 254 passed (one made stricter), types, lint and build clean.
+- Next justified test: unchanged.
+
 ### 2026-12-27 - The players' chances against the next opponent in one list over all leagues
 
 Status: the list `VERIFIED` offline and on live data locally, not published. No price has been compared, so it is no evidence of +EV. "Best site" `UNPROVEN`. No model, data, API or profile change.

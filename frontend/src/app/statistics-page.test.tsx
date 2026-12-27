@@ -163,7 +163,7 @@ describe('statistics page', () => {
   it('gives no chance, and says why, when the last matches lack shot data', async () => {
     const stale = { ...teams[1]!, habits: { ...teams[1]!.habits, shotMaps: { have: 4, of: 10 }, shooters: [{ ...shooter('Två', 0.8, 0.25), nextShot: null, nextOnTarget: null }] } };
     renderApp('/statistik?visa=skyttar', { ...responses, '/api/v1/habits': { ...habits, teams: [teams[0], stale] } });
-    expect((await screen.findByText('Skottdata saknas.')).parentElement).toHaveTextContent('Arsenal: 6 av de senaste 10 matcherna');
+    expect((await screen.findByText('Skottdata saknas.')).parentElement).toHaveTextContent('Arsenal: 6 av de senaste 10 matcherna. Deras siffror kommer från äldre matcher, så för dem visar vi ingen chans.');
     expect(screen.getByText('50 %')).toBeInTheDocument();
     expect(screen.queryByText(/En prick under stapeln/)).toBeNull();
     expect(screen.queryByText('80 %')).toBeNull();
