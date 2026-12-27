@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BetGroup, BetOdds, StrengthLabel } from '../components/BetRow';
 import { BookColumns, BookMark } from '../components/BookColumns';
+import { BookComparison } from '../components/BookComparison';
 import { Choice, ChoiceOrList } from '../components/Choice';
 import { ClosingCards, ClosingTable } from '../components/ClosingRecord';
 import { ModelChoice } from '../components/ModelChoice';
@@ -189,10 +190,11 @@ export function BetsPage() {
   const settled = view === 'rattade';
   const closing = view === 'stangning';
   const plus = view === 'plus';
+  const compare = view === 'jamfor';
   const plusSettled = plus && params.get('klart') === 'ja';
   const rawSpan = params.get('odds');
   const span = isSpan(rawSpan) ? rawSpan : null;
-  // The two other views are about Unibet's odds only.
+  // Those two views are about Unibet's odds only.
   const rawBook = params.get('bolag');
   const book = closing || plus ? 'unibet' : isBook(rawBook) ? rawBook : null;
   const status = settled ? 'settled' : 'pending';
@@ -209,7 +211,7 @@ export function BetsPage() {
   const chosen = book ? [book] : books;
   const read = chosen.flatMap((name) => answers[name].data ?? []);
   const silent: Silent = Object.fromEntries(chosen.filter((name) => !answers[name].data).map((name) => [name, answers[name].isError ? 'Kunde inte hämtas' : 'Hämtar…']));
-  const since = useNewSince(settled || closing || plus ? undefined : read[0]?.generatedAt);
+  const since = useNewSince(settled || closing || plus || compare ? undefined : read[0]?.generatedAt);
   const total = (name: CountStage) => unibet.data?.cells.filter((c) => c.stage === name && (!stat || c.stat === stat)).reduce((sum, c) => sum + c.bets, 0) ?? 0;
   const counted = (key: 'pending' | 'settled') => (read.length ? ` (${read.reduce((sum, answer) => sum + answer.counts[key], 0)})` : '');
   const bets = settled ? [] : upcoming(read);
@@ -222,19 +224,19 @@ export function BetsPage() {
         <p>Modellen spelar 1 enhet på papper varje gång vi hämtar odds och den tycker att oddset är för högt. Inga riktiga pengar.</p>
       </header>
       <div className="bet-filters">
-        {!closing && !plus && <Choice<Bookmaker | ''> label="Spelbolag" value={book ?? ''} onChange={(v) => change('bolag', v)} options={[['', 'Båda'], ...books.map((name): [Bookmaker, string] => [name, bookNames[name]])]} />}
-        {!closing && !plus && book !== 'bet365' && <ModelChoice value={model} onChange={(value) => { setLimit(PAGE); setModel(value); }} />}
-        <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : plus ? 'plus' : ''} onChange={(v) => change('visa', v)}
-          options={[['', `Kommande${counted('pending')}`], ['rattade', `Rättade${counted('settled')}`], ['plus', 'Alla plus\u2011spel'], ['stangning', 'Mot stängningsoddset']]} />
+        {!closing && !plus && !compare && <Choice<Bookmaker | ''> label="Spelbolag" value={book ?? ''} onChange={(v) => change('bolag', v)} options={[['', 'Båda'], ...books.map((name): [Bookmaker, string] => [name, bookNames[name]])]} />}
+        {!closing && !plus && !compare && book !== 'bet365' && <ModelChoice value={model} onChange={(value) => { setLimit(PAGE); setModel(value); }} />}
+        <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : plus ? 'plus' : compare ? 'jamfor' : ''} onChange={(v) => change('visa', v)}
+          options={[['', `Kommande${counted('pending')}`], ['rattade', `Rättade${counted('settled')}`], ['jamfor', 'Bästa oddset'], ['plus', 'Alla plus\u2011spel'], ['stangning', 'Mot stängningsoddset']]} />
         {plus && <Choice label="Kommande eller rättade plus-spel" value={plusSettled ? 'ja' : ''} onChange={(v) => change('klart', v)} options={[['', 'Ej spelade'], ['ja', 'Rättade']]} />}
         {plus && <ChoiceOrList<OddsSpan | ''> label="Odds" value={span ?? ''} onChange={(v) => change('odds', v)} options={[['', 'Alla odds'], ...spans.map((name): [OddsSpan, string] => [name, spanNames[name]])]} />}
-        {!closing && book !== 'bet365' && <ChoiceOrList<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
+        {!closing && !compare && book !== 'bet365' && <ChoiceOrList<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
           options={[['', 'Alla tider'], ...stages.filter((name) => name !== '12h' || total(name) > 0).map((name): [CountStage, string] => [name, plus ? stageNames[name] : `${stageNames[name]} (${total(name)})`])]} />}
         <ChoiceOrList label="Typ av spel" value={stat ?? ''} onChange={(v) => change('typ', v)}
           options={[['', 'Alla'], ['totalShots', statNames.totalShots], ['shotsOnGoal', statNames.shotsOnGoal], ...(plus ? [] : [['cornerKicks', statNames.cornerKicks] as [CountStat, string]])]} />
       </div>
-      {book !== 'unibet' && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. {book === null && 'Valen av modell och tid gäller bara Unibet. '}Spelen på bet365 är nya och än så länge inte bevisat bra.</p>}
-      {plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
+      {book !== 'unibet' && !compare && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. {book === null && 'Valen av modell och tid gäller bara Unibet. '}Spelen på bet365 är nya och än så länge inte bevisat bra.</p>}
+      {compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)
           : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} /> : (

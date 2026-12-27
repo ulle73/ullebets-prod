@@ -45,6 +45,7 @@ from ullebets_v2.storage.collections import (
     OTHER_BOOK_PRICES,
     OTHER_BOOK_TIPS,
     BET365_RESULTS,
+    BOOK_COMPARISONS,
     BET365_TIPS,
     PARITY_REPORTS,
     PREDICTION_EXPORTS,
@@ -553,6 +554,7 @@ def build_core_index_plan() -> list[dict[str, Any]]:
             ],
         },
         {"collection": BET365_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}]},
+        {"collection": BOOK_COMPARISONS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key_unique", "unique": True}]},
         {
             "collection": BET365_TIPS,
             "indexes": [

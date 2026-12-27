@@ -47,6 +47,7 @@ OTHER_BOOK_PRICES = "other_book_prices"
 OTHER_BOOK_TIPS = "other_book_tips"
 BET365_TIPS = "bet365_tips"
 BET365_RESULTS = "bet365_results"
+BOOK_COMPARISONS = "book_comparisons"
 MODEL_SNAPSHOTS = "model_snapshots"
 EV_MODEL_SCORES = "ev_model_scores"
 ADAPTIVE_EV_MODELS = "adaptive_ev_models"
@@ -112,6 +113,7 @@ CANONICAL_COLLECTION_NAMES = (
     OTHER_BOOK_TIPS,
     BET365_TIPS,
     BET365_RESULTS,
+    BOOK_COMPARISONS,
     MODEL_SNAPSHOTS,
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,

@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAuto,
-  fetchBet365Bets,
+  fetchBet365Bets, fetchComparison,
   fetchCountBets,
   fetchPlusLines,
   fetchDashboard,
@@ -160,6 +160,10 @@ export function useCountBets(query: CountBetsQuery, enabled = true) {
 
 export function useBet365Bets(query: Bet365Query, enabled = true) {
   return useQuery({ enabled, queryKey: ['bet365-bets', query], queryFn: ({ signal }) => fetchBet365Bets(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
+}
+
+export function useComparison() {
+  return useQuery({ queryKey: ['book-comparison'], queryFn: ({ signal }) => fetchComparison(signal), staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function usePlusLines(query: PlusQuery) {

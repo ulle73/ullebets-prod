@@ -12,13 +12,16 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ullebets_v2.config import V2Config
 from ullebets_v2.ev_model.count_bet_rules import LAST, closing_odds, final_decisions, grade
+from ullebets_v2.odds.book_comparison import STATS as COMPARED
 from ullebets_v2.odds.market_evidence import excluded_market
+from ullebets_v2.read_api.book_comparison import load_pairs
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.settlement.common import (
     build_result_lookup, build_stat_scope_lookup, build_stats_lookup, resolve_actual_context,
 )
 from ullebets_v2.storage.collections import (
-    BET365_RESULTS, BET365_TIPS, COUNT_RESULTS, COUNT_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES,
+    BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, COUNT_RESULTS, COUNT_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
+    OTHER_BOOK_LINKS, OTHER_BOOK_PRICES,
 )
 from ullebets_v2.storage.mongo import get_database
 
@@ -97,6 +100,34 @@ def settle_bet365(db, now, *, dry_run):
     return dict(waiting=len(waiting), graded=len(graded), bets=sum(r["won"] is not None for r in graded), dry_run=dry_run)
 
 
+def settle_comparison(db, now, *, dry_run):
+    """Unibet's and bet365's odds on the same lines, with the count the match ended with. One document per match, never changed afterwards."""
+    window = {"start_time": {"$gte": now - timedelta(days=45), "$lte": now - timedelta(hours=3)}}
+    keys, ready = sorted({r["match_key"] for r in db[OTHER_BOOK_LINKS].find(window, {"match_key": 1})}), []
+    for i in range(0, len(keys), 50):
+        part = keys[i:i + 50]
+        done = {r["match_key"] for r in db[BOOK_COMPARISONS].find({"match_key": {"$in": part}}, {"match_key": 1})}
+        found = load_pairs(db, [k for k in part if k not in done])
+        if not found:
+            continue
+        where = {"match_key": {"$in": sorted({r["match_key"] for r in found})}}
+        lookup = dict(result_lookup=build_result_lookup(list(db[MATCH_RESULTS_CANONICAL].find(where, {"_id": 0}))))
+        stats = list(db[MATCH_STATS_CANONICAL].find({**where, "period": "ALL", "stat_key": {"$in": list(COMPARED)}}, {"_id": 0}))
+        lookup.update(stats_lookup=build_stats_lookup(stats), stat_scope_lookup=build_stat_scope_lookup(stats))
+        per_match = {}
+        for row in found:
+            context = resolve_actual_context(row=dict(match_key=row["match_key"], stat_key=row["stat_key"], period="ALL", scope="all"), **lookup)
+            home, away, total = (context[k] for k in ("home_value", "away_value", "actual_value"))
+            known = context["actual_resolution_status"] == "resolved" and home is not None and away is not None and home + away == total
+            per_match.setdefault(row["match_key"], []).append({**row, "actual": dict(home=home, away=away, all=total) if known else None})
+        # Only once every count of the match is known.
+        ready += [dict(_id=key, match_key=key, settled_at=now, rows=rows) for key, rows in per_match.items() if all(r["actual"] for r in rows)]
+    if not dry_run:
+        for row in ready:
+            db[BOOK_COMPARISONS].update_one({"_id": row["_id"]}, {"$setOnInsert": {k: v for k, v in row.items() if k != "_id"}}, upsert=True)
+    return dict(matches=len(ready), rows=sum(len(m["rows"]) for m in ready), dry_run=dry_run)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
@@ -105,7 +136,8 @@ def main() -> None:
     ensure_v2_database(config)
     db = get_database(config)
     now = datetime.now(UTC)
-    print(json.dumps({**settle(db, now, dry_run=args.dry_run), "bet365": settle_bet365(db, now, dry_run=args.dry_run)}))
+    print(json.dumps({**settle(db, now, dry_run=args.dry_run), "bet365": settle_bet365(db, now, dry_run=args.dry_run),
+                      "comparison": settle_comparison(db, now, dry_run=args.dry_run)}))
 
 
 if __name__ == "__main__":

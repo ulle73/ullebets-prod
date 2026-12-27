@@ -64,6 +64,19 @@ export interface Bet365Response {
   generatedAt: string; summary: CountSummary; sides: Record<CountBet['side'], CountSummary>; counts: { pending: number; settled: number }; bets: CountBet[]; hasMore: boolean;
 }
 
+/** One side of a line at both bookmakers. best is missing when only one of them sells it, or both pay the same. */
+export interface BookPrice { unibet: number | null; bet365: number | null; best: Bookmaker | null; }
+export interface ComparedLine { stat: CountStat; scope: CountBet['scope']; line: number; over: BookPrice; under: BookPrice; }
+export interface ComparedMatch extends Pick<CountBet, 'matchKey' | 'homeTeamKey' | 'awayTeamKey' | 'homeTeamName' | 'awayTeamName' | 'leagueName' | 'startTime'> { readAt: string; lines: ComparedLine[]; }
+/** unibet and bet365 count the lines where that one paid most. ratio: bet365's odds against Unibet's on average, less one. */
+export interface ComparedSide { lines: number; matches: number; unibet: number; bet365: number; ratio: number | null; }
+export interface ComparedStat {
+  stat: CountStat; sides: Record<CountBet['side'], ComparedSide>;
+  /** In how many matches each one's count lay nearest the result, and how far off it was on average. */
+  nearest: { matches: number; unibet: number; bet365: number; miss: Record<Bookmaker, number> | null };
+}
+export interface CompareResponse { generatedAt: string; graded: number; needed: number; table: ComparedStat[]; matches: ComparedMatch[]; }
+
 /** Odds from the first number up to, but not including, the second. The last one includes 4. */
 export type OddsSpan = 'low' | 'middle' | 'high';
 export const spanNames: Record<OddsSpan, string> = { low: '1,50–2', middle: '2–3', high: '3–4' };
@@ -150,5 +163,5 @@ export function betTitle(bet: Picked): string {
   return `${pick(bet)} · ${target}`;
 }
 
-export const matchName = (bet: Picked) => `${bet.homeTeamName ?? 'Hemmalag'} – ${bet.awayTeamName ?? 'Bortalag'}`;
+export const matchName = (bet: Pick<CountBet, 'homeTeamName' | 'awayTeamName'>) => `${bet.homeTeamName ?? 'Hemmalag'} – ${bet.awayTeamName ?? 'Bortalag'}`;
 export const outcome = (bet: CountBet) => `${bet.actual} ${bet.stat === 'cornerKicks' ? (bet.actual === 1 ? 'hörna' : 'hörnor') : statNames[bet.stat].toLowerCase()}`;

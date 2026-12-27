@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - Unibet and bet365 compared line by line, and a table of who is best at what
+
+**Status.** `VERIFIED` locally on real data, read only. Published on 28 December with the owner's yes. Who is best at what is `UNPROVEN`: 6 matches of the 300 needed.
+
+- `odds/book_comparison.py`: the same line, both read at most 90 minutes apart, a match counted once with the day before first. The rules were written before the table was looked at.
+  The day before, Unibet is read in the same run as bet365, so those pairs are 0 minutes apart. The late ones were 16 to 79 minutes apart.
+- `settle_count_bets.py` stores each match with its result in the new collection `book_comparisons`, one document per match, once. `/api/v1/bets/compare` gives the matches to come and the table.
+- Bets page: the new view Bästa oddset marks the highest odds on every line. No bet is decided by it, and no model has changed.
+- First picture, 6 matches, not evidence of value: over on shots bet365 highest on 12 of 13 lines, odds 12.4 % higher on average (5 matches); over on target 9 of 16, +1.1 %;
+  over on corners 10 of 16, +2.1 %; under on corners 8 of 16, -0.7 %. Whose count was nearest the result: 3 to 4 matches each, about even.
+  An earlier look the same night allowed three hours apart and gave +5.6 % on target and +3.6 % on corners. Most of that is gone with the stricter rule.
+- Unibet sells no under on shots or shots on target, so its count there rests on an estimated fee.
+- In bet365's stored answers (11, no extra calls): tackles and offsides for teams and match, over and under, in 7 of 11. No goal kicks or throw-ins. Players' shots in all 11.
+- Tests: Python 1,168 passed (259 + 281 + 333 + 269 + 26), frontend 273 passed, types, lint and build clean. 6 and 3 of them are new. Looked at 320, 374 and 1280 px.
+- Next justified test: read the table at 300 matches. Before that, whether tackles and offsides can be forecast at all on past matches.
+
 ### 2026-12-28 - The bets at bet365 beside those at Unibet, and three more accounts
 
 **Status.** `VERIFIED` locally on real data. Published on 28 December with the owner's yes. No bet at bet365 has been graded yet, so that path is proven by tests only (`UNPROVEN` live).
