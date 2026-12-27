@@ -147,3 +147,23 @@ def test_goal_bets_on_one_half_stand_beside_the_others():
     assert halves["secondResult"] is None and halves["homeHalf"] is None and halves["awayHalf"] == [1.5, 2.4]
     assert halves["firstTotals"] == [[.5, 1.3, 3.2], [1.5, 2.7, 1.4]] and halves["secondAwayGoals"] == [[.5, 1.7, 2.0]]
     assert found["totals"] == [[2.5, 1.9, 1.85]] and found["awayGoals"] == []
+
+
+def test_corner_bets_need_a_line_on_the_total_and_each_team():
+    made = lambda name, line=None, status="OPEN", **odds: dict(criterion=dict(id=1, label=name, englishLabel=name), outcomes=[dict(id=9, type=f"OT_{kind}", odds=o, line=line, status=status) for kind, o in odds.items()])  # noqa: E731
+    lines = [made("Total Corners", 10500, OVER=2300, UNDER=1550), made("Total Corners", 9500, OVER=1850, UNDER=1870), made("Total Corners by Hull City", 5500, OVER=1950, UNDER=1770),
+             made("Total Corners by Leeds", 4500, OVER=2000, UNDER=1720)]
+    more = [made("Corners 3-Way Handicap", -2000, ONE=2500, CROSS=7000, TWO=1800), made("Most Corners", 0, ONE=1700, CROSS=8000, TWO=2600), made("Most Corners - 2nd Half", 0, ONE=2000, CROSS=5500),
+            made("Total Corners - 1st Half", 4500, OVER=1900, UNDER=1800), made("Total Corners By Leeds United - 2nd Half", 1500, OVER=1400, UNDER=2700),
+            made("Total Corners - 1st Half", 5500, "SUSPENDED", OVER=2900, UNDER=1400), made("Total Corners", 9000, OVER=1700, UNDER=2000), made("Total Corners Interval - 0:00-14:59", 500, OVER=1500)]
+    db = database([*lines, *more], {})
+    db[RAW_ODDS_KAMBI][0]["events"] = [dict(homeName="Hull ", awayName="Leeds")]
+    body = read_prices(db, "m", now=NOW)
+    found = body["cornerBets"]
+    assert body["goalBets"] is None and found["home"] == "Hull" and found["fetchedAt"] == NOW.isoformat()
+    assert found["whole"] == dict(most=[1.7, 8.0, 2.6], totals=[[9.5, 1.85, 1.87], [10.5, 2.3, 1.55]], home=[[5.5, 1.95, 1.77]], away=[[4.5, 2.0, 1.72]])
+    assert found["handicap"] == [[-2.0, 2.5, 7.0, 1.8]] and found["first"]["totals"] == [[4.5, 1.9, 1.8]]
+    assert found["second"] == dict(most=None, totals=[], home=[], away=[[1.5, 1.4, 2.7]])
+    db[RAW_ODDS_KAMBI][0]["offers"] = [*lines[:3], *more]
+    assert read_prices(db, "m", now=NOW)["cornerBets"] is None
+    assert read_prices(db, "m", now=START + timedelta(hours=1))["cornerBets"] is None

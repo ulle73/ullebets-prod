@@ -1,3 +1,4 @@
+import type { CornerBets } from './corner-bets';
 import type { GoalBets } from './goal-bets';
 import type { OtherLines } from './other-books';
 
@@ -15,6 +16,8 @@ export interface MatchPrices {
   otherLines?: OtherLines | null;
   /** Null once the match has started, or without 1X2 and total goals. */
   goalBets?: GoalBets | null;
+  /** Null once the match has started, or without lines on the total and each team. */
+  cornerBets?: CornerBets | null;
   matchKey: string; eventUrl: string | null;
   earlier: { home: EarlierMatch[]; away: EarlierMatch[] };
   lines: Record<string, { history: PricePoint[]; links: Partial<Record<PriceSide, string>> }>;

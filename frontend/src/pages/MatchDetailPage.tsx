@@ -20,6 +20,7 @@ import { MatchHabits } from './match-detail/MatchHabits';
 import { OlderBets } from './match-detail/OlderBets';
 import { MatchLineups } from './match-detail/MatchLineups';
 import { ScorersPanel } from './match-detail/ScorersPanel';
+import { CornerBetsPanel } from './match-detail/CornerBetsPanel';
 import { GoalBetsPanel } from './match-detail/GoalBetsPanel';
 import { BookComparison } from './match-detail/BookComparison';
 import { MatchBrief } from './match-detail/MatchBrief';
@@ -64,7 +65,7 @@ export function MatchDetailPage() {
   const [period, setPeriod] = useState<MatchPeriod>('ALL');
   const [tab, setTab] = useState<MatchTab>('statistics');
   const [now] = useState(() => Date.now());
-  const goalBets = useMatchPrices(matchKey, tab === 'odds').data?.goalBets;
+  const { goalBets, cornerBets } = useMatchPrices(matchKey, tab === 'odds').data ?? {};
   const forecasts = useForecasts(matchKey, tab === 'odds').data?.points.length;
 
   if (detail.isLoading) return <Skeleton title="Läser match" />;
@@ -118,6 +119,7 @@ export function MatchDetailPage() {
     ['unibet', 'Unibet'],
     ...(whole && goalBets ? [['malspel', 'Målspel']] satisfies Section[] : []),
     ...(whole && goalBets?.scorers?.length ? [['malskytt', 'Målskytt']] satisfies Section[] : []),
+    ...(whole && cornerBets ? [['hornspel', 'Hörnspel']] satisfies Section[] : []),
     ...(forecasts ? [['modeller', 'Modeller']] satisfies Section[] : []),
   ];
 
@@ -182,7 +184,7 @@ export function MatchDetailPage() {
           {oddsParts.length > 1 && <SectionNav sections={oddsParts} />}
           {period === 'ALL' && <BookComparison offers={data.marketOffers} other={data.otherBooks?.lines} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />}
           <MarketOdds matchKey={match.matchKey} offers={data.marketOffers} period={period} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
-          {period === 'ALL' && <><GoalBetsPanel matchKey={match.matchKey} /><ScorersPanel matchKey={match.matchKey} /></>}
+          {period === 'ALL' && <><GoalBetsPanel matchKey={match.matchKey} /><ScorersPanel matchKey={match.matchKey} /><CornerBetsPanel matchKey={match.matchKey} /></>}
           <MatchForecasts key={match.matchKey} matchKey={match.matchKey} period={period} />
           <section className="analytics-panel analytics-panel--padded">
             <header className="analytics-section-title"><h2>Oddshämtningar</h2><span>Svensk tid</span></header>

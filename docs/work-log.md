@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,45 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-27 - Corner bets on the match page: what each ought to pay
+
+Status: `VERIFIED` locally on real odds, reading only. Not committed, not published. No kind of corner bet gave a profit.
+
+- `read_api/corner_bets.py`: `cornerBets` in the prices answer, only before kickoff and only with a line on the total and on each team. `domain/corner-bets.ts` works out the chances;
+  `CornerBetsPanel.tsx` shows total, each team, most corners, handicap and each half under Odds on matches not started. The table is now shared with the goal bets (`FairOddsTable.tsx`).
+- The test chose its spreads on each half of the matches, (0.04, 15) and (0.02, 15). The page needs one: the same list and the same measure on all 611 matches gives (0.02, 15). So the exact setting
+  on the page was not itself judged on matches it had not seen. The kinds were judged in the test above.
+- Ten chances in the page's code equal the script's code to four decimals. Claim 71 "Hörnhandikapp är ett bra hörnspel" (78 back of 100).
+- Real database: 22 of 40 matches on the page of matches had corner bets, the same number as goal bets; every chance between 0 and 1.
+- Tests: Python 1,152 passed (345+429+378), frontend 265 passed, types, lint and build clean. Looked at 320, 374 and 1135 px, nothing wider than the screen. No fetching, writing or rebuild is needed.
+- Next: publish with the owner's yes, then check one coming match live.
+
+### 2026-12-27 - What the corner bets ought to pay, from Unibet's own most even corner lines
+
+Status: all seven kinds `VERIFIED` offline as chances. Nothing is built or published. Read only, nothing written. No kind gave a profit.
+
+- `scripts/offline_v2/test_corner_bets.py`, rules written before the only run, limits of test_goal_bets.py. SHA-256 `d44542cf05cc...` was the same before and after. Before the run only labels,
+  parsing and speed were checked on 60 stored readings; no result was read. The run took 71 seconds.
+- 0.470 of the corners fall before the break, from 519 matches before 2026-07-29. Judged on 611 later matches.
+- Worst fifth in points (limit 5) / log score against Unibet's own odds, z (limit -2) / back of 100: total 0.7 / 0.40 / 90.1, one team 0.5 / 0.70 / 89.1, most corners 2.5 / -0.17 / 85.2,
+  handicap with three outcomes 1.0 / 5.87 / 77.8, total in a half 1.0 / -0.70 / 90.5, one team in a half 1.4 / -0.53 / 89.5, most in a half (578 matches) 1.7 / 0.30 / 82.0. All `PASSED`.
+- By the model Unibet keeps 21.9 of 100 on the handicap, 17.6 on most corners and 10 on over/under. The z of 5.87 is against odds with the fee taken off evenly. It is not an edge: 77.8 came back.
+  A fee that is spread unevenly over the three outcomes could explain it; that was not tested.
+- Weaknesses: the spread of the share came out as 15 in both parts, the lowest value on the list, so a lower one may fit better. The list was not widened after the run.
+  Over/under has both sides in the fifths, so its middle fifth is 50/50 by construction.
+- Next: show these chances under Odds on matches not started, as for the bets on each half.
+
+### 2026-12-27 - Published: the bets on each half, the first quarter of an hour, and two more claims
+
+Status: `VERIFIED` live. Published with the owner's yes, which is used up.
+
+- `git push origin 78c5ff7:main`, `a377b86..78c5ff7`, three commits. Nobody else had pushed in between. Vercel: success. No fetching, writing or rebuild was run.
+- Before the push, on that commit: Python 1,151 passed (281+332+262+250 in `tests/v2`, 26 outside it), frontend 260 passed, types, lint and build clean.
+- Live, reading only: the prices answer had `halves` for 22 of 40 matches on the page of matches, one opened (Norwich City - Charlton Athletic) and all three new choices show rows.
+  "Första kvarten" is a column in the list of shooters over all leagues. "Stämmer det?" has 70 claims with both new ones. Checked at desktop width only; phone widths were looked at before publishing.
+- The computer's Python has no pytest. The suite was run with Python 3.13 in a temporary environment (uv, the versions in `pyproject.toml`, pytest and PyYAML).
+- Next: `scripts/offline_v2/test_corner_bets.py` (corners per half) is written but neither committed nor recorded as run; its status is `NOT STARTED`.
 
 ### 2026-12-27 - What the bets on each half ought to pay, from the same two odds as the other goal bets
 

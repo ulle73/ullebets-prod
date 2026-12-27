@@ -61,7 +61,16 @@ export function scoreGrid(home: number, away: number, tie: number): Grid {
 export const chanceOf = (grid: Grid, wins: (home: number, away: number) => boolean) => grid.reduce((total, row, i) => total + row.reduce((part, value, j) => part + (wins(i, j) ? value : 0), 0), 0);
 
 /** The chances in the odds, with the fee taken off evenly. */
-const fair = (odds: number[]) => { const sum = odds.reduce((total, value) => total + 1 / value, 0); return odds.map((value) => 1 / value / sum); };
+export const fair = (odds: number[]) => { const sum = odds.reduce((total, value) => total + 1 / value, 0); return odds.map((value) => 1 / value / sum); };
+/** The place where a rising function crosses zero, or the nearest end. */
+export function solve(rising: (value: number) => number, low: number, high: number): number {
+  let [from, to] = [low, high];
+  for (let round = 0; round < 28; round += 1) {
+    const middle = (from + to) / 2;
+    if (rising(middle) < 0) from = middle; else to = middle;
+  }
+  return (from + to) / 2;
+}
 const det = (m: number[][]) => m[0]![0]! * (m[1]![1]! * m[2]![2]! - m[1]![2]! * m[2]![1]!) - m[0]![1]! * (m[1]![0]! * m[2]![2]! - m[1]![2]! * m[2]![0]!) + m[0]![2]! * (m[1]![0]! * m[2]![1]! - m[1]![1]! * m[2]![0]!);
 
 /**
@@ -152,7 +161,7 @@ export function halfRows(bets: GoalBets, rates: Rates, kind: 'first' | 'second' 
 /** Of 100 staked. Below zero is shown as zero: no such group of bets gave a profit in the test. */
 export const keeps = ({ chance, odds }: GoalRow) => (odds === null ? null : Math.max(0, Math.round(100 * (1 - chance * odds))));
 
-const lineText = (line: number) => `${line > 0 ? '+' : '−'}${Math.abs(line)}`;
+export const lineText = (line: number) => `${line > 0 ? '+' : '−'}${Math.abs(line)}`;
 
 /** Draw no bet, and win with both teams scoring, are left out: their chances were too far off in the test. */
 export function goalRows(bets: GoalBets, grid: Grid, kind: Exclude<GoalKind, 'first' | 'second' | 'break'>): GoalRow[] {

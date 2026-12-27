@@ -29,12 +29,14 @@ def _whose(label: str, home: str, away: str) -> str | None:
     team = label.removeprefix("Total Goals by ").strip()
     if team == label or " - " in team:
         return None
-    return _team(team, home, away)
+    side = team_side(team, home, away)
+    return side and f"{side}Goals"
 
 
-def _team(team: str, home: str, away: str) -> str | None:
+def team_side(team: str, home: str, away: str) -> str | None:
+    """"home" or "away"."""
     for same in (str.__eq__, str.startswith):
-        fits = [name for name, side in (("homeGoals", home), ("awayGoals", away)) if same(team, side)]
+        fits = [name for name, side in (("home", home), ("away", away)) if same(team, side)]
         if len(fits) == 1:
             return fits[0]
     return None
@@ -64,8 +66,8 @@ def goal_bets(offers: list[dict[str, Any]], event: dict[str, Any], fetched_at: A
             name, types = HALVES[label]
             halves[name] = whole(types) or halves[name]
         elif label.endswith(ONE_HALF):
-            if team := _team(label.removesuffix(ONE_HALF).strip(), home, away):
-                halves[team.replace("Goals", "Half")] = whole(YES_NO)
+            if side := team_side(label.removesuffix(ONE_HALF).strip(), home, away):
+                halves[f"{side}Half"] = whole(YES_NO)
         elif label == "3-Way Handicap" and (prices := whole(THREE)):
             found["handicap"].append([line, *prices])
         elif label in PLAYERS:

@@ -691,7 +691,7 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .rare-events dd small { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:13px; font-weight:400; }
 @media (max-width:640px) { .rare-events .bet-table :is(th,td) { min-width:0; white-space:normal; } .rare-events .bet-table table { table-layout:fixed; min-width:0; } .rare-events .bet-table :is(th,td):first-child { width:44%; } }
 
-/* Goal bets on the match page: five short columns that fit a phone without scrolling. */
+/* Goal and corner bets on the match page: five short columns that fit a phone without scrolling. */
 .goal-bets__intro { padding-bottom:0; }
 .goal-bets__choice { padding:12px 16px; }
 .goal-bets .goal-bets__table table { width:100%; min-width:0; }
