@@ -23,11 +23,11 @@ function marketVisual(verdict: NonNullable<MatchupEntry['evaluation']>['market']
 }
 
 function marketCoverageReason(eligibility: string): string {
-  if (eligibility === 'no_exact_market') return 'Exakt marknad saknas för stat, period, lagkontext och riktning';
-  if (eligibility === 'missing_odds') return 'Exakt marknad hittades men odds saknas';
-  if (eligibility === 'legacy_unknown') return 'Jämförbar historisk marknadsdata saknas';
-  if (eligibility === 'not_selected') return 'Riktningen valdes inte av prediktorn';
-  return 'Jämförbar spelmarknad saknas';
+  if (eligibility === 'no_exact_market') return 'Unibet hade inget sådant spel';
+  if (eligibility === 'missing_odds') return 'Spelet fanns, men vi har inget odds';
+  if (eligibility === 'legacy_unknown') return 'Vi har inga sparade odds från den tiden';
+  if (eligibility === 'not_selected') return 'Den här riktningen valdes inte';
+  return 'Inget spel att jämföra med';
 }
 
 function signedNumber(value: number | null): string {
@@ -39,31 +39,31 @@ export function MatchupEvaluation({ signal }: { signal: MatchupEntry }) {
   const evaluation = signal.evaluation;
   if (!evaluation) return null;
   const { predictor, market, closing, provenance } = evaluation;
-  if (predictor.verdict === null && ['open', 'not_selected'].includes(predictor.status)) return null;
+  if (predictor.verdict === null && market.verdict === null && predictor.status !== 'missing_actual') return null;
   const predictorState = predictorVisual(predictor.verdict, predictor.status);
   const marketState = marketVisual(market.verdict);
 
   const compactResult = predictor.actualValue !== null && predictor.leagueBaseline !== null
-    ? `${formatNumber(predictor.actualValue)} mot ${formatNumber(predictor.leagueBaseline)} · ${signedNumber(predictor.signedResidual)}`
+    ? `Det blev ${formatNumber(predictor.actualValue)}, snittet är ${formatNumber(predictor.leagueBaseline)}`
     : predictor.status === 'missing_actual' ? 'Utfall saknas' : 'Väntar på resultat';
 
   return (
     <details className="matchup-evaluation">
       <summary>
-        <span className="matchup-evaluation__summary-label">Prediktor & marknad</span>
+        <span className="matchup-evaluation__summary-label">Så gick det</span>
         <span className="matchup-evaluation__summary-result"><VerdictIcon label={predictorState.label} tone={predictorState.tone} />{compactResult}</span>
         <ChevronDown size={15} aria-hidden="true" />
       </summary>
       <div className="matchup-evaluation__content" aria-label="Rättat matchup-utfall">
         <dl className="matchup-evaluation__predictor-details">
-          <div><dt>Predictortröskel</dt><dd>{predictor.leagueBaseline === null ? 'Saknas' : formatNumber(predictor.leagueBaseline)}</dd></div>
-          <div><dt>Faktiskt utfall</dt><dd>{predictor.actualValue === null ? 'Saknas' : formatNumber(predictor.actualValue)}</dd></div>
-          <div><dt>Avstånd</dt><dd>{signedNumber(predictor.signedResidual)}</dd></div>
+          <div><dt>Ligans snitt</dt><dd>{predictor.leagueBaseline === null ? 'Saknas' : formatNumber(predictor.leagueBaseline)}</dd></div>
+          <div><dt>Det blev</dt><dd>{predictor.actualValue === null ? 'Saknas' : formatNumber(predictor.actualValue)}</dd></div>
+          <div><dt>Skillnad</dt><dd>{signedNumber(predictor.signedResidual)}</dd></div>
         </dl>
         {market.eligibility === 'eligible' ? (
           <div className={`matchup-evaluation__row matchup-evaluation__row--${market.verdict ?? 'pending'}`}>
-            <strong>Spelmarknad <VerdictIcon label={marketState.label} tone={marketState.tone} /></strong>
-            <span>{signal.condition} {formatNumber(market.line)} @ {market.selectedOdds === null ? 'odds saknas' : market.selectedOdds.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+            <strong>Hos Unibet <VerdictIcon label={marketState.label} tone={marketState.tone} /></strong>
+            <span>{signal.condition === 'OVER' ? 'Över' : 'Under'} {formatNumber(market.line)}, odds {market.selectedOdds === null ? 'saknas' : market.selectedOdds.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             <OddsMovement
               ariaLabel={`Visa oddsrörelse för ${signal.homeTeamName ?? 'hemmalag'} mot ${signal.awayTeamName ?? 'bortalag'}`}
               row={{
@@ -80,9 +80,9 @@ export function MatchupEvaluation({ signal }: { signal: MatchupEntry }) {
             />
           </div>
         ) : (
-          <div className="matchup-evaluation__row matchup-evaluation__row--coverage"><VerdictIcon label="Marknad: saknas" tone="missing" /><strong>{marketCoverageReason(market.eligibility)}</strong><span>Ingår inte i ROI eller CLV</span></div>
+          <div className="matchup-evaluation__row matchup-evaluation__row--coverage"><VerdictIcon label="Marknad: saknas" tone="missing" /><strong>{marketCoverageReason(market.eligibility)}</strong><span>Räknas inte i resultatet</span></div>
         )}
-        <small>{provenance.evidenceClass === 'legacy_descriptive' ? 'Historiskt · deskriptivt' : 'Forward T-1D'}</small>
+        <small>{provenance.evidenceClass === 'legacy_descriptive' ? 'Räknat i efterhand' : 'Sparat dagen före matchen'}</small>
       </div>
     </details>
   );

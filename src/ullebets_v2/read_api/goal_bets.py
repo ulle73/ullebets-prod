@@ -4,7 +4,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-LABELS = ["Full Time", "Both Teams To Score", "Double Chance", "3-Way Handicap", "Correct Score", "To Score"]
+LABELS = ["Full Time", "Both Teams To Score", "Double Chance", "3-Way Handicap", "Correct Score", "To Score", *(f"{bet} (Settled using Opta data)" for bet in ("To give an assist", "To score or give an assist"))]
+PLAYERS = dict(zip(LABELS[-3:], ("scorers", "assists", "involved")))
 THREE = ("OT_ONE", "OT_CROSS", "OT_TWO")
 
 
@@ -27,7 +28,7 @@ def goal_bets(offers: list[dict[str, Any]], event: dict[str, Any], fetched_at: A
     home, away = (str(event.get(side) or "").strip() for side in ("homeName", "awayName"))
     if not home or not away:
         return None
-    found: dict[str, Any] = {"three": None, "both": None, "double": None, "totals": [], "homeGoals": [], "awayGoals": [], "handicap": [], "scores": [], "scorers": []}
+    found: dict[str, Any] = {"three": None, "both": None, "double": None, "totals": [], "homeGoals": [], "awayGoals": [], "handicap": [], "scores": [], **{name: [] for name in PLAYERS.values()}}
     for offer in offers:
         label = str((offer.get("criterion") or {}).get("englishLabel") or "")
         sides = [s for s in offer.get("outcomes") or [] if s.get("status") == "OPEN" and (s.get("odds") or 0) > 1000]
@@ -42,8 +43,8 @@ def goal_bets(offers: list[dict[str, Any]], event: dict[str, Any], fetched_at: A
             found["double"] = whole(("OT_ONE_OR_CROSS", "OT_ONE_OR_TWO", "OT_CROSS_OR_TWO")) or found["double"]
         elif label == "3-Way Handicap" and (prices := whole(THREE)):
             found["handicap"].append([line, *prices])
-        elif label == "To Score":
-            found["scorers"] += [[str(s["participant"]).strip(), s["odds"] / 1000] for s in sides if s.get("type") == "OT_YES" and s.get("participant")]
+        elif label in PLAYERS:
+            found[PLAYERS[label]] += [[str(s["participant"]).strip(), s["odds"] / 1000] for s in sides if s.get("type") == "OT_YES" and s.get("participant")]
         elif label == "Correct Score":
             scores = [(re.fullmatch(r"(\d+)-(\d+)", str(s.get("label") or "")), s["odds"] / 1000) for s in sides]
             found["scores"] = [[int(m[1]), int(m[2]), price] for m, price in scores if m]
@@ -53,5 +54,6 @@ def goal_bets(offers: list[dict[str, Any]], event: dict[str, Any], fetched_at: A
         return None
     for name in ("totals", "homeGoals", "awayGoals", "handicap"):
         found[name].sort()
-    found["scorers"].sort(key=lambda row: (row[1], row[0]))
+    for name in PLAYERS.values():
+        found[name].sort(key=lambda row: (row[1], row[0]))
     return {"home": home, "away": away, "fetchedAt": fetched_at.isoformat() if fetched_at else None, **found}

@@ -13,16 +13,17 @@ provat som kund. "Står inte" betyder inte att det saknas hos dem.
 | Hur ofta laget gått över en lina | Ja | Ja | Delvis | Ja | Ja |
 | Spelare: skott, skott på mål, kort | Ja | Ja | Delvis | Ja | Står inte |
 | Spelare: fouls och tacklingar | Ja | Ja | Delvis | Delvis | Står inte |
-| Odds från flera spelbolag | **Delvis**: bet365 bredvid Unibet på få matcher, och marknadens chans att vinna (byggt, inte publicerat) | Ja | Står inte | Står inte | Ja |
+| Spelare: assist och passningar till skott | Byggt 2026-12-27, inte publicerat | Inte kollat | Inte kollat | Inte kollat | Inte kollat |
+| Odds från flera spelbolag | **Delvis**: bet365 bredvid Unibet på få matcher, och marknadens chans att vinna | Ja | Står inte | Står inte | Ja |
 | Egen prognos eller rättvist odds | Ja | Ja | Står inte | Ja | Står inte |
 | Alla egna spel redovisade, även förluster | Ja | Står inte | Delvis | Delvis | Står inte |
 | Spelen jämförda med stängningsoddset | Ja | Står inte | Står inte | Står inte | Står inte |
 | Startelvor | Ja | Ja | Står inte | Står inte | Står inte |
-| Domarstatistik | **Delvis**: gula och utvisningar för domarna vi har namn på, 20 stycken (byggt, inte publicerat) | Ja | Ja | Ja | Ja |
+| Domarstatistik | **Delvis**: gula och utvisningar för domarna vi har namn på, 20 stycken | Ja | Ja | Ja | Ja |
 | Statistik efter ställning | Ja | Står inte | Står inte | Står inte | Delvis |
 | Visar vad som inte går att förutsäga | Ja | Står inte | Står inte | Står inte | Står inte |
-| Följa lag | Byggt, inte publicerat | Står inte | Står inte | Ja | Står inte |
-| Aviseringar | **Delvis**, påminnelse före match via egen kalender och nya spel märks vid nästa besök, inget skickas ut (byggt, inte publicerat) | Delvis | Står inte | Ja, mejl | Står inte |
+| Följa lag | Ja | Står inte | Står inte | Ja | Står inte |
+| Aviseringar | **Delvis**, påminnelse före match via egen kalender och nya spel märks vid nästa besök, inget skickas ut | Delvis | Står inte | Ja, mejl | Står inte |
 
 Läget: vi har två saker som ingen av dem skriver att de har (stängningsoddset och vad som inte håller) och en som bara Corner-Stats antyder
 (ställning). Fyra luckor är kvar.

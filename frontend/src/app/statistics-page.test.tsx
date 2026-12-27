@@ -346,12 +346,12 @@ describe('statistics page', () => {
   it('offers fouls and tackles only once they have been fetched', async () => {
     const { unmount } = renderApp('/statistik?visa=kort', responses);
     await screen.findByRole('button', { name: 'Kort' });
-    expect(screen.queryByRole('button', { name: 'Fouls och tacklingar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fouls, tacklingar, assist' })).toBeNull();
     unmount();
     const counts = (name: string, foul: number) => ({ playerId: foul, name, position: 'M', matches: 5, minutes: [90, 90, 90, 90, 90], fouls: Array<number>(5).fill(foul), fouled: Array<number>(5).fill(0), tackles: Array<number>(5).fill(3 - foul) });
     const rows = teams.map((row, index) => ({ ...row, habits: { ...row.habits, players: [index ? counts('Hård', 2) : counts('Mild', 1)] } }));
     renderApp('/statistik', { ...responses, '/api/v1/habits': { ...habits, teams: rows } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Fouls och tacklingar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Fouls, tacklingar, assist' }));
     const first = () => screen.getAllByRole('rowheader')[0]!.textContent;
     expect(first()).toContain('Hård');
     fireEvent.click(screen.getByRole('button', { name: 'Tacklingar' }));

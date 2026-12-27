@@ -1,4 +1,6 @@
-"""Fouls, fouls won and tackles per player, from the matches the player took part in. What has happened. It lasts from match to match, see scripts/offline_v2/test_player_fouls.py."""
+"""Fouls, fouls won, tackles, passes to a shot and assists per player, from the matches the player took part in. What has happened.
+
+It lasts from match to match, see scripts/offline_v2/test_player_fouls.py and test_assists.py."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -6,7 +8,7 @@ from typing import Any, Iterable
 
 from ullebets_v2.storage.collections import RAW_PLAYER_STATS
 
-COUNTS = {"fouls": "fouls", "fouled": "wasFouled", "tackles": "totalTackle"}
+COUNTS = {"fouls": "fouls", "fouled": "wasFouled", "tackles": "totalTackle", "keyPasses": "keyPass", "assists": "goalAssist"}
 # Of the team's last ten matches eight must be fetched, or the numbers are older than they look.
 RECENT, COVERED = 10, 8
 SEEN, SHOWN, LEAST, CURRENT, LISTED = 20, 10, 5, 3, 8
@@ -23,7 +25,7 @@ def load_player_stats(database: Any, match_keys: Iterable[str]) -> list[dict[str
 
 
 def player_counts(results: list[dict[str, Any]], documents: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
-    """results: finished matches, oldest first. One list for each team: the players with most of any of the three, among those who still play."""
+    """results: finished matches, oldest first. One list for each team: the players with most of any of the counts, among those who still play."""
     stored = {str(row["match_key"]): row for row in documents}
     matches: dict[str, list[list[dict[str, Any]] | None]] = defaultdict(list)
     for result in results:

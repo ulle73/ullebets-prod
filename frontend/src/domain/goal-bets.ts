@@ -11,6 +11,8 @@ export interface GoalBets {
   scores: [number, number, number][];
   /** Name and odds on the player to score, lowest odds first. */
   scorers?: [string, number][];
+  /** The same for an assist, and for a goal or an assist. */
+  assists?: [string, number][]; involved?: [string, number][];
 }
 
 /**
@@ -18,7 +20,12 @@ export interface GoalBets {
  * scripts/offline_v2/test_shooter_prices_exact.py: fitted on half of 621 matches, at most 1.4 points off in every group in the later half.
  * Never more than the odds themselves say: under about 1.3 the curve would, and too few prices are that short to test it.
  */
-export const scorerChance = (odds: number) => Math.min(1 / odds, 1 / (1 + Math.exp(0.2723 + 1.2319 * Math.log(odds - 1))));
+export const scorerChance = (odds: number) => playerChance('scorers', odds);
+
+export type PlayerBet = 'scorers' | 'assists' | 'involved';
+/** Assists and "goal or assist": scripts/offline_v2/test_assists.py, the same method and matches, at most 2.0 points off in every group. */
+const CURVES: Record<PlayerBet, [level: number, slope: number]> = { scorers: [0.2723, 1.2319], assists: [0.7693, 1.0045], involved: [0.3994, 1.1497] };
+export const playerChance = (bet: PlayerBet, odds: number) => Math.min(1 / odds, 1 / (1 + Math.exp(CURVES[bet][0] + CURVES[bet][1] * Math.log(odds - 1))));
 
 export type GoalKind = 'scores' | 'goals' | 'team' | 'handicap' | 'other';
 export interface GoalRow { name: string; group?: string; chance: number; odds: number | null; }

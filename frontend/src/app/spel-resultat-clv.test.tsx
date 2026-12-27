@@ -82,14 +82,13 @@ describe('Spel & resultat med accepterad CLV', () => {
     expect(within(nav).getByRole('link', { name: 'Spel' })).toHaveAttribute('href', '/spel');
     expect(within(nav).queryByRole('link', { name: 'Auto' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Resultatloop' })).not.toBeInTheDocument();
-    expect(main.getByRole('columnheader', { name: 'CLV' })).toBeInTheDocument();
-    expect(main.getAllByText('+8,3 %').length).toBeGreaterThanOrEqual(2);
-    expect(main.getByText('Slog close med 8,3 % · T-30')).toBeInTheDocument();
-    expect(main.getByText('1/1 slog close · 1 T-30 · 0 T-10')).toBeInTheDocument();
+    expect(main.getByText('+8,3 %')).toBeInTheDocument();
+    expect(main.getByText('Slog sista oddset med 8,3 %')).toBeInTheDocument();
+    expect(main.getByText('Slog det 1 av 1 gånger')).toBeInTheDocument();
     expect(main.getByText('12')).toBeInTheDocument();
     expect(main.getByText('7 vunna · 5 förlorade')).toBeInTheDocument();
     expect(main.getByText('+20,0 %')).toBeInTheDocument();
-    expect(main.getByText('+2,40 u · deskriptivt')).toBeInTheDocument();
+    expect(main.getByText('+2,40 u totalt')).toBeInTheDocument();
   });
 
   it('öppnar oddsrörelsen med hover-, fokus- och touch-kompatibel kontroll', async () => {
@@ -128,7 +127,7 @@ describe('Spel & resultat med accepterad CLV', () => {
       '/api/v1/auto': autoResponse,
     });
 
-    const trigger = await screen.findByRole('button', { name: 'Förklara pris och EV för Home FC mot Away FC · Hörnor' });
+    const trigger = await screen.findByRole('button', { name: 'Förklara pris och EV för Home FC mot Away FC · Över 10,5 hörnor' });
     fireEvent.click(trigger);
 
     const dialog = screen.getByRole('dialog', { name: 'Vad kräver oddset?' });
@@ -154,6 +153,6 @@ describe('Spel & resultat med accepterad CLV', () => {
       expect(calls.some((url) => url.startsWith('/api/v1/auto?') && new URLSearchParams(url.split('?')[1]).get('status') === 'settled')).toBe(true);
       expect(calls.some((url) => url.startsWith('/api/v1/results'))).toBe(false);
     });
-    expect(screen.getByRole('button', { name: 'Rättade' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('settled');
   });
 });

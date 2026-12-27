@@ -37,5 +37,5 @@ function BiasRow({ profile }: { profile: MarketBiasProfileSummary }) {
 
 export function MarketBiasIndicator({ bias, leagueBaseline }: MarketBiasIndicatorProps) {
   const profiles = [...(bias?.profiles ?? [])].sort((left, right) => (left.venueContext === 'home' ? -1 : 1) - (right.venueContext === 'home' ? -1 : 1));
-  return <section className="market-bias" aria-label="Historisk linjeprofil"><header><strong>Historisk linjeprofil</strong><span>Predictortröskel {leagueBaseline === null ? 'saknas' : leagueBaseline.toLocaleString('sv-SE', { maximumFractionDigits: 2 })}</span></header>{profiles.length ? <ul>{profiles.map((profile) => <BiasRow key={profile.teamKey} profile={profile} />)}</ul> : <div className="market-bias__empty">Ingen historisk linjeprofil</div>}</section>;
+  return <section className="market-bias" aria-label="Brukar landa över eller under Unibets gräns"><header><strong>Brukar landa över eller under Unibets gräns</strong><span>Ligans snitt {leagueBaseline === null ? 'saknas' : leagueBaseline.toLocaleString('sv-SE', { maximumFractionDigits: 2 })}</span></header>{profiles.length ? <ul>{profiles.map((profile) => <BiasRow key={profile.teamKey} profile={profile} />)}</ul> : <div className="market-bias__empty">Ingen historisk linjeprofil</div>}</section>;
 }

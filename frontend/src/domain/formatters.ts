@@ -83,3 +83,12 @@ export function formatOdds(value: number | null): string {
 export function formatKickoff(iso: string): string {
   return new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' }).format(new Date(iso));
 }
+
+const CHECKPOINT_UNITS: Record<string, [one: string, many: string]> = { D: ['dag', 'dagar'], H: ['timme', 'timmar'], M: ['minut', 'minuter'] };
+
+/** "T_MINUS_3D" as "3 dagar före". */
+export function formatCheckpoint(value: string | null | undefined): string | null {
+  const [, count, unit] = /^T(?:_MINUS_|-)(\d+)([DHM])$/.exec(value ?? '') ?? [];
+  const names = CHECKPOINT_UNITS[unit ?? ''];
+  return count && names ? `${count} ${names[count === '1' ? 0 : 1]} före` : null;
+}

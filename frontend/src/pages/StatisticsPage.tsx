@@ -79,7 +79,7 @@ const QUESTION_IN: Record<string, Question> = { nasta: 'next', kvar: 'left', hal
 
 const VIEWS: [string, [string, string][]][] = [
   ['Lag', [['', 'Vanor'], ['tur', 'Tur och otur'], ['ligor', 'Ligor']]],
-  ['Spelare', [['skyttar', 'Skyttar'], ['kort', 'Kort'], ['fouls', 'Fouls och tacklingar']]],
+  ['Spelare', [['skyttar', 'Skyttar'], ['kort', 'Kort'], ['fouls', 'Fouls, tacklingar, assist']]],
   ['Matcher', [['matcher', 'Kommande'], ['favoriter', 'Klara favoriter'], ['ledningar', 'Under matchen']]],
   ['Spel', [['kombinera', 'Kombinera'], ['tidigt', 'Spela tidigt?'], ['avgift', 'Unibets avgift'], ['myter', 'Stämmer det?']]],
 ];
@@ -98,7 +98,7 @@ export function StatisticsPage() {
   const cards = params.get('visa') === 'kort';
   const part = cards ? CARD_PARTS.find(([key]) => key === params.get('del'))?.[0] ?? '' : '';
   const fouls = params.get('visa') === 'fouls';
-  const counted: PlayerCount = ({ foulad: 'fouled', tacklingar: 'tackles' } as const)[params.get('raknar') ?? ''] ?? 'fouls';
+  const counted: PlayerCount = ({ foulad: 'fouled', tacklingar: 'tackles', passar: 'keyPasses', assist: 'assists' } as const)[params.get('raknar') ?? ''] ?? 'fouls';
   const coming = params.get('visa') === 'matcher';
   const lucky = params.get('visa') === 'tur';
   const fees = params.get('visa') === 'avgift';
@@ -152,7 +152,7 @@ export function StatisticsPage() {
     <div className="page-stack bets-page">
       <header className="bets-header">
         <PageTitle name="Statistik" /><h1>Statistik</h1>
-        <p>{favourites ? 'Det här brukar favoriten få mer eller mindre av än motståndaren.' : timing ? 'Blir oddset bättre eller sämre om du väntar?' : pairs ? 'Vilka spel i samma match går in tillsammans? För dig som kombinerar.' : leads ? 'Så slutar matchen, vem som gör nästa mål och hur mycket som är kvar vid varje tidpunkt.' : compared ? 'Så skiljer sig ligorna åt i mål, hörnor, kort och skott.' : beliefs ? 'Vanliga sanningar om fotboll och spel, prövade mot våra egna matcher.' : fees ? 'Så mycket tar Unibet på varje sorts spel, räknat ur oddsen.' : lucky ? 'Lagen vars mål skiljer sig mest från chanserna de skapat eller släppt till.' : coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : part === 'orsaker' ? 'Fouls, protester eller maskning, och hur ställningen i matchen ändrar det.' : part === 'domare' ? 'Hur ofta domarna i våra matcher visar kort.' : cards ? 'Spelarna som oftast får gult eller rött kort.' : fouls ? 'Vilka som foular, blir foulade och tacklar mest.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
+        <p>{favourites ? 'Det här brukar favoriten få mer eller mindre av än motståndaren.' : timing ? 'Blir oddset bättre eller sämre om du väntar?' : pairs ? 'Vilka spel i samma match går in tillsammans? För dig som kombinerar.' : leads ? 'Så slutar matchen, vem som gör nästa mål och hur mycket som är kvar vid varje tidpunkt.' : compared ? 'Så skiljer sig ligorna åt i mål, hörnor, kort och skott.' : beliefs ? 'Vanliga sanningar om fotboll och spel, prövade mot våra egna matcher.' : fees ? 'Så mycket tar Unibet på varje sorts spel, räknat ur oddsen.' : lucky ? 'Lagen vars mål skiljer sig mest från chanserna de skapat eller släppt till.' : coming ? 'Lagen som väntas ligga högst över det normala i sina närmaste matcher.' : part === 'orsaker' ? 'Fouls, protester eller maskning, och hur ställningen i matchen ändrar det.' : part === 'domare' ? 'Hur ofta domarna i våra matcher visar kort.' : cards ? 'Spelarna som oftast får gult eller rött kort.' : fouls ? 'Vilka som foular, blir foulade, tacklar och passar fram till skott mest.' : players ? 'Vilka som brukar skjuta, och hur stor chansen är att de gör det i nästa match.' : 'Vad lagen brukar göra, jämfört med sin liga. Bara vanor som visat sig hålla från match till match.'}</p>
       </header>
       <div className="bet-filters">
         <GroupedChoice label="Vad som visas" value={favourites ? 'favoriter' : timing ? 'tidigt' : pairs ? 'kombinera' : leads ? 'ledningar' : compared ? 'ligor' : beliefs ? 'myter' : fees ? 'avgift' : lucky ? 'tur' : coming ? 'matcher' : cards ? 'kort' : fouls ? 'fouls' : players ? 'skyttar' : ''} onChange={(value) => change('visa', value)} groups={views} />
@@ -160,7 +160,7 @@ export function StatisticsPage() {
         {lucky && <Choice label="Gjorda eller insläppta mål" value={against ? 'emot' : ''} onChange={(value) => change('mal', value)} options={[['', 'Gjorda mål'], ['emot', 'Insläppta mål']]} />}
         {!players && !cards && !fouls && !coming && !lucky && !measured && groups.length > 1 && <Choice label="Vilka vanor" value={group} onChange={(value) => change('vanor', { shots: '', style: 'stil', cards: 'kort' }[value])} options={groups} />}
         {cards && <Choice label="Vad om korten" value={part} onChange={(value) => change('del', value)} options={CARD_PARTS} />}
-        {fouls && <PlayerCountChoice stat={counted} onStat={(value) => change('raknar', { fouls: '', fouled: 'foulad', tackles: 'tacklingar' }[value])} line={line} onLine={(value) => change('lina', value === 0.5 ? '' : String(value))} />}
+        {fouls && <PlayerCountChoice players={all.flatMap((team) => team.habits.players ?? [])} stat={counted} onStat={(value) => change('raknar', { fouls: '', fouled: 'foulad', tackles: 'tacklingar', keyPasses: 'passar', assists: 'assist' }[value])} line={line} onLine={(value) => change('lina', value === 0.5 ? '' : String(value))} />}
         {players && <ShooterChoice view={view} onView={(value) => change('skott', value === 'shot' ? '' : 'mal')} line={line} onLine={(value) => change('lina', value === 0.5 ? '' : String(value))} />}
         {!measured && leagues.length > 0 && <select className="bet-select" aria-label="Liga" value={chosen} onChange={(event) => change('liga', event.target.value)}>{(players || cards || fouls || coming || lucky) && <option value="">Alla ligor</option>}{leagues.map((row) => <option value={row.leagueKey} key={row.leagueKey}>{row.leagueName}</option>)}</select>}
         {(players || fouls || (cards && !part)) && <SearchField label="Sök spelare eller lag" value={search} onChange={setSearch} />}

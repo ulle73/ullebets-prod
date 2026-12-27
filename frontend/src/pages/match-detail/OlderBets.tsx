@@ -1,4 +1,5 @@
 import { formatClv, formatExpectedRoi, formatMarket, formatOdds, formatProbability } from '../../domain/formatters';
+import { oldBetName } from '../../components/OldBetList';
 import type { AutoSelection, ForwardResult } from '../../domain/types';
 
 const OUTCOMES: Record<string, string> = { win: 'Vinst', loss: 'Förlust', push: 'Pengarna tillbaka' };
@@ -31,7 +32,7 @@ export function OlderBets({ selections, results, homeName, awayName }: { selecti
           return (
             <article className={`analytics-evidence-row older-bet${outcome === 'win' ? ' analytics-evidence-row--settled' : ''}`} key={index}>
               <div>
-                <strong>{bet.direction === 'over' ? 'Över' : 'Under'} {bet.lineValue?.toLocaleString('sv-SE') ?? '—'} {formatMarket(bet.statKey, null, null).toLocaleLowerCase('sv-SE')}{bet.period && bet.period !== 'ALL' ? ` · ${formatMarket(null, bet.period, null)}` : ''}{team ? ` · ${team}` : ''}</strong>
+                <strong>{oldBetName(bet)}{bet.period && bet.period !== 'ALL' ? ` · ${formatMarket(null, bet.period, null)}` : ''}{team ? ` · ${team}` : ''}</strong>
                 <small>{facts}</small>
               </div>
               <div className="older-bet__result">

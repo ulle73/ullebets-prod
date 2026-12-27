@@ -42,15 +42,15 @@ describe('Rättade matchups', () => {
       '/api/v1/matchups/evaluation': summary,
     });
 
-    const predictorSummary = await screen.findByRole('region', { name: 'Prediktorresultat' });
-    expect(within(predictorSummary).getByText('Prediktor')).toBeInTheDocument();
-    expect(within(predictorSummary).getByText('+50,0 pp')).toBeInTheDocument();
-    expect(within(predictorSummary).getByText('Mot bästa konstanta riktning')).toBeInTheDocument();
-    const marketSummary = screen.getByRole('region', { name: 'Resultat för spelbara marknader' });
-    expect(within(marketSummary).getByText('Spelbara marknader')).toBeInTheDocument();
-    expect(within(marketSummary).getByText('Closing 1 av 1')).toBeInTheDocument();
-    expect(within(marketSummary).getByText('Slog closing 1 av 1')).toBeInTheDocument();
-    const diagnosticsLabel = screen.getByText('Rankingpoängens träffsäkerhet');
+    const predictorSummary = await screen.findByRole('region', { name: 'Hade vi rätt?' });
+    expect(within(predictorSummary).getByText('Hade vi rätt?')).toBeInTheDocument();
+    expect(within(predictorSummary).getByText('+50,0 punkter')).toBeInTheDocument();
+    expect(within(predictorSummary).getByText('Bättre än att alltid gissa lika')).toBeInTheDocument();
+    const marketSummary = screen.getByRole('region', { name: 'Om man hade spelat' });
+    expect(within(marketSummary).getByText('Om man hade spelat')).toBeInTheDocument();
+    expect(within(marketSummary).getByText('Sista odds finns för 1 av 1')).toBeInTheDocument();
+    expect(within(marketSummary).getByText('Slog det 1 av 1')).toBeInTheDocument();
+    const diagnosticsLabel = screen.getByText('Hur ofta höga poäng har rätt');
     fireEvent.click(diagnosticsLabel);
     const diagnostics = diagnosticsLabel.closest('details');
     expect(within(diagnostics!).getByText('80–89,9')).toBeInTheDocument();
@@ -58,17 +58,17 @@ describe('Rättade matchups', () => {
 
     expect(await screen.findByRole('img', { name: 'Prediktor: träff' })).toBeInTheDocument();
     expect(screen.queryByText(/TRÄFF|MISS|VUNNEN|FÖRLORAD/)).not.toBeInTheDocument();
-    expect(screen.getByText('Rankingpoäng')).toBeInTheDocument();
+    expect(screen.getByText('Poäng')).toBeInTheDocument();
     expect(screen.getByText('#1 av 1')).toBeInTheDocument();
-    const detailLabel = screen.getByText('Prediktor & marknad');
+    const detailLabel = screen.getByText('Så gick det');
     const details = detailLabel.closest('details');
     expect(details).not.toHaveAttribute('open');
     fireEvent.click(detailLabel);
     expect(details).toHaveAttribute('open');
     expect(screen.getByRole('img', { name: 'Marknad: vunnen' })).toBeInTheDocument();
-    expect(within(details!).getByText('Predictortröskel')).toBeInTheDocument();
-    expect(within(details!).getByText('Faktiskt utfall')).toBeInTheDocument();
-    expect(within(details!).getByText('Avstånd')).toBeInTheDocument();
+    expect(within(details!).getByText('Ligans snitt')).toBeInTheDocument();
+    expect(within(details!).getByText('Det blev')).toBeInTheDocument();
+    expect(within(details!).getByText('Skillnad')).toBeInTheDocument();
     expect(within(details!).getByText('+2,3')).toBeInTheDocument();
     expect(within(predictorSummary).getByText('100 %')).toBeInTheDocument();
     const trigger = screen.getByRole('button', { name: /Visa oddsrörelse/ });
@@ -97,7 +97,7 @@ describe('Rättade matchups', () => {
     });
 
     expect(await screen.findByRole('img', { name: 'Prediktor: miss' })).toHaveClass('verdict-icon--failure');
-    fireEvent.click(screen.getByText('Prediktor & marknad'));
+    fireEvent.click(screen.getByText('Så gick det'));
     expect(screen.getByRole('img', { name: 'Marknad: förlorad' })).toHaveClass('verdict-icon--failure');
     expect(screen.queryByText(/TRÄFF|MISS|VUNNEN|FÖRLORAD/)).not.toBeInTheDocument();
   }, 15_000);

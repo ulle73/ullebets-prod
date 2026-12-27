@@ -71,7 +71,7 @@ export interface GoalLuck { matches: number; goals: number; xg: number; against:
 /** Goals beyond the chances over ten matches from which a team is told apart. */
 export const CLEAR_LUCK = 2.5;
 
-/** Fouls, fouls won and tackles in the last matches the player took part in, oldest first. */
+/** Fouls, fouls won, tackles and passes in the last matches the player took part in, oldest first. */
 export interface PlayerCounts {
   playerId: number;
   name: string;
@@ -81,6 +81,9 @@ export interface PlayerCounts {
   fouls: number[];
   fouled: number[];
   tackles: number[];
+  /** Passes that led to a shot, and assists. Missing in profiles from before 27 December 2026. */
+  keyPasses?: number[];
+  assists?: number[];
 }
 
 export interface TeamHabits {

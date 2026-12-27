@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - Passes to a shot foretell the next assist, assist bets pay back 41 of 100, and the older pages say each bet in one sentence
+
+Status: assists and passes to a shot last `VERIFIED`; chance of an assist, and of a goal or an assist, for a starter by Unibet's odds `VERIFIED`; own chance of
+"goal or assist" `FAILED`; profit on both bets `REJECTED`. Built locally, not published. Read only, nothing written to the database.
+
+- `scripts/offline_v2/test_assists.py`, rules written before the first run (test 1c added later, before its own run, with the gate from `test_player_fouls.py`): 1,534 matches,
+  fitted on 1,731 player matches, checked on 22,708 in 965 later matches. An assist: z 8.4, at most 0.8 points off in every fifth, top fifth 14 % against 3 %, `PASSED`.
+  Passes to a shot over 0.5 / 1.5 / 2.5: z 16.9 / 18.9 / 15.5, at most 2.8 points off, `PASSED`. They say more about the next assist than earlier assists do (z 5.7 between them).
+  Goal or assist: 2.4 points off against the limit 1.5, `FAILED`, so our own chance is not shown.
+- Unibet, last stored reading, 621 matches, void bets out. Back of 100: assist 41.3 (started 47.7, came on 21.9; 12,287 bets), goal or assist 52.6 (60.5 / 27.1; 14,180 bets).
+  Our chance x odds > 1.05: assist 94 bets, 41.1 back, z -3.54; goal or assist 399 bets, 67.4 back, z -3.86. Both `FAILED`. 3,844 and 4,596 prices had no single fitting name.
+- A curve on the odds for a player who starts, fitted on half the matches: assist at most 2.0 points off, z 6.30; goal or assist 2.0, z 9.77. Both `PASSED` and shown.
+- Read API: `goalBets` also carries `assists` and `involved`. Team profiles: `habits.players` also counts `keyPasses` and `assists` (not model input). The two new counts show only
+  after the profiles have been rebuilt, which writes to the database and needs a yes. Until then the choice is hidden.
+- Pages: "Vem gör mål eller assist?" with three choices, passes and assists per player on match, team and statistics, two claims. Spel & resultat and Historik share one row
+  (`OldBetList`), the bet as a sentence instead of five columns, result and closing in words, four small number tiles. Översikt: plain claims, no empty boxes, no zero lists,
+  a link to the next day. Removed `ResultsLoopPage` and `ForwardResultTable`, both unused, and about 21 kB of dead CSS.
+- Tests: frontend 246 passed, types, lint and build clean; Python 384 + 205 + 258 + 295 = 1,142 passed. Looked at 320, 374, 560, 600, 640, 1240 and 1300 px, the new numbers
+  through a local copy of the answers worked out from the database.
+- Unproven: how assist odds pay after the lineup is known. Next justified test: the price check once readings within an hour of kickoff exist for 300 matches.
+
 ### 2026-12-26 - Players' fouls and tackles last, Unibet's foul bets cannot be compared with our count, and bets on players who come on pay half
 
 Status: fouls, fouls won and tackles last `VERIFIED` (eight of nine lines); scorer chance for a starter `VERIFIED`; profit on player bets `REJECTED`;

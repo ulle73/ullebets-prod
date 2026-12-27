@@ -120,7 +120,10 @@ def test_goal_bets_need_1x2_and_total_goals_and_leave_out_closed_scores():
     event = dict(homeName="Alfa", awayName="Beta")
     players = [made("To Score", {**side(kind, odds, status=status), "participant": name}) for kind, odds, status, name in (
         ("OT_YES", 5000, "OPEN", "B Back"), ("OT_YES", 2500, "OPEN", "A Striker "), ("OT_YES", 3000, "SUSPENDED", "C Out"))]
+    players += [made(f"{bet} (Settled using Opta data)", {**side("OT_YES", odds), "participant": "D Passer"}) for bet, odds in (
+        ("To give an assist", 4000), ("To score or give an assist", 2000))]
     found = goal_bets([winner, *goals, scores, *players], event, NOW)
+    assert (found["assists"], found["involved"]) == ([["D Passer", 4.0]], [["D Passer", 2.0]])
     assert found["scorers"] == [["A Striker", 2.5], ["B Back", 5.0]]
     assert found["three"] == [2.0, 3.4, 3.5] and found["totals"] == [[2.5, 1.9, 1.85]] and found["awayGoals"] == [[1.5, 1.9, 1.85]]
     assert found["scores"] == [[1, 0, 7.0]] and found["both"] is None

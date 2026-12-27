@@ -29,8 +29,9 @@ from test_shooter_prices import words  # noqa: E402
 from test_team_habits import SPLIT, logistic  # noqa: E402
 from ullebets_v2.config import V2Config  # noqa: E402
 from ullebets_v2.storage.mongo import get_database  # noqa: E402
-from ullebets_v2.teamprofiles.players import COUNTS, load_player_stats  # noqa: E402
+from ullebets_v2.teamprofiles.players import load_player_stats  # noqa: E402
 
+COUNTS = {"fouls": "fouls", "fouled": "wasFouled", "tackles": "totalTackle"}
 FOULS = "Player's fouls conceded (Settled using Opta data)"
 LINES = (0.5, 1.5, 2.5)
 BANDS = ((1, 1.3), (1.3, 1.7), (1.7, 2.3), (2.3, 3.5), (3.5, 7), (7, 1000))

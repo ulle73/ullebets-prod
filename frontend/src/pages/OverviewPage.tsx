@@ -19,8 +19,10 @@ function resolvedLabel(count: number): string {
   return `${count} ${count === 1 ? 'rättad' : 'rättade'}`;
 }
 
+const dayAfter = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
 export function OverviewPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const requestedDate = searchParams.get('date') || undefined;
   const dashboard = useDashboard(requestedDate);
   const evaluation = useMatchupEvaluation(
@@ -60,7 +62,7 @@ export function OverviewPage() {
         <div>
           <p className="eyebrow">Översikt</p>
           <PageTitle name="Dagens matchups" /><h1>Dagens matchups</h1>
-          <p className="page-subtitle">Jämför dagens högst rankade OVER- och UNDER-matchups per stat, period och lagkontext.</p>
+          <p className="page-subtitle">Där lagens statistik pekar tydligast mot över eller under. Poängen är en rangordning, inte en chans.</p>
         </div>
         <div className="summary-strip" aria-label="Översiktsstatus">
           <span><CalendarDays size={14} />{data.selectedDate}</span>
@@ -73,44 +75,47 @@ export function OverviewPage() {
         <StateNotice state="empty" title="Inga matcher för valt datum" detail="Välj ett annat datum för att se tillgängliga matcher." />
       ) : null}
       {data.matches.length > 0 && matchups.length === 0 ? (
-        <StateNotice state="empty" title="Matchup-ranking saknas" detail="Matcher finns för dagen, men det finns ännu inte tillräcklig data för en matchup-ranking." />
+        <>
+          <StateNotice state="empty" title="Ingen rangordning för den här dagen" detail="Den räknas fram för matcher som inte har börjat." />
+          <button type="button" className="bet-more" onClick={() => setSearchParams((current) => { const next = new URLSearchParams(current); next.set('date', dayAfter(data.selectedDate)); return next; })}>Visa nästa dag</button>
+        </>
       ) : null}
 
-      {evaluation.data ? (
+      {evaluation.data && evaluation.data.predictor.resolved + evaluation.data.market.resolved > 0 ? (
         <div className="matchup-results-overview">
           <div className="matchup-summary-panels">
-            <section className="matchup-summary-panel" aria-label="Prediktorresultat">
-              <header><span className="matchup-summary-panel__icon"><Target size={17} aria-hidden="true" /></span><div><h3>Prediktor</h3><p>Rättad mot fryst ligabaseline</p></div></header>
+            <section className="matchup-summary-panel" aria-label="Hade vi rätt?">
+              <header><span className="matchup-summary-panel__icon"><Target size={17} aria-hidden="true" /></span><div><h3>Hade vi rätt?</h3><p>Blev det fler eller färre än ligans snitt, som vi trodde</p></div></header>
               <div className="matchup-summary-panel__metrics">
-                <article><span>Rättade</span><strong>{evaluation.data.predictor.resolved}</strong><small>av {evaluation.data.predictor.contexts} kontexter</small></article>
+                <article><span>Rättade</span><strong>{evaluation.data.predictor.resolved}</strong><small>av {evaluation.data.predictor.contexts}</small></article>
                 <article><span>Träffsäkerhet</span><strong>{formatPct(evaluation.data.predictor.nonPushHitRatePct)}</strong><small className="matchup-verdict-counts"><span><VerdictIcon label="Antal predictorträffar" tone="success" />{evaluation.data.predictor.hits}</span><span><VerdictIcon label="Antal predictormissar" tone="failure" />{evaluation.data.predictor.misses}</span>{evaluation.data.predictor.pushes ? <span><VerdictIcon label="Antal predictorpushar" tone="push" />{evaluation.data.predictor.pushes}</span> : null}</small></article>
-                <article><span>Medianavstånd</span><strong>{formatSigned(evaluation.data.predictor.medianSignedResidual)}</strong><small>utfall minus tröskel i vald riktning</small></article>
-                <article><span>Mot bästa konstanta riktning</span><strong>{formatSigned(evaluation.data.predictor.constantDirectionBaseline.liftPctPoints, ' pp')}</strong><small>{evaluation.data.predictor.constantDirectionBaseline.bestDirection === 'tie' ? 'OVER och UNDER lika' : evaluation.data.predictor.constantDirectionBaseline.bestDirection ? `Alltid ${evaluation.data.predictor.constantDirectionBaseline.bestDirection.toUpperCase()}` : 'För tunt underlag'}</small></article>
+                <article><span>Så långt från snittet</span><strong>{formatSigned(evaluation.data.predictor.medianSignedResidual)}</strong><small>åt vårt håll, i mitten av alla</small></article>
+                <article><span>Bättre än att alltid gissa lika</span><strong>{formatSigned(evaluation.data.predictor.constantDirectionBaseline.liftPctPoints, ' punkter')}</strong><small>{evaluation.data.predictor.constantDirectionBaseline.bestDirection === 'tie' ? 'Över och under är lika vanliga' : evaluation.data.predictor.constantDirectionBaseline.bestDirection ? `Jämfört med alltid ${evaluation.data.predictor.constantDirectionBaseline.bestDirection === 'over' ? 'över' : 'under'}` : 'För få matcher'}</small></article>
               </div>
             </section>
 
-            <section className="matchup-summary-panel" aria-label="Resultat för spelbara marknader">
-              <header><span className="matchup-summary-panel__icon"><Crosshair size={17} aria-hidden="true" /></span><div><h3>Spelbara marknader</h3><p>Separat från predictorträffen</p></div></header>
+            <section className="matchup-summary-panel" aria-label="Om man hade spelat">
+              <header><span className="matchup-summary-panel__icon"><Crosshair size={17} aria-hidden="true" /></span><div><h3>Om man hade spelat</h3><p>Där Unibet hade samma spel</p></div></header>
               <div className="matchup-summary-panel__metrics">
-                <article><span>Jämförbara</span><strong>{evaluation.data.market.eligible}</strong><small>{evaluation.data.coverage.marketEligiblePct === null ? 'Täckning saknas' : `${formatPct(evaluation.data.coverage.marketEligiblePct)} av kontexterna`}</small></article>
-                <article><span>Rättade</span><strong>{evaluation.data.market.resolved}</strong><small>ROI-nämnare</small></article>
-                <article><span>ROI</span><strong>{formatPct(evaluation.data.market.roiPct)}</strong><small>{evaluation.data.market.resolved ? `${evaluation.data.market.pnlUnits.toLocaleString('sv-SE', { maximumFractionDigits: 2, signDisplay: 'always' })} u` : 'Inga rättade marknader'}</small></article>
-                <article><span>CLV</span><strong>{formatPct(evaluation.data.market.meanClvPct)}</strong><small>Closing {evaluation.data.market.closingCovered} av {evaluation.data.market.resolved}</small><small>Slog closing {evaluation.data.market.beatClosing} av {evaluation.data.market.closingCovered}</small></article>
+                <article><span>Spel som fanns</span><strong>{evaluation.data.market.eligible}</strong><small>{evaluation.data.coverage.marketEligiblePct === null ? 'Andel saknas' : `${formatPct(evaluation.data.coverage.marketEligiblePct)} av alla`}</small></article>
+                <article><span>Rättade</span><strong>{evaluation.data.market.resolved}</strong><small>räknas i resultatet</small></article>
+                <article><span>Resultat</span><strong>{formatPct(evaluation.data.market.roiPct)}</strong><small>{evaluation.data.market.resolved ? `${evaluation.data.market.pnlUnits.toLocaleString('sv-SE', { maximumFractionDigits: 2, signDisplay: 'always' })} u` : 'Inget avgjort än'}</small></article>
+                <article><span>Mot sista oddset</span><strong>{formatPct(evaluation.data.market.meanClvPct)}</strong><small>Sista odds finns för {evaluation.data.market.closingCovered} av {evaluation.data.market.resolved}</small><small>Slog det {evaluation.data.market.beatClosing} av {evaluation.data.market.closingCovered}</small></article>
               </div>
             </section>
           </div>
 
           <details className="matchup-diagnostics">
-            <summary><span><BarChart3 size={15} aria-hidden="true" />Rankingpoängens träffsäkerhet</span><ChevronDown size={15} aria-hidden="true" /></summary>
+            <summary><span><BarChart3 size={15} aria-hidden="true" />Hur ofta höga poäng har rätt</span><ChevronDown size={15} aria-hidden="true" /></summary>
             <div className="matchup-diagnostics__content">
-              <p>Poängen är en sorteringspoäng, inte en sannolikhet. Träffprocenten exkluderar push och varje intervall visar sitt eget underlag.</p>
+              <p>Poängen är en rangordning, inte en chans. Här står hur ofta varje poängnivå hade rätt.</p>
               <div className="matchup-score-buckets">
                 {evaluation.data.predictor.scoreBuckets.map((bucket) => (
                   <article key={bucket.key}>
                     <span>{bucket.label}</span>
                     <strong>{formatPct(bucket.nonPushHitRatePct)}</strong>
                     <small>{resolvedLabel(bucket.resolved)}</small>
-                    <small>Medianavstånd {formatSigned(bucket.medianSignedResidual)}</small>
+                    <small>Från snittet {formatSigned(bucket.medianSignedResidual)}</small>
                   </article>
                 ))}
               </div>
@@ -119,7 +124,7 @@ export function OverviewPage() {
         </div>
       ) : null}
 
-      <details className="matchup-filter-panel">
+      {matchups.length > 0 && <><details className="matchup-filter-panel">
         <summary><span><SlidersHorizontal size={15} aria-hidden="true" />Filter</span><ChevronDown size={15} aria-hidden="true" /></summary>
         <div className="filter-toolbar">
           <select aria-label="Liga" value={league} onChange={(event) => setLeague(event.target.value)}>
@@ -127,7 +132,7 @@ export function OverviewPage() {
             {leagues.map((value) => <option value={value} key={value}>{value}</option>)}
           </select>
           <select aria-label="Stat" value={stat} onChange={(event) => setStat(event.target.value)}>
-            <option value="all">Alla statstyper</option>
+            <option value="all">All statistik</option>
             {stats.map(([key, label]) => <option value={key} key={key}>{label}</option>)}
           </select>
         </div>
@@ -135,14 +140,14 @@ export function OverviewPage() {
 
       <div className="signal-columns">
         <section className="signal-column">
-          <header className="signal-column__header"><span className="signal-column__dot signal-column__dot--over" /><h3>Över – topp 20</h3><span>{over.length}</span></header>
+          <header className="signal-column__header"><span className="signal-column__dot signal-column__dot--over" /><h3>Fler än snittet</h3><span>{over.length}</span></header>
           <div className="signal-list">{over.map((row) => <SignalCard key={row.entryKey} signal={row} rankTotal={over.length} />)}</div>
         </section>
         <section className="signal-column">
-          <header className="signal-column__header"><span className="signal-column__dot signal-column__dot--under" /><h3>Under – topp 20</h3><span>{under.length}</span></header>
+          <header className="signal-column__header"><span className="signal-column__dot signal-column__dot--under" /><h3>Färre än snittet</h3><span>{under.length}</span></header>
           <div className="signal-list">{under.map((row) => <SignalCard key={row.entryKey} signal={row} rankTotal={under.length} />)}</div>
         </section>
-      </div>
+      </div></>}
     </div>
   );
 }

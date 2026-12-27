@@ -35,17 +35,17 @@ export const DIRECTION_OPTIONS: FilterOption[] = [
 ];
 
 export const CHECKPOINT_OPTIONS: FilterOption[] = [
-  { value: '', label: 'Alla checkpoints' },
-  { value: 'T_MINUS_3D', label: 'T-3 dagar' },
-  { value: 'T_MINUS_2D', label: 'T-2 dagar' },
-  { value: 'T_MINUS_1D', label: 'T-1 dag' },
-  { value: 'T_MINUS_12H', label: 'T-12 timmar' },
-  { value: 'T_MINUS_2H', label: 'T-2 timmar' },
-  { value: 'T_MINUS_30M', label: 'T-30 minuter' },
-  { value: 'T_MINUS_10M', label: 'T-10 minuter' },
+  { value: '', label: 'Alla tider' },
+  { value: 'T_MINUS_3D', label: '3 dagar före' },
+  { value: 'T_MINUS_2D', label: '2 dagar före' },
+  { value: 'T_MINUS_1D', label: '1 dag före' },
+  { value: 'T_MINUS_12H', label: '12 timmar före' },
+  { value: 'T_MINUS_2H', label: '2 timmar före' },
+  { value: 'T_MINUS_30M', label: '30 minuter före' },
+  { value: 'T_MINUS_10M', label: '10 minuter före' },
 ];
 
 export const RESULT_STATUS_OPTIONS: FilterOption[] = [
-  { value: '', label: 'Alla statusar' },
+  { value: '', label: 'Alla spel' },
   { value: 'settled', label: 'Avgjorda' },
 ];

@@ -8,7 +8,7 @@ const rows = [player(1, 'Jämn', [1, 1, 1, 1, 1], [4, 0, 0, 0, 0]), player(2, 'O
 
 function Both() {
   const choice = usePlayerCountChoice();
-  return <><PlayerCountChoice {...choice} /><PlayerCountTable stat={choice.stat} line={choice.line} rows={rows.map((row) => ({ player: row, ...(row.playerId === 3 ? { note: 'borta', out: true } : {}) }))} /></>;
+  return <><PlayerCountChoice {...choice} players={rows} /><PlayerCountTable stat={choice.stat} line={choice.line} rows={rows.map((row) => ({ player: row, ...(row.playerId === 3 ? { note: 'borta', out: true } : {}) }))} /></>;
 }
 const names = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
 
@@ -23,5 +23,6 @@ describe('PlayerCountTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Över 1,5' }));
     expect(names()[0]).toContain('Jämn');
     expect(screen.getByRole('row', { name: /Jämn.*1 av 5/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assist' })).not.toBeInTheDocument();
   });
 });

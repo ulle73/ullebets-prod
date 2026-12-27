@@ -22,8 +22,8 @@ describe('complete Style-1 route surface', () => {
         }],
       },
     });
-    expect(await screen.findByRole('heading', { name: 'V6 Forward' }, { timeout: 5_000 })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Öppna A mot B' })).toHaveAttribute('href', '/matcher/m1');
+    expect(await screen.findByRole('heading', { name: 'Spel & resultat' }, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Öppna A – B' })).toHaveAttribute('href', '/matcher/m1');
     expect(screen.getByText('1,91')).toBeInTheDocument();
   });
 
@@ -37,8 +37,8 @@ describe('complete Style-1 route surface', () => {
         selections: [],
       },
     });
-    expect(await screen.findByRole('button', { name: 'Rättade' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Inga registrerade forward-val')).toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'Status' })).toHaveValue('settled');
+    expect(screen.getByText('Inga spel')).toBeInTheDocument();
   });
 
   it('renders a typed team profile returned by the read API', async () => {

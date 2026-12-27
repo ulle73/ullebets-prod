@@ -1,85 +1,3 @@
-.auto-exposure-audit {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid rgba(32, 184, 196, 0.16);
-  border-radius: 8px;
-  color: var(--color-text-muted);
-  background: rgba(32, 184, 196, 0.035);
-  font-size: 12px;
-  letter-spacing: 0.035em;
-}
-
-.auto-exposure-audit span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.auto-exposure-audit strong {
-  color: var(--color-text);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.auto-cell--model {
-  align-items: flex-end;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.auto-cell--model small {
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-}
-
-.auto-summary {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.auto-summary__card--clv strong,
-.auto-cell--clv.is-positive strong {
-  color: var(--color-over);
-}
-
-.auto-cell--clv.is-negative strong {
-  color: var(--color-under);
-}
-
-.auto-filter-group--status > div {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.auto-table {
-  min-width: 1320px;
-}
-
-.auto-table__head,
-.auto-table__row {
-  grid-template-columns: 64px minmax(150px, 1.35fr) minmax(112px, 1fr) 68px 62px 82px 52px 72px 82px 72px 112px minmax(145px, 1.15fr) 24px;
-}
-
-.auto-table__head span:nth-child(11) {
-  text-align: right;
-}
-
-.auto-cell--clv {
-  align-items: flex-end;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.auto-cell--clv small {
-  max-width: 112px;
-  overflow: hidden;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .price-sensitivity__trigger {
   display: inline-flex;
   align-items: center;
@@ -544,51 +462,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 900px) {
-  .auto-summary {
-    grid-template-columns: 1fr;
-  }
-
-  .auto-filter-group--status > div {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .auto-filter-group--status button,
-  .auto-filter-group--status button:nth-child(n) {
-    border: 1px solid var(--color-border);
-    border-radius: 7px;
-  }
-
-  .auto-table {
-    min-width: 0;
-  }
-
-  .auto-table__row {
-    grid-template-columns: 54px minmax(130px, 1fr) auto;
-  }
-
-  .auto-cell:nth-child(11) {
-    display: grid;
-    grid-column: 3;
-    gap: 3px;
-    justify-items: end;
-    text-align: right;
-  }
-
-  .auto-cell:nth-child(11)::before {
-    content: "CLV";
-    color: var(--color-text-muted);
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-  }
-
-  .auto-cell--result {
-    grid-column: 1 / 4;
-  }
-}
-
 @media (max-width: 600px) {
   .price-sensitivity__dialog {
     width: calc(100vw - 20px);
@@ -613,28 +486,5 @@
 
   .price-sensitivity__result {
     grid-template-columns: 1fr;
-  }
-
-  .auto-exposure-audit {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 5px;
-    padding: 10px 12px;
-  }
-
-  .auto-filter-group--status > div {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .auto-table__row {
-    grid-template-columns: 48px minmax(0, 1fr);
-  }
-
-  .auto-cell:nth-child(11) {
-    grid-column: 2;
-  }
-
-  .auto-cell--result {
-    grid-column: 1 / 3;
   }
 }

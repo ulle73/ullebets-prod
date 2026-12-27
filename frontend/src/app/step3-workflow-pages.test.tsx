@@ -18,7 +18,7 @@ describe('step 3 workflow pages',()=>{
   });
   expect(await main().findByRole('heading',{name:'Spel & resultat'})).toBeInTheDocument();
   await waitFor(()=>{const call=urls(fetchMock,'/api/v1/auto').at(-1);expect(call).toBeDefined();expect(params(call!).get('stat')).toBe('fouls');expect(params(call!).get('direction')).toBe('over');expect(params(call!).get('scope')).toBe('away');expect(params(call!).get('period')).toBe('ALL');expect(params(call!).get('checkpoint')).toBe('T_MINUS_2H');expect(params(call!).get('limit')).toBe('25');expect(params(call!).get('offset')).toBe('50');});
-  expect(main().getByText('2 obs · bäst T-2H')).toBeInTheDocument();
+  expect(main().getByText('Spelat 2 gånger, bäst 2 timmar före')).toBeInTheDocument();
   fireEvent.click(main().getByRole('button',{name:'Nästa sida'}));
   await waitFor(()=>expect(params(urls(fetchMock,'/api/v1/auto').at(-1)!).get('offset')).toBe('75'));
   expect(main().getByRole('button',{name:'Föregående sida'})).toBeEnabled();
@@ -31,7 +31,7 @@ describe('step 3 workflow pages',()=>{
   });
   expect(await main().findByRole('heading',{name:'Spel & resultat'})).toBeInTheDocument();
   await waitFor(()=>{const query=params(urls(fetchMock,'/api/v1/auto').at(-1)!);expect(query.get('status')).toBe('settled');expect(query.get('stat')).toBe('fouls');expect(query.get('direction')).toBe('over');expect(query.get('checkpoint')).toBe('T_MINUS_2H');expect(query.get('offset')).toBe('20');});
-  expect(main().getByText('2 obs · bäst T-2H')).toBeInTheDocument();
+  expect(main().getByText('Spelat 2 gånger, bäst 2 timmar före')).toBeInTheDocument();
   fireEvent.click(main().getByRole('button',{name:'Nästa sida'}));
   await waitFor(()=>expect(params(urls(fetchMock,'/api/v1/auto').at(-1)!).get('offset')).toBe('40'));
  });
@@ -46,7 +46,9 @@ describe('step 3 workflow pages',()=>{
   expect(main().getByRole('link',{name:'Home FC'})).toHaveAttribute('href','/lag/home');
   expect(main().getByRole('link',{name:'Away FC'})).toHaveAttribute('href','/lag/away');
   expect(main().getByRole('link',{name:/Öppna Home FC.*Away FC/})).toHaveAttribute('href','/matcher/m1');
-  expect(main().getByText('+1 u')).toBeInTheDocument();
-  expect(main().getByText(/CLV snitt \+1 % · slår 1\/2/)).toBeInTheDocument();
+  expect(main().getByText('Över 12,5 fouls')).toBeInTheDocument();
+  expect(main().getByText('Vinst')).toBeInTheDocument();
+  expect(main().getByText('Det blev 14 · +2,00 u')).toBeInTheDocument();
+  expect(main().getByText('Slog sista oddset med 5,5 %')).toBeInTheDocument();
  });
 });

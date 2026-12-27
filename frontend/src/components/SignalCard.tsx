@@ -9,10 +9,10 @@ interface SignalCardProps {
   rankTotal?: number;
 }
 
-function scopeLabel(scope: MatchupEntry['scope']): string {
-  if (scope === 'home') return 'Hemmalaget';
-  if (scope === 'away') return 'Bortalaget';
-  return 'Totalt';
+function whose(signal: MatchupEntry): string {
+  if (signal.scope === 'home') return signal.homeTeamName ?? 'Hemmalaget';
+  if (signal.scope === 'away') return signal.awayTeamName ?? 'Bortalaget';
+  return 'Båda lagen';
 }
 
 export function SignalCard({ signal, rankTotal }: SignalCardProps) {
@@ -28,33 +28,32 @@ export function SignalCard({ signal, rankTotal }: SignalCardProps) {
           </EntityLink>
           <strong className="signal-card__match">
             <EntityLink kind="team" id={signal.homeTeamKey}>{signal.homeTeamName ?? 'Okänt lag'}</EntityLink>
-            <span aria-hidden="true"> vs </span>
+            <span aria-hidden="true"> – </span>
             <EntityLink kind="team" id={signal.awayTeamKey}>{signal.awayTeamName ?? 'Okänt lag'}</EntityLink>
           </strong>
         </div>
         <div className="matchup-score" aria-label="Rankingpoäng, inte sannolikhet" title="Sorteringspoäng för dagens matchup-ranking, inte en sannolikhet">
-          <span>Rankingpoäng</span>
+          <span>Poäng</span>
           <strong>{signal.score === null ? '—' : signal.score.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong>
         </div>
       </header>
 
-      <div className="matchup-tags">
-        <span className={`direction direction--${signal.condition.toLowerCase()}`}><DirectionIcon size={13} aria-hidden="true" />{signal.condition}</span>
-        <span>{signal.statLabel ?? signal.statKey ?? 'Stat saknas'}</span>
-        <span>{scopeLabel(signal.scope)}</span>
-        <span>{signal.periodLabel ?? signal.period ?? 'Period saknas'}</span>
-        {signal.rankingWindowMatches !== null ? (
-          <span title="Ranking bygger pa lagens senaste matcher">Form {signal.rankingWindowMatches}</span>
-        ) : null}
+      <div className="matchup-claim">
+        <DirectionIcon size={18} aria-hidden="true" />
+        <div>
+          <strong>{isOver ? 'Fler' : 'Färre'} {(signal.statLabel ?? signal.statKey ?? 'okänd statistik').toLocaleLowerCase('sv-SE')} än snittet</strong>
+          <span>{[whose(signal), signal.periodLabel ?? signal.period].filter(Boolean).join(' · ')}</span>
+          <small>{signal.leagueBaseline !== null && `Ligans snitt är ${signal.leagueBaseline.toLocaleString('sv-SE', { maximumFractionDigits: 1 })}. `}{signal.rankingWindowMatches !== null && `Räknat på lagens ${signal.rankingWindowMatches} senaste matcher.`}</small>
+        </div>
       </div>
 
-      <MarketBiasIndicator bias={signal.marketBias} leagueBaseline={signal.leagueBaseline} />
+      {signal.marketBias?.profiles.length ? <MarketBiasIndicator bias={signal.marketBias} leagueBaseline={signal.leagueBaseline} /> : null}
 
       <MatchupEvaluation signal={signal} />
 
       <footer className="signal-card__footer">
         {signal.rankPosition !== null ? <span>#{signal.rankPosition}{rankTotal ? ` av ${rankTotal}` : ''}</span> : null}
-        <EntityLink kind="match" id={signal.matchKey} className="quiet-link" ariaLabel="Matchdetalj">Matchdetalj</EntityLink>
+        <EntityLink kind="match" id={signal.matchKey} className="quiet-link" ariaLabel={`Öppna ${signal.homeTeamName ?? 'okänt lag'} – ${signal.awayTeamName ?? 'okänt lag'}`}>Öppna matchen</EntityLink>
       </footer>
     </article>
   );

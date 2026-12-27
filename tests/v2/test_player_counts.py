@@ -10,7 +10,7 @@ def documents(results: list[dict]) -> list[dict]:
         sides = {}
         for side in ("home", "away"):
             team = result[f"{side}_team_key"]
-            players = [(1, {"fouls": 2}), (2, {"totalTackle": 3, "wasFouled": 1}), *([(3, {"fouls": 5})] if index < len(results) // 2 else []),
+            players = [(1, {"fouls": 2}), (2, {"totalTackle": 3, "wasFouled": 1, "keyPass": 2, "goalAssist": 1}), *([(3, {"fouls": 5})] if index < len(results) // 2 else []),
                        *([(4, {"fouls": 9})] if index >= len(results) - 4 else [])]
             sides[side] = [{"player_id": f"{team}{n}", "name": f"{team}{n}", "position": "M", "statistics": {"minutesPlayed": 90, **s}} for n, s in players]
         rows.append({"match_key": result["match_key"], **sides})
@@ -23,6 +23,7 @@ def test_counts_only_matches_played_by_those_still_playing():
     assert set(rows) == {"a1", "a2"}
     assert rows["a1"]["matches"] == len(rows["a1"]["fouls"]) <= 10
     assert set(rows["a1"]["fouls"]) == {2} and set(rows["a1"]["tackles"]) == {0}
+    assert set(rows["a2"]["keyPasses"]) == {2} and set(rows["a2"]["assists"]) == {1} and set(rows["a1"]["assists"]) == {0}
     assert set(rows["a2"]["tackles"]) == {3} and set(rows["a2"]["fouled"]) == {1}
 
 

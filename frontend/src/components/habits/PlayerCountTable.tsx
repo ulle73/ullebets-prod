@@ -5,16 +5,18 @@ import type { PlayerCounts } from '../../domain/habits';
 import { Choice } from '../Choice';
 import { POSITIONS } from './ShooterTable';
 
-export type PlayerCount = 'fouls' | 'fouled' | 'tackles';
+export type PlayerCount = 'fouls' | 'fouled' | 'tackles' | 'keyPasses' | 'assists';
 export interface PlayerCountRow { player: PlayerCounts; teamName?: string | null; teamKey?: string; note?: string; to?: string; /** Will not play. */ out?: boolean; }
 
-const NAMES: Record<PlayerCount, string> = { fouls: 'Fouls', fouled: 'Blir foulad', tackles: 'Tacklingar' };
+const NAMES: Record<PlayerCount, string> = { fouls: 'Fouls', fouled: 'Blir foulad', tackles: 'Tacklingar', keyPasses: 'Passar till skott', assists: 'Assist' };
+const PASSES = ['keyPasses', 'assists'];
+const counts = (row: PlayerCountRow, stat: PlayerCount) => row.player[stat] ?? [];
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
-const mean = (row: PlayerCountRow, stat: PlayerCount) => sum(row.player[stat]) / row.player.matches;
+const mean = (row: PlayerCountRow, stat: PlayerCount) => sum(counts(row, stat)) / row.player.matches;
 const over = (values: number[], line: number) => values.filter((value) => value > line).length;
 
 export function sortPlayerCounts(rows: PlayerCountRow[], stat: PlayerCount, line: number): PlayerCountRow[] {
-  const share = (row: PlayerCountRow) => over(row.player[stat], line) / row.player.matches;
+  const share = (row: PlayerCountRow) => over(counts(row, stat), line) / row.player.matches;
   return [...rows].sort((a, b) => Number(a.out ?? false) - Number(b.out ?? false) || (line > 0.5 ? share(b) - share(a) : 0) || mean(b, stat) - mean(a, stat));
 }
 
@@ -24,10 +26,11 @@ export function usePlayerCountChoice() {
   return { stat, onStat, line, onLine };
 }
 
-export function PlayerCountChoice({ stat, onStat, line, onLine }: { stat: PlayerCount; onStat: (stat: PlayerCount) => void; line: number; onLine: (line: number) => void }) {
+export function PlayerCountChoice({ stat, onStat, line, onLine, players }: { players: PlayerCounts[]; stat: PlayerCount; onStat: (stat: PlayerCount) => void; line: number; onLine: (line: number) => void }) {
+  const passes = players.some((player) => player.keyPasses);
   return (
     <div className="shooter-choice">
-      <Choice label="Vad som räknas" value={stat} onChange={onStat} options={Object.entries(NAMES) as [PlayerCount, string][]} />
+      <Choice label="Vad som räknas" value={stat} onChange={onStat} options={(Object.entries(NAMES) as [PlayerCount, string][]).filter(([key]) => passes || !PASSES.includes(key))} />
       <Choice label="Lina" value={String(line)} onChange={(value) => onLine(Number(value))} options={[['0.5', 'Över 0,5'], ['1.5', 'Över 1,5'], ['2.5', 'Över 2,5']]} />
     </div>
   );
@@ -43,7 +46,7 @@ export function PlayerCountTable({ rows, stat, line, title, tone, most }: { rows
         <tbody>
           {sortPlayerCounts(rows, stat, line).slice(0, most).map((row) => {
             const { player, teamName, teamKey, note, to, out } = row;
-            const values = player[stat];
+            const values = counts(row, stat);
             return (
               <tr key={`${teamKey ?? ''}:${player.playerId}`} className={out ? 'is-out' : undefined}>
                 <th scope="row">{player.name}<span>{teamKey ? <Link to={`/lag/${encodeURIComponent(teamKey)}`}>{teamName}</Link> : POSITIONS[player.position ?? ''] ?? ''}{note && (to ? <> · <Link to={to}>{note}</Link></> : ` · ${note}`)}</span></th>
@@ -64,14 +67,16 @@ export function PlayerCountTable({ rows, stat, line, title, tone, most }: { rows
   );
 }
 
-/** scripts/offline_v2/test_player_fouls.py: over 0.5 for the fifth of the players expected to do most and least of it, in 965 later matches. */
-const LASTS: Record<PlayerCount, [most: number, least: number, what: string]> = { fouls: [67, 26, 'gjorde minst en foul'], fouled: [67, 25, 'blev foulade minst en gång'], tackles: [78, 20, 'gjorde minst en tackling'] };
+/** scripts/offline_v2/test_player_fouls.py and test_assists.py: over 0.5 for the fifth of the players expected to do most and least of it, in 965 later matches. */
+const LASTS: Record<PlayerCount, [most: number, least: number, what: string]> = { fouls: [67, 26, 'gjorde minst en foul'], fouled: [67, 25, 'blev foulade minst en gång'], tackles: [78, 20, 'gjorde minst en tackling'],
+  keyPasses: [72, 26, 'passade fram till minst ett skott'], assists: [14, 3, 'gjorde assist'] };
 
 export function PlayerCountNote({ stat }: { stat: PlayerCount }) {
   const [most, least, what] = LASTS[stat];
   return (
     <>
       {stat === 'fouls' && <p className="habit-note"><strong>Jämför inte direkt med Unibets odds på fouls.</strong> Deras gräns för en hel match låg i snitt 6 högre än antalet fouls i vår statistik, i 290 matcher. Troligen räknar de på ett annat sätt.</p>}
+      {stat === 'assists' && <p className="habit-note"><strong>Titta hellre på Passar till skott.</strong> Det säger mer om vem som gör nästa assist än antalet assist gör.</p>}
       <p className="habit-note">Det brukar hålla i sig: av de spelare som väntades göra det mest var det {most} % som {what}, av dem som väntades göra det minst {least} %. Bara matcher som spelaren var med i, högst de tio senaste. Minuter är snittet i de matcherna.</p>
     </>
   );
