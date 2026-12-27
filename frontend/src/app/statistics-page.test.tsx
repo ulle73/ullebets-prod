@@ -6,6 +6,7 @@ import type { HabitTeam, Shooter, Trait } from '../domain/habits';
 import { MatchHabits } from '../pages/match-detail/MatchHabits';
 import { expectedCounts, findings } from '../domain/habits';
 import { renderApp } from '../test/render-app';
+import { BELIEFS } from '../domain/beliefs';
 import { HALF_CARRY } from '../domain/half-carry';
 import { ODDS_SIZE } from '../domain/odds-size';
 import { ODDS_DRIFT } from '../domain/when-to-bet';
@@ -335,7 +336,10 @@ describe('statistics page', () => {
     expect(belief).toHaveTextContent('+14 %');
     expect(belief).toHaveTextContent('Stämmer');
     expect(screen.getByRole('heading', { name: 'Ett skott i underläge är lika farligt som andra skott' }).closest('li')).toHaveTextContent('Stämmer inte−10 %');
+    expect(screen.queryByRole('heading', { name: '2–0 är den farligaste ledningen' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `Visa alla ${BELIEFS.length}` }));
     expect(screen.getByRole('heading', { name: '2–0 är den farligaste ledningen' }).closest('li')).toHaveTextContent('Stämmer inte');
+    expect(screen.queryByRole('button', { name: /^Visa alla/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Lag och form' }));
     expect(screen.queryByRole('heading', { name: '2–0 är den farligaste ledningen' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Laget slår tillbaka efter en storförlust' }).closest('li')).toHaveTextContent('Går inte att säga32 %');

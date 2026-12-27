@@ -19,6 +19,16 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - "Stämmer det?" shows twelve claims first
+
+Status: `VERIFIED` locally, not published. No numbers changed.
+
+- The page with all 62 claims was 18,539 px high on a phone (320 px), the longest on the site. It now shows twelve and a button, "Visa alla 62"; the same limit applies within a topic.
+  After: 4,405 px at 320 px and 1,779 px at 1240 px (6,414 before). `frontend/src/components/Beliefs.tsx`.
+- Looked at with live data at 320, 374 and 1140 px: no sideways scroll, the button shows all 62 and goes away. The two claims from the entry below were looked at too, which closes that gap.
+- Tests: frontend 254 passed (one extended), types, lint and build clean. No Python code changed.
+- Next justified test: none for this change; it follows the next publishing, which needs the user's yes.
+
 ### 2026-12-27 - Players in form, the missing shooter with real line-ups, and the live site at desktop width
 
 Status: hot players `REJECTED` for fouls and being fouled, open for the rest. Missing shooter open: too few matches. Two claims added locally, not published. No model, data or API change.
