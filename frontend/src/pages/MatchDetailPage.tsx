@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BetGroup } from '../components/BetRow';
 import { CheckpointTimeline } from '../components/CheckpointTimeline';
-import { SignalCard } from '../components/SignalCard';
 import { Skeleton } from '../components/Skeleton';
 import { MatchRareEvents } from '../components/RareEvents';
 import { StateNotice } from '../components/StateNotice';
@@ -24,6 +23,7 @@ import { ScorersPanel } from './match-detail/ScorersPanel';
 import { GoalBetsPanel } from './match-detail/GoalBetsPanel';
 import { BookComparison } from './match-detail/BookComparison';
 import { MatchBrief } from './match-detail/MatchBrief';
+import { MatchupList } from './match-detail/MatchupList';
 import { MatchHeader, PERIODS } from './match-detail/MatchHeader';
 import { MatchShots } from './match-detail/MatchShots';
 import { RecentMatches } from './match-detail/RecentMatches';
@@ -197,7 +197,7 @@ export function MatchDetailPage() {
           <BetBuilder key={match.matchKey} data={data} homeName={match.homeTeamName ?? homeShort} awayName={match.awayTeamName ?? awayShort} />
           <section className="analytics-panel analytics-panel--padded">
             <header className="analytics-section-title"><h2>Historiska matchups</h2></header>
-            {data.matchups.length ? <div className="detail-signal-grid">{data.matchups.map((row) => <SignalCard key={row.entryKey} signal={row} />)}</div> : <StateNotice state="empty" title="Ingen matchup-ranking" detail="Det finns inget sparat för den här matchen." />}
+            {data.matchups.length ? <MatchupList rows={data.matchups} /> : <StateNotice state="empty" title="Ingen matchup-ranking" detail="Det finns inget sparat för den här matchen." />}
           </section>
         </div>
       ) : null}

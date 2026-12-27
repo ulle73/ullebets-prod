@@ -9,7 +9,7 @@ interface SignalCardProps {
   rankTotal?: number;
 }
 
-function whose(signal: MatchupEntry): string {
+export function whose(signal: MatchupEntry): string {
   if (signal.scope === 'home') return signal.homeTeamName ?? 'Hemmalaget';
   if (signal.scope === 'away') return signal.awayTeamName ?? 'Bortalaget';
   return 'Båda lagen';

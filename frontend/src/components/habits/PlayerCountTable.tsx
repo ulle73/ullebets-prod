@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { count } from '../../domain/count-bets';
-import type { PlayerCounts } from '../../domain/habits';
+import { share as percentOf, type PlayerCounts } from '../../domain/habits';
 import { Choice } from '../Choice';
 import { POSITIONS } from './ShooterTable';
 
 export type PlayerCount = 'fouls' | 'fouled' | 'tackles' | 'keyPasses' | 'assists';
-export interface PlayerCountRow { player: PlayerCounts; teamName?: string | null; teamKey?: string; note?: string; to?: string; /** Will not play. */ out?: boolean; }
+export interface PlayerCountRow { player: PlayerCounts; teamName?: string | null; teamKey?: string; note?: string; to?: string; /** Will not play. */ out?: boolean; /** Chance to go over the line in one certain match. */ chance?: number | null; }
 
 const NAMES: Record<PlayerCount, string> = { fouls: 'Fouls', fouled: 'Blir foulad', tackles: 'Tacklingar', keyPasses: 'Passar till skott', assists: 'Assist' };
 const PASSES = ['keyPasses', 'assists'];
@@ -17,12 +17,12 @@ const over = (values: number[], line: number) => values.filter((value) => value 
 
 export function sortPlayerCounts(rows: PlayerCountRow[], stat: PlayerCount, line: number): PlayerCountRow[] {
   const share = (row: PlayerCountRow) => over(counts(row, stat), line) / row.player.matches;
-  return [...rows].sort((a, b) => Number(a.out ?? false) - Number(b.out ?? false) || (line > 0.5 ? share(b) - share(a) : 0) || mean(b, stat) - mean(a, stat));
+  return [...rows].sort((a, b) => Number(a.out ?? false) - Number(b.out ?? false) || (b.chance ?? 0) - (a.chance ?? 0) || (line > 0.5 ? share(b) - share(a) : 0) || mean(b, stat) - mean(a, stat));
 }
 
-export function usePlayerCountChoice() {
+export function usePlayerCountChoice(firstLine = 0.5) {
   const [stat, onStat] = useState<PlayerCount>('fouls');
-  const [line, onLine] = useState(0.5);
+  const [line, onLine] = useState(firstLine);
   return { stat, onStat, line, onLine };
 }
 
@@ -38,14 +38,15 @@ export function PlayerCountChoice({ stat, onStat, line, onLine, players }: { pla
 
 export function PlayerCountTable({ rows, stat, line, title, tone, most }: { rows: PlayerCountRow[]; stat: PlayerCount; line: number; title?: string; tone?: 'home' | 'away'; most?: number }) {
   const label = `Över ${line.toLocaleString('sv-SE')}`;
+  const chances = rows.some((row) => row.chance != null);
   return (
     <div className={`bet-table bet-table--stack shooter-table${tone === 'away' ? ' shooter-table--away' : ''}`}>
       {title && <h3 className={tone && `team-dot team-dot--${tone}`}>{title}</h3>}
       <table>
-        <thead><tr><th scope="col">Spelare</th><th scope="col">Senaste matcherna</th><th scope="col">Per match</th><th scope="col">{label}</th><th scope="col">Minuter</th></tr></thead>
+        <thead><tr><th scope="col">Spelare</th><th scope="col">Senaste matcherna</th><th scope="col">Per match</th><th scope="col">{label}</th><th scope="col">Minuter</th>{chances && <th scope="col">Chans nu</th>}</tr></thead>
         <tbody>
           {sortPlayerCounts(rows, stat, line).slice(0, most).map((row) => {
-            const { player, teamName, teamKey, note, to, out } = row;
+            const { player, teamName, teamKey, note, to, out, chance } = row;
             const values = counts(row, stat);
             return (
               <tr key={`${teamKey ?? ''}:${player.playerId}`} className={out ? 'is-out' : undefined}>
@@ -58,6 +59,7 @@ export function PlayerCountTable({ rows, stat, line, title, tone, most }: { rows
                 <td data-label="Per match"><strong>{count(mean(row, stat))}</strong></td>
                 <td data-label={label}>{over(values, line)} av {player.matches}</td>
                 <td data-label="Minuter">{Math.round(sum(player.minutes) / player.matches)}</td>
+                {chances && <td data-label="Chans nu">{chance != null && !out ? <strong>{percentOf(chance)}</strong> : '—'}</td>}
               </tr>
             );
           })}
@@ -70,6 +72,11 @@ export function PlayerCountTable({ rows, stat, line, title, tone, most }: { rows
 /** scripts/offline_v2/test_player_fouls.py and test_assists.py: over 0.5 for the fifth of the players expected to do most and least of it, in 965 later matches. */
 const LASTS: Record<PlayerCount, [most: number, least: number, what: string]> = { fouls: [67, 26, 'gjorde minst en foul'], fouled: [67, 25, 'blev foulade minst en gång'], tackles: [78, 20, 'gjorde minst en tackling'],
   keyPasses: [72, 26, 'passade fram till minst ett skott'], assists: [14, 3, 'gjorde assist'] };
+
+/** What the opponent means for fouls, and what the chance is worth (scripts/offline_v2/test_player_meeting.py). */
+export function MeetingNote() {
+  return <p className="habit-note"><strong>Chans nu</strong> är chansen till minst två i den här matchen, om spelaren är med. Den räknar in motståndaren: vissa lag foulas oftare och vissa foular mer. Den har prövats på 945 matcher. För andra linor och för tacklingar höll det inte tillräckligt bra, så där visar vi ingen chans. Inte heller för fouls av spelare med under 30 minuter i snitt.</p>;
+}
 
 export function PlayerCountNote({ stat }: { stat: PlayerCount }) {
   const [most, least, what] = LASTS[stat];

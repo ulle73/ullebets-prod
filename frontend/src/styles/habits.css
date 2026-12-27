@@ -801,3 +801,14 @@ section.added-time .habit-note { margin-inline:0; padding-inline:0; }
 .signal-match summary:hover { color:var(--color-text); }
 .signal-match details[open] > summary svg { transform:rotate(180deg); }
 .signal-match details > .signal-list { margin-top:8px; }
+
+/* The older ranking on a match: a short list each way */
+.matchup-lists { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:6px 32px; }
+.matchup-lists h3 { display:flex; justify-content:space-between; align-items:baseline; margin:14px 0 4px; font-size:14px; }
+.matchup-lists h3 small { color:var(--color-text-secondary); font-size:12px; font-weight:500; }
+.matchup-lists ol { margin:0; padding:0; list-style:none; }
+.matchup-lists li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 14px; padding:10px 0; border-top:1px solid var(--color-border); }
+.matchup-lists li p { display:grid; gap:2px; margin:0; font-size:14px; }
+.matchup-lists li p span { color:var(--color-text-secondary); font-size:13px; }
+.matchup-lists li b { font-variant-numeric:tabular-nums; }
+.matchup-lists .matchup-evaluation { grid-column:1 / -1; }

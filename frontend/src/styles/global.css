@@ -90,7 +90,7 @@ button { color: inherit; }
 .signal-column__dot { width:6px; height:6px; border-radius:50%; }
 .signal-column__dot--over { background:var(--color-over); }
 .signal-column__dot--under { background:var(--color-under); }
-.signal-list, .detail-signal-grid { display:grid; gap:11px; }
+.signal-list { display:grid; gap:11px; }
 .signal-card { position:relative; overflow:hidden; padding:16px; background:linear-gradient(145deg,rgba(16,28,41,.96),rgba(12,23,36,.96)); border:1px solid var(--color-border); border-radius:var(--radius-md); box-shadow:var(--shadow-card); }
 .signal-card::before { content:''; position:absolute; inset:0 auto 0 0; width:2px; opacity:.8; }
 .signal-card--over::before { background:var(--color-over); }
@@ -136,7 +136,6 @@ button { color: inherit; }
 .checkpoint__icon { width:24px; height:24px; border-radius:7px; display:grid; place-items:center; background:rgba(255,255,255,.04); }
 .checkpoint--captured .checkpoint__icon { color:var(--color-over); background:rgba(50,199,138,.09); }
 .checkpoint--missing .checkpoint__icon { color:var(--color-proof); background:rgba(201,164,76,.08); }
-.detail-signal-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .stats-table { border-top:1px solid var(--color-border); }
 .stats-row { min-height:48px; display:grid; grid-template-columns:minmax(180px,1.4fr) repeat(3,1fr); align-items:center; gap:10px; border-bottom:1px solid var(--color-border); font-size:12px; }
 .stats-row span:not(:first-child) { text-align:right; font-variant-numeric:tabular-nums; }
@@ -150,7 +149,6 @@ button { color: inherit; }
 
 @media (max-width: 1100px) {
   .app-shell { grid-template-columns:280px minmax(0,1fr); }
-  .detail-signal-grid { grid-template-columns:1fr; }
   .checkpoint-timeline { grid-template-columns:repeat(3,1fr); }
   .summary-strip { display:none; }
   .preview-badge { display:none; }

@@ -35,8 +35,10 @@ const pricedBy = (offer: MarketOffer, model: CountModel): MarketOffer => {
 const playable = ({ offer, side }: Choice, model: CountModel) => model === 'count_model_v1'
   || (side === 'over' && offer.period === 'ALL' && (offer.statKey === 'totalShots' || offer.statKey === 'shotsOnGoal') && offer.overOdds !== null && offer.overOdds >= 1.5 && offer.overOdds <= 4);
 
-const evOf = ({ offer, side }: Choice) => (side === 'over' ? offer.overEv : offer.underEv) ?? null;
-const chanceOf = ({ offer, side }: Choice) => (side === 'over' ? offer.overProbability : offer.underProbability) ?? null;
+/** The old formula sometimes only turns Unibet's odds around: the value is then nothing but rounding, and no view of ours. */
+const echoes = (offer: MarketOffer) => offer.valueModel === 'formula' && [offer.overEv, offer.underEv].every((ev) => Math.abs(ev ?? 0) < 1e-9);
+const evOf = ({ offer, side }: Choice) => (echoes(offer) ? null : (side === 'over' ? offer.overEv : offer.underEv) ?? null);
+const chanceOf = ({ offer, side }: Choice) => (echoes(offer) ? null : (side === 'over' ? offer.overProbability : offer.underProbability) ?? null);
 const keyOf = ({ offer, side }: Choice) => `${offer.offerKey}:${side}`;
 const lineOf = (offer: MarketOffer) => offer.line?.toLocaleString('sv-SE') ?? '—';
 const nameOf = (stat: string | null) => NAMES[stat ?? ''] ?? stat ?? 'Okänt';
@@ -183,9 +185,9 @@ export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResp
         return (
           <details className="analytics-panel builder-group" open key={statKey}>
             <summary><h2>{nameOf(statKey)}</h2></summary>
-            {rows.some((offer) => offer.valueModel === 'formula') && <p className="builder-note">Räknat med en gammal formel som träffat sämre än Unibets odds. Vi har ingen tränad modell här, så lita inte på EV.</p>}
+            {rows.some((offer) => offer.valueModel === 'formula' && !echoes(offer)) && <p className="builder-note">Räknat med en gammal formel som träffat sämre än Unibets odds. Vi har ingen tränad modell här, så lita inte på EV.</p>}
             {rows.some((offer) => onlyToday.has(offer.offerKey)) ? <p className="builder-note">Modell 218 räknar inte på {period === 'ALL' ? 'alla linor här' : 'halvlekar'}. Välj Dagens modell för att se EV.</p>
-              : !rows.some((offer) => offer.valueModel) && <p className="builder-note">Ingen modell har räknat på den här matchen.</p>}
+              : rows.every((offer) => !offer.valueModel || echoes(offer)) && <p className="builder-note">{rows.some(echoes) ? 'Vi har ingen egen siffra här, bara Unibets odds.' : 'Ingen modell har räknat på den här matchen.'}</p>}
             <div className="builder-picks">
               <Picker label={`Lag för ${nameOf(statKey).toLowerCase()}`} value={scope} options={scopes.map((key) => [key, target(key)])} onChange={(value) => pick({ scope: value })} />
               {actual !== null && <span className="builder-actual">Blev {actual}{statKey === 'yellowCards' && ' gula'}</span>}

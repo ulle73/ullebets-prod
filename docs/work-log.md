@@ -19,6 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-27 - The opponent counted into a player's chance to foul, and the match page's other tabs measured
+
+Status: the chance `VERIFIED` offline for fouls and being fouled at 1.5, `REJECTED` for shots, tackles and the 0.5 lines, not published. No price has been compared, so it is no evidence of +EV.
+"Best site" `UNPROVEN`. No model, data, API or profile change.
+
+- `scripts/offline_v2/test_player_meeting.py`, read-only, 1,534 matches, rules in the docstring before each part was run once.
+  Test 1, does a team concede shots to one position in particular: defenders z 0.02, midfielders z -2.23, forwards z 0.12 (946 matches). All `FAILED`.
+  Test 2, does the opponent improve a player's chance (24,174 player rows, 946 matches): fouls 1.5 z 3.62 and fouled 1.5 z 5.33 passed.
+  Fouls 0.5 (z 2.54) and tackles 1.5 (z 2.85) fell on z; fouled 0.5, tackles 0.5, shots 0.5 and shots 1.5 had z 4.5 to 8.0 but were 3.2 to 4.4 points off in a group.
+  Test 3, the same with the numbers the page has (fitted on 1,580 rows, checked on 24,155 in 945 matches): fouls z 6.8, worst group 2.1 points, 16.9 % against the easiest fifth of opponents and
+  22.7 % against the hardest. Fouled z 5.61, worst 1.4, 15.8 against 22.1 %.
+  Test 4, by minutes a match: written after a player with 36 minutes was seen with 25 % on the page, before its own run. Fouls under 30 minutes: forecast 15.7, real 11.1, so no chance is shown there.
+  The other nine groups were within 1.2 points. Test 4 reuses the same matches as test 3, so it is a check of the display and not new proof.
+- Match page, Fouls panel: column "Chans nu" for fouls and being fouled before the match, none for finished matches. Two rows in the list of claims.
+- The tabs Odds and Backtest and three finished matches measured at 320 and 1240 px on live data (Backtest also at 374). No page is wider than the screen. Two faults found and fixed:
+  Backtest for Coventry - Chelsea was 42,507 px high at 374 px because of 180 cards; now two lists of five with the rest behind a button, 4,834 px at 320.
+  Cards showed "0,0 %" EV because the old formula had only turned Unibet's odds around (EV about 1e-14); now "EV saknas" and no chance of ours.
+- Insight: a value of exactly zero from the old formula means that it has no view. The API still sends it; only the page hides it.
+- Tests: frontend 253 passed, types, lint and build clean. Python tests not rerun: only an offline script changed.
+- Next justified test: unchanged, the player price check once readings within an hour of kickoff exist for 300 matches. The opponent on shots and tackles only when there are more early matches to fit on.
+
 ### 2026-12-27 - Every page measured the same way at four widths, and the faults that turned up fixed
 
 Status: design review `VERIFIED` for the measured points below, not published. "Best site" `UNPROVEN`: no measurement can show it. No model, data or API change.

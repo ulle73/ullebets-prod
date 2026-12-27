@@ -123,6 +123,13 @@ describe('bet builder', () => {
     expect(screen.getByText(/gammal formel som träffat sämre/)).toBeInTheDocument();
   });
 
+  it('shows no value where the old formula only repeats the odds', () => {
+    show([offer({ statKey: 'yellowCards', line: 1.5, valueModel: 'formula', overEv: 6.8e-14, underEv: -2e-14 })]);
+    expect(screen.getByRole('link', { name: /Över 1,5.*EV saknas/ })).toBeInTheDocument();
+    expect(screen.getByText('Vi har ingen egen siffra här, bara Unibets odds.')).toBeInTheDocument();
+    expect(screen.queryByText(/gammal formel/)).not.toBeInTheDocument();
+  });
+
   it('hides the under column where none exists and shows odds without a model', () => {
     const unpriced = offer({ statKey: 'totalShots', underOdds: null, overEv: null });
     delete unpriced.valueModel;
