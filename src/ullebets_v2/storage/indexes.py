@@ -30,6 +30,8 @@ from ullebets_v2.storage.collections import (
     JOB_RUNS,
     LEAGUE_TABLES,
     LINEUP_PRICES,
+    LINEUP_RESULTS,
+    LINEUP_TIPS,
     MARKET_BIAS_OBSERVATIONS,
     MARKET_BIAS_PROFILES,
     MARKET_OFFERS,
@@ -576,6 +578,8 @@ def build_core_index_plan() -> list[dict[str, Any]]:
         {"collection": CORNER_SNAPSHOTS, "indexes": [{"keys": [("corner_key", 1)], "name": "corner_key_unique", "unique": True}, {"keys": [("match_key", 1), ("snapshot_time", -1)], "name": "match_snapshot_time"}]},
         {"collection": CORNER_COUNTS, "indexes": [{"keys": [("count_key", 1)], "name": "count_key_unique", "unique": True}, {"keys": [("match_key", 1)], "name": "match_key"}]},
         {"collection": PINNACLE_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}]},
+        {"collection": LINEUP_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}]},
+        {"collection": LINEUP_TIPS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}, {"keys": [("match_start_time", 1)], "name": "match_start_time"}]},
         {
             "collection": PINNACLE_TIPS,
             "indexes": [

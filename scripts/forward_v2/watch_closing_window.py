@@ -27,6 +27,7 @@ from ullebets_v2.closing.session import (
 )
 from ullebets_v2.config import V2Config, load_dotenv_map
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig
+from ullebets_v2.ev_model.lineup_model import FRESH as LINEUP_ODDS_FRESH
 from ullebets_v2.lineups import BackgroundTick, LineupSource, capture_lineups
 from ullebets_v2.odds.service import load_fixture_targets_from_database
 from ullebets_v2.safety import ensure_v2_database
@@ -200,6 +201,36 @@ def place_count_bets(*, repo_root: Path, capture_summary: dict[str, Any]) -> dic
     )
     if completed.returncode != 0:
         raise RuntimeError((completed.stderr or completed.stdout or "count bets failed").strip()[-2000:])
+    return json.loads(completed.stdout)
+
+
+class LineupBets:
+    """Paper bets of the line-up model. Tried again on every tick until they are stored or the odds are too old. Never fails the tick."""
+
+    def __init__(self, *, run: Callable[[], dict[str, Any]], fresh: timedelta = LINEUP_ODDS_FRESH) -> None:
+        self.run, self.fresh = run, fresh
+        self.until: datetime | None = None
+
+    def __call__(self, new_prices: int, now: datetime) -> dict[str, int]:
+        if new_prices:
+            self.until = now + self.fresh
+        if self.until is None or now > self.until:
+            return {}
+        try:
+            decisions = self.run()["decisions"]
+        except (RuntimeError, ValueError, KeyError, subprocess.SubprocessError, OSError):
+            return {"lineup_bet_errors": 1}
+        self.until = None
+        return {"lineup_decisions": decisions}
+
+
+def place_lineup_bets(repo_root: Path) -> dict[str, Any]:
+    completed = subprocess.run(
+        [sys.executable, str(repo_root / "scripts/forward_v2/place_lineup_bets.py")],
+        cwd=repo_root, check=False, capture_output=True, text=True, timeout=180,
+    )
+    if completed.returncode != 0:
+        raise RuntimeError("line-up bets failed")
     return json.loads(completed.stdout)
 
 
@@ -504,11 +535,14 @@ def main() -> int:
     }))
     attempts: dict[tuple[str, str], datetime] = {}
 
+    lineup_bets = LineupBets(run=lambda: place_lineup_bets(config.repo_root))
+
     def collect_lineups(_: datetime) -> dict[str, int]:
-        return capture_lineups(
+        found = capture_lineups(
             database, source=source, support_docs=support_docs,
             source_workflow=args.source_workflow, attempts=attempts,
         )
+        return {**found, **lineup_bets(found["after_prices"], utc_now())}
 
     with ThreadPoolExecutor(max_workers=2) as executor, ThreadPoolExecutor(max_workers=1) as side:
         lineups = BackgroundTick(side, collect_lineups)

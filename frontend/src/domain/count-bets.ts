@@ -2,7 +2,7 @@ export type CountStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
 export type CountWindow = '3d' | '2d' | '1d' | '12h' | '2h' | '30m' | 'last';
 export type CountStage = 'first' | CountWindow;
 
-export type CountModel = 'count_model_v1' | 'average_218';
+export type CountModel = 'count_model_v1' | 'average_218' | 'lineup_v1';
 
 export type Bookmaker = 'unibet' | 'bet365';
 export const bookNames: Record<Bookmaker, string> = { unibet: 'Unibet', bet365: 'bet365' };
@@ -92,6 +92,17 @@ export interface DisagreementResponse {
   counts: { pending: number; settled: number }; bets: DisagreementBet[]; hasMore: boolean;
 }
 
+/** A bet by 218 once it knows who starts. change: what the line-ups did to each team's expected count, 0.03 is three percent more. */
+export interface LineupBet extends CountBet {
+  change: Record<'home' | 'away', number>; /** Regular starters who do not start. */ absent: Record<'home' | 'away', string[]>;
+  /** 218 made the same bet on the same odds without knowing the line-ups. */ same218: boolean;
+}
+/** matches: how many it has judged. unknown: those where a team has too few earlier line-ups. with218: the bets of 218 on exactly the same odds. */
+export interface LineupBetsResponse {
+  generatedAt: string; needed: number; matches: number; unknown: number; summary: CountSummary; with218: CountSummary; curve: CountBetsResponse['curve'];
+  counts: { pending: number; settled: number }; bets: LineupBet[]; hasMore: boolean;
+}
+
 /** Odds from the first number up to, but not including, the second. The last one includes 4. */
 export type OddsSpan = 'low' | 'middle' | 'high';
 export const spanNames: Record<OddsSpan, string> = { low: '1,50–2', middle: '2–3', high: '3–4' };
@@ -105,7 +116,7 @@ export interface PlusResponse {
   generatedAt: string; all: PlusGroup; main: PlusGroup; spans: Record<OddsSpan, PlusGroup>; counts: { pending: number; settled: number }; lines: PlusLine[]; hasMore: boolean;
 }
 
-export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218' };
+export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen' };
 /** 218 is the standard model, so it always comes first. */
 export const modelOrder: CountModel[] = ['average_218', 'count_model_v1'];
 export const modelOptions = modelOrder.map((model): [CountModel, string] => [model, modelNames[model]]);

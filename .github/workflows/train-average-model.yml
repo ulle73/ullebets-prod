@@ -31,3 +31,5 @@ jobs:
           --dry-run
         python scripts/forward_v2/measure_proof.py \
           --dry-run
+        python scripts/forward_v2/train_lineup_model.py \
+          --dry-run

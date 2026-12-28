@@ -69,6 +69,7 @@ a.bet-match__head:hover { background:#1a2b3d; }
 .bet-table .bet-strength.is-safe { color:var(--color-over); }
 .bet-times td .bet-strength { display:table; margin:3px 0 0 auto; font-weight:700; }
 .bet-times td .bet-strength.is-safe { color:var(--color-over); }
+.lineup-notes { display:grid; gap:4px; padding:0 18px 18px; }
 .bet-row__note { margin:0; color:var(--color-text-secondary); font-size:12px; line-height:1.5; }
 .count-scale { position:relative; height:10px; margin:22px 0 20px; border-radius:999px; background:rgba(255,255,255,.07); }
 .count-scale__win { position:absolute; top:0; bottom:0; border-radius:999px; background:rgba(50,199,138,.2); }

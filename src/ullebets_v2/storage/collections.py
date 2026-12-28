@@ -52,6 +52,8 @@ DISAGREEMENT_TIPS = "disagreement_tips"
 DISAGREEMENT_RESULTS = "disagreement_results"
 PINNACLE_TIPS = "pinnacle_tips"
 PINNACLE_RESULTS = "pinnacle_results"
+LINEUP_TIPS = "lineup_tips"
+LINEUP_RESULTS = "lineup_results"
 CORNER_MATCHES = "corner_matches"
 CORNER_PRICES = "corner_prices"
 CORNER_SNAPSHOTS = "corner_snapshots"
@@ -126,6 +128,8 @@ CANONICAL_COLLECTION_NAMES = (
     DISAGREEMENT_RESULTS,
     PINNACLE_TIPS,
     PINNACLE_RESULTS,
+    LINEUP_TIPS,
+    LINEUP_RESULTS,
     CORNER_MATCHES,
     CORNER_PRICES,
     CORNER_SNAPSHOTS,

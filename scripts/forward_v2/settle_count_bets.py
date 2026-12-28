@@ -20,7 +20,7 @@ from ullebets_v2.settlement.common import (
     build_result_lookup, build_stat_scope_lookup, build_stats_lookup, resolve_actual_context,
 )
 from ullebets_v2.storage.collections import (
-    BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
+    BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
     OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
@@ -153,6 +153,7 @@ def main() -> None:
     print(json.dumps({**settle(db, now, dry_run=args.dry_run), "bet365": settle_bet365(db, now, dry_run=args.dry_run),
                       "disagreement": settle_bet365(db, now, dry_run=args.dry_run, source=DISAGREEMENT_TIPS, target=DISAGREEMENT_RESULTS),
                       "pinnacle": settle_bet365(db, now, dry_run=args.dry_run, source=PINNACLE_TIPS, target=PINNACLE_RESULTS),
+                      "lineups": settle_bet365(db, now, dry_run=args.dry_run, source=LINEUP_TIPS, target=LINEUP_RESULTS),
                       "corner_leagues": {name: settle_bet365(Aside(db), now, dry_run=args.dry_run, source=source, target=target, last_minutes=LAST_ASIDE) for name, source, target in (
                           ("disagreement", DISAGREEMENT_TIPS, DISAGREEMENT_RESULTS), ("pinnacle", PINNACLE_TIPS, PINNACLE_RESULTS))},
                       "comparison": settle_comparison(db, now, dry_run=args.dry_run)}))

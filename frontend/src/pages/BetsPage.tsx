@@ -10,6 +10,7 @@ import { ClosingCards, ClosingTable } from '../components/ClosingRecord';
 import { ModelChoice } from '../components/ModelChoice';
 import { useModelChoice } from '../components/useModelChoice';
 import { DisagreementBets } from '../components/DisagreementBets';
+import { LineupBets } from '../components/LineupBets';
 import { MatchHead } from '../components/MatchHead';
 import { PlusLines } from '../components/PlusLines';
 import { ResultCurve } from '../components/ResultCurve';
@@ -178,15 +179,16 @@ export function BetsPage() {
   const plus = view === 'plus';
   const compare = view === 'jamfor';
   const apart = view === 'oense';
+  const eleven = view === 'elvor';
   const judge = apart && params.get('domare') === 'pinnacle' ? 'pinnacle' : 'each';
   const done = params.get('klart') === 'ja';
   const plusSettled = plus && done;
   const rawSpan = params.get('odds');
   const span = isSpan(rawSpan) ? rawSpan : null;
-  const listed = !closing && !plus && !compare && !apart;
+  const listed = !closing && !plus && !compare && !apart && !eleven;
   const rawBook = params.get('bolag');
-  // Those two views are about Unibet's odds only.
-  const book = closing || plus ? 'unibet' : isBook(rawBook) ? rawBook : null;
+  // Those views are about Unibet's odds only.
+  const book = closing || plus || eleven ? 'unibet' : isBook(rawBook) ? rawBook : null;
   // Only 218 labels its bets as safer or weak, and the bets at bet365 are always those of 218.
   const labelled = listed && (book === 'bet365' || model === 'average_218');
   const safe = labelled && params.get('styrka') === 'sakrare';
@@ -207,7 +209,7 @@ export function BetsPage() {
   const chosen = book ? [book] : books;
   const read = chosen.flatMap((name) => answers[name].data ?? []);
   const silent: Silent = Object.fromEntries(chosen.filter((name) => !answers[name].data).map((name) => [name, answers[name].isError ? 'Kunde inte hämtas' : 'Hämtar…']));
-  const since = useNewSince(settled || closing || plus || compare || apart ? undefined : read[0]?.generatedAt);
+  const since = useNewSince(settled || closing || plus || compare || apart || eleven ? undefined : read[0]?.generatedAt);
   const total = (name: CountStage) => unibet.data?.cells.filter((c) => c.stage === name && (!stat || c.stat === stat)).reduce((sum, c) => sum + c.bets, 0) ?? 0;
   const counted = (key: 'pending' | 'settled') => (read.length ? ` (${read.reduce((sum, answer) => sum + answer.counts[key], 0)})` : '');
   const bets = settled ? [] : upcoming(read);
@@ -222,20 +224,20 @@ export function BetsPage() {
       <div className="bet-filters">
         {listed && <Choice<Bookmaker | ''> label="Spelbolag" value={book ?? ''} onChange={(v) => change('bolag', v)} options={[['', 'Båda'], ...books.map((name): [Bookmaker, string] => [name, bookNames[name]])]} />}
         {listed && book !== 'bet365' && <ModelChoice value={model} onChange={(value) => { setLimit(PAGE); setModel(value); }} />}
-        <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : plus ? 'plus' : compare ? 'jamfor' : apart ? 'oense' : ''} onChange={(v) => change('visa', v)}
-          options={[['', `Kommande${counted('pending')}`], ['rattade', `Rättade${counted('settled')}`], ['jamfor', 'Bästa oddset'], ['oense', 'Oense bolag'], ['plus', 'Alla plus\u2011spel'], ['stangning', 'Mot stängningsoddset']]} />
+        <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : plus ? 'plus' : compare ? 'jamfor' : apart ? 'oense' : eleven ? 'elvor' : ''} onChange={(v) => change('visa', v)}
+          options={[['', `Kommande${counted('pending')}`], ['rattade', `Rättade${counted('settled')}`], ['jamfor', 'Bästa oddset'], ['oense', 'Oense bolag'], ['elvor', 'Med startelvor'], ['plus', 'Alla plus\u2011spel'], ['stangning', 'Mot stängningsoddset']]} />
         {apart && <Choice label="Vem som är domare" value={judge === 'pinnacle' ? judge : ''} onChange={(v) => change('domare', v)} options={[['', 'Unibet mot bet365'], ['pinnacle', 'Pinnacle som domare']]} />}
-        {(plus || apart) && <Choice label={plus ? 'Kommande eller rättade plus-spel' : 'Kommande eller rättade spel'} value={done ? 'ja' : ''} onChange={(v) => change('klart', v)} options={[['', 'Ej spelade'], ['ja', 'Rättade']]} />}
+        {(plus || apart || eleven) && <Choice label={plus ? 'Kommande eller rättade plus-spel' : 'Kommande eller rättade spel'} value={done ? 'ja' : ''} onChange={(v) => change('klart', v)} options={[['', 'Ej spelade'], ['ja', 'Rättade']]} />}
         {plus && <ChoiceOrList<OddsSpan | ''> label="Odds" value={span ?? ''} onChange={(v) => change('odds', v)} options={[['', 'Alla odds'], ...spans.map((name): [OddsSpan, string] => [name, spanNames[name]])]} />}
-        {!closing && !compare && !apart && book !== 'bet365' && <ChoiceOrList<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
+        {!closing && !compare && !apart && !eleven && book !== 'bet365' && <ChoiceOrList<CountStage | ''> label="När vi spelade" value={stage ?? ''} onChange={(v) => change('tid', v)}
           options={[['', 'Alla tider'], ...stages.filter((name) => name !== '12h' || total(name) > 0).map((name): [CountStage, string] => [name, plus ? stageNames[name] : `${stageNames[name]} (${total(name)})`])]} />}
         {canRepeat && <Choice label="Samma spel vid flera tider" value={once ? '' : 'alla'} onChange={(v) => change('spel', v)} options={[['', 'Ett spel per rad'], ['alla', 'Alla spel']]} />}
         {labelled && <Choice label="Säkrare eller svaga spel" value={safe ? 'sakrare' : ''} onChange={(v) => change('styrka', v)} options={[['', 'Säkrare och svaga'], ['sakrare', 'Bara säkrare']]} />}
         {judge !== 'pinnacle' && <ChoiceOrList label="Typ av spel" value={stat ?? ''} onChange={(v) => change('typ', v)}
-          options={[['', 'Alla'], ['totalShots', statNames.totalShots], ['shotsOnGoal', statNames.shotsOnGoal], ...(plus ? [] : [['cornerKicks', statNames.cornerKicks] as [CountStat, string]])]} />}
+          options={[['', 'Alla'], ['totalShots', statNames.totalShots], ['shotsOnGoal', statNames.shotsOnGoal], ...(plus || eleven ? [] : [['cornerKicks', statNames.cornerKicks] as [CountStat, string]])]} />}
       </div>
       {book !== 'unibet' && !compare && !apart && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. {book === null && 'Valen av modell och tid gäller bara Unibet. '}Spelen på bet365 är nya och än så länge inte bevisat bra.</p>}
-      {apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
+      {eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)
           : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} /> : (
