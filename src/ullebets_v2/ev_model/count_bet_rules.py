@@ -37,7 +37,7 @@ def final_decisions(tips: list[dict]) -> list[dict]:
     return list(chosen.values())
 
 
-def closing_odds(tip: dict, snapshots: list[dict], excluded, field: str = "bet") -> float | None:
+def closing_odds(tip: dict, snapshots: list[dict], excluded, field: str = "bet", within: tuple = LAST) -> float | None:
     """The last price of the same bet in the final window. For every bet placed earlier."""
     bet = tip.get(field)
     if tip["stage"] == "last" or not bet:
@@ -50,7 +50,7 @@ def closing_odds(tip: dict, snapshots: list[dict], excluded, field: str = "bet")
             continue
         minutes = (tip["match_start_time"] - row["snapshot_time"]).total_seconds() / 60
         odds = row.get(f"{bet['side']}_odds")
-        if LAST[0] <= minutes <= LAST[1] and odds and odds > 1 and (chosen is None or row["snapshot_time"] > chosen[0]):
+        if within[0] <= minutes <= within[1] and odds and odds > 1 and (chosen is None or row["snapshot_time"] > chosen[0]):
             chosen = row["snapshot_time"], float(odds)
     return chosen[1] if chosen else None
 

@@ -19,6 +19,31 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - League One, League Two and Primeira Liga, for corners only
+
+Objective: more graded bets for the two models that only compare bookmakers, without touching 218. Ordered by the owner.
+
+Status: `VERIFIED` by tests and by passes on real sources with a database in memory. `UNPROVEN` in production: not published.
+
+- Which leagues: Unibet and Pinnacle must both price corners and SofaScore must count them. League One (Pinnacle 12 of 12 matches with corners), League Two (12 of 12) and
+  Primeira Liga (5 of 8) passed. Scotland and Saudi Arabia did not: Pinnacle had no corners there. Nothing was added for them.
+- Changed: `support/corner_leagues.py` (the list, and `Aside`, which shows the new collections under the ordinary names), `odds/corner_leagues.py` (matches, odds, counts),
+  `collect_other_books.py` (`corners_aside`, after everything else), `settle_count_bets.py`, `count_bet_rules.closing_odds` (window as an argument, default unchanged),
+  `other_books._goals` (more leagues in the same Pinnacle call), the read API and the page (two more groups, no link to a match page that does not exist).
+- Four new collections: `corner_matches`, `corner_prices`, `corner_snapshots`, `corner_counts`. Fixtures, training, 218, alarms and the match pages read the ordinary ones and
+  never see these leagues. The rules of both models are unchanged. The bets go into the same collections as before, with `league_key`.
+- Calls: none extra to Pinnacle. bet365 at most 60 a day, and never the last 30 of the day. SofaScore: one list per country and day every eighth hour, corners only for matches with a bet,
+  six matches a run.
+- Closing odds: Unibet and bet365 both 10 to 150 minutes before kickoff here (5 to 30 for Unibet in the ordinary leagues), so do not compare the two groups on this without care.
+- Tested: Python 1,205 passed (250+282+333+272+45+23), frontend 278 passed (72+96+110), types, lint and build clean, the API imports no numpy or pandas. Page looked at in 1280 and 374.
+- Read-only on real sources, window stretched to 60 hours: 29 of 29 matches found at both Pinnacle and Unibet, 3 bets of 2.1 to 4.8 percent on Pinnacle odds that were stored earlier.
+  bet365 had corners in 5 of 5 Portuguese matches and in none of the matches asked for in League One and Two, about 43 hours before kickoff.
+  With the real window of 36 hours: 3 Portuguese matches, 9 decisions, no bet. Six finished matches, two per league, got score and corners.
+- Found on the way: names differ more here ("Sporting Braga", "S.C. Braga"), so pairing asks for league, kickoff, and a word of its own. The page for a single match gave nothing from any
+  provider after 15 calls, so scores come from the day's list. Two equal lists got the same key and one was lost; the key now holds the question.
+- 18 answers from bet365 made by these trials are stored in `raw_other_books` as kind "look", so that the quota is right.
+- Next: after publishing, read back `corner_leagues` in the metrics of `collect_other_books`, and see whether bet365 opens corners in League One and Two within 36 hours.
+
 ### 2026-12-28 - Pinnacle as the judge of corner odds, a model of its own
 
 **Status.** `VERIFIED` by tests and read only against real odds. Published on 28 December with the owner's yes. Whether it wins is `UNPROVEN`: no decision is stored and nothing is graded.

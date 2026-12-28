@@ -81,8 +81,9 @@ export interface CompareResponse { generatedAt: string; graded: number; needed: 
 export interface DisagreementBet extends Omit<CountBet, 'model' | 'expected' | 'marketExpected' | 'safeEv'> {
   book: Bookmaker; /** Whose odds say what the bet is worth. */ against: Bookmaker | 'pinnacle'; /** What the other one's odds would be without its fee. */ fairOdds: number; otherOdds: number;
   /** null when they have no opinion on the line. */ agrees218: boolean | null; agreesPinnacle: boolean | null;
+  /** From a league followed for corners only. It has no match page. */ cornerLeague: boolean;
 }
-export type DisagreementGroup = Bookmaker | 'with218' | 'without218' | 'withPinnacle' | 'withoutPinnacle';
+export type DisagreementGroup = Bookmaker | 'with218' | 'without218' | 'withPinnacle' | 'withoutPinnacle' | 'oldLeagues' | 'cornerLeagues';
 /** Who decides what a bet is worth: Unibet and bet365 each other, or Pinnacle both of them. */
 export type Judge = 'each' | 'pinnacle';
 /** judged: matches where both bookmakers' odds have been set against each other, with or without a bet. */

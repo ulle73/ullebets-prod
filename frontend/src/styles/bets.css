@@ -40,7 +40,7 @@
 .model-grid td { font-weight:600; }
 .bet-match { border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-card); box-shadow:var(--shadow-card); overflow:hidden; }
 .bet-match__head { display:flex; align-items:center; gap:12px; padding:14px 18px; background:var(--color-elevated); transition:background .16s ease; }
-.bet-match__head:hover { background:#1a2b3d; }
+a.bet-match__head:hover { background:#1a2b3d; }
 .bet-match__crests { display:flex; }
 .bet-match__crests .team-crest { border:0; border-radius:50%; background:transparent; }
 .bet-match__name { display:grid; gap:2px; min-width:0; flex:1; }

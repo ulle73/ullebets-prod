@@ -52,6 +52,10 @@ DISAGREEMENT_TIPS = "disagreement_tips"
 DISAGREEMENT_RESULTS = "disagreement_results"
 PINNACLE_TIPS = "pinnacle_tips"
 PINNACLE_RESULTS = "pinnacle_results"
+CORNER_MATCHES = "corner_matches"
+CORNER_PRICES = "corner_prices"
+CORNER_SNAPSHOTS = "corner_snapshots"
+CORNER_COUNTS = "corner_counts"
 MODEL_SNAPSHOTS = "model_snapshots"
 EV_MODEL_SCORES = "ev_model_scores"
 ADAPTIVE_EV_MODELS = "adaptive_ev_models"
@@ -122,6 +126,10 @@ CANONICAL_COLLECTION_NAMES = (
     DISAGREEMENT_RESULTS,
     PINNACLE_TIPS,
     PINNACLE_RESULTS,
+    CORNER_MATCHES,
+    CORNER_PRICES,
+    CORNER_SNAPSHOTS,
+    CORNER_COUNTS,
     MODEL_SNAPSHOTS,
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,

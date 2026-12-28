@@ -41,6 +41,7 @@ function ApartRow({ bet }: { bet: DisagreementBet }) {
 const groupNames: [DisagreementGroup, string][] = [
   ['unibet', 'Spel hos Unibet'], ['bet365', 'Spel hos bet365'], ['with218', 'Modell 218 håller med'], ['without218', 'Modell 218 håller inte med'],
   ['withPinnacle', 'Pinnacle håller med'], ['withoutPinnacle', 'Pinnacle håller inte med'],
+  ['oldLeagues', 'Våra vanliga ligor'], ['cornerLeagues', 'Nya ligor, bara hörnor'],
 ];
 
 /** The same bets split by where they were made and who agreed. */
@@ -102,7 +103,7 @@ export function DisagreementBets({ stat, settled, judge }: { stat: CountStat | n
           <section className="bet-day" key={day}>
             <h2>{day}</h2>
             <div className="bet-grid">{groupBy(rows, (bet) => bet.matchKey).map(([key, bets]) => (
-              <section className="bet-match" key={key}><MatchHead match={bets[0]!} />{bets.map((bet) => <div className="bet-group" key={bet.id}><ApartRow bet={bet} /></div>)}</section>
+              <section className="bet-match" key={key}><MatchHead match={bets[0]!} hasPage={!bets[0]!.cornerLeague} />{bets.map((bet) => <div className="bet-group" key={bet.id}><ApartRow bet={bet} /></div>)}</section>
             ))}</div>
           </section>
         ))}

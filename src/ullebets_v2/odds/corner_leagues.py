@@ -1,0 +1,272 @@
+"""Matches, corner odds and corner counts of the leagues in support/corner_leagues.py. No bets are decided here.
+
+  matches  SofaScore's list for a country and a day, for the days up to 36 hours ahead, at most every eighth hour
+  pinnacle nothing is asked: the ordinary call holds these leagues too (also), and its stored answer is read here
+  bet365   the league's numbers, then each match once from 36 hours before kickoff, and once more 10 to 150 minutes before when a bet was made there.
+           A league whose match had no corners rests for eight hours. At most BET365_CALLS a day, and never the last KEEP: the ordinary leagues come first
+  unibet   each time one of the others has been read, so that the odds are from the same moment, and at every run the last 150 minutes when a bet was made there
+  counts   once a match with a bet has been over for some hours, asked for again every sixth hour until it is there, COUNTS matches a run
+"""
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+import json
+from typing import Any, Callable
+import zlib
+
+from ullebets_v2.enrichment.live import EnrichmentSourceConfig, extract_scores_from_event, fetch_match_statistics
+from ullebets_v2.fixtures.live import FixtureSourceConfig, FixtureSourceUnavailableError, fetch_live_fixture_batches
+from ullebets_v2.odds.discovery import extract_event_list
+from ullebets_v2.odds.fetch import fetch_list_view_payload
+from ullebets_v2.odds.other_books import BEFORE, BET365, LATE, NOT_PLAYED, NUMBERS_AGAIN, PINNACLE, Accounts, price_rows
+from ullebets_v2.odds.other_books_format import from_bet365, from_pinnacle, team_words
+from ullebets_v2.storage.bulk import upsert_rows
+from ullebets_v2.storage.collections import (
+    CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, DISAGREEMENT_TIPS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
+)
+from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, support_documents
+
+STAT = "cornerKicks"
+AHEAD = BEFORE[1]
+MATCHES_AGAIN, COUNTS_AGAIN = timedelta(hours=8), timedelta(hours=6)
+FRESH = timedelta(minutes=60)
+PLAYED = timedelta(hours=3), timedelta(days=14)
+MOVED = timedelta(hours=3)  # a match that ended up this far from its kickoff was postponed, and its bets are not graded
+BET365_CALLS, KEEP = 60, 30
+COUNTS = 6  # matches a run. The answer takes over ten seconds a match
+# Says nothing about which team it is
+COMMON = {"city", "town", "united", "rovers", "county", "athletic", "albion", "wanderers", "sporting", "vale", "saint", "madeira"}
+CALLS = ("corner_links", "corner_before", "corner_late")
+
+
+def utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def pair(events: dict, matches: list[dict]) -> dict:
+    """match_key -> event id, within one league. The names differ more here ("Sporting Braga", "S.C. Braga"), so this is what is asked:
+    the same kickoff, a word of its own in common for one team and any word for the other. One event for one match, else none."""
+    fits = {}
+    for m in matches:
+        fits[m["match_key"]] = []
+        for number, e in events.items():
+            shared = [team_words(e[side]) & team_words(m[f"{side}_team_name"]) for side in ("home", "away")]
+            if abs(e["start"] - m["start_time"]) <= timedelta(minutes=15) and all(shared) and any(w not in COMMON and len(w) > 2 for words in shared for w in words):
+                fits[m["match_key"]].append(number)
+    taken = [number for found in fits.values() for number in found]
+    return {key: found[0] for key, found in fits.items() if len(found) == 1 and taken.count(found[0]) == 1}
+
+
+def _raw(source: str, kind: str, query: dict, at: datetime, payload: Any) -> dict:
+    body = json.dumps(payload, ensure_ascii=False).encode()
+    digest = sha256(body).hexdigest()
+    return dict(raw_key=f"{source}|{kind}|{'|'.join(str(v) for v in query.values())}|{at.isoformat()}|{digest[:16]}", source=source, kind=kind, query=query, fetched_at=at, payload=zlib.compress(body, 9), bytes=len(body),
+                sha256=digest, quota={})
+
+
+def coming(db, now: datetime, ahead: timedelta = AHEAD) -> list[dict]:
+    rows = [{**m, "start_time": utc(m["start_time"])} for m in db[CORNER_MATCHES].find({"start_time": {"$gt": now, "$lte": now + ahead}})]
+    return sorted((m for m in rows if m.get("status_type") not in NOT_PLAYED), key=lambda m: (m["start_time"], m["match_key"]))
+
+
+def pinnacle_leagues(db, now: datetime) -> tuple[int, ...]:
+    """What the ordinary call to Pinnacle should hold besides its own leagues."""
+    return tuple(sorted({n for m in coming(db, now) for n in CORNER_LEAGUES[m["league_key"]].pinnacle}))
+
+
+def _day(category: int, day: str, now: datetime, config: FixtureSourceConfig, transport) -> list[dict]:
+    plan = dict(leagues=[dict(category_id=category, league_id=x.sofascore) for x in CORNER_LEAGUES.values() if x.category == category])
+    (batch,) = fetch_live_fixture_batches(date=day, support_docs=plan, source_config=config, transport=transport, fetched_at=now)
+    return batch["events"]
+
+
+def read_matches(db, now: datetime, config: FixtureSourceConfig, transport=None) -> dict:
+    days = sorted({(now + timedelta(hours=h)).date().isoformat() for h in (0, 12, 24, 36)})
+    asked = {(r["query"]["category"], r["query"]["date"]) for r in db[RAW_OTHER_BOOKS].find({"source": "sofascore", "kind": "matches", "fetched_at": {"$gte": now - MATCHES_AGAIN}}, {"query": 1})}
+    keys, seen, failed = {x.sofascore: key for key, x in CORNER_LEAGUES.items()}, 0, 0
+    for category in sorted({x.category for x in CORNER_LEAGUES.values()}):
+        for day in days:
+            if (category, day) in asked:
+                continue
+            try:
+                events = _day(category, day, now, config, transport)
+            except FixtureSourceUnavailableError:
+                failed += 1
+                continue
+            rows = []
+            for e in events:
+                key = keys[e["tournament"]["uniqueTournament"]["id"]]
+                rows.append(dict(match_key=f"sofascore:{e['id']}", source_match_id=str(e["id"]), league_key=key, league_name=CORNER_LEAGUES[key].name,
+                                 home_team_name=e["homeTeam"]["name"], away_team_name=e["awayTeam"]["name"], start_time=datetime.fromtimestamp(e["startTimestamp"], UTC),
+                                 status_type=(e.get("status") or {}).get("type"), seen_at=now))
+            if rows:
+                upsert_rows(db[CORNER_MATCHES], rows, key_fields=("match_key",), insert_only=False)
+            upsert_rows(db[RAW_OTHER_BOOKS], [_raw("sofascore", "matches", dict(category=category, date=day), now, events)], key_fields=("raw_key",), insert_only=True)
+            seen += len(rows)
+    return dict(seen=seen, failed=failed)
+
+
+def _corners(rows: list[dict]) -> list[dict]:
+    return [{**r, "ladders": {STAT: r["ladders"][STAT]}} for r in rows if r["ladders"].get(STAT)]
+
+
+def read_pinnacle(db, now: datetime) -> int:
+    """From the stored answer of the ordinary call, so nothing is spent."""
+    recent = list(db[RAW_OTHER_BOOKS].find({"source": PINNACLE, "kind": "goals", "fetched_at": {"$gte": now - FRESH}}, {"raw_key": 1, "fetched_at": 1}))
+    matches = coming(db, now)
+    if not recent or not matches:
+        return 0
+    newest = max(recent, key=lambda r: r["fetched_at"])
+    (raw,) = db[RAW_OTHER_BOOKS].find({"raw_key": newest["raw_key"]})
+    data, at, rows = json.loads(zlib.decompress(raw["payload"])), utc(raw["fetched_at"]), []
+    books, by_key = from_pinnacle(data), {m["match_key"]: m for m in matches}
+    for key, league in CORNER_LEAGUES.items():
+        events = {e["event_id"]: dict(home=e["home"], away=e["away"], start=datetime.fromisoformat(e["starts"].replace("Z", "")).replace(tzinfo=UTC))
+                  for e in data.get("events") or [] if e.get("parent_id") is None and e["league_id"] == league.pinnacle[0]}
+        for match, event in pair(events, [m for m in matches if m["league_key"] == key]).items():
+            if event in books and by_key[match]["start_time"] > at:
+                rows += price_rows(match, {PINNACLE: books[event]}, "now", at, PINNACLE)
+    rows = _corners(rows)
+    if rows:
+        upsert_rows(db[CORNER_PRICES], rows, key_fields=("price_key",), insert_only=True)
+    return len(rows)
+
+
+def _bets(db, matches: list[dict]) -> list[dict]:
+    where = {"match_key": {"$in": [m["match_key"] for m in matches]}, "bet": {"$ne": None}}
+    return [t for name in (DISAGREEMENT_TIPS, PINNACLE_TIPS) for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
+
+
+def with_bets(db, matches: list[dict], book: str) -> set[str]:
+    return {t["match_key"] for t in _bets(db, matches) if t["bet"]["book"] == book}
+
+
+def read_bet365(db, now: datetime, accounts: Accounts) -> dict:
+    matches = coming(db, now)
+    if not matches:
+        return dict(calls=0, read=0)
+    today = list(db[RAW_OTHER_BOOKS].find({"source": BET365, "kind": {"$in": list(CALLS)}, "fetched_at": {"$gte": now - timedelta(days=1)}}, {"kind": 1, "query": 1, "fetched_at": 1}))
+    left = lambda: accounts.calls + len(today) < BET365_CALLS and (accounts.budget is None or accounts.budget > KEEP)  # noqa: E731
+    recent = [r for r in today if utc(r["fetched_at"]) >= now - NUMBERS_AGAIN]
+    read = {(r["match_key"], r["moment"]) for r in db[CORNER_PRICES].find({"match_key": {"$in": [m["match_key"] for m in matches]}, "book": BET365}, {"match_key": 1, "moment": 1})}
+    bets, rows = with_bets(db, matches, BET365), []
+
+    def ask(match: dict, moment: str, kind: str) -> bool | None:
+        found = accounts.get("/v3/bet365/prematch", kind, FI=match["bet365_id"])
+        if not found:
+            return None
+        book = from_bet365(found[0], found[1].timestamp())
+        new = _corners(price_rows(match["match_key"], {BET365: book}, moment, found[1], BET365, match["bet365_id"])) if book and found[1] < match["start_time"] else []
+        rows.extend(new)
+        return bool(new)
+
+    for m in matches:  # the last odds first, since they cannot be read again
+        if m["match_key"] in bets and m.get("bet365_id") and LATE[0] <= m["start_time"] - now <= LATE[1] and (m["match_key"], "late") not in read and left():
+            ask(m, "late", "corner_late")
+    for key, league in CORNER_LEAGUES.items():
+        mine = [m for m in matches if m["league_key"] == key]
+        missing = [m for m in mine if not m.get("bet365_id")]
+        if missing and left() and league.bet365 not in {r["query"].get("league_id") for r in recent if r["kind"] == "corner_links"}:
+            found = accounts.get("/v1/bet365/upcoming", "corner_links", sport_id=1, league_id=league.bet365)
+            events = {e["id"]: dict(home=e["home"]["name"], away=e["away"]["name"], start=datetime.fromtimestamp(int(e["time"]), UTC))
+                      for e in (found[0].get("results") or [] if found else []) if e["league"]["id"] == str(league.bet365)}
+            numbers = pair(events, missing)
+            for m in missing:
+                m["bet365_id"] = numbers.get(m["match_key"])
+            if numbers:
+                upsert_rows(db[CORNER_MATCHES], [dict(match_key=k, bet365_id=n) for k, n in numbers.items()], key_fields=("match_key",), insert_only=False)
+        due = [m for m in mine if m.get("bet365_id") and (m["match_key"], "now") not in read and m["start_time"] - now > LATE[1]]
+        asked = {r["query"].get("FI") for r in recent if r["kind"] == "corner_before"}
+        if any(m["bet365_id"] in asked for m in due):  # asked, and there were no corners
+            continue
+        for m in due:
+            if not left() or not ask(m, "now", "corner_before"):
+                break
+    if accounts.raw:
+        upsert_rows(db[RAW_OTHER_BOOKS], accounts.raw, key_fields=("raw_key",), insert_only=True)
+    if rows:
+        upsert_rows(db[CORNER_PRICES], rows, key_fields=("price_key",), insert_only=True)
+    return dict(calls=accounts.calls, read=len(rows), problem=accounts.problem)
+
+
+def named_by_unibet(matches: list[dict], transport=None) -> list[dict]:
+    """The matches with the names Unibet uses, so that the ordinary reading finds them."""
+    out = []
+    for key, league in CORNER_LEAGUES.items():
+        mine = [m for m in matches if m["league_key"] == key]
+        if not mine:
+            continue
+        events = {str(e["id"]): dict(home=e["homeName"], away=e["awayName"], start=datetime.fromisoformat(str(e["start"]).replace("Z", "+00:00")))
+                  for e in extract_event_list(fetch_list_view_payload(league.url, transport=transport)[1])}
+        found = pair(events, mine)
+        out += [dict(m, home_team_name=events[found[m["match_key"]]]["home"], away_team_name=events[found[m["match_key"]]]["away"]) for m in mine if m["match_key"] in found]
+    return out
+
+
+def read_unibet(db, now: datetime, read: Callable, transport=None) -> int:
+    """read: read_unibet of the job. Returns the number of matches it had corners for."""
+    matches = coming(db, now)
+    if not matches:
+        return 0
+    where = {"match_key": {"$in": [m["match_key"] for m in matches]}}
+    def newest(table: str, field: str) -> dict:
+        out: dict = {}
+        for r in db[table].find({**where, field: {"$gte": now - FRESH}}, {"match_key": 1, field: 1}):
+            out[r["match_key"]] = max(utc(r[field]), out.get(r["match_key"], utc(r[field])))
+        return out
+
+    others, last = newest(CORNER_PRICES, "fetched_at"), newest(CORNER_SNAPSHOTS, "snapshot_time")
+    bets = with_bets(db, matches, "unibet")
+    closing = lambda m: m["match_key"] in bets and m["start_time"] - now <= LATE[1]  # noqa: E731
+    due = [m for m in matches if closing(m) or m["match_key"] in others and (m["match_key"] not in last or last[m["match_key"]] < others[m["match_key"]])]
+    if not due:
+        return 0
+    due = named_by_unibet([{k: v for k, v in m.items() if k != "_id"} for m in due], transport)
+    rows, _, raw = read(due, support_documents(), now) if due else ([], {}, [])
+    if raw:
+        upsert_rows(db[RAW_OTHER_BOOKS], raw, key_fields=("raw_key",), insert_only=True)
+    rows = [{**r, "corner_key": f"{r['match_key']}|{r['scope']}|{r['line']}|{now.isoformat()}"} for r in rows if r["stat_key"] == STAT and r["period"] == "ALL"]
+    if rows:
+        upsert_rows(db[CORNER_SNAPSHOTS], rows, key_fields=("corner_key",), insert_only=True)
+    return len({r["match_key"] for r in rows})
+
+
+def corner_counts(statistics: Any) -> tuple[int, int] | None:
+    for period in statistics if isinstance(statistics, list) else ():
+        if period.get("period") == "ALL":
+            for group in period.get("groups") or []:
+                for item in group.get("statisticsItems") or []:
+                    if item.get("key") == STAT and None not in (item.get("homeValue"), item.get("awayValue")):
+                        return int(item["homeValue"]), int(item["awayValue"])
+    return None
+
+
+def read_counts(db, now: datetime, config: EnrichmentSourceConfig, fixtures: FixtureSourceConfig, transport=None) -> dict:
+    """The day's list holds every final score of a country, so only the corners are asked for match by match."""
+    where = {"start_time": {"$gte": now - PLAYED[1], "$lte": now - PLAYED[0]}}
+    waiting = [m for m in db[CORNER_MATCHES].find(where) if m.get("home_score") is None and (m.get("counts_asked_at") is None or utc(m["counts_asked_at"]) <= now - COUNTS_AGAIN)]
+    bets = {t["match_key"]: utc(t["match_start_time"]) for t in _bets(db, waiting)}
+    days: dict = {}
+    for m in sorted((m for m in waiting if m["match_key"] in bets), key=lambda m: utc(m["start_time"]))[:COUNTS]:
+        days.setdefault((CORNER_LEAGUES[m["league_key"]].category, utc(m["start_time"]).date().isoformat()), []).append(m)
+    done = 0
+    for (category, day), matches in sorted(days.items()):
+        try:
+            events = {str(e["id"]): e for e in _day(category, day, now, fixtures, transport)}
+        except FixtureSourceUnavailableError:
+            events = {}
+        for m in matches:
+            number, change, event = m["source_match_id"], dict(match_key=m["match_key"], counts_asked_at=now), events.get(m["source_match_id"]) or {}
+            home, away = extract_scores_from_event(event)
+            on_time = event and abs(datetime.fromtimestamp(event["startTimestamp"], UTC) - bets[m["match_key"]]) <= MOVED
+            if on_time and (event.get("status") or {}).get("type") == "finished" and None not in (home, away):
+                stats = fetch_match_statistics(match_id=number, source_config=config, transport=transport).data
+                if found := corner_counts(stats):
+                    upsert_rows(db[RAW_OTHER_BOOKS], [_raw("sofascore", "counts", dict(match=number), now, dict(event=event, statistics=stats))], key_fields=("raw_key",), insert_only=True)
+                    upsert_rows(db[CORNER_COUNTS], [dict(count_key=f"{m['match_key']}|{scope}", match_key=m["match_key"], stat_key=STAT, period="ALL", scope=scope, actual_value=value, seen_at=now)
+                                                    for scope, value in (("home", found[0]), ("away", found[1]), ("all", sum(found)))], key_fields=("count_key",), insert_only=True)
+                    change.update(home_score=home, away_score=away, status_type="finished")
+                    done += 1
+            upsert_rows(db[CORNER_MATCHES], [change], key_fields=("match_key",), insert_only=False)
+    return dict(waiting=len({m["match_key"] for m in waiting} & set(bets)), asked=sum(map(len, days.values())), counted=done)

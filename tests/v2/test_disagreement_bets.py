@@ -126,7 +126,7 @@ def test_the_page_gets_the_model_apart_with_its_groups():
     status, body = dispatch_get(db, "/api/v1/bets/disagreement", {})
     assert status == HTTPStatus.OK and body["judged"] == 3 and body["needed"] == 300 and body["counts"] == dict(pending=0, settled=2)
     assert body["summary"]["profit"] == 0 and body["summary"]["beatClose"] == 1 and len(body["curve"]) == 2
-    assert {k: v["settled"] for k, v in body["groups"].items()} == dict(unibet=1, bet365=1, with218=1, without218=1, withPinnacle=0, withoutPinnacle=0)
+    assert {k: v["settled"] for k, v in body["groups"].items()} == dict(unibet=1, bet365=1, with218=1, without218=1, withPinnacle=0, withoutPinnacle=0, oldLeagues=2, cornerLeagues=0)
     first = next(b for b in body["bets"] if b["matchKey"] == "a")
     assert (first["book"], first["fairOdds"], first["agrees218"], first["agreesPinnacle"], first["homeTeamKey"], first["status"]) == ("unibet", 1.92, True, None, "l:1", "won")
     assert "expected" not in first and dispatch_get(db, "/api/v1/bets/disagreement", {"stat": ["totalShots"]})[1]["bets"] == []

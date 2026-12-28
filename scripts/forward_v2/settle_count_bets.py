@@ -24,6 +24,7 @@ from ullebets_v2.storage.collections import (
     OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
+from ullebets_v2.support.corner_leagues import Aside
 
 
 def results(tips, match_results, stats, now, snapshots=()):
@@ -79,7 +80,10 @@ def late_odds(bet, stat, readings):
     return None
 
 
-def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS):
+LAST_ASIDE = (5, 150)  # minutes before kickoff. The leagues followed for corners are read less often, as bet365 always is
+
+
+def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS, last_minutes=LAST):
     """The paper bets at bet365, in a collection of their own so that they never enter the figures of 218 at Unibet.
 
     source, target: the bets where the bookmakers disagree are graded the same way. Those say at which bookmaker they were made."""
@@ -100,7 +104,7 @@ def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS
             bet, start = tip.get("bet"), tip["match_start_time"]
             if bet and bet.get("book") == "unibet":
                 last = closing_odds(tip, list(db[MARKET_SNAPSHOTS].find({"match_key": r["match_key"], "period": "ALL", "snapshot_time": {
-                    "$gte": start - timedelta(minutes=LAST[1]), "$lte": start - timedelta(minutes=LAST[0])}}, {"_id": 0})), excluded_market)
+                    "$gte": start - timedelta(minutes=last_minutes[1]), "$lte": start - timedelta(minutes=last_minutes[0])}}, {"_id": 0})), excluded_market, within=last_minutes)
             else:
                 last = late_odds(bet, r["stat_key"], [p for p in late if p["match_key"] == r["match_key"]]) if bet else None
             graded.append({**r, "closing_odds": last})
@@ -149,6 +153,8 @@ def main() -> None:
     print(json.dumps({**settle(db, now, dry_run=args.dry_run), "bet365": settle_bet365(db, now, dry_run=args.dry_run),
                       "disagreement": settle_bet365(db, now, dry_run=args.dry_run, source=DISAGREEMENT_TIPS, target=DISAGREEMENT_RESULTS),
                       "pinnacle": settle_bet365(db, now, dry_run=args.dry_run, source=PINNACLE_TIPS, target=PINNACLE_RESULTS),
+                      "corner_leagues": {name: settle_bet365(Aside(db), now, dry_run=args.dry_run, source=source, target=target, last_minutes=LAST_ASIDE) for name, source, target in (
+                          ("disagreement", DISAGREEMENT_TIPS, DISAGREEMENT_RESULTS), ("pinnacle", PINNACLE_TIPS, PINNACLE_RESULTS))},
                       "comparison": settle_comparison(db, now, dry_run=args.dry_run)}))
 
 

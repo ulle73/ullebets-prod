@@ -122,14 +122,14 @@ SHORT = {"utd": "united", "man": "manchester", "nottm": "nottingham", "sheff": "
 EMPTY = {"fc", "cf", "cd", "deportivo", "afc", "sc", "ac", "as", "ssc", "sv", "the", "de", "club", "1", "04", "05", "07", "1899", "borussia"}
 
 
-def _words(team: str) -> set[str]:
+def team_words(team: str) -> set[str]:
     plain = unicodedata.normalize("NFKD", team.replace("ß", "ss")).encode("ascii", "ignore").decode().lower().replace("'", "")
     return {part for word in re.findall(r"[a-z0-9]+", plain) for part in SHORT.get(word, word).split()} - EMPTY
 
 
 def same_team(a: str, b: str) -> bool:
     """One name holds every word of the other. Only safe together with the league, the kickoff and the other team."""
-    x, y = _words(a), _words(b)
+    x, y = team_words(a), team_words(b)
     return bool(x and y) and (x <= y or y <= x)
 
 

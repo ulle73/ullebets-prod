@@ -294,11 +294,11 @@ def pair(events: dict, links: list[dict], names: dict) -> dict:
     return {key: found[0] for key, found in fits.items() if len(found) == 1 and taken.count(found[0]) == 1}
 
 
-def _goals(db, source: Source, links: list[dict], names: dict, now: datetime) -> tuple[list[dict], dict]:
-    """Price rows, and the Pinnacle id of every match that was found."""
+def _goals(db, source: Source, links: list[dict], names: dict, now: datetime, also: tuple[int, ...] = ()) -> tuple[list[dict], dict]:
+    """Price rows, and the Pinnacle id of every match that was found. also: more leagues for the same call, see corner_leagues.py."""
     if not any(r["start_time"] - now <= LATE[1] for r in links) and list(db[RAW_OTHER_BOOKS].find({"source": PINNACLE, "fetched_at": {"$gt": now - GOALS_AGAIN}}, {"_id": 1})):
         return [], {}
-    leagues = sorted({x for r in links for x in LEAGUES[r["league_key"]][1:]})
+    leagues = sorted({x for r in links for x in LEAGUES[r["league_key"]][1:]} | set(also))
     found = source.get("/kit/v1/markets", "goals", sport_id=1, league_ids=",".join(map(str, leagues)), is_have_odds="true", event_type="prematch") if leagues else None
     if not found:
         return [], {}
@@ -471,7 +471,7 @@ def _after(db, papi: Source, now: datetime) -> list[dict]:
     return rows
 
 
-def collect(db, keys: list[str], now: datetime, *, write: bool, transport=fetch, clock=lambda: datetime.now(UTC)) -> tuple[dict, list[dict]]:
+def collect(db, keys: list[str], now: datetime, *, write: bool, transport=fetch, clock=lambda: datetime.now(UTC), also: tuple[int, ...] = ()) -> tuple[dict, list[dict]]:
     """One pass. Without write nothing is stored, but the calls are made and count against the quota."""
     papi, pinnacle, bet365, betfair = sources = tuple((open_accounts if name == BET365 else open_source)(db, name, keys, now, transport=transport, clock=clock)
                                                             for name in (ODDSPAPI, PINNACLE, BET365, BETFAIR))
@@ -483,7 +483,7 @@ def collect(db, keys: list[str], now: datetime, *, write: bool, transport=fetch,
     # Our own fixtures decide which matches there are and when they start. The sources only add their ids.
     links = {k: {**stored.get(k, {}), **listed.get(k, {}), "match_key": k, "league_key": f["league_key"], "start_time": f["start_time"]} for k, f in coming.items()}
     # What cannot be read again comes first: a closing price can be read for two weeks, a price before kickoff only once.
-    rows, ids = _goals(db, pinnacle, list(links.values()), coming, now)
+    rows, ids = _goals(db, pinnacle, list(links.values()), coming, now, also)
     for key, number in ids.items():
         links[key]["pinnacle_id"] = number
     rows += _late(db, bet365, list(links.values()), now)

@@ -16,6 +16,7 @@ The test of the variant, written on 26 December 2026 before the first decision:
 Beside it, paper bets at bet365's own odds, over and under: the rule is in bet365_model.py and the test in report_other_books.py.
 And paper bets where the two bookmakers disagree, without a forecast of ours: rule and test are in disagreement_model.py.
 The same on corners with Pinnacle as the judge: pinnacle_model.py.
+Last, the leagues followed for corners only: support/corner_leagues.py. Only the two models that compare bookmakers bet on them.
 """
 from __future__ import annotations
 
@@ -42,19 +43,22 @@ from ullebets_v2.ev_model import average_model, bet365_model, disagreement_model
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, window
 from ullebets_v2.ev_model.count_bets import quotes
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
+from ullebets_v2.fixtures.live import FixtureSourceConfig
+from ullebets_v2.odds import corner_leagues
 from ullebets_v2.odds.book_comparison import unibet_readings
 from ullebets_v2.odds.market_evidence import excluded_market
-from ullebets_v2.odds.other_books import GOALS_ONLY, NOT_PLAYED, collect
+from ullebets_v2.odds.other_books import BET365, GOALS_ONLY, NOT_PLAYED, collect, open_accounts
 from ullebets_v2.odds.service import load_fixture_targets_from_database, run_unibet_odds_ingest
 from ullebets_v2.read_api.book_comparison import load_pairs
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
     BET365_TIPS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, JOB_RUNS, MARKET_SNAPSHOTS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
-    PINNACLE_TIPS, RAW_OTHER_BOOKS,
+    CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
 from ullebets_v2.storage.mongo import get_database
+from ullebets_v2.support.corner_leagues import Aside
 from ullebets_v2.support.loaders import load_support_documents
 
 WORKFLOW = "collect-other-books.yml"
@@ -295,22 +299,37 @@ def place_pinnacle(db, now: datetime, *, write: bool, extra: list[dict] = (), ti
     return rows
 
 
+def corners_aside(db, now: datetime, env: dict, keys: list[str], *, read=read_unibet, clock=lambda: datetime.now(UTC)) -> dict:
+    """The leagues followed for corners only, through the same rules as the others. Everything read is stored first, so it has no dry run."""
+    fixtures = FixtureSourceConfig.from_env(env)
+    report = dict(matches=corner_leagues.read_matches(db, now, fixtures),
+                  pinnacle=corner_leagues.read_pinnacle(db, now), bet365=corner_leagues.read_bet365(db, now, open_accounts(db, BET365, keys, now, clock=clock)))
+    report["unibet"] = corner_leagues.read_unibet(db, clock(), read)
+    for name, place_there in (("disagreement", place_disagreement), ("pinnacle_judge", place_pinnacle)):
+        tips = place_there(Aside(db), clock(), write=True, clock=clock)
+        report[name] = dict(decisions=len(tips), bets=dict(Counter(f"{t['league_key']} {t['bet']['book']} {t['bet']['side']}" for t in tips if t["bet"])))
+    report["counts"] = corner_leagues.read_counts(db, clock(), EnrichmentSourceConfig.from_env(env), fixtures)  # last, since it is slow and can wait
+    return report
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     config = V2Config.from_env(ROOT)
     ensure_v2_database(config)
-    keys = EnrichmentSourceConfig.from_env({**load_dotenv_map(config.env_file), **{k: v for k, v in os.environ.items() if v}}).rapidapi_keys
+    env = {**load_dotenv_map(config.env_file), **{k: v for k, v in os.environ.items() if v}}
+    keys = EnrichmentSourceConfig.from_env(env).rapidapi_keys
     # The account with the odds subscriptions. Only its place in the list is given, never the key.
     first = int(os.environ.get("OTHER_BOOKS_KEY") or 1)
     keys = list(keys[first:first + 1]) + [k for i, k in enumerate(keys) if i != first]
     db, now, write = get_database(config), datetime.now(UTC), not args.dry_run
     run = build_job_run_started_doc(job_name="collect_other_books", source_workflow=WORKFLOW, target_window={}, now=now)
     if write:
-        mine = (RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, PINNACLE_TIPS)
+        mine = (RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, PINNACLE_TIPS,
+                CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, CORNER_COUNTS)
         bootstrap_indexes(db, plan=[row for row in build_core_index_plan() if row["collection"] in mine])
-    report, prices = collect(db, keys, now, write=write)
+    report, prices = collect(db, keys, now, write=write, also=corner_leagues.pinnacle_leagues(db, now))
     at_bet365 = place_bet365(db, datetime.now(UTC), write=write, extra=prices)
     report["bet365"] = dict(decisions=len(at_bet365), bets=dict(Counter(f"{t['stat_key']} {t['bet']['side']}" for t in at_bet365 if t["bet"])))
     support = load_support_documents(leagues_path=config.default_leagues_path(), league_urls_path=config.default_league_urls_path())
@@ -321,10 +340,17 @@ def main() -> None:
     report["disagreement"] = dict(decisions=len(apart), bets=dict(Counter(f"{t['stat_key']} {t['bet']['book']} {t['bet']['side']}" for t in apart if t["bet"])))
     judged = place_pinnacle(db, datetime.now(UTC), write=write, extra=() if write else prices, tips=() if write else tips, read=read_unibet, support=support)
     report["pinnacle"] = dict(decisions=len(judged), bets=dict(Counter(f"{t['bet']['book']} {t['bet']['side']}" for t in judged if t["bet"])))
+    problem = None
     if write:
+        try:
+            report["corner_leagues"] = corners_aside(db, datetime.now(UTC), env, keys)
+        except Exception as error:  # the ordinary leagues are done and stored. The run still ends in red below
+            problem, report["corner_leagues"] = error, dict(failed=type(error).__name__)
         run.update(build_job_run_finished_update(status="succeeded", metrics=report)["$set"])
         db[JOB_RUNS].insert_one(run)
     print(json.dumps(report))
+    if problem:
+        raise problem
 
 
 if __name__ == "__main__":

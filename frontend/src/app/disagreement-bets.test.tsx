@@ -7,11 +7,11 @@ const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, 
 const bet: DisagreementBet = {
   id: 'd1', matchKey: 'm1', homeTeamKey: null, awayTeamKey: null, homeTeamName: 'Arsenal', awayTeamName: 'Chelsea', leagueName: 'Premier League', startTime: '2026-12-30T20:00:00Z',
   stat: 'cornerKicks', stage: '1d', window: '1d', scope: 'home', side: 'over', line: 5.5, odds: 2.04, probability: 0.515, ev: 0.05, placedAt: '2026-12-29T19:50:00Z', minutesBefore: 1450,
-  status: 'open', actual: null, profit: null, closingOdds: null, book: 'unibet', against: 'bet365', fairOdds: 1.94, otherOdds: 1.8, agrees218: true, agreesPinnacle: null,
+  status: 'open', actual: null, profit: null, closingOdds: null, book: 'unibet', against: 'bet365', fairOdds: 1.94, otherOdds: 1.8, agrees218: true, agreesPinnacle: null, cornerLeague: false,
 };
 const data = (more: Partial<DisagreementResponse> = {}): DisagreementResponse => ({
   generatedAt: '2026-12-29T20:00:00Z', needed: 300, judged: 6, summary: { ...none, bets: 1 }, curve: [], counts: { pending: 1, settled: 0 }, bets: [bet], hasMore: false,
-  groups: { unibet: { ...none, bets: 1 }, bet365: none, with218: { ...none, bets: 1 }, without218: none, withPinnacle: none, withoutPinnacle: none }, ...more,
+  groups: { unibet: { ...none, bets: 1 }, bet365: none, with218: { ...none, bets: 1 }, without218: none, withPinnacle: none, withoutPinnacle: none, oldLeagues: { ...none, bets: 1 }, cornerLeagues: none }, ...more,
 });
 
 describe('the model of bookmakers who disagree', () => {
@@ -45,6 +45,13 @@ describe('the model of bookmakers who disagree', () => {
     expect(screen.getByRole('row', { name: /Modell 218 håller med/ })).toBeInTheDocument();
     expect(screen.queryByRole('row', { name: /Pinnacle håller med/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Skott på mål')).not.toBeInTheDocument();
+  });
+
+  it('shows a league followed for corners only, without a link to a match page', async () => {
+    renderApp('/spel?visa=oense', { '/api/v1/bets/disagreement': data({ bets: [{ ...bet, leagueName: 'League One', cornerLeague: true }] }) });
+    expect(await screen.findByText('League One')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Arsenal/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Nya ligor, bara hörnor/ })).toBeInTheDocument();
   });
 
   it('says when there is nothing yet', async () => {
