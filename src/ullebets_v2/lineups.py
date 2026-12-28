@@ -57,6 +57,13 @@ def referee_state(payload: Any) -> str:
     return "named" if isinstance(referee, dict) and referee.get("name") else "missing"
 
 
+def venue_state(payload: Any) -> str:
+    """The match detail counts as missing until it says where the match is played. The day before, many have a venue but no referee."""
+    event = payload.get("event", payload) if isinstance(payload, dict) else None
+    venues = [event.get("venue"), (event.get("homeTeam") or {}).get("venue")] if isinstance(event, dict) else []
+    return "placed" if any(((v or {}).get("venueCoordinates") or {}).get("latitude") is not None for v in venues) else "missing"
+
+
 class LineupSource:
     """Two providers that both state whether a lineup is confirmed and name the referee."""
 
@@ -77,6 +84,10 @@ class LineupSource:
 
     def fetch_details(self, match_id: str) -> tuple[str, Any, str | None]:
         return self._ask(self.detail_urls, match_id, referee_state)
+
+    def fetch_venue(self, match_id: str) -> tuple[str, Any, str | None]:
+        """The match detail as soon as it has a venue, with or without a referee."""
+        return self._ask(self.detail_urls, match_id, venue_state)
 
     def _ask(self, urls, match_id: str, classify: Callable[[Any], str]) -> tuple[str, Any, str | None]:
         answered = None

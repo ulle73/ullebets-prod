@@ -26,6 +26,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "ullebets_v2.odds" = ["interval_snapshots.json"]
+"ullebets_v2.ev_model" = ["conditions_known.json"]
 
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib"]

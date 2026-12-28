@@ -54,6 +54,9 @@ PINNACLE_TIPS = "pinnacle_tips"
 PINNACLE_RESULTS = "pinnacle_results"
 BEST_PRICE_TIPS = "best_price_tips"
 BEST_PRICE_RESULTS = "best_price_results"
+CONDITIONS_TIPS = "conditions_tips"
+CONDITIONS_RESULTS = "conditions_results"
+MATCH_CONDITIONS = "match_conditions"
 LINEUP_TIPS = "lineup_tips"
 LINEUP_RESULTS = "lineup_results"
 CORNER_MATCHES = "corner_matches"
@@ -132,6 +135,9 @@ CANONICAL_COLLECTION_NAMES = (
     PINNACLE_RESULTS,
     BEST_PRICE_TIPS,
     BEST_PRICE_RESULTS,
+    CONDITIONS_TIPS,
+    CONDITIONS_RESULTS,
+    MATCH_CONDITIONS,
     LINEUP_TIPS,
     LINEUP_RESULTS,
     CORNER_MATCHES,

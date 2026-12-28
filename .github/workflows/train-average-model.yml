@@ -33,3 +33,5 @@ jobs:
           --dry-run
         python scripts/forward_v2/train_lineup_model.py \
           --dry-run
+        python scripts/forward_v2/train_conditions_model.py \
+          --dry-run

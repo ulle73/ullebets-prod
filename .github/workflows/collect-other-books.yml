@@ -44,3 +44,5 @@ jobs:
         python scripts/forward_v2/collect_other_books.py \
           --dry-run
         python scripts/forward_v2/report_other_books.py
+        python scripts/forward_v2/place_conditions.py \
+          --dry-run

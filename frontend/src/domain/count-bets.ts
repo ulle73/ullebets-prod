@@ -2,7 +2,7 @@ export type CountStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
 export type CountWindow = '3d' | '2d' | '1d' | '12h' | '2h' | '30m' | 'last';
 export type CountStage = 'first' | CountWindow;
 
-export type CountModel = 'count_model_v1' | 'average_218' | 'lineup_v1' | 'best_price_v1';
+export type CountModel = 'count_model_v1' | 'average_218' | 'lineup_v1' | 'best_price_v1' | 'conditions_v1';
 
 export type Bookmaker = 'unibet' | 'bet365';
 export const bookNames: Record<Bookmaker, string> = { unibet: 'Unibet', bet365: 'bet365' };
@@ -101,6 +101,20 @@ export interface BestPriceResponse {
   counts: { pending: number; settled: number }; bets: BestPriceBet[]; hasMore: boolean;
 }
 
+type BySide<T> = Record<'home' | 'away', T>;
+/** A bet by 218 once it knows the weather and whether a team has a new coach. Every change is a share: 0.03 is three percent more. */
+export interface ConditionsBet extends CountBet {
+  book: Bookmaker; placedLate: boolean; /** 218 made the same bet on the same odds without knowing. */ same218: boolean;
+  /** Wind in km/h and rain in mm over the hour of kickoff and the two after it. */ weather: { wind: number; rain: number; change: number };
+  /** home and away: the new coach and how many matches the team has played since, null when the coach is not new. */
+  coach: { change: BySide<number> } & BySide<{ name: string; matches: number } | null>;
+}
+/** nearer: in how many graded matches our count was better than that of 218. with218: the bets of 218 on exactly the same odds. */
+export interface ConditionsResponse {
+  generatedAt: string; needed: number; matches: number; newCoaches: number; summary: CountSummary; with218: CountSummary; late: { bets: number; settled: number };
+  nearer: { stat: CountStat; matches: number; better: number }[]; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: ConditionsBet[]; hasMore: boolean;
+}
+
 /** A bet by 218 once it knows who starts. change: what the line-ups did to each team's expected count, 0.03 is three percent more. */
 export interface LineupBet extends CountBet {
   change: Record<'home' | 'away', number>; /** Regular starters who do not start. */ absent: Record<'home' | 'away', string[]>;
@@ -125,7 +139,7 @@ export interface PlusResponse {
   generatedAt: string; all: PlusGroup; main: PlusGroup; spans: Record<OddsSpan, PlusGroup>; counts: { pending: number; settled: number }; lines: PlusLine[]; hasMore: boolean;
 }
 
-export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris' };
+export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris', conditions_v1: 'Väder och tränare' };
 /** 218 is the standard model, so it always comes first. */
 export const modelOrder: CountModel[] = ['average_218', 'count_model_v1'];
 export const modelOptions = modelOrder.map((model): [CountModel, string] => [model, modelNames[model]]);
@@ -136,8 +150,8 @@ export const stageNames: Record<CountStage, string> = {
 export const stages = Object.keys(stageNames) as CountStage[];
 
 export const bookOf = (bet: Pick<CountBet, 'book'>): Bookmaker => bet.book ?? 'unibet';
-/** Whose count stands beside ours. Bästa pris reads it off both bookmakers' odds. */
-export const marketName = (bet: Pick<CountBet, 'book' | 'model'>): string => (bet.model === 'best_price_v1' ? 'Bolagen' : bookNames[bookOf(bet)]);
+/** Whose count stands beside ours. Two models read it off both bookmakers' odds. */
+export const marketName = (bet: Pick<CountBet, 'book' | 'model'>): string => (bet.model === 'best_price_v1' || bet.model === 'conditions_v1' ? 'Bolagen' : bookNames[bookOf(bet)]);
 
 export function before(minutes: number): string {
   if (minutes < 90) return `${minutes} min före`;
