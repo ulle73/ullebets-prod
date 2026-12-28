@@ -57,6 +57,9 @@ BEST_PRICE_RESULTS = "best_price_results"
 CONDITIONS_TIPS = "conditions_tips"
 CONDITIONS_RESULTS = "conditions_results"
 MATCH_CONDITIONS = "match_conditions"
+LOCK_TIPS = "lock_tips"
+LOCK_FINDS = "lock_finds"
+LOCK_RESULTS = "lock_results"
 LINEUP_TIPS = "lineup_tips"
 LINEUP_RESULTS = "lineup_results"
 CORNER_MATCHES = "corner_matches"
@@ -138,6 +141,9 @@ CANONICAL_COLLECTION_NAMES = (
     CONDITIONS_TIPS,
     CONDITIONS_RESULTS,
     MATCH_CONDITIONS,
+    LOCK_TIPS,
+    LOCK_FINDS,
+    LOCK_RESULTS,
     LINEUP_TIPS,
     LINEUP_RESULTS,
     CORNER_MATCHES,

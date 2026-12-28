@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - Lås vinsten: one side early, the other when the price has moved, a model of its own
+
+Status: `VERIFIED` by tests and a dry run on real odds. Not published. Whether it wins is `UNPROVEN`: nothing is stored or graded.
+
+Objective: the owner wants a paper model that only bets this way. 218 and every other model are untouched.
+
+- Tested first on old matches (test 375 in the research log). A lock makes no profit by itself. With the rule below, 15.4 percent of the bets on shots on goal since July could be locked at 4.2 percent safe, corners 4 to 10 percent, shots 1.7. All bets together, by the last price without margin: shots on goal -4.8 percent with locks and -5.3 without, corners -4 to -5 either way. bet365's old prices do not exist and were made up from Unibet's and today's measured cost, so real ones may differ. The owner had decided to build it whatever the answer.
+- `ev_model/lock_model.py` holds the rule, written before the first bet. First bet: the earliest stored decision of 218 at Unibet or bet365 with a bet on the line nearest an even chance, shots on goal and corners, odds 1.5 to 4, once per match and statistic. Lock: the first later reading of either bookmaker where the other side gives at least 1 percent safe of all that is staked, on a line where both bets cannot lose. Over 15 percent is taken for a wrong price. Never sold at a loss: without a lock the first bet runs.
+- Judged on every bet at 300, beside the same bets without locks. The locked ones alone say nothing, since they are the ones that went well. A figure with less luck stands beside it: the worth by the last odds without margin.
+- `place_locks.py` last in the job for other bookmakers, no calls of its own. Grading in `settle_count_bets.py` looks through the last odds before kickoff too, by the same rule. `/api/v1/bets/locks` and the view Lås vinsten. New collections: `lock_tips`, `lock_finds`, `lock_results`. Matches with such a bet, corners as well, now go before others for the late bet365 reading, within the same number of calls.
+- Dry run 2026-12-28 on 29 and 30 December, nothing stored: 28 first bets (19 at Unibet, 9 at bet365; 15 on shots on goal, 13 on corners), no lock yet. All 28 were on odds older than 3 hours and would be marked as added afterwards, never counted towards the 300.
+- Tests: 1,279 Python tests (328 + 269 + 316 + 340 + 26), 18 of them new. 297 frontend tests, 4 of them new. Types, lint and build pass. The read API starts without numpy, pandas and scipy. Looked at 320, 375 and 1280 px with made-up locks and results.
+- FAILED and corrected before the full run: two of the new tests were wrong themselves, the model was not changed.
+- Next justified test: the first real locks when bet365 is followed on 29 December, then the share locked and the worth by the last odds at 100 graded bets.
+
 ### 2026-12-28 - 218 told about the weather and new coaches, a model of its own
 
 Status: `VERIFIED` by tests and a dry run on real matches. Published as `cbd3cd7` with the owner's yes 2026-12-28 14:17 UTC. Whether it wins is `UNPROVEN`: nothing is graded.

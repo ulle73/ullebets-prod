@@ -2,7 +2,7 @@ export type CountStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
 export type CountWindow = '3d' | '2d' | '1d' | '12h' | '2h' | '30m' | 'last';
 export type CountStage = 'first' | CountWindow;
 
-export type CountModel = 'count_model_v1' | 'average_218' | 'lineup_v1' | 'best_price_v1' | 'conditions_v1';
+export type CountModel = 'count_model_v1' | 'average_218' | 'lineup_v1' | 'best_price_v1' | 'conditions_v1' | 'lock_v1';
 
 export type Bookmaker = 'unibet' | 'bet365';
 export const bookNames: Record<Bookmaker, string> = { unibet: 'Unibet', bet365: 'bet365' };
@@ -115,6 +115,18 @@ export interface ConditionsResponse {
   nearer: { stat: CountStat; matches: number; better: number }[]; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: ConditionsBet[]; hasMore: boolean;
 }
 
+/** A first bet, and the other side when it could be bought with a safe profit. profit counts both. Stakes and profits are in units, with one on the first bet. */
+export interface LockBet extends CountBet {
+  book: Bookmaker; placedLate: boolean; /** What the first bet gave by itself. */ alone: number | null;
+  /** What the other side must pay on the same line. null once it is locked or graded. */ needs: { side: CountBet['side']; odds: number } | null;
+  lock: { book: Bookmaker; side: CountBet['side']; line: number; odds: number; stake: number; profit: number; minutesBefore: number } | null;
+}
+/** summary: every bet, locked or not. alone: the same bets without locks. worth: by the last odds before kickoff, without the margin. */
+export interface LockResponse {
+  generatedAt: string; needed: number; summary: CountSummary; alone: CountSummary; locked: { bets: number; settled: number; profit: number | null }; late: { bets: number; settled: number };
+  worth: { bets: number; locked: number | null; alone: number | null }; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: LockBet[]; hasMore: boolean;
+}
+
 /** A bet by 218 once it knows who starts. change: what the line-ups did to each team's expected count, 0.03 is three percent more. */
 export interface LineupBet extends CountBet {
   change: Record<'home' | 'away', number>; /** Regular starters who do not start. */ absent: Record<'home' | 'away', string[]>;
@@ -139,7 +151,7 @@ export interface PlusResponse {
   generatedAt: string; all: PlusGroup; main: PlusGroup; spans: Record<OddsSpan, PlusGroup>; counts: { pending: number; settled: number }; lines: PlusLine[]; hasMore: boolean;
 }
 
-export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris', conditions_v1: 'Väder och tränare' };
+export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris', conditions_v1: 'Väder och tränare', lock_v1: 'Lås vinsten' };
 /** 218 is the standard model, so it always comes first. */
 export const modelOrder: CountModel[] = ['average_218', 'count_model_v1'];
 export const modelOptions = modelOrder.map((model): [CountModel, string] => [model, modelNames[model]]);

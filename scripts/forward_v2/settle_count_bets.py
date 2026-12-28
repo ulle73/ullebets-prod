@@ -12,7 +12,9 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ullebets_v2.config import V2Config
 from ullebets_v2.ev_model.count_bet_rules import LAST, closing_odds, final_decisions, grade
-from ullebets_v2.odds.book_comparison import STATS as COMPARED
+from ullebets_v2.ev_model.lock_model import find_lock, profit as profit_of, worth
+from ullebets_v2.odds.book_comparison import STATS as COMPARED, utc
+from ullebets_v2.odds.lock_readings import load_readings
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.read_api.book_comparison import load_pairs
 from ullebets_v2.safety import ensure_v2_database
@@ -20,7 +22,7 @@ from ullebets_v2.settlement.common import (
     build_result_lookup, build_stat_scope_lookup, build_stats_lookup, resolve_actual_context,
 )
 from ullebets_v2.storage.collections import (
-    BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
+    BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_FINDS, LOCK_RESULTS, LOCK_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
     OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
@@ -114,6 +116,34 @@ def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS
     return dict(waiting=len(waiting), graded=len(graded), bets=sum(r["won"] is not None for r in graded), dry_run=dry_run)
 
 
+def settle_locks(db, now, *, dry_run):
+    """Every first bet of the lock model, with its lock if one was found before kickoff. A lock already stored stands."""
+    tips = {t["_id"]: t for t in db[LOCK_TIPS].find({"match_start_time": {"$gte": now - timedelta(days=45), "$lte": now - timedelta(hours=3)}})}
+    names, done, graded = sorted(tips), set(), []
+    for i in range(0, len(names), 200):
+        done |= {r["_id"] for r in db[LOCK_RESULTS].find({"_id": {"$in": names[i:i + 200]}}, {"_id": 1})}
+    waiting = [tips[name] for name in names if name not in done]
+    keys = sorted({t["match_key"] for t in waiting})
+    for i in range(0, len(keys), 25):
+        where, part = {"match_key": {"$in": keys[i:i + 25]}}, [t for t in waiting if t["match_key"] in keys[i:i + 25]]
+        found = results(part, list(db[MATCH_RESULTS_CANONICAL].find(where, {"_id": 0})),
+                        list(db[MATCH_STATS_CANONICAL].find({**where, "period": "ALL", "stat_key": {"$in": sorted({t["stat_key"] for t in part})}}, {"_id": 0})), now)
+        if not found:
+            continue
+        stored = {r["_id"]: r["lock"] for r in db[LOCK_FINDS].find(where)}
+        readings = load_readings(db, sorted({r["match_key"] for r in found}), min(utc(t["observed_at"]) for t in part))
+        for r in found:
+            tip, seen = tips[r["_id"]], readings.get((r["match_key"], r["stat_key"]), [])
+            bet, start = tip["bet"], utc(tip["match_start_time"])
+            lock = stored.get(r["_id"]) or find_lock(bet, utc(tip["observed_at"]), start, seen)
+            graded.append({**{k: r[k] for k in ("_id", "version", "match_key", "stat_key", "stage", "counts", "settled_at", "actual", "won")},
+                           "lock": lock, "alone": r["profit"], "profit": round(profit_of(bet, lock, r["actual"]), 4), "worth": worth(bet, start, seen)})
+    if not dry_run:
+        for row in graded:
+            db[LOCK_RESULTS].update_one({"_id": row["_id"]}, {"$setOnInsert": {k: v for k, v in row.items() if k != "_id"}}, upsert=True)
+    return dict(waiting=len(waiting), graded=len(graded), locked=sum(r["lock"] is not None for r in graded), dry_run=dry_run)
+
+
 def settle_comparison(db, now, *, dry_run):
     """Unibet's and bet365's odds on the same lines, with the count the match ended with. One document per match, never changed afterwards."""
     window = {"start_time": {"$gte": now - timedelta(days=45), "$lte": now - timedelta(hours=3)}}
@@ -155,6 +185,7 @@ def main() -> None:
                       "pinnacle": settle_bet365(db, now, dry_run=args.dry_run, source=PINNACLE_TIPS, target=PINNACLE_RESULTS),
                       "best_price": settle_bet365(db, now, dry_run=args.dry_run, source=BEST_PRICE_TIPS, target=BEST_PRICE_RESULTS),
                       "conditions": settle_bet365(db, now, dry_run=args.dry_run, source=CONDITIONS_TIPS, target=CONDITIONS_RESULTS),
+                      "locks": settle_locks(db, now, dry_run=args.dry_run),
                       "lineups": settle_bet365(db, now, dry_run=args.dry_run, source=LINEUP_TIPS, target=LINEUP_RESULTS),
                       "corner_leagues": {name: settle_bet365(Aside(db), now, dry_run=args.dry_run, source=source, target=target, last_minutes=LAST_ASIDE) for name, source, target in (
                           ("disagreement", DISAGREEMENT_TIPS, DISAGREEMENT_RESULTS), ("pinnacle", PINNACLE_TIPS, PINNACLE_RESULTS))},
