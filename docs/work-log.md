@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - The three corner leagues are live
+
+Status: `VERIFIED` that they are collected in production, `PARTIAL` for Pinnacle and grading there.
+
+- `73fc69f` on `main` with the owner's go-ahead. Vercel success at 07:44 UTC, pages and the three bet routes answer 200, the new groups are in the API and in the page.
+- First run on the new code (07:41 UTC) succeeded in 54 seconds: 30 matches stored, bet365 read 4 Portuguese matches with 5 calls, Unibet the same 4, 4 decisions and no bet.
+  No document of these leagues in `fixtures_canonical`, `market_snapshots`, `count_tips` or `other_book_tips`.
+- Pinnacle gave nothing for them in that run, as expected: the match list did not exist when the call was made. The next run is the first that can.
+- The night before it: the two models that compare bookmakers have run by themselves. `disagreement_tips` 9 decisions with 5 bets, one of them placed late by order; `pinnacle_tips` 8 rows, no bet.
+  6 matches graded in the comparison of Unibet and bet365.
+- Unproven: a graded bet in these leagues, and bet365 corners in League One and Two.
+
 ### 2026-12-28 - League One, League Two and Primeira Liga, for corners only
 
 Objective: more graded bets for the two models that only compare bookmakers, without touching 218. Ordered by the owner.
