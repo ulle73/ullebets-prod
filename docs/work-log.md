@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-28 - bet365 is read every time Unibet is, to see who follows whom
 
-Status: `PARTIAL`. Built, tested and simulated. Not published, no such reading stored yet. That bet365 is slow is `UNPROVEN`.
+Status: `PARTIAL`. Published as `23444b1`. The job ran live, but no such reading is stored yet, since no match had Unibet read close to kickoff. That bet365 is slow is `UNPROVEN`.
 
 Objective: the owner wants bet365's odds read more often. Until now each match was read at most twice, a day before and 10 to 150 minutes before, so nothing could be said about how those odds move.
 
@@ -31,7 +31,9 @@ Objective: the owner wants bet365's odds read more often. Until now each match w
 - Calls: nine accounts give 198 a day. Simulated with real matches 10 to 20 December and 60 calls a day for the corner leagues: 131 of 131 matches still get both ordinary readings, 4.5 readings per match instead of 2.0, 74 matches with at least three followed readings, at most 191 calls a day. 25 calls were refused by an account's limit and went on to the next account, against 8 without this.
 - FAILED and corrected: whole-match lines from Unibet's ordinary captures were never set beside bet365 or Pinnacle, since the captures call them "total" and the rest "all". The late comparison had 0 whole-match lines, now 6 on shots on goal, 6 on corners and 4 on shots. The disagreement and Pinnacle models get those lines from their next decision. No stored decision is changed.
 - Tests: 1,226 Python tests pass. Read-only on the real database, set back to 26 December 13:52 UTC, 12 matches would have been read, found in 0.5 seconds. The frontend is unchanged.
-- Next justified test: the first stored `track` readings on 29 December, then the measure at 100 matches with a move.
+- FAILED live, found when this was published: the job that reads the other bookmakers had not run since 08:17 UTC. GitHub lets no workflow follow a run that github-actions[bot] started, and the schedule guard had started the odds job at 09:20 and 10:20. Started by hand at 11:19 UTC (run 52283996855, succeeded).
+- Correction, not published when this was written: `v2-odds-scheduler.yml` runs `collect-other-books.yml` as a job of its own when the bot started it. No new permission. A first version that needed `actions: write` broke three contract tests and was thrown away. 77 tests of the workflows, the job and the guard pass.
+- Next justified test: an odds run started by the guard that reads the other bookmakers, the first stored `track` readings on 29 December, then the measure at 100 matches with a move.
 
 ### 2026-12-28 - The line-up model plays on paper as a model of its own
 

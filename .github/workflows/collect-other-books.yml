@@ -4,10 +4,17 @@ on:
   schedule:
     - cron: "37 */2 * * *"
   # GitHub starts few of the scheduled runs, so the job also follows the odds job. A run that github-actions[bot] started is not followed.
+  # Then the odds job calls this file instead.
   workflow_run:
     workflows: ["V2 Match-Aware Odds Scheduler"]
     types: [completed]
     branches: [main]
+  workflow_call:
+    inputs:
+      dry_run:
+        required: false
+        default: false
+        type: boolean
   workflow_dispatch:
     inputs:
       dry_run:

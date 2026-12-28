@@ -214,6 +214,9 @@ def test_the_job_follows_the_odds_job_and_stores_as_usual():
     name = odds.splitlines()[0].removeprefix("name: ")
     assert f'workflows: ["{name}"]' in text and "types: [completed]" in text and "branches: [main]" in text and "schedule:" in text
     assert "dry_run: ${{ inputs.dry_run || false }}" in text  # inputs is empty when the run was not started by hand
+    # A run that the guard started is not followed, so there it is a job of the odds workflow.
+    job_there = odds[odds.index("  read-other-bookmakers:"):]
+    assert "github.triggering_actor == 'github-actions[bot]'" in job_there and "uses: ./.github/workflows/collect-other-books.yml" in job_there and "workflow_call:" in text
 
 
 def test_a_match_that_moves_keeps_its_ids_and_gets_the_new_time():

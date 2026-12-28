@@ -84,3 +84,12 @@ jobs:
       - name: Resume persisted checkpoints and verify consumers
         if: ${{ !cancelled() }}
         run: python -u scripts/forward_v2/resume_checkpoint_processing.py --repo-root .
+
+  # GitHub lets no workflow follow a run that github-actions[bot] started, which is how the schedule guard starts this one. Then it is a job here.
+  read-other-bookmakers:
+    needs: schedule-odds-captures
+    if: >-
+      ${{ always() && github.triggering_actor == 'github-actions[bot]' && inputs.dry_run != true &&
+      !cancelled() && vars.ULLEBETS_V2_FORCE_DRY_RUN != '1' }}
+    uses: ./.github/workflows/collect-other-books.yml
+    secrets: inherit
