@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-28 - 218 at the bookmaker that pays most, a model of its own
 
-Status: `VERIFIED` by tests and read only on real odds. Not published when this was written. Whether it wins is `UNPROVEN`: no decision is stored and nothing is graded.
+Status: `VERIFIED` by tests and read only on real odds. Published as `1d34fd2` with the owner's yes, the API seen live 2026-12-28 11:56 UTC. Whether it wins is `UNPROVEN`: no decision is stored and nothing is graded.
 
 Objective: the owner wants a separate paper model, "Bästa pris", that takes the best odds of Unibet and bet365. 218 is not touched.
 
@@ -31,7 +31,8 @@ Objective: the owner wants a separate paper model, "Bästa pris", that takes the
 - Read only on the 21 matches with a stored reading of bet365, with only what was known at the time: 20 decisions, 17 bets, 14 at bet365 and 3 at Unibet. Both sold 8 of the 17, and there the best odds were 14 percent above the other one's on average. That is more than on all lines (4 to 11 percent), since the rule seeks out the largest gaps. A large gap may also mean that the higher odds are right and we are wrong, which only results can tell. Nothing was stored.
 - FAILED and corrected: a bet on the whole match at Unibet never got a last price when graded, since the captures say "total" and the bets "all" (`closing_odds`). 9 graded bets of 218 lack it for that reason. They are left as they are, only coming ones get it.
 - Tests: 1,237 Python tests (250 + 282 + 334 + 272 + 99), 11 of them new. 287 frontend tests, 4 of them new. Types, lint and build pass. The read API starts without numpy and pandas. Looked at 320, 375, 560 and 1280 px with made-up bets. At 320 px the eight view names did not fit, now two beside each other.
-- Next justified test: after publishing, the first stored decision, then the last odds at 100 graded bets and profit at 300.
+- The matches of 29 December had been read at bet365 before this was published, so they get no decision. The owner was offered to have them placed late and chose to publish without.
+- Next justified test: the first stored decision, then the last odds at 100 graded bets and profit at 300.
 
 ### 2026-12-28 - bet365 is read every time Unibet is, to see who follows whom
 
