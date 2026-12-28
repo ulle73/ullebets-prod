@@ -206,6 +206,8 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
             match_key=_first(query, "match"),
             status=_first(query, "status"),
             model=_first(query, "model"),
+            safe=_first(query, "safe") == "1",
+            once=_first(query, "once") == "1",
             limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
         )
     if normalized_path == "/api/v1/bets/compare":

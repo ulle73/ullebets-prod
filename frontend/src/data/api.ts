@@ -24,7 +24,7 @@ export function fetchLeague(leagueKey:string,signal?:AbortSignal):Promise<RichLe
 export function fetchAuto(query:AutoQuery={},signal?:AbortSignal):Promise<AutoResponse>{return getJson(buildApiUrl('/auto',query),signal);}
 export function fetchResults(query:ResultsQuery={},signal?:AbortSignal):Promise<ResultsResponse>{return getJson(buildApiUrl('/results',query),signal);}
 export function fetchTeam(teamKey:string,signal?:AbortSignal):Promise<RichTeamResponse>{return getJson(buildApiUrl(`/teams/${encodeURIComponent(teamKey)}`),signal);}
-export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage|null;status?:'pending'|'settled';match?:string;model?:CountModel|'all';limit:number; }
+export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage|null;status?:'pending'|'settled';match?:string;model?:CountModel|'all';/** Only bets labelled safer. */ safe?:1|null;/** The first bet on each match and type only. */ once?:1|null;limit:number; }
 export function fetchCountBets(query:CountBetsQuery,signal?:AbortSignal):Promise<CountBetsResponse>{return getJson(buildApiUrl('/bets',query),signal);}
 export interface Bet365Query extends ApiQuery { stat:CountStat|null;status?:'pending'|'settled';match?:string;limit:number; }
 export function fetchBet365Bets(query:Bet365Query,signal?:AbortSignal):Promise<Bet365Response>{return getJson(buildApiUrl('/bets/bet365',query),signal);}

@@ -163,6 +163,31 @@ describe('bets page', () => {
     expect(await screen.findByRole('article')).not.toHaveTextContent(/Säkrare|Svagt/);
   });
 
+  it('counts every bet once until all of them are asked for, and can show the safer ones only', async () => {
+    const { fetchMock } = renderApp('/spel?visa=rattade&bolag=unibet', { '/api/v1/bets': body({ bets: [won], counts: { pending: 0, settled: 1 } }) });
+    expect(await screen.findByText(/räknas en gång, med det första spelet/)).toBeInTheDocument();
+    expect(requested(fetchMock)).toContain('/api/v1/bets?model=average_218&status=settled&once=1&limit=50');
+    fireEvent.click(screen.getByRole('button', { name: 'Bara säkrare' }));
+    await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?model=average_218&status=settled&safe=1&once=1&limit=50'));
+    fireEvent.click(screen.getByRole('button', { name: 'Alla spel' }));
+    await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?model=average_218&status=settled&safe=1&limit=50'));
+    expect(await screen.findByText(/Här räknas samma match flera gånger/)).toBeInTheDocument();
+    // The other model has no label, so the choice goes away and stops working.
+    fireEvent.click(screen.getByRole('button', { name: 'Dagens modell' }));
+    await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?model=count_model_v1&status=settled&limit=50'));
+    expect(screen.queryByRole('button', { name: 'Bara säkrare' })).not.toBeInTheDocument();
+  });
+
+  it('says why bet365 is left out of the safer ones, and has neither choice there', async () => {
+    const { fetchMock, unmount } = renderApp('/spel?styrka=sakrare', { '/api/v1/bets': body({}) });
+    expect(await screen.findByText(/Spelen på bet365 är inte märkta/)).toBeInTheDocument();
+    expect(requested(fetchMock).filter((url) => url.includes('/bets/bet365'))).toEqual([]);
+    unmount();
+    const other = renderApp('/spel?bolag=bet365&styrka=sakrare', { '/api/v1/bets': body({}) });
+    await waitFor(() => expect(requested(other.fetchMock)).toContain('/api/v1/bets/bet365?status=pending&limit=50'));
+    for (const name of ['Ett spel per rad', 'Bara säkrare']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  });
+
   it('shows how the two kinds of bets have done', async () => {
     renderApp('/modell', { '/api/v1/bets': body({ strength: { safe: { ...summary, bets: 5, settled: 3, expectedEv: 0.09, roi: 0.2, profit: 0.6 }, weak: { ...summary, bets: 4, settled: 2, expectedEv: 0.03, roi: -0.1, profit: -0.2 } } }) });
     expect(await screen.findByRole('row', { name: /Säkrare 5 3 \+9,0 % \+20,0 % \+0,60 u/ })).toBeInTheDocument();

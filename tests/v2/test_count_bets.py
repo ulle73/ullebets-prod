@@ -294,6 +294,32 @@ def test_bets_are_split_by_time():
     assert [b["stage"] for b in body([first, last])["bets"]] == ["last"] and len(body([first, last], "last")["bets"]) == 1
 
 
+def test_the_same_bet_at_several_times_can_be_counted_once():
+    first, last = run([snapshot(over=9.0)])
+    start = first["match_start_time"]
+    base = {**last, "version": AVERAGE, "stat_key": "shotsOnGoal"}
+    bet = {**base["bet"], "side": "over", "line": 5.5, "odds": 2.85, "safe_ev": -.01}
+    early = {**base, "_id": "early", "stage": "first", "observed_at": start - timedelta(hours=5), "bet": bet}
+    later = {**base, "_id": "later", "stage": "30m", "observed_at": start - timedelta(minutes=35), "bet": {**bet, "line": 6.5, "odds": 2.8, "safe_ev": .02}}
+    late = {**base, "_id": "late", "observed_at": start - timedelta(minutes=10), "bet": {**bet, "safe_ev": .01}}
+    other = {**late, "_id": "other", "stat_key": "totalShots"}
+    tips = [late, other, later, early]
+    graded = [dict(_id=t["_id"], version=AVERAGE, won=False, actual=3, profit=-1) for t in tips]
+    db = dict(database(False), count_tips=Collection(tips), count_results=Collection(graded))
+    read = lambda **k: read_count_bets(db, model=AVERAGE, now=NOW + timedelta(hours=5), **k)
+    ids = lambda body: {b["id"] for b in body["bets"]}
+    assert ids(read()) == {"early", "later", "late", "other"} and read()["summary"]["profit"] == -4
+    once = read(once=True)
+    assert ids(once) == {"early", "other"} and once["summary"]["profit"] == -2 and once["counts"] == {"pending": 0, "settled": 2} and once["curve"][-1]["profit"] == -2
+    # Whoever follows the safer ones only makes the first bet that was safer.
+    assert ids(read(safe=True)) == {"later", "late", "other"} and ids(read(safe=True, once=True)) == {"later", "other"}
+    # The numbers beside the times follow the label but still count every time.
+    assert sum(c["bets"] for c in read(safe=True)["cells"]) == sum(c["bets"] for c in read(safe=True, once=True)["cells"]) == 3
+    assert {k: v["bets"] for k, v in read(safe=True, once=True)["strength"].items()} == {"safe": 3, "weak": 1}
+    assert ids(dispatch_get(db, "/api/v1/bets", {"model": [AVERAGE], "safe": ["1"], "once": ["1"]})[1]) == {"later", "other"}
+    assert read_count_bets(database(False), safe=True, now=NOW)["bets"] == []
+
+
 def test_interval_counts_matches_and_not_bets():
     bet = lambda match, profit: dict(matchKey=match, profit=profit, odds=2, ev=.1, closingOdds=None, status="won" if profit > 0 else "lost")
     single = [bet(str(i), 1 if i % 2 else -1) for i in range(40)]

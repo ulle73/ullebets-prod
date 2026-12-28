@@ -90,6 +90,19 @@ def _at(bet, stage):
     return bet["stage"] == stage if stage in ("first", "last") else bet["window"] == stage
 
 
+def _is_safe(bet):
+    """Only 218 at Unibet has the label. A bet without it is not a safe one."""
+    return (bet["safeEv"] or 0) > 0
+
+
+def _once(bets):
+    """The first bet on each match and statistic, so that one opinion held at several times counts as one bet."""
+    first = {}
+    for bet in sorted(bets, key=lambda b: (-b["minutesBefore"], b["placedAt"], b["id"])):
+        first.setdefault((bet["model"], bet["matchKey"], bet["stat"]), bet)
+    return list(first.values())
+
+
 def _spread(settled, average):
     """Bets on the same match win and lose together, so the match is the unit."""
     matches = defaultdict(float)
@@ -155,12 +168,15 @@ def _proof(database):
 
 
 def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None = None, match_key: str | None = None, status: str | None = None,
-                    model: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+                    model: str | None = None, safe: bool = False, once: bool = False, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+    """safe keeps the bets labelled as such. once keeps the first bet on each match and statistic, among those that are left."""
     now, version = now or datetime.now(UTC), model if model in MODELS else VERSION
     everything = final_decisions(list(database[COUNT_TIPS].find({"version": {"$in": list(MODELS)}}, {"quotes": 0})))
     results = {r["_id"]: r for r in database[COUNT_RESULTS].find({"version": {"$in": list(MODELS)}}, {"counts": 0})}
     tips = everything if model == "all" else [t for t in everything if t["version"] == version]
     bets = [_bet(t, results.get(t["_id"]), now) for t in tips if t.get("bet")]
+    if safe:
+        bets = [b for b in bets if _is_safe(b)]
     trained = database[COUNT_MODELS].find_one({"_id": {"$gte": f"{version}:", "$lt": f"{version};"}},
                                             {"cutoff": 1, "fitted_at": 1, "stats": 1}, sort=[("_id", -1)])
     cells = []
@@ -171,6 +187,8 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
                           "weight": _weight(learned, version) if learned else None, "trainedMatches": learned["matches"] if learned else None})
     chosen = [b for b in bets if (stat is None or b["stat"] == stat) and _at(b, stage)
               and (match_key is None or b["matchKey"] == match_key)]
+    if once:
+        chosen = _once(chosen)
     summary = _summary(chosen)
     settled = [b for b in chosen if b["profit"] is not None]
     pending = [b for b in chosen if b["profit"] is None]

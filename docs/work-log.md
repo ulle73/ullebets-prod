@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - Every bet can be counted once, and the safer ones shown alone
+
+Status: `VERIFIED` locally against the real database, not published yet.
+
+Objective: the owner saw the same bet three times on the bets page and asked for a choice between all of them and one per row, and for the safer bets of 218 alone.
+
+- Cause: a bet is placed at every time odds are fetched, by design, to compare the times. The totals added them all, so wins and losses looked larger than they were.
+- API: `/api/v1/bets` takes `once=1` (the first bet on each model, match and statistic) and `safe=1` (only bets labelled safer). Without them the answer is as before.
+  `safe` is applied first, so with both the first bet that was labelled safer is kept. Placed and graded bets are not changed.
+- Page: "Ett spel per rad" is the default, "Alla spel" shows every time. "Bara säkrare" is there for model 218. The choice between one and all is hidden when one time has been picked.
+- Graded bets read through the new code from the production database: 218 28 bets -4.66 units, once 11 bets -1.92; safer only 17 bets +3.64, once 7 bets +2.08. The other model 42 bets +5.19, once 17 bets +0.42.
+  Far too few bets to conclude anything, also about the label.
+- Insight: the bets at bet365 have no label (0 of 24). "Bara säkrare" therefore shows Unibet only, and says so.
+- Tests: Python 1,206 passed, frontend 280 passed, types, lint and build clean, page looked at in 1280 and 374. In a first run with everything at once 7 page tests hit the 5 second limit; all passed when run with fewer at a time.
+- Also checked: Adelaide United - Central Coast Mariners 27 December. Our 3-0 is right for the men. The women of the same clubs played the same day and it ended 2-1.
+- Next: publish on the owner's go-ahead.
+
 ### 2026-12-28 - The three corner leagues are live
 
 Status: `VERIFIED` that they are collected in production, `PARTIAL` for Pinnacle and grading there.
