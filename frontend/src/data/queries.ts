@@ -26,6 +26,7 @@ import {
   type MatchupEvaluationQuery,
   type ResultsQuery,
 } from './api';
+import type { Judge } from '../domain/count-bets';
 
 export function localDateKey(now = new Date()): string {
   const year = now.getFullYear();
@@ -166,8 +167,8 @@ export function useComparison() {
   return useQuery({ queryKey: ['book-comparison'], queryFn: ({ signal }) => fetchComparison(signal), staleTime: 30_000, refetchInterval: 60_000 });
 }
 
-export function useDisagreement(query: Bet365Query) {
-  return useQuery({ queryKey: ['disagreement-bets', query], queryFn: ({ signal }) => fetchDisagreement(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
+export function useDisagreement(judge: Judge, query: Bet365Query) {
+  return useQuery({ queryKey: ['disagreement-bets', judge, query], queryFn: ({ signal }) => fetchDisagreement(judge, query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function usePlusLines(query: PlusQuery) {

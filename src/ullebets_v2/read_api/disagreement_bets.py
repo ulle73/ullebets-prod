@@ -1,4 +1,4 @@
-"""Paper bets of the model that only looks for two bookmakers who disagree. Never added to the bets of 218."""
+"""Paper bets of the two models that only compare bookmakers: Unibet against bet365, and both against Pinnacle. Never added to the bets of 218."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -6,7 +6,7 @@ from typing import Any
 
 from ullebets_v2.ev_model.disagreement_model import NEEDED
 from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary
-from ullebets_v2.storage.collections import DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL
+from ullebets_v2.storage.collections import DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, PINNACLE_RESULTS, PINNACLE_TIPS
 
 GROUPS = {
     "unibet": lambda b: b["book"] == "unibet", "bet365": lambda b: b["book"] == "bet365",
@@ -20,13 +20,14 @@ def _row(tip: dict, result: dict | None, now: datetime) -> dict:
     row = _bet({**tip, "bet": {**bet, "expected": None, "market_expected": None}}, result, now)
     row = {k: v for k, v in row.items() if k not in ("model", "expected", "marketExpected", "safeEv")}
     return {**row, "book": bet["book"], "against": bet["against"], "fairOdds": bet["fair_odds"], "otherOdds": bet["other_odds"],
-            "agrees218": bet["agrees_218"], "agreesPinnacle": bet["agrees_pinnacle"]}
+            "agrees218": bet["agrees_218"], "agreesPinnacle": bet.get("agrees_pinnacle")}
 
 
-def read_disagreement_bets(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+def read_disagreement_bets(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None,
+                           source: str = DISAGREEMENT_TIPS, target: str = DISAGREEMENT_RESULTS) -> dict[str, Any]:
     now = now or datetime.now(UTC)
-    results = {r["_id"]: r for r in database[DISAGREEMENT_RESULTS].find({}, {"counts": 0})}
-    tips = [t for t in database[DISAGREEMENT_TIPS].find({}, {"lines": 0, "options": 0}) if stat is None or t["stat_key"] == stat]
+    results = {r["_id"]: r for r in database[target].find({}, {"counts": 0})}
+    tips = [t for t in database[source].find({}, {"lines": 0, "options": 0}) if stat is None or t["stat_key"] == stat]
     bets = [_row(t, results.get(t["_id"]), now) for t in tips if t.get("bet")]
     order = lambda b: (b["startTime"], b["matchKey"], b["stat"])  # noqa: E731
     settled = sorted((b for b in bets if b["profit"] is not None), key=order, reverse=True)
@@ -41,3 +42,7 @@ def read_disagreement_bets(database: Any, *, stat: str | None = None, status: st
     return {"generatedAt": _iso(now), "needed": NEEDED, "judged": len({t["match_key"] for t in tips}), "summary": _summary(bets),
             "groups": {name: _summary([b for b in bets if test(b)]) for name, test in GROUPS.items()}, "curve": _curve(settled),
             "counts": {"pending": len(pending), "settled": len(settled)}, "bets": shown, "hasMore": len(rows) > limit}
+
+
+def read_pinnacle_bets(database: Any, **query) -> dict[str, Any]:
+    return read_disagreement_bets(database, source=PINNACLE_TIPS, target=PINNACLE_RESULTS, **query)

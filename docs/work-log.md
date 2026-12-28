@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - Pinnacle as the judge of corner odds, a model of its own
+
+**Status.** `VERIFIED` by tests and read only against real odds. Published on 28 December with the owner's yes. Whether it wins is `UNPROVEN`: no decision is stored and nothing is graded.
+
+- What each source has: Unibet over on shots and both sides on corners, bet365 both sides on shots and corners, Pinnacle corners and goals but no shots, Betfair result and goals only.
+  So Pinnacle can judge corners, and Betfair can judge none of what we bet on. Pinnacle's margin on stored corner odds is 6.0 %.
+- `ev_model/pinnacle_model.py` holds the rule, written before the first decision, no result looked at: a paper bet when Unibet or bet365 pays at least 2 % more than the corner bet is worth at Pinnacle's
+  odds without its margin. Odds 1.5 to 4, same line, 36 hours to 1 hour before kickoff, both read at most 60 minutes apart. The first bet stands, at most one per match and bookmaker.
+- Changed before the start because of coverage, not results: on stored odds only 9 matches could be compared and gave 1 bet. Of 26 matches with Pinnacle corners in the window, 14 had Unibet read
+  more than 30 minutes apart and 8 not at all. So `collect_other_books.py` now reads Unibet beside Pinnacle for matches 18 to 36 hours away that Unibet has not been compared on. No extra calls to paid sources.
+- Tried read only on real odds: Unibet asked for 16 matches, corners for 13, 13 decisions, 4 bets (2.5 to 4.9 %). In that trial Pinnacle's odds could be up to 3 hours old, so the count is only a hint. Nothing was stored.
+- Stored in `pinnacle_tips`, graded into `pinnacle_results` against the last odds of the bookmaker the bet was made at. `/api/v1/bets/pinnacle`, and Pinnacle som domare under Oense bolag.
+  The disagreement model is unchanged.
+- Tests: Python 1,189 passed (250 + 282 + 333 + 272 + 45 + 7), 7 of them new. Frontend 277 passed, 1 new. Types, lint and build clean. Looked at 320, 374 and 1280 px with made-up bets.
+- Next justified test: against the last odds at 100 graded bets, profit at 300.
+
 ### 2026-12-28 - Disagreeing bookmakers as a model of its own
 
 **Status.** `VERIFIED` by tests and read only on stored odds. Published on 28 December with the owner's yes. Whether it wins is `UNPROVEN`: no decision is stored and nothing is graded.

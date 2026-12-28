@@ -38,6 +38,15 @@ describe('the model of bookmakers who disagree', () => {
     expect(screen.getByRole('row', { name: /Spel hos Unibet/ })).toHaveTextContent('1 av 1');
   });
 
+  it('has a model of its own for corners with Pinnacle as the judge', async () => {
+    renderApp('/spel?visa=oense&domare=pinnacle&typ=totalShots', { '/api/v1/bets/pinnacle': data({ bets: [{ ...bet, against: 'pinnacle' }] }), '/api/v1/bets/disagreement': data({ bets: [] }) });
+    expect(await screen.findByRole('article', { name: 'Över 5,5 hörnor, Arsenal' })).toHaveTextContent('Rätt odds enligt Pinnacle1,94');
+    expect(screen.getByRole('heading', { name: 'Pinnacle som domare' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Modell 218 håller med/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Pinnacle håller med/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Skott på mål')).not.toBeInTheDocument();
+  });
+
   it('says when there is nothing yet', async () => {
     renderApp('/spel?visa=oense', { '/api/v1/bets/disagreement': data({ bets: [], judged: 0, summary: none }) });
     expect(await screen.findByText('Inga kommande spel just nu')).toBeInTheDocument();

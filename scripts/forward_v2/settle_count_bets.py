@@ -21,7 +21,7 @@ from ullebets_v2.settlement.common import (
 )
 from ullebets_v2.storage.collections import (
     BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
-    OTHER_BOOK_LINKS, OTHER_BOOK_PRICES,
+    OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
 
@@ -148,6 +148,7 @@ def main() -> None:
     now = datetime.now(UTC)
     print(json.dumps({**settle(db, now, dry_run=args.dry_run), "bet365": settle_bet365(db, now, dry_run=args.dry_run),
                       "disagreement": settle_bet365(db, now, dry_run=args.dry_run, source=DISAGREEMENT_TIPS, target=DISAGREEMENT_RESULTS),
+                      "pinnacle": settle_bet365(db, now, dry_run=args.dry_run, source=PINNACLE_TIPS, target=PINNACLE_RESULTS),
                       "comparison": settle_comparison(db, now, dry_run=args.dry_run)}))
 
 

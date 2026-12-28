@@ -50,6 +50,8 @@ BET365_RESULTS = "bet365_results"
 BOOK_COMPARISONS = "book_comparisons"
 DISAGREEMENT_TIPS = "disagreement_tips"
 DISAGREEMENT_RESULTS = "disagreement_results"
+PINNACLE_TIPS = "pinnacle_tips"
+PINNACLE_RESULTS = "pinnacle_results"
 MODEL_SNAPSHOTS = "model_snapshots"
 EV_MODEL_SCORES = "ev_model_scores"
 ADAPTIVE_EV_MODELS = "adaptive_ev_models"
@@ -118,6 +120,8 @@ CANONICAL_COLLECTION_NAMES = (
     BOOK_COMPARISONS,
     DISAGREEMENT_TIPS,
     DISAGREEMENT_RESULTS,
+    PINNACLE_TIPS,
+    PINNACLE_RESULTS,
     MODEL_SNAPSHOTS,
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,

@@ -48,6 +48,8 @@ from ullebets_v2.storage.collections import (
     BOOK_COMPARISONS,
     DISAGREEMENT_RESULTS,
     DISAGREEMENT_TIPS,
+    PINNACLE_RESULTS,
+    PINNACLE_TIPS,
     BET365_TIPS,
     PARITY_REPORTS,
     PREDICTION_EXPORTS,
@@ -560,6 +562,14 @@ def build_core_index_plan() -> list[dict[str, Any]]:
         {"collection": DISAGREEMENT_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}]},
         {
             "collection": DISAGREEMENT_TIPS,
+            "indexes": [
+                {"keys": [("match_key", 1)], "name": "match_key"},
+                {"keys": [("match_start_time", 1)], "name": "match_start_time"},
+            ],
+        },
+        {"collection": PINNACLE_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}]},
+        {
+            "collection": PINNACLE_TIPS,
             "indexes": [
                 {"keys": [("match_key", 1)], "name": "match_key"},
                 {"keys": [("match_start_time", 1)], "name": "match_start_time"},

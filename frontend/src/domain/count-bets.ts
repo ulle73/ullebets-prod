@@ -79,10 +79,12 @@ export interface CompareResponse { generatedAt: string; graded: number; needed: 
 
 /** A bet where one bookmaker pays more than the other thinks it is worth. No forecast of ours is behind it. */
 export interface DisagreementBet extends Omit<CountBet, 'model' | 'expected' | 'marketExpected' | 'safeEv'> {
-  book: Bookmaker; against: Bookmaker; /** What the other one's odds would be without its fee. */ fairOdds: number; otherOdds: number;
+  book: Bookmaker; /** Whose odds say what the bet is worth. */ against: Bookmaker | 'pinnacle'; /** What the other one's odds would be without its fee. */ fairOdds: number; otherOdds: number;
   /** null when they have no opinion on the line. */ agrees218: boolean | null; agreesPinnacle: boolean | null;
 }
 export type DisagreementGroup = Bookmaker | 'with218' | 'without218' | 'withPinnacle' | 'withoutPinnacle';
+/** Who decides what a bet is worth: Unibet and bet365 each other, or Pinnacle both of them. */
+export type Judge = 'each' | 'pinnacle';
 /** judged: matches where both bookmakers' odds have been set against each other, with or without a bet. */
 export interface DisagreementResponse {
   generatedAt: string; needed: number; judged: number; summary: CountSummary; groups: Record<DisagreementGroup, CountSummary>; curve: CountBetsResponse['curve'];
