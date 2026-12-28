@@ -292,3 +292,4 @@
 .compare-read { margin:0; padding:10px 18px 14px; border-top:1px solid var(--color-border); }
 .bet-table .compare-nearest { white-space:normal; }
 .compare-nearest span { display:block; margin-top:2px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
+.apart-votes { display:flex; flex-wrap:wrap; gap:6px; }

@@ -44,7 +44,7 @@ import zlib
 from ullebets_v2.odds.other_books_format import from_bet365, from_betfair, from_oddspapi, from_pinnacle, same_team
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
-    BET365_TIPS, COUNT_TIPS, FIXTURES_CANONICAL, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
+    BET365_TIPS, COUNT_TIPS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
 )
 
 ODDSPAPI, PINNACLE, BET365, BETFAIR = "oddspapi", "pinnacle", "bet365", "betfair"
@@ -375,7 +375,7 @@ def _late(db, bet365: Source | Accounts, links: list[dict], now: datetime) -> li
         return []
     where = {"match_key": {"$in": sorted(soon)}}
     read = {(r["match_key"], r["moment"]) for r in db[OTHER_BOOK_PRICES].find({**where, "book": BET365, "moment": {"$in": ["now", "late"]}}, {"match_key": 1, "moment": 1})}
-    bets = {r["match_key"] for name in (COUNT_TIPS, OTHER_BOOK_TIPS, BET365_TIPS)
+    bets = {r["match_key"] for name in (COUNT_TIPS, OTHER_BOOK_TIPS, BET365_TIPS, DISAGREEMENT_TIPS)
             for r in db[name].find({**where, "bet": {"$ne": None}, "stat_key": {"$in": ["shotsOnGoal", "totalShots"]}}, {"match_key": 1})}
     due = [r for k, r in soon.items() if r["start_time"] - now <= LATE[1] and (k, "late") not in read]
     later, rows = sum(soon[k]["start_time"] - now > LATE[1] for k in bets), []

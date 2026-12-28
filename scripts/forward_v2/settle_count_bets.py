@@ -20,7 +20,7 @@ from ullebets_v2.settlement.common import (
     build_result_lookup, build_stat_scope_lookup, build_stats_lookup, resolve_actual_context,
 )
 from ullebets_v2.storage.collections import (
-    BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, COUNT_RESULTS, COUNT_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
+    BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
     OTHER_BOOK_LINKS, OTHER_BOOK_PRICES,
 )
 from ullebets_v2.storage.mongo import get_database
@@ -79,12 +79,14 @@ def late_odds(bet, stat, readings):
     return None
 
 
-def settle_bet365(db, now, *, dry_run):
-    """The paper bets at bet365, in a collection of their own so that they never enter the figures of 218 at Unibet."""
-    tips = list(db[BET365_TIPS].find({"match_start_time": {"$gte": now - timedelta(days=45), "$lte": now - timedelta(hours=3)}}, {"quotes": 0}))
+def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS):
+    """The paper bets at bet365, in a collection of their own so that they never enter the figures of 218 at Unibet.
+
+    source, target: the bets where the bookmakers disagree are graded the same way. Those say at which bookmaker they were made."""
+    tips = list(db[source].find({"match_start_time": {"$gte": now - timedelta(days=45), "$lte": now - timedelta(hours=3)}}, {"quotes": 0}))
     done, graded = set(), []
     for i in range(0, len(tips), 200):
-        done |= {r["_id"] for r in db[BET365_RESULTS].find({"_id": {"$in": [t["_id"] for t in tips[i:i + 200]]}}, {"_id": 1})}
+        done |= {r["_id"] for r in db[target].find({"_id": {"$in": [t["_id"] for t in tips[i:i + 200]]}}, {"_id": 1})}
     waiting = [t for t in tips if t["_id"] not in done]
     keys = sorted({t["match_key"] for t in waiting})
     for i in range(0, len(keys), 50):
@@ -92,11 +94,19 @@ def settle_bet365(db, now, *, dry_run):
         late = list(db[OTHER_BOOK_PRICES].find({**where, "book": "bet365", "moment": "late"}, {"_id": 0}))
         found = results(part, list(db[MATCH_RESULTS_CANONICAL].find(where, {"_id": 0})),
                         list(db[MATCH_STATS_CANONICAL].find({**where, "period": "ALL", "stat_key": {"$in": sorted({t["stat_key"] for t in part})}}, {"_id": 0})), now)
-        bets = {t["_id"]: t.get("bet") for t in part}
-        graded += [{**r, "closing_odds": late_odds(bets[r["_id"]], r["stat_key"], [p for p in late if p["match_key"] == r["match_key"]]) if bets[r["_id"]] else None} for r in found]
+        by_id = {t["_id"]: t for t in part}
+        for r in found:
+            tip = by_id[r["_id"]]
+            bet, start = tip.get("bet"), tip["match_start_time"]
+            if bet and bet.get("book") == "unibet":
+                last = closing_odds(tip, list(db[MARKET_SNAPSHOTS].find({"match_key": r["match_key"], "period": "ALL", "snapshot_time": {
+                    "$gte": start - timedelta(minutes=LAST[1]), "$lte": start - timedelta(minutes=LAST[0])}}, {"_id": 0})), excluded_market)
+            else:
+                last = late_odds(bet, r["stat_key"], [p for p in late if p["match_key"] == r["match_key"]]) if bet else None
+            graded.append({**r, "closing_odds": last})
     if not dry_run:
         for row in graded:
-            db[BET365_RESULTS].update_one({"_id": row["_id"]}, {"$setOnInsert": {k: v for k, v in row.items() if k != "_id"}}, upsert=True)
+            db[target].update_one({"_id": row["_id"]}, {"$setOnInsert": {k: v for k, v in row.items() if k != "_id"}}, upsert=True)
     return dict(waiting=len(waiting), graded=len(graded), bets=sum(r["won"] is not None for r in graded), dry_run=dry_run)
 
 
@@ -137,6 +147,7 @@ def main() -> None:
     db = get_database(config)
     now = datetime.now(UTC)
     print(json.dumps({**settle(db, now, dry_run=args.dry_run), "bet365": settle_bet365(db, now, dry_run=args.dry_run),
+                      "disagreement": settle_bet365(db, now, dry_run=args.dry_run, source=DISAGREEMENT_TIPS, target=DISAGREEMENT_RESULTS),
                       "comparison": settle_comparison(db, now, dry_run=args.dry_run)}))
 
 

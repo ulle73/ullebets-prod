@@ -27,6 +27,7 @@ from ullebets_v2.read_api.service import (
 )
 from ullebets_v2.read_api.bet365_bets import read_bet365_bets
 from ullebets_v2.read_api.book_comparison import read_book_comparison
+from ullebets_v2.read_api.disagreement_bets import read_disagreement_bets
 from ullebets_v2.read_api.count_bets import read_count_bets
 from ullebets_v2.read_api.drilldowns import read_league, read_team
 from ullebets_v2.read_api.formula_performance import read_formula_performance
@@ -209,6 +210,13 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
         )
     if normalized_path == "/api/v1/bets/compare":
         return HTTPStatus.OK, read_book_comparison(database)
+    if normalized_path == "/api/v1/bets/disagreement":
+        return HTTPStatus.OK, read_disagreement_bets(
+            database,
+            stat=_first(query, "stat"),
+            status=_first(query, "status"),
+            limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
+        )
     if normalized_path == "/api/v1/bets/bet365":
         return HTTPStatus.OK, read_bet365_bets(
             database,

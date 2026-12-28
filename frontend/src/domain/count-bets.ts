@@ -77,6 +77,18 @@ export interface ComparedStat {
 }
 export interface CompareResponse { generatedAt: string; graded: number; needed: number; table: ComparedStat[]; matches: ComparedMatch[]; }
 
+/** A bet where one bookmaker pays more than the other thinks it is worth. No forecast of ours is behind it. */
+export interface DisagreementBet extends Omit<CountBet, 'model' | 'expected' | 'marketExpected' | 'safeEv'> {
+  book: Bookmaker; against: Bookmaker; /** What the other one's odds would be without its fee. */ fairOdds: number; otherOdds: number;
+  /** null when they have no opinion on the line. */ agrees218: boolean | null; agreesPinnacle: boolean | null;
+}
+export type DisagreementGroup = Bookmaker | 'with218' | 'without218' | 'withPinnacle' | 'withoutPinnacle';
+/** judged: matches where both bookmakers' odds have been set against each other, with or without a bet. */
+export interface DisagreementResponse {
+  generatedAt: string; needed: number; judged: number; summary: CountSummary; groups: Record<DisagreementGroup, CountSummary>; curve: CountBetsResponse['curve'];
+  counts: { pending: number; settled: number }; bets: DisagreementBet[]; hasMore: boolean;
+}
+
 /** Odds from the first number up to, but not including, the second. The last one includes 4. */
 export type OddsSpan = 'low' | 'middle' | 'high';
 export const spanNames: Record<OddsSpan, string> = { low: '1,50–2', middle: '2–3', high: '3–4' };
@@ -164,4 +176,4 @@ export function betTitle(bet: Picked): string {
 }
 
 export const matchName = (bet: Pick<CountBet, 'homeTeamName' | 'awayTeamName'>) => `${bet.homeTeamName ?? 'Hemmalag'} – ${bet.awayTeamName ?? 'Bortalag'}`;
-export const outcome = (bet: CountBet) => `${bet.actual} ${bet.stat === 'cornerKicks' ? (bet.actual === 1 ? 'hörna' : 'hörnor') : statNames[bet.stat].toLowerCase()}`;
+export const outcome = (bet: Pick<CountBet, 'actual' | 'stat'>) => `${bet.actual} ${bet.stat === 'cornerKicks' ? (bet.actual === 1 ? 'hörna' : 'hörnor') : statNames[bet.stat].toLowerCase()}`;

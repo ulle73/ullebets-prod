@@ -12,16 +12,18 @@ from ullebets_v2.storage.collections import (
 )
 
 
-def load_pairs(database: Any, keys: list[str]) -> list[dict]:
-    """Every pair of readings of these matches."""
+def load_pairs(database: Any, keys: list[str], extra: list[dict] = (), extra_tips: list[dict] = ()) -> list[dict]:
+    """Every pair of readings of these matches. extra: readings and decisions of a run that has not stored them."""
     if not keys:
         return []
     where = {"match_key": {"$in": keys}}
     readings = list(database[OTHER_BOOK_PRICES].find({**where, "book": "bet365", "moment": {"$in": ["now", "late"]}}, {"_id": 0}))
+    readings += [r for r in extra if r["match_key"] in keys and r["book"] == "bet365" and r["moment"] in ("now", "late")]
     read = sorted({r["match_key"] for r in readings})
     if not read:
         return []
     tips = list(database[OTHER_BOOK_TIPS].find({"match_key": {"$in": read}}, {"match_key": 1, "stat_key": 1, "observed_at": 1, "markets": 1, "base.quotes": 1}))
+    tips += [t for t in extra_tips if t["match_key"] in read]
     times = [utc(r["fetched_at"]) for r in readings]
     snapshots = database[MARKET_SNAPSHOTS].find({"match_key": {"$in": read}, "period": "ALL", "snapshot_time": {"$gte": min(times) - NEAR, "$lte": max(times) + NEAR}},
                                                 {"_id": 0, "raw_payload_hash": 0})

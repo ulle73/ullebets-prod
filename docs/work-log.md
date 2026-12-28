@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - Disagreeing bookmakers as a model of its own
+
+**Status.** `VERIFIED` by tests and read only on stored odds. Published on 28 December with the owner's yes. Whether it wins is `UNPROVEN`: no decision is stored and nothing is graded.
+
+- `ev_model/disagreement_model.py` holds the rule, written before the first decision. The odds of two coming matches had been looked at, no result had.
+  A paper bet is made when Unibet or bet365 pays at least 2 % more than the bet is worth at the other one's odds without its fee. Odds 1.5 to 4, half lines, at most one per match and statistic,
+  the day before, both read at most 30 minutes apart. No forecast of ours decides anything.
+- Unibet sells no under on shots, so its fee is unknown there: on shots the model can only bet at Unibet. On corners it bets at both.
+- Stored beside each bet, never deciding it: whether 218 and, on corners, Pinnacle agree.
+- `collect_other_books.py` stores decisions in `disagreement_tips`, also those without a bet. `settle_count_bets.py` grades them into `disagreement_results` against the last odds of the bookmaker
+  the bet was made at. No extra calls. `/api/v1/bets/disagreement` and the view Oense bolag on the bets page show them apart from 218.
+- Read only on the 6 matches with odds from the day before: 14 of 14 pairs read within 30 minutes, 3 bets (4.0, 14.4 and 6.9 %). They are not counted or backfilled.
+- Tests: Python 1,182 passed (250 + 282 + 333 + 272 + 45), 10 of them new. Frontend 276 passed, 3 of them new. Types, lint and build clean. Looked at 320, 374 and 1280 px with made-up bets.
+- Next justified test: read the model at 300 graded bets, first against the last odds, then profit and the groups with and without a vote.
+
 ### 2026-12-28 - Every match read at bet365, the day before and close to kickoff
 
 **Status.** `VERIFIED` by tests and a simulated week. Published on 28 December with the owner's yes. `UNPROVEN` live: no run had been made with all accounts when it was published.
