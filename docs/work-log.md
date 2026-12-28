@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-28 - 218 told about the weather and new coaches, a model of its own
 
-Status: `VERIFIED` by tests and a dry run on real matches. Not published. Whether it wins is `UNPROVEN`: nothing is stored or graded.
+Status: `VERIFIED` by tests and a dry run on real matches. Published as `cbd3cd7` with the owner's yes 2026-12-28 14:17 UTC. Whether it wins is `UNPROVEN`: nothing is graded.
 
 Objective: the owner wants the ideas from tests 373 (weather) and 374 (new coach) as a paper model beside the others. 218 and every other model are untouched.
 
@@ -35,7 +35,7 @@ Objective: the owner wants the ideas from tests 373 (weather) and 374 (new coach
 - FAILED and corrected: 12 of 16 matches first got no decision, because the shared reader calls a match detail missing until a referee is named. `fetch_venue` in `lineups.py` waits only for the stadium. `fetch_details` for the referees is unchanged.
 - Bets on odds older than 30 minutes are marked as added afterwards and never count towards the 300. All decisions for 29 December would be such.
 - Tests: 1,261 Python tests (310 + 269 + 316 + 340 + 26), 23 of them new. 293 frontend tests, 5 of them new. Types, lint and build pass. The read API starts without numpy, pandas and scipy. Looked at 320, 375 and 1280 px with partly made-up results.
-- When published: the nightly model must exist first, else the placing step fails (after everything else in that job is stored). Start the average job by hand once.
+- After publishing the average job was started by hand (run 52313355025: `conditions_v1:2026-12-28`, 290 teams, and the first `lineup_v1` model, 170 teams), then the job for other bookmakers (run 52314617609): 28 decisions and 10 bets for 29 December, the same as in the dry run, all marked as added afterwards. API and view seen live.
 - Next justified test: whose count was nearer, per statistic, at 100 graded matches, and profit at 300 bets.
 
 ### 2026-12-28 - 218 at the bookmaker that pays most, a model of its own
