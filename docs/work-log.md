@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-28 - The bets at bet365 are labelled safer or weak too
 
-Status: `VERIFIED` locally against the real database, not published yet.
+Status: `VERIFIED` in production for the label on the page, `UNPROVEN` for what it is worth.
 
 Objective: the same label at bet365 as at Unibet, ordered by the owner. No decision, odds or stake is changed.
 
@@ -30,7 +30,8 @@ Objective: the same label at bet365 as at Unibet, ordered by the owner. No decis
 - `/api/v1/bets/bet365` takes `safe=1`, and "Bara säkrare" on the page now covers both bookmakers.
 - The table of safer and weak results on the model page is still Unibet only.
 - Tests: Python 1,207 passed, frontend 280 passed, types, lint and build clean, page looked at in 1280 and 374.
-- Unproven: that the label means anything at bet365. Next: publish on the owner's go-ahead, then read it with the first graded bets.
+- Unproven: that the label means anything at bet365. Next: read it with the first graded bets.
+- Published with the owner's go-ahead: `ca095f2` on `main`, Vercel success at 09:32 UTC, pages and bet routes 200, all 24 bets labelled live and 19 shown as safer.
 
 ### 2026-12-28 - Every bet can be counted once, and the safer ones shown alone
 
