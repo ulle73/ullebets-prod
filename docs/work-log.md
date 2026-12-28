@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-28 - Health check of every job and model: five teams never got odds from Unibet
 
-Status: `FAILED` found and corrected, not published. The rest of the check is `VERIFIED` read only.
+Status: `VERIFIED`. The fault was found, corrected and published as `df9a6b6` with the owner's yes 2026-12-28 15:32 UTC. The rest of the check was read only.
 
 Objective: the owner asked whether all models and automatic readings work and are stable.
 
@@ -33,7 +33,9 @@ Objective: the owner asked whether all models and automatic readings work and ar
 - The alarm now looks 18 hours ahead too, so a match without odds is reported while it can still be saved.
 - One failed step in the job for other bookmakers or in the nightly average job stopped the ones after it: a weather service that is down would have stopped Lås vinsten. Each step now runs anyway and the run still ends in red. Tested by running the real command with a step that breaks.
 - Tests: 1,283 Python tests (330 + 269 + 316 + 342 + 26), 4 of them new. The page is not touched.
-- The odds of the four matches on 26 December cannot be recovered. Next: see that the three matches on 29 December get odds in the first run after publishing.
+- The odds of the four matches on 26 December cannot be recovered. The first run after publishing (52326934236) gave the three matches on 29 December 35, 34 and 32 prices, and 218 bets on shots on goal in two of them.
+- The job for other bookmakers then started by itself with the new order of steps (run 52327215011) and ended in green. Lås vinsten placed 2 bets, its first that are not marked as added afterwards. The alarm says ok.
+- Next justified check: the late readings at bet365 and the grading of all models after the matches on 29 December.
 
 ### 2026-12-28 - Lås vinsten: one side early, the other when the price has moved, a model of its own
 
