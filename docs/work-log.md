@@ -29,6 +29,9 @@ Status: `VERIFIED` that they are collected in production, `PARTIAL` for Pinnacle
 - Pinnacle gave nothing for them in that run, as expected: the match list did not exist when the call was made. The next run is the first that can.
 - The night before it: the two models that compare bookmakers have run by themselves. `disagreement_tips` 9 decisions with 5 bets, one of them placed late by order; `pinnacle_tips` 8 rows, no bet.
   6 matches graded in the comparison of Unibet and bet365.
+- Second run (08:18 UTC) succeeded. Ordinary leagues: 18 decisions and 5 bets where the bookmakers disagree, 21 decisions and the first 4 bets with Pinnacle as the judge.
+  In 3 matches the two models took opposite sides of the same line. bet365 used three accounts in that run, 12 calls for the ordinary leagues and 4 for the new ones.
+  No bet365 corners in the one match asked for in League One and the one in League Two, about 35 hours before kickoff. Pinnacle was not asked: under 110 minutes since the last call.
 - Unproven: a graded bet in these leagues, and bet365 corners in League One and Two.
 
 ### 2026-12-28 - League One, League Two and Primeira Liga, for corners only
