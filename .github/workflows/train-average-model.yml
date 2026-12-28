@@ -29,9 +29,12 @@ jobs:
       run_command: |
         python scripts/forward_v2/train_average_model.py \
           --dry-run
+        # The three below do not need each other. The run still ends in red if one fails.
+        failed=0
         python scripts/forward_v2/measure_proof.py \
-          --dry-run
+          --dry-run || failed=1
         python scripts/forward_v2/train_lineup_model.py \
-          --dry-run
+          --dry-run || failed=1
         python scripts/forward_v2/train_conditions_model.py \
-          --dry-run
+          --dry-run || failed=1
+        exit $failed

@@ -25,6 +25,8 @@ LAST_PRICE = (4.5, 30.5)
 # A finished match gets this long for statistics to arrive.
 RESULT_GRACE = timedelta(hours=8)
 WINDOW = timedelta(hours=36)
+# The odds a day before kickoff are read by then, so a match without any can still be saved.
+AHEAD = timedelta(hours=18)
 # Every match in bet365's leagues is read from this day on, so one without any reading is a fault.
 BET365_FROM = datetime(2026, 12, 29, tzinfo=UTC)
 NOT_PLAYED = {"postponed", "cancelled", "canceled", "abandoned"}
@@ -51,7 +53,7 @@ def _jobs(database, now):
 
 def _matches(database, now):
     fixtures = [row for row in database["fixtures_canonical"].find(
-        {"start_time": {"$gte": now - WINDOW, "$lte": now}},
+        {"start_time": {"$gte": now - WINDOW, "$lte": now + AHEAD}},
         {"_id": 0, "match_key": 1, "start_time": 1, "status_type": 1, "home_team_name": 1, "away_team_name": 1, "league_key": 1},
     ) if row.get("status_type") not in NOT_PLAYED]
     keys = [row["match_key"] for row in fixtures]
@@ -80,9 +82,9 @@ def _matches(database, now):
         missing = []
         if not before:
             missing.append("odds")
-        elif not any(LAST_PRICE[0] <= minutes <= LAST_PRICE[1] for minutes in before):
+        elif start <= now and not any(LAST_PRICE[0] <= minutes <= LAST_PRICE[1] for minutes in before):
             missing.append("last_price")
-        if start >= BET365_FROM and row.get("league_key") in BET365_LEAGUES and key not in at_bet365:
+        if BET365_FROM <= start <= now and row.get("league_key") in BET365_LEAGUES and key not in at_bet365:
             missing.append("bet365")
         if now - start >= RESULT_GRACE:
             if not result_is_finished(results.get(key) or {}):

@@ -41,10 +41,13 @@ jobs:
       checkout_legacy_repo: false
       dry_run: ${{ inputs.dry_run || false }}
       run_command: |
+        # Each step runs even if one before it failed, such as a weather service that is down. The run still ends in red.
+        failed=0
         python scripts/forward_v2/collect_other_books.py \
-          --dry-run
-        python scripts/forward_v2/report_other_books.py
+          --dry-run || failed=1
+        python scripts/forward_v2/report_other_books.py || failed=1
         python scripts/forward_v2/place_conditions.py \
-          --dry-run
+          --dry-run || failed=1
         python scripts/forward_v2/place_locks.py \
-          --dry-run
+          --dry-run || failed=1
+        exit $failed

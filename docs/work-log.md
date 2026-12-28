@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - Health check of every job and model: five teams never got odds from Unibet
+
+Status: `FAILED` found and corrected, not published. The rest of the check is `VERIFIED` read only.
+
+Objective: the owner asked whether all models and automatic readings work and are stable.
+
+- Jobs: 400 runs since 25 December 21:40 UTC, 4 failed, all of them the average job on 26 December between 01:25 and 09:10 UTC. Every one since then succeeded. All 26 job names in the database succeeded every time in the last 48 hours. The alarm says ok.
+- All four trained models are from today. No bet waits for grading more than 6 hours after its match. All 26 matches of 26 to 28 December have results and statistics. All 17 matches of the next two days have a number at bet365, 16 have odds there.
+- `UNPROVEN`: the starting eleven model has made no decision yet, and bet365, best price, weather and lock have no graded bet.
+- FAILED: 7 Championship matches (four on 26 December, three on 29 December) never got odds from Unibet. The job reads Unibet's list in Swedish, where the teams are called Stoke, Preston, QPR and Swansea. Bristol City met one of them every time. The alarm warned on 26 December (issue 4) and closed itself when the matches had left its window, so nobody corrected the cause.
+- Corrected in `odds/aliases.py`, with Racing Santander as well, which would have cost Real Racing Club - Athletic Club on 3 January. With the names all 81 matches of the next nine days are found in Unibet's real lists, 8 more than before.
+- The alarm now looks 18 hours ahead too, so a match without odds is reported while it can still be saved.
+- One failed step in the job for other bookmakers or in the nightly average job stopped the ones after it: a weather service that is down would have stopped Lås vinsten. Each step now runs anyway and the run still ends in red. Tested by running the real command with a step that breaks.
+- Tests: 1,283 Python tests (330 + 269 + 316 + 342 + 26), 4 of them new. The page is not touched.
+- The odds of the four matches on 26 December cannot be recovered. Next: see that the three matches on 29 December get odds in the first run after publishing.
+
 ### 2026-12-28 - Lås vinsten: one side early, the other when the price has moved, a model of its own
 
 Status: `VERIFIED` by tests and live. Published as `155c8b6` with the owner's yes 2026-12-28 15:16 UTC. Whether it wins is `UNPROVEN`: nothing is graded.

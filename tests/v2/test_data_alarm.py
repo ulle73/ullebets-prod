@@ -56,6 +56,13 @@ def test_each_gap_is_reported():
     assert missing(stats=STATS[:2]) == ["statistics"]
 
 
+def test_a_coming_match_without_odds_is_reported_while_it_can_be_saved():
+    soon, later = NOW + timedelta(hours=17), NOW + timedelta(hours=19)
+    assert missing(start=soon, minutes=(), stats=(), final=False) == ["odds"]
+    # The last price, the reading at bet365 and the result do not exist yet.
+    assert missing(start=soon, minutes=(1500,), stats=(), final=False) == missing(start=later, minutes=(), stats=(), final=False) == []
+
+
 def test_a_match_never_read_at_bet365_is_reported():
     def gap(start, league="premier-league", read=False):
         db = database(start=start)

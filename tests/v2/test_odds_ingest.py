@@ -952,3 +952,17 @@ def test_verified_team_aliases_still_require_the_exact_opponent_and_window():
         assert find_unibet_event_for_match(match=match, list_view_events=[event], support_docs={}).event_id == "123"
         for changes in ({"homeName": "Wrong"}, {"start": "2026-12-22T13:00:00Z"}):
             assert not find_unibet_event_for_match(match=match, list_view_events=[{**event, **changes}], support_docs={})
+
+
+def test_the_short_swedish_names_at_unibet_find_their_matches() -> None:
+    # Unibet's own list 2026-12-28. Five teams never got any odds, since the list in Swedish uses other names than the one in English.
+    start = "2026-12-29T19:45:00Z"
+    for home, away, there_home, there_away in (
+        ("Swansea City", "Queens Park Rangers", "Swansea", "QPR"), ("Bristol City", "Stoke City", "Bristol City", "Stoke"),
+        ("West Bromwich Albion", "Preston North End", "West Bromwich", "Preston"), ("Real Racing Club", "Athletic Club", "Racing Santander", "Athletic Bilbao"),
+    ):
+        event = {"id": 7, "homeName": there_home, "awayName": there_away, "start": start}
+        match = {"home_team_name": home, "away_team_name": away, "start_time": start}
+        found = find_unibet_event_for_match(match=match, list_view_events=[event], support_docs={})
+        assert found and found.event_id == "7" and not found.source_reversed
+        assert find_unibet_event_for_match(match={**match, "away_team_name": "Bristol Rovers"}, list_view_events=[event], support_docs={}) is None

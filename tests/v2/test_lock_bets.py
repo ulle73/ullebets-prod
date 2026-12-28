@@ -1,8 +1,12 @@
 from datetime import timedelta
 from http import HTTPStatus
+import os
 from pathlib import Path
+import shutil
+import subprocess
 
 import pytest
+import yaml
 
 pytest.importorskip("pandas")
 
@@ -10,6 +14,7 @@ from scripts.forward_v2 import place_locks as job
 from scripts.forward_v2.settle_count_bets import settle_locks
 from tests.v2.test_bet365_bets import Table
 from tests.v2.test_other_books import KEY, NOW, START, Database, fixture
+from ullebets_v2.automation import render_workflow_command
 from ullebets_v2.ev_model import lock_model as lm
 from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.odds.lock_readings import load_readings
@@ -24,6 +29,8 @@ STAT = "shotsOnGoal"
 HOUR = timedelta(hours=1)
 BET = dict(scope="home", side="over", line=4.5, book="unibet", odds=2.2, probability=.5, ev=.1, expected=5., market_expected=4.6, spread=1.2)
 AFTER = START + 5 * HOUR
+GIT_BASH = Path("C:/Program Files/Git/bin/bash.exe")
+BASH = str(GIT_BASH) if os.name == "nt" and GIT_BASH.exists() else shutil.which("bash")
 
 
 def quote(line, odds, under=None, mean=5., market=4.6, scope="home"):
@@ -203,3 +210,17 @@ def test_the_collections_the_job_and_the_cache():
     assert {LOCK_TIPS, LOCK_FINDS, LOCK_RESULTS} <= {row["collection"] for row in build_core_index_plan()} and _cache_policy("/api/v1/bets/locks") is not None
     text = (Path(__file__).parents[2] / ".github/workflows/collect-other-books.yml").read_text(encoding="utf-8")
     assert text.index("collect_other_books.py") < text.index("place_locks.py \\\n          --dry-run")
+
+
+@pytest.mark.parametrize("name", ["collect-other-books.yml", "train-average-model.yml"])
+def test_one_failed_step_does_not_stop_the_next_but_ends_in_red(name):
+    workflow = yaml.safe_load((Path(__file__).parents[2] / ".github/workflows" / name).read_text(encoding="utf-8"))
+    command = next(iter(workflow["jobs"].values()))["with"]["run_command"]
+    steps = command[command.index("failed=0"):]
+    for dry in (True, False):
+        text = render_workflow_command(steps, dry_run=dry)
+        assert text.count("|| failed=1") == steps.count("python ") and ("--dry-run" in text) is dry
+        for broken in (r"place_conditions|measure_proof", "nothing"):
+            script = f'python() {{ echo "$1"; [[ ! "$1" =~ {broken} ]]; }}\n{text}'
+            run = subprocess.run([BASH, "-euo", "pipefail", "-c", script], capture_output=True, text=True, timeout=30)
+            assert run.stdout.count(".py") == steps.count("python ") and run.returncode == (broken != "nothing")
