@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - The bets at bet365 are labelled safer or weak too
+
+Status: `VERIFIED` locally against the real database, not published yet.
+
+Objective: the same label at bet365 as at Unibet, ordered by the owner. No decision, odds or stake is changed.
+
+- `average_model.safe_ev` now handles under as well as over. `bet365_model.decide` stores `safe_ev` with every new bet. The bets placed before get it in the read API from their own chance; nothing in the database is rewritten.
+- On the 24 bets there are, that derived number lies at most 0.0002 from the exact one with the model's own spread, and none changes label. 19 safer (12 over, 7 under) and 5 weak (4 over, 1 under). None is graded, so the label was set before any result.
+- `/api/v1/bets/bet365` takes `safe=1`, and "Bara säkrare" on the page now covers both bookmakers.
+- The table of safer and weak results on the model page is still Unibet only.
+- Tests: Python 1,207 passed, frontend 280 passed, types, lint and build clean, page looked at in 1280 and 374.
+- Unproven: that the label means anything at bet365. Next: publish on the owner's go-ahead, then read it with the first graded bets.
+
 ### 2026-12-28 - Every bet can be counted once, and the safer ones shown alone
 
 Status: `VERIFIED` in production.
@@ -35,7 +48,6 @@ Objective: the owner saw the same bet three times on the bets page and asked for
 - Tests: Python 1,206 passed, frontend 280 passed, types, lint and build clean, page looked at in 1280 and 374. In a first run with everything at once 7 page tests hit the 5 second limit; all passed when run with fewer at a time.
 - Also checked: Adelaide United - Central Coast Mariners 27 December. Our 3-0 is right for the men. The women of the same clubs played the same day and it ended 2-1.
 - Published with the owner's go-ahead: `da560c7` on `main`, Vercel success at 09:16 UTC, pages and bet routes 200, and the four combinations give the same numbers live as above.
-- Open: whether the bets at bet365 should be labelled too.
 
 ### 2026-12-28 - The three corner leagues are live
 

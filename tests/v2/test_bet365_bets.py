@@ -5,7 +5,9 @@ import pytest
 
 from scripts.forward_v2.settle_count_bets import settle_bet365
 from tests.v2.test_other_books import NOW, Database, Table as Rows
+from ullebets_v2.ev_model import average_model as am
 from ullebets_v2.ev_model import bet365_model as bm
+from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.read_api.http import dispatch_get
 from ullebets_v2.storage.collections import (
     BET365_RESULTS, BET365_TIPS, COUNT_RESULTS, FIXTURES_CANONICAL, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES,
@@ -54,6 +56,25 @@ def test_a_moved_line_has_no_last_price():
     db = world(late_line=12.5)
     settle_bet365(db, NOW, dry_run=False)
     assert all(r["closing_odds"] is None for r in db[BET365_RESULTS].rows)
+
+
+def test_bets_at_bet365_are_labelled_on_both_sides():
+    base = dict(scope="home", line=13.5, odds=1.9, market_expected=13.4)
+    for side, expected in (("over", 14.6), ("under", 12.3)):
+        chance = over(13.5, expected, 1.3)
+        bet = dict(base, side=side, expected=expected, probability=chance if side == "over" else 1 - chance)
+        bet["ev"] = bet["probability"] * 1.9 - 1
+        exact = am.safe_ev(bet, 1.3)
+        # Between what we think it is worth and what it is worth if bet365 is right.
+        assert am.safe_ev({**bet, "expected": 13.4}, 1.3) < exact < bet["ev"]
+        row = dict(tip("a"), bet=bet)
+        read = lambda **k: dispatch_get(dict(world(), **{BET365_TIPS: Table([row])}), "/api/v1/bets/bet365", k)[1]["bets"]
+        # The first bets were stored without it, and get it from their own chance.
+        assert read()[0]["safeEv"] == pytest.approx(exact, abs=1e-3)
+        bet["safe_ev"] = -.01
+        assert read()[0]["safeEv"] == -.01 and read(safe=["1"]) == []
+        bet["safe_ev"] = .01
+        assert len(read(safe=["1"])) == 1
 
 
 def test_the_page_gets_bet365_apart_with_both_sides():

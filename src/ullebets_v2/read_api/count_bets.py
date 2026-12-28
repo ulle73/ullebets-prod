@@ -8,6 +8,7 @@ from statistics import mean
 from typing import Any
 
 from ullebets_v2.ev_model.average_model import safe_ev
+from ullebets_v2.ev_model.bet365_model import VERSION as AT_BET365
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, STAGES, VERSION, final_decisions, weights, window
 from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.storage.collections import COUNT_MODELS, COUNT_PROOFS, COUNT_RESULTS, COUNT_TIPS
@@ -30,9 +31,10 @@ def _iso(value: datetime) -> str:
 def _safe_ev(tip):
     """What a bet of 218 is worth if we are only three quarters right. The first bets were stored without it, but the spread follows from their chance."""
     bet = tip["bet"]
-    if tip["version"] != AVERAGE or "safe_ev" in bet:
+    if tip["version"] not in (AVERAGE, AT_BET365) or "safe_ev" in bet:
         return bet.get("safe_ev")
-    spread = min((1 + i / 200 for i in range(301)), key=lambda s: abs(over(bet["line"], bet["expected"], s) - bet["probability"]))
+    chance = 1 - bet["probability"] if bet["side"] == "under" else bet["probability"]
+    spread = min((1 + i / 200 for i in range(301)), key=lambda s: abs(over(bet["line"], bet["expected"], s) - chance))
     return safe_ev(bet, spread)
 
 
@@ -90,8 +92,8 @@ def _at(bet, stage):
     return bet["stage"] == stage if stage in ("first", "last") else bet["window"] == stage
 
 
-def _is_safe(bet):
-    """Only 218 at Unibet has the label. A bet without it is not a safe one."""
+def is_safe(bet):
+    """Only the bets of 218 have the label. A bet without it is not a safe one."""
     return (bet["safeEv"] or 0) > 0
 
 
@@ -176,7 +178,7 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
     tips = everything if model == "all" else [t for t in everything if t["version"] == version]
     bets = [_bet(t, results.get(t["_id"]), now) for t in tips if t.get("bet")]
     if safe:
-        bets = [b for b in bets if _is_safe(b)]
+        bets = [b for b in bets if is_safe(b)]
     trained = database[COUNT_MODELS].find_one({"_id": {"$gte": f"{version}:", "$lt": f"{version};"}},
                                             {"cutoff": 1, "fitted_at": 1, "stats": 1}, sort=[("_id", -1)])
     cells = []

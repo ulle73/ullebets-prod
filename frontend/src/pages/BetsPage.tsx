@@ -185,18 +185,17 @@ export function BetsPage() {
   const span = isSpan(rawSpan) ? rawSpan : null;
   const listed = !closing && !plus && !compare && !apart;
   const rawBook = params.get('bolag');
-  const picked = isBook(rawBook) ? rawBook : null;
-  // Only the bets of 218 at Unibet are labelled as safer or weak.
-  const labelled = listed && picked !== 'bet365' && model === 'average_218';
+  // Those two views are about Unibet's odds only.
+  const book = closing || plus ? 'unibet' : isBook(rawBook) ? rawBook : null;
+  // Only 218 labels its bets as safer or weak, and the bets at bet365 are always those of 218.
+  const labelled = listed && (book === 'bet365' || model === 'average_218');
   const safe = labelled && params.get('styrka') === 'sakrare';
-  // Those three views are about Unibet's odds only.
-  const book = closing || plus || safe ? 'unibet' : picked;
   const status = settled ? 'settled' : 'pending';
   // One time has one bet per match and type already, and at bet365 there is only one time.
   const canRepeat = listed && book !== 'bet365' && !stage;
   const once = canRepeat && params.get('spel') !== 'alla';
   const unibet = useCountBets({ stat, stage, model, status, safe: safe ? 1 : null, once: once ? 1 : null, limit });
-  const bet365 = useBet365Bets({ stat, status, limit }, book !== 'unibet');
+  const bet365 = useBet365Bets({ stat, status, safe: safe ? 1 : null, limit }, book !== 'unibet');
   const change = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -221,7 +220,7 @@ export function BetsPage() {
         <p>Modellen spelar 1 enhet på papper varje gång vi hämtar odds och den tycker att oddset är för högt. Inga riktiga pengar.</p>
       </header>
       <div className="bet-filters">
-        {listed && <Choice<Bookmaker | ''> label="Spelbolag" value={picked ?? ''} onChange={(v) => change('bolag', v)} options={[['', 'Båda'], ...books.map((name): [Bookmaker, string] => [name, bookNames[name]])]} />}
+        {listed && <Choice<Bookmaker | ''> label="Spelbolag" value={book ?? ''} onChange={(v) => change('bolag', v)} options={[['', 'Båda'], ...books.map((name): [Bookmaker, string] => [name, bookNames[name]])]} />}
         {listed && book !== 'bet365' && <ModelChoice value={model} onChange={(value) => { setLimit(PAGE); setModel(value); }} />}
         <Choice label="Vad som visas" value={settled ? 'rattade' : closing ? 'stangning' : plus ? 'plus' : compare ? 'jamfor' : apart ? 'oense' : ''} onChange={(v) => change('visa', v)}
           options={[['', `Kommande${counted('pending')}`], ['rattade', `Rättade${counted('settled')}`], ['jamfor', 'Bästa oddset'], ['oense', 'Oense bolag'], ['plus', 'Alla plus\u2011spel'], ['stangning', 'Mot stängningsoddset']]} />
@@ -236,7 +235,6 @@ export function BetsPage() {
           options={[['', 'Alla'], ['totalShots', statNames.totalShots], ['shotsOnGoal', statNames.shotsOnGoal], ...(plus ? [] : [['cornerKicks', statNames.cornerKicks] as [CountStat, string]])]} />}
       </div>
       {book !== 'unibet' && !compare && !apart && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. {book === null && 'Valen av modell och tid gäller bara Unibet. '}Spelen på bet365 är nya och än så länge inte bevisat bra.</p>}
-      {safe && picked === null && <p className="bets-trained">Bara spelen hos Unibet visas nu. Spelen på bet365 är inte märkta som säkrare eller svaga.</p>}
       {apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)

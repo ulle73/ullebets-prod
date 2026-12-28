@@ -26,7 +26,7 @@ export function fetchResults(query:ResultsQuery={},signal?:AbortSignal):Promise<
 export function fetchTeam(teamKey:string,signal?:AbortSignal):Promise<RichTeamResponse>{return getJson(buildApiUrl(`/teams/${encodeURIComponent(teamKey)}`),signal);}
 export interface CountBetsQuery extends ApiQuery { stat:CountStat|null;stage?:CountStage|null;status?:'pending'|'settled';match?:string;model?:CountModel|'all';/** Only bets labelled safer. */ safe?:1|null;/** The first bet on each match and type only. */ once?:1|null;limit:number; }
 export function fetchCountBets(query:CountBetsQuery,signal?:AbortSignal):Promise<CountBetsResponse>{return getJson(buildApiUrl('/bets',query),signal);}
-export interface Bet365Query extends ApiQuery { stat:CountStat|null;status?:'pending'|'settled';match?:string;limit:number; }
+export interface Bet365Query extends ApiQuery { stat:CountStat|null;status?:'pending'|'settled';match?:string;safe?:1|null;limit:number; }
 export function fetchBet365Bets(query:Bet365Query,signal?:AbortSignal):Promise<Bet365Response>{return getJson(buildApiUrl('/bets/bet365',query),signal);}
 export function fetchComparison(signal?:AbortSignal):Promise<CompareResponse>{return getJson(buildApiUrl('/bets/compare'),signal);}
 export function fetchDisagreement(judge:Judge,query:Bet365Query,signal?:AbortSignal):Promise<DisagreementResponse>{return getJson(buildApiUrl(judge==='pinnacle'?'/bets/pinnacle':'/bets/disagreement',query),signal);}

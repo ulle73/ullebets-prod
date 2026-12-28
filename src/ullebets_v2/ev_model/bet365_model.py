@@ -8,6 +8,7 @@ Written on 28 December 2026 before the first decision and before any result had 
   spread    the same when the price is read and when the chance is worked out. With no gap our chance is bet365's own, and neither side is favoured
   bets      at most one per match and statistic: the side and line worth most, odds 1.5 to 4, worth more than it costs.
             Shots and shots on goal. Corners are stored without a bet, as in 218
+  label     safe_ev as in 218, what the bet is worth if we are three quarters right. Added after the first 24 bets, before any result. Decides nothing
 How it is judged is written in scripts/forward_v2/report_other_books.py.
 """
 from __future__ import annotations
@@ -56,4 +57,7 @@ def decide(stat: str, rows: list[dict], match: dict, learned: dict, goals: tuple
                         blend_mean=mean, blend=over(r["line"], mean, spread_of(learned, scope)))
                    for r in sorted(two_sided(ladder), key=lambda r: r["line"]) if r["line"] % 1 == .5]
     found = options(quotes) if stat in am.BET_STATS else []
-    return dict(quotes=quotes, bet=min(found, key=lambda o: (-o["ev"], o["scope"], o["line"], o["side"])) if found else None)
+    bet = min(found, key=lambda o: (-o["ev"], o["scope"], o["line"], o["side"])) if found else None
+    if bet:
+        bet["safe_ev"] = am.safe_ev(bet, spread_of(learned, bet["scope"]))
+    return dict(quotes=quotes, bet=bet)

@@ -158,9 +158,10 @@ def choose(stat: str, quotes: list[dict]) -> dict | None:
 
 
 def safe_ev(bet: dict, spread: float) -> float:
-    """What the bet is worth if the truth lies only three quarters of the way from Unibet's count to ours. A label, decides nothing (327)."""
+    """What the bet is worth if the truth lies only three quarters of the way from the bookmaker's count to ours. A label, decides nothing (327)."""
     mean = exp(TRUST * log(bet["expected"]) + (1 - TRUST) * log(bet["market_expected"]))
-    return over(bet["line"], mean, spread) * bet["odds"] - 1
+    chance = over(bet["line"], mean, spread)
+    return (1 - chance if bet.get("side") == "under" else chance) * bet["odds"] - 1
 
 
 def current(model: dict | None, now: datetime) -> bool:
