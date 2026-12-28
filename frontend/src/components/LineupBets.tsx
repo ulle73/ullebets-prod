@@ -1,7 +1,8 @@
 import { useLineupBets } from '../data/queries';
-import { dayName, groupBy, percent, units, type CountStat, type CountSummary, type LineupBet } from '../domain/count-bets';
+import { dayName, groupBy, percent, type CountStat, type LineupBet } from '../domain/count-bets';
 import { BetGroup } from './BetRow';
 import { BetTiles } from './BetTiles';
+import { ComparedBets } from './ComparedBets';
 import { MatchHead } from './MatchHead';
 import { ResultCurve } from './ResultCurve';
 import { StateNotice } from './StateNotice';
@@ -15,24 +16,6 @@ function Elevens({ bet }: { bet: LineupBet }) {
     <div className="lineup-notes">
       <p className="bet-row__note">Elvorna ändrade: {sides.map((side) => `${name[side]} ${percent(bet.change[side])}`).join(', ')}. {bet.same218 ? 'Modell 218 tog samma spel utan elvorna.' : 'Modell 218 tog inte det här spelet utan elvorna.'}</p>
       {sides.filter((side) => bet.absent[side].length > 0).map((side) => <p className="bet-row__note" key={side}>Startar inte för {name[side]}: {bet.absent[side].join(', ')}.</p>)}
-    </div>
-  );
-}
-
-function Compared({ rows }: { rows: [string, CountSummary][] }) {
-  return (
-    <div className="bet-table bet-table--stack">
-      <table aria-label="Med och utan startelvor">
-        <thead><tr><th scope="col">Modell</th><th scope="col">Spel</th><th scope="col">Rättade</th><th scope="col">Vunna</th><th scope="col">Resultat</th></tr></thead>
-        <tbody>
-          {rows.map(([name, row]) => (
-            <tr key={name}>
-              <th scope="row">{name}</th><td data-label="Spel">{row.bets}</td><td data-label="Rättade">{row.settled}</td><td data-label="Vunna">{row.settled ? row.won : '—'}</td>
-              <td data-label="Resultat" className={row.roi === null ? undefined : row.roi >= 0 ? 'is-won' : 'is-lost'}>{row.roi === null ? '—' : `${units(row.profit)} (${percent(row.roi)})`}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -52,7 +35,7 @@ export function LineupBets({ stat, settled }: { stat: CountStat | null; settled:
         <BetTiles data={data} stage={null} />
         <p className="bets-trained">{`${data.matches} ${data.matches === 1 ? 'match' : 'matcher'} bedömda, ${data.summary.settled} av ${data.needed} spel rättade.${data.unknown ? ` ${data.unknown} matcher hoppades över, för att något saknades: för få tidigare elvor eller målodds.` : ''}`}</p>
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}
-        {data.matches > 0 && <Compared rows={[['Med startelvor', data.summary], ['Modell 218 på samma odds', data.with218]]} />}
+        {data.matches > 0 && <ComparedBets label="Med och utan startelvor" first="Modell" rows={[['Med startelvor', data.summary], ['Modell 218 på samma odds', data.with218]]} />}
       </section>
       {!data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : 'Ett spel dyker upp tidigast när startelvorna är klara, ungefär en timme före avspark.'} />
         : groupBy(data.bets, (bet) => dayName(bet.startTime)).map(([day, rows]) => (

@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - 218 at the bookmaker that pays most, a model of its own
+
+Status: `VERIFIED` by tests and read only on real odds. Not published when this was written. Whether it wins is `UNPROVEN`: no decision is stored and nothing is graded.
+
+Objective: the owner wants a separate paper model, "Bästa pris", that takes the best odds of Unibet and bet365. 218 is not touched.
+
+- `ev_model/best_price_model.py` holds the rule, written before the first decision. One chance for both bookmakers: the average of the count 218 lands on at each one's odds, with the same goal odds. Then the highest odds on the same line and side. At most one bet per match and statistic, shots and shots on goal, odds 1.5 to 4, worth more than it costs. No number was tuned. Decided the day before, with both read at most 30 minutes apart.
+- Judged on profit at 300 bets. Beside it, on the bets both bookmakers sell: what the same bets gave at the other one's odds. That difference is what the best price is worth.
+- `place_best_price` in `collect_other_books.py` stores in `best_price_tips`, `settle_count_bets.py` grades into `best_price_results` against the last odds of the bookmaker the bet was made at. No extra calls. `/api/v1/bets/best-price` and the view Bästa pris on the bets page. The view that was called Bästa oddset is now called Jämför odds, so that the two are not mixed up.
+- Read only on the 21 matches with a stored reading of bet365, with only what was known at the time: 20 decisions, 17 bets, 14 at bet365 and 3 at Unibet. Both sold 8 of the 17, and there the best odds were 14 percent above the other one's on average. That is more than on all lines (4 to 11 percent), since the rule seeks out the largest gaps. A large gap may also mean that the higher odds are right and we are wrong, which only results can tell. Nothing was stored.
+- FAILED and corrected: a bet on the whole match at Unibet never got a last price when graded, since the captures say "total" and the bets "all" (`closing_odds`). 9 graded bets of 218 lack it for that reason. They are left as they are, only coming ones get it.
+- Tests: 1,237 Python tests (250 + 282 + 334 + 272 + 99), 11 of them new. 287 frontend tests, 4 of them new. Types, lint and build pass. The read API starts without numpy and pandas. Looked at 320, 375, 560 and 1280 px with made-up bets. At 320 px the eight view names did not fit, now two beside each other.
+- Next justified test: after publishing, the first stored decision, then the last odds at 100 graded bets and profit at 300.
+
 ### 2026-12-28 - bet365 is read every time Unibet is, to see who follows whom
 
 Status: `PARTIAL`. Published as `23444b1`. The job ran live, but no such reading is stored yet, since no match had Unibet read close to kickoff. That bet365 is slow is `UNPROVEN`.
@@ -32,7 +46,7 @@ Objective: the owner wants bet365's odds read more often. Until now each match w
 - FAILED and corrected: whole-match lines from Unibet's ordinary captures were never set beside bet365 or Pinnacle, since the captures call them "total" and the rest "all". The late comparison had 0 whole-match lines, now 6 on shots on goal, 6 on corners and 4 on shots. The disagreement and Pinnacle models get those lines from their next decision. No stored decision is changed.
 - Tests: 1,226 Python tests pass. Read-only on the real database, set back to 26 December 13:52 UTC, 12 matches would have been read, found in 0.5 seconds. The frontend is unchanged.
 - FAILED live, found when this was published: the job that reads the other bookmakers had not run since 08:17 UTC. GitHub lets no workflow follow a run that github-actions[bot] started, and the schedule guard had started the odds job at 09:20 and 10:20. Started by hand at 11:19 UTC (run 52283996855, succeeded).
-- Correction, not published when this was written: `v2-odds-scheduler.yml` runs `collect-other-books.yml` as a job of its own when the bot started it. No new permission. A first version that needed `actions: write` broke three contract tests and was thrown away. 77 tests of the workflows, the job and the guard pass.
+- Correction, published as `cc8241c`. The next odds run was started by hand and the ordinary way worked (runs 52287233036 and 52287868566). The way for runs started by the bot is not yet seen live: `v2-odds-scheduler.yml` runs `collect-other-books.yml` as a job of its own when the bot started it. No new permission. A first version that needed `actions: write` broke three contract tests and was thrown away. 77 tests of the workflows, the job and the guard pass.
 - Next justified test: an odds run started by the guard that reads the other bookmakers, the first stored `track` readings on 29 December, then the measure at 100 matches with a move.
 
 ### 2026-12-28 - The line-up model plays on paper as a model of its own

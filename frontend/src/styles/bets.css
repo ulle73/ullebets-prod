@@ -248,6 +248,8 @@ a.bet-match__head:hover { background:#1a2b3d; }
 }
 @media (max-width:350px) {
   .bet-choice:has(> :nth-child(4):last-child) button { padding:0 2px; font-size:12px; }
+  /* The names of the views on the bets page are too long for four beside each other here. */
+  .bet-choice[aria-label='Vad som visas']:has(> :nth-child(8):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 /* Nine choices make three rows of three until they fit on one. */
 @media (max-width:860px) {

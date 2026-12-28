@@ -1,4 +1,4 @@
-import { bookNames, bookOf, count, type CountBet } from '../domain/count-bets';
+import { count, marketName, type CountBet } from '../domain/count-bets';
 
 /** Where the bookmaker's line, both forecasts and the outcome lie on one axis. The same numbers stand as text beside it. */
 export function CountScale({ bet }: { bet: CountBet }) {
@@ -7,7 +7,7 @@ export function CountScale({ bet }: { bet: CountBet }) {
   const low = Math.max(0, Math.min(...values) - span * 0.35);
   const high = Math.max(...values) + span * 0.35;
   const at = (value: number) => `${((value - low) / (high - low)) * 100}%`;
-  const label = `Gränsen är ${count(bet.line)}. Vi: ${count(bet.expected)}. ${bookNames[bookOf(bet)]}: ${count(bet.marketExpected)}.${bet.actual === null ? '' : ` Utfall: ${bet.actual}.`}`;
+  const label = `Gränsen är ${count(bet.line)}. Vi: ${count(bet.expected)}. ${marketName(bet)}: ${count(bet.marketExpected)}.${bet.actual === null ? '' : ` Utfall: ${bet.actual}.`}`;
   return (
     <div className="count-scale" role="img" aria-label={label} title={label}>
       <span className="count-scale__win" style={bet.side === 'over' ? { left: at(bet.line), right: 0 } : { left: 0, width: at(bet.line) }} />

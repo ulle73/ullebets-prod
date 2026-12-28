@@ -29,6 +29,8 @@ from ullebets_v2.storage.collections import (
     HEALTH_REPORTS,
     JOB_RUNS,
     LEAGUE_TABLES,
+    BEST_PRICE_RESULTS,
+    BEST_PRICE_TIPS,
     LINEUP_PRICES,
     LINEUP_RESULTS,
     LINEUP_TIPS,
@@ -578,6 +580,8 @@ def build_core_index_plan() -> list[dict[str, Any]]:
         {"collection": CORNER_SNAPSHOTS, "indexes": [{"keys": [("corner_key", 1)], "name": "corner_key_unique", "unique": True}, {"keys": [("match_key", 1), ("snapshot_time", -1)], "name": "match_snapshot_time"}]},
         {"collection": CORNER_COUNTS, "indexes": [{"keys": [("count_key", 1)], "name": "count_key_unique", "unique": True}, {"keys": [("match_key", 1)], "name": "match_key"}]},
         {"collection": PINNACLE_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}]},
+        {"collection": BEST_PRICE_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}]},
+        {"collection": BEST_PRICE_TIPS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}, {"keys": [("match_start_time", 1)], "name": "match_start_time"}]},
         {"collection": LINEUP_RESULTS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}]},
         {"collection": LINEUP_TIPS, "indexes": [{"keys": [("match_key", 1)], "name": "match_key"}, {"keys": [("match_start_time", 1)], "name": "match_start_time"}]},
         {

@@ -44,7 +44,9 @@ def closing_odds(tip: dict, snapshots: list[dict], excluded, field: str = "bet",
         return None
     chosen = None
     for row in snapshots:
-        same = (row["match_key"], row["stat_key"], row["period"], row["scope"], row["line"]) == (
+        # The captures call the whole match "total", the bets call it "all".
+        scope = "all" if row["scope"] == "total" else row["scope"]
+        same = (row["match_key"], row["stat_key"], row["period"], scope, row["line"]) == (
             tip["match_key"], tip["stat_key"], "ALL", bet["scope"], bet["line"])
         if not same or row.get("invalid_for_model") or excluded(row):
             continue

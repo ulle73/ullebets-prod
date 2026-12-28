@@ -1,6 +1,6 @@
 import { isNew } from '../data/last-visit';
 import { betOfferKey } from '../domain/prices';
-import { before, betTitle, bookNames, bookOf, count, groupBy, matchName, modelNames, modelOrder, odds, outcome, percent, pick, stageNames, strengthNames, strengthOf, units, when, type CountBet } from '../domain/count-bets';
+import { before, betTitle, bookOf, count, groupBy, marketName, matchName, modelNames, modelOrder, odds, outcome, percent, pick, stageNames, strengthNames, strengthOf, units, when, type CountBet } from '../domain/count-bets';
 import { CountScale } from './CountScale';
 import { OddsPeek } from './OddsMoves';
 
@@ -40,7 +40,7 @@ function BetRow({ bet, showModel, since }: { bet: CountBet; showModel: boolean; 
       <CountScale bet={bet} />
       <dl className={graded ? 'is-graded' : undefined}>
         <div className="is-ours"><dt>{graded ? 'Vi trodde' : 'Vi tror'}</dt><dd>{count(bet.expected)}</dd></div>
-        <div className="is-market"><dt>{bookNames[bookOf(bet)]} {graded ? 'trodde' : 'tror'}</dt><dd>{count(bet.marketExpected)}</dd></div>
+        <div className="is-market"><dt>{marketName(bet)} {graded ? 'trodde' : 'tror'}</dt><dd>{count(bet.marketExpected)}</dd></div>
         <div><dt>Vår EV</dt><dd>{percent(bet.ev)}</dd></div>
         {graded && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>

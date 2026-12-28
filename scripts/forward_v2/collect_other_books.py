@@ -16,6 +16,7 @@ The test of the variant, written on 26 December 2026 before the first decision:
 Beside it, paper bets at bet365's own odds, over and under: the rule is in bet365_model.py and the test in report_other_books.py.
 And paper bets where the two bookmakers disagree, without a forecast of ours: rule and test are in disagreement_model.py.
 The same on corners with Pinnacle as the judge: pinnacle_model.py.
+And 218 at the bookmaker that pays most: best_price_model.py.
 bet365 is read once more when Unibet has been read some hours before kickoff: odds/bet365_track.py. No model reads those prices.
 Last, the leagues followed for corners only: support/corner_leagues.py. Only the two models that compare bookmakers bet on them.
 """
@@ -40,7 +41,7 @@ from scripts.forward_v2.place_count_bets import latest_model
 from ullebets_v2.checkpoints.service import build_market_snapshot_docs
 from ullebets_v2.config import V2Config, load_dotenv_map
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig
-from ullebets_v2.ev_model import average_model, bet365_model, disagreement_model, other_books_model as other, pinnacle_model
+from ullebets_v2.ev_model import average_model, best_price_model, bet365_model, disagreement_model, other_books_model as other, pinnacle_model
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, window
 from ullebets_v2.ev_model.count_bets import quotes
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
@@ -54,7 +55,7 @@ from ullebets_v2.read_api.book_comparison import load_pairs
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
-    BET365_TIPS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, JOB_RUNS, MARKET_SNAPSHOTS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
+    BEST_PRICE_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, JOB_RUNS, MARKET_SNAPSHOTS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
     CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
@@ -245,6 +246,63 @@ def place_disagreement(db, now: datetime, *, write: bool, extra: list[dict] = ()
     return rows
 
 
+def place_best_price(db, now: datetime, *, write: bool, extra: list[dict] = (), tips: list[dict] = (), model=None, clock=lambda: datetime.now(UTC)) -> list[dict]:
+    """Store what 218 takes when it may choose between Unibet and bet365, once per match and statistic. extra, tips: what a dry run has read but not stored."""
+    bp, book = best_price_model, bet365_model.BOOK
+    fresh = {"moment": "now", "fetched_at": {"$gte": now - bp.APART}}
+    mine = [{**r, "fetched_at": _utc(r["fetched_at"])} for r in [*db[OTHER_BOOK_PRICES].find({**fresh, "book": book}, {"_id": 0}), *(r for r in extra if r["book"] == book and r["moment"] == "now")]]
+    if not mine:
+        return []
+    where, now = {"match_key": {"$in": sorted({r["match_key"] for r in mine})}}, clock()
+    done = {(r["match_key"], r["stat_key"]) for r in db[BEST_PRICE_TIPS].find(where, {"match_key": 1, "stat_key": 1})}
+    fixtures = {f["match_key"]: f for f in db[FIXTURES_CANONICAL].find(where) if f.get("status_type") not in NOT_PLAYED and _utc(f["start_time"]) > now}
+    decided = [t for t in [*db[OTHER_BOOK_TIPS].find(where), *tips] if t["match_key"] in fixtures]
+    snapshots = list(db[MARKET_SNAPSHOTS].find({**where, "period": "ALL", "snapshot_time": {"$gte": now - bp.APART}}, {"_id": 0, "raw_payload_hash": 0}))
+    unibet, found = unibet_readings(decided, snapshots, excluded_market), {}
+    for r in mine:
+        for stat in average_model.BET_STATS:
+            ladder = r["ladders"].get(stat)
+            if not ladder or r["match_key"] not in fixtures or (r["match_key"], stat) in done:
+                continue
+            for u in unibet.get((r["match_key"], stat), []):
+                times = r["fetched_at"], u["at"]
+                if max(times) - min(times) <= bp.APART and now - min(times) <= bp.APART:
+                    # bet365 comes from two sources: the longest ladder says most. Then the newest odds
+                    rank = len(ladder), min(times)
+                    if rank > found.get((r["match_key"], stat), ((0, now),))[0]:
+                        found[r["match_key"], stat] = rank, times, ladder, u["rows"]
+    if not found:
+        return []
+    model = model or latest_model(db, AVERAGE)
+    if not average_model.current(model, now):
+        raise RuntimeError("The average model is missing or too old")
+    others = {}
+    for r in [*db[OTHER_BOOK_PRICES].find({**where, "book": {"$in": list(GOALS_ONLY)}, "moment": "now", "fetched_at": {"$gte": now - timedelta(seconds=other.FRESH)}}, {"_id": 0}),
+              *(r for r in extra if r["book"] in GOALS_ONLY)]:
+        others.setdefault(r["match_key"], []).append({**r, "fetched_at": _utc(r["fetched_at"])})
+    own = {t["match_key"]: t["base"]["goals"] for t in sorted(decided, key=lambda t: _utc(t["observed_at"])) if t["base"].get("goals")}
+    rows = []
+    for (key, stat), (_, times, ladder, prices) in sorted(found.items()):
+        f, at, saved = fixtures[key], max(times), model["matches"].get(key)
+        goals, source = other.goals(fresh_books(others.get(key, []), at.timestamp()))
+        if goals is None and key in own:
+            goals, source = (own[key]["home"], own[key]["away"]), "unibet"
+        if goals is None or saved is None or stat not in saved:
+            continue
+        start = _utc(f["start_time"])
+        hours = (start - at).total_seconds() / 3600
+        rung = [dict(scope=scope, line=line, **price) for (scope, line), price in sorted(prices.items())]
+        said = bp.decide(stat, {"unibet": rung, book: ladder}, saved, model["stats"][stat], goals, hours, window(hours * 60))
+        if said["quotes"]:
+            rows.append(dict(_id=f"{bp.VERSION}:{key}:{stat}", version=bp.VERSION, model_key=model["_id"], match_key=key, stat_key=stat, stage=window(hours * 60),
+                             observed_at=at, read_at={book: times[0], "unibet": times[1]}, created_at=now, match_start_time=start, league_key=f.get("league_key"), league_name=f.get("league_name"),
+                             home_team_key=f.get("home_team_key"), away_team_key=f.get("away_team_key"), home_team_name=f.get("home_team_name"), away_team_name=f.get("away_team_name"),
+                             **said, goals=dict(home=goals[0], away=goals[1]), goals_from=source))
+    if write and rows:
+        _insert_new(db[BEST_PRICE_TIPS], rows)
+    return rows
+
+
 def place_pinnacle(db, now: datetime, *, write: bool, extra: list[dict] = (), tips: list[dict] = (), read=None, support: dict | None = None,
                    clock=lambda: datetime.now(UTC)) -> list[dict]:
     """Store the first bet Pinnacle finds at Unibet and at bet365 in a match, and once that they were compared without one.
@@ -327,7 +385,7 @@ def main() -> None:
     db, now, write = get_database(config), datetime.now(UTC), not args.dry_run
     run = build_job_run_started_doc(job_name="collect_other_books", source_workflow=WORKFLOW, target_window={}, now=now)
     if write:
-        mine = (RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, PINNACLE_TIPS,
+        mine = (RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, PINNACLE_TIPS, BEST_PRICE_TIPS,
                 CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, CORNER_COUNTS)
         bootstrap_indexes(db, plan=[row for row in build_core_index_plan() if row["collection"] in mine])
     report, prices = collect(db, keys, now, write=write, also=corner_leagues.pinnacle_leagues(db, now))
@@ -341,6 +399,8 @@ def main() -> None:
     report["disagreement"] = dict(decisions=len(apart), bets=dict(Counter(f"{t['stat_key']} {t['bet']['book']} {t['bet']['side']}" for t in apart if t["bet"])))
     judged = place_pinnacle(db, datetime.now(UTC), write=write, extra=() if write else prices, tips=() if write else tips, read=read_unibet, support=support)
     report["pinnacle"] = dict(decisions=len(judged), bets=dict(Counter(f"{t['bet']['book']} {t['bet']['side']}" for t in judged if t["bet"])))
+    highest = place_best_price(db, datetime.now(UTC), write=write, extra=() if write else prices, tips=() if write else tips)
+    report["best_price"] = dict(decisions=len(highest), bets=dict(Counter(f"{t['stat_key']} {t['bet']['book']} {t['bet']['side']}" for t in highest if t["bet"])))
     problem = None
     if write:
         try:
