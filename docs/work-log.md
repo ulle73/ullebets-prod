@@ -31,6 +31,9 @@ Valid empty source responses are not failures when no matches or markets exist.
 - `collect_other_books.py` stores decisions in `disagreement_tips`, also those without a bet. `settle_count_bets.py` grades them into `disagreement_results` against the last odds of the bookmaker
   the bet was made at. No extra calls. `/api/v1/bets/disagreement` and the view Oense bolag on the bets page show them apart from 218.
 - Read only on the 6 matches with odds from the day before: 14 of 14 pairs read within 30 minutes, 3 bets (4.0, 14.4 and 6.9 %). They are not counted or backfilled.
+- By the owner's order after publishing, the unchanged rule was run once on the two matches not yet started whose odds were read on 27 December: 3 decisions, 1 bet
+  (bet365, under 5.5 home corners at 1.909). They carry `placed_late: true`, the odds and `observed_at` of the reading and the true `created_at`. These odds had been seen before the rule was written,
+  so leave them out when the model is judged at 300 bets.
 - Tests: Python 1,182 passed (250 + 282 + 333 + 272 + 45), 10 of them new. Frontend 276 passed, 3 of them new. Types, lint and build clean. Looked at 320, 374 and 1280 px with made-up bets.
 - Next justified test: read the model at 300 graded bets, first against the last odds, then profit and the groups with and without a vote.
 
