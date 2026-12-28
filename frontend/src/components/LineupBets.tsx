@@ -47,10 +47,10 @@ export function LineupBets({ stat, settled }: { stat: CountStat | null; settled:
     <>
       <section className="bet-day">
         <h2>Med startelvor</h2>
-        <p className="bets-trained">Ett experiment. Modell 218 får veta vilka som startar, och hur lagens skott brukar ändras när varje spelare är med. Den spelar 1 enhet på papper på Unibets odds när elvorna är klara, ungefär en timme före avspark.</p>
+        <p className="bets-trained">Ett experiment. Modell 218 får veta vilka som startar, och hur lagens skott brukar ändras när varje spelare är med. Den spelar 1 enhet på papper på Unibets odds, men först när båda startelvorna är släppta, ungefär en timme före avspark.</p>
         <p className="bets-trained"><strong>Idén klarade inte testet på gamla matcher.</strong> Vi låter den spela för att se om det ändras när den har fler matcher att lära av.</p>
         <BetTiles data={data} stage={null} />
-        <p className="bets-trained">{`${data.matches} ${data.matches === 1 ? 'match' : 'matcher'} bedömda, ${data.summary.settled} av ${data.needed} spel rättade.${data.unknown ? ` ${data.unknown} matcher hoppades över, för att vi har sett för få elvor för något av lagen.` : ''}`}</p>
+        <p className="bets-trained">{`${data.matches} ${data.matches === 1 ? 'match' : 'matcher'} bedömda, ${data.summary.settled} av ${data.needed} spel rättade.${data.unknown ? ` ${data.unknown} matcher hoppades över, för att något saknades: för få tidigare elvor eller målodds.` : ''}`}</p>
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}
         {data.matches > 0 && <Compared rows={[['Med startelvor', data.summary], ['Modell 218 på samma odds', data.with218]]} />}
       </section>

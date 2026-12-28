@@ -8,6 +8,8 @@ wants to see whether that changes as more matches with line-ups are stored. A go
   line-up  a player counts as started, 1 or 0, less how often he has started in the team's matches of the last 180 days. So a team that
            plays its usual eleven changes nothing
   when     once per match and statistic, on the first odds of Unibet after the confirmed line-up, about an hour before kickoff
+  needs    both confirmed elevens, at least four earlier line-ups of both teams, the forecast of 218 and the goal odds. If anything is
+           missing there is no bet, and the match is left out of the comparison with 218 too
   bets     the rule of 218: only over on shots and shots on goal, odds 1.5 to 4, the line worth most
   beside   what 218 without line-ups says on exactly the same odds. The two are compared at 300 graded bets
 218 itself is not touched, and these bets are never added to its own.
@@ -63,11 +65,11 @@ def absent(team: dict, eleven: list[str], names: dict[str, str]) -> list[str]:
 
 
 def decide(stat: str, rows: list[dict], match: dict, learned: dict, goals, hours: float, stage: str, by: dict[str, float] | None) -> dict:
-    """The decision with line-ups, and beside it that of 218 on the same odds. by is None when a team is unknown: then there is no bet."""
+    """The decision with line-ups, and beside it that of 218 on the same odds. by is None when a team is unknown. Without it, or without goal odds, there is no bet."""
     base = average_model.decide(stat, rows, match, learned, goals, hours, stage)
     beside = dict(bet=base["bet"], quotes=base["quotes"])
-    if by is None:
-        return dict(quotes=[], bet=None, reason="too_few_lineups", goals=base["goals"], shift=None, base=beside)
+    if by is None or goals is None:
+        return dict(quotes=[], bet=None, reason="too_few_lineups" if by is None else "no_goal_odds", goals=base["goals"], shift=None, base=beside)
     said = average_model.decide(stat, rows, {**match, stat: moved(match[stat], by)}, learned, goals, hours, stage)
     if said["bet"]:
         said["bet"]["book"] = "unibet"  # the grading looks for the last price at the bookmaker named here

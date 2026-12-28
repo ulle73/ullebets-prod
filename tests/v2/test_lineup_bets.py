@@ -109,6 +109,16 @@ def test_an_unknown_team_old_odds_or_a_started_match_give_no_bet():
         go(world([price()]), {**learned(), "cutoff": NOW.timestamp() - 9 * 86400})
 
 
+def test_nothing_is_bet_until_everything_is_known():
+    db = world([price(odds=3.)])
+    db[RAW_LINEUPS].rows[0]["state"] = "predicted"
+    assert go(db)[1] == [] and not db[LINEUP_TIPS].rows
+    db[RAW_LINEUPS].rows[0]["state"] = "confirmed"
+    at = NOW + timedelta(seconds=30)
+    (row,) = job.place(db, at, dry_run=False, model=learned(), average=average(cutoff=NOW.timestamp() - 12 * 3600), goals=lambda match, observed: None, clock=lambda: at)[1]
+    assert row["bet"] is None and row["shift"] is None and row["reason"] == "no_goal_odds"
+
+
 def test_training_finds_a_player_who_matters_and_leaves_the_others_near_nothing():
     numpy = pytest.importorskip("numpy")
     rng, lineups, rows = numpy.random.default_rng(1), [], []
