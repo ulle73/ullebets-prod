@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-28 - The line-up model plays on paper as a model of its own
 
-Status: `PARTIAL`. Built, tested and replayed on stored matches. Not published, nothing written to the database, no bet of its own yet. The idea itself is `REJECTED` on old matches (test 371) and `UNPROVEN` forward.
+Status: `PARTIAL`. Published as `ed8e937`, page and API seen live. No stored model and no bet of its own yet. The idea itself is `REJECTED` on old matches (test 371) and `UNPROVEN` forward.
 
 Objective: the owner wants the model from test 371 to place paper bets beside the others, to see whether it changes as more line-ups are stored. 218 is not touched.
 
@@ -35,7 +35,8 @@ Objective: the owner wants the model from test 371 to place paper bets beside th
 - Replay of the 22 matches with odds after the line-up: 31 decisions in 21 matches (one had no forecast of 218), 9 bets with line-ups and 7 without. All 22 odds were read after the line-up was seen. The players had been learned partly from the same matches, so the result of the replay (-3.95 against -1.95 units) says nothing and is not stored.
 - Limits: about an hour before kickoff, only Unibet. Total shots are only sold in Premier League of the leagues with line-ups so far.
 - Tests: 1,218 Python tests, 283 frontend tests, types, lint and build pass. The read API still starts without numpy and pandas. The page was looked at with the replayed bets, on a computer and at phone width. A dry run of the placing script against the real database found no fresh line-up and stored nothing.
-- Next justified test: after publishing, the first nightly `lineup_v1` model and the first stored decision.
+- Live 2026-12-28 11:06 UTC: `/api/v1/bets/lineups` answers and the page has the view. Training rehearsal in GitHub Actions (run 52281414302, stores nothing) succeeded in under 6 minutes: 1,407 matches, 3,697 players, 170 teams.
+- Next justified test: the first nightly `lineup_v1` model and the first stored decision.
 
 ### 2026-12-28 - The bets at bet365 are labelled safer or weak too
 
