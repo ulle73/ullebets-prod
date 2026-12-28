@@ -138,5 +138,15 @@ def test_the_page_gets_the_same_bets_at_both_odds():
     assert dispatch_get(graded(), "/api/v1/bets/best-price", {"stat": ["totalShots"]})[1]["bets"] == [] and _cache_policy("/api/v1/bets/best-price") is not None
 
 
+def test_a_bet_added_afterwards_says_so_and_shows_the_time_of_its_odds():
+    db = graded()
+    assert dispatch_get(db, "/api/v1/bets/best-price", {})[1]["late"] == dict(bets=0, settled=0)
+    db[BEST_PRICE_TIPS].rows[0].update(placed_late=True, created_at=NOW)
+    body = dispatch_get(db, "/api/v1/bets/best-price", {})[1]
+    late = {b["matchKey"]: b for b in body["bets"]}
+    assert body["late"] == dict(bets=1, settled=1) and late["a"]["placedLate"] is True and late["b"]["placedLate"] is False
+    assert late["a"]["placedAt"].startswith((NOW - timedelta(hours=29)).strftime("%Y-%m-%dT%H:%M"))
+
+
 def test_the_collections_have_indexes():
     assert {BEST_PRICE_TIPS, BEST_PRICE_RESULTS} <= {r["collection"] for r in build_core_index_plan()}

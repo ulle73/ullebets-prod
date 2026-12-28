@@ -93,10 +93,10 @@ export interface DisagreementResponse {
 }
 
 /** A bet by 218 at the bookmaker that paid most. otherOdds: the same bet at the other one, null when it did not sell it. */
-export interface BestPriceBet extends CountBet { book: Bookmaker; otherOdds: number | null; }
-/** sameBets: the bets both sold, at the best odds and at the other one's. gain: how much higher the best odds were on average. */
+export interface BestPriceBet extends CountBet { book: Bookmaker; otherOdds: number | null; /** Added afterwards on stored odds. */ placedLate: boolean; }
+/** late: how many of the bets were added afterwards. They never count towards needed. sameBets: the bets both sold, at the best odds and at the other one's. gain: how much higher the best odds were on average. */
 export interface BestPriceResponse {
-  generatedAt: string; needed: number; matches: number; summary: CountSummary; books: Record<Bookmaker, CountSummary>;
+  generatedAt: string; needed: number; matches: number; summary: CountSummary; late: { bets: number; settled: number }; books: Record<Bookmaker, CountSummary>;
   sameBets: { best: CountSummary; other: CountSummary; gain: number | null }; curve: CountBetsResponse['curve'];
   counts: { pending: number; settled: number }; bets: BestPriceBet[]; hasMore: boolean;
 }

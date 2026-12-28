@@ -7,7 +7,8 @@ Written on 28 December 2026 before the first decision. The odds of six coming ma
   goals    Pinnacle's and Betfair's as in other_books_model.py, otherwise Unibet's
   price    the highest odds on the same line and side. A line or side only one of them sells can be taken there. The same odds: bet365
   bets     at most one per match and statistic, the one worth most, odds 1.5 to 4, worth more than it costs. Shots and shots on goal only
-  judged   profit at 300 bets, not before. Beside it, on the bets both sold: what the same bets gave at the other one's odds. That difference is what the best price is worth
+  judged   profit at 300 bets, not before. Beside it, on the bets both sold: what the same bets gave at the other one's odds. That difference is what the best price is worth.
+           Bets marked placed_late were added afterwards on stored odds, by the owner's order. They are shown but never judged
 """
 from __future__ import annotations
 
