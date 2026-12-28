@@ -38,7 +38,8 @@ def unibet_readings(tips: list[dict], snapshots: list[dict], excluded=lambda row
     for s in snapshots:
         if s["period"] == "ALL" and s["stat_key"] in STATS and not s.get("invalid_for_model") and not excluded(s):
             rows = captures.setdefault((s["match_key"], s["stat_key"], utc(s["snapshot_time"])), {})
-            rows[s["scope"], float(s["line"])] = dict(over=_price(s.get("over_odds")), under=_price(s.get("under_odds")))
+            # The captures call the whole match "total", everything else here calls it "all".
+            rows["all" if s["scope"] == "total" else s["scope"], float(s["line"])] = dict(over=_price(s.get("over_odds")), under=_price(s.get("under_odds")))
     for (match, stat, at), rows in captures.items():
         out.setdefault((match, stat), []).append(dict(at=at, rows=rows, counts={}))
     return out

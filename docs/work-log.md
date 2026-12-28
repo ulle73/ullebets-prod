@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - bet365 is read every time Unibet is, to see who follows whom
+
+Status: `PARTIAL`. Built, tested and simulated. Not published, no such reading stored yet. That bet365 is slow is `UNPROVEN`.
+
+Objective: the owner wants bet365's odds read more often. Until now each match was read at most twice, a day before and 10 to 150 minutes before, so nothing could be said about how those odds move.
+
+- `odds/bet365_track.py`: bet365 is read right after each reading of Unibet from eight hours before kickoff: about five hours before (in the job that follows the odds job), and by the closing watch when the line-ups are known, 35 and 10 minutes before. At most 25 matches a day in a fixed order, so that a match is followed all the way. Only while more than 60 calls are left. Stored with the moment `track`, which no model, bet, grading or page reads.
+- `odds/price_lag.py`, written before the first reading: when Unibet has moved, how much of the move does bet365 make afterwards? The test is read at 100, 200 and 400 matches. Shown under `price_lag` in `report_other_books.py`. A yes would not be a profit, only a reason to build a model with a test of its own.
+- My first version of the measure would have called bet365 slow from rough odds alone. It was changed before any data. On made-up matches with a known answer it finds 0.6 when bet365 makes 60 percent of the move later, and nothing when only the odds are rough.
+- Calls: nine accounts give 198 a day. Simulated with real matches 10 to 20 December and 60 calls a day for the corner leagues: 131 of 131 matches still get both ordinary readings, 4.5 readings per match instead of 2.0, 74 matches with at least three followed readings, at most 191 calls a day. 25 calls were refused by an account's limit and went on to the next account, against 8 without this.
+- FAILED and corrected: whole-match lines from Unibet's ordinary captures were never set beside bet365 or Pinnacle, since the captures call them "total" and the rest "all". The late comparison had 0 whole-match lines, now 6 on shots on goal, 6 on corners and 4 on shots. The disagreement and Pinnacle models get those lines from their next decision. No stored decision is changed.
+- Tests: 1,226 Python tests pass. Read-only on the real database, set back to 26 December 13:52 UTC, 12 matches would have been read, found in 0.5 seconds. The frontend is unchanged.
+- Next justified test: the first stored `track` readings on 29 December, then the measure at 100 matches with a move.
+
 ### 2026-12-28 - The line-up model plays on paper as a model of its own
 
 Status: `PARTIAL`. Published as `ed8e937`, page and API seen live. No stored model and no bet of its own yet. The idea itself is `REJECTED` on old matches (test 371) and `UNPROVEN` forward.

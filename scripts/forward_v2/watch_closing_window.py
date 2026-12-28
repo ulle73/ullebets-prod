@@ -29,6 +29,7 @@ from ullebets_v2.config import V2Config, load_dotenv_map
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig
 from ullebets_v2.ev_model.lineup_model import FRESH as LINEUP_ODDS_FRESH
 from ullebets_v2.lineups import BackgroundTick, LineupSource, capture_lineups
+from ullebets_v2.odds import bet365_track
 from ullebets_v2.odds.service import load_fixture_targets_from_database
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import (
@@ -222,6 +223,26 @@ class LineupBets:
             return {"lineup_bet_errors": 1}
         self.until = None
         return {"lineup_decisions": decisions}
+
+
+class Bet365Track:
+    """bet365 after every reading of Unibet close to kickoff. Rests when the source is at fault, so that a tick a minute does not use up the calls."""
+
+    REST = timedelta(minutes=10)
+
+    def __init__(self, *, run: Callable[[datetime], dict[str, Any]], now: Clock = utc_now) -> None:
+        self.run, self.now = run, now
+        self.rest_until: datetime | None = None
+
+    def __call__(self, _: datetime) -> dict[str, int]:
+        now = self.now()
+        if self.rest_until is not None and now < self.rest_until:
+            return {}
+        self.rest_until = now + self.REST  # stands if the run raises
+        found = self.run(now)
+        if not found["problem"]:
+            self.rest_until = None
+        return {"calls": found["calls"], "read": found["read"], "problems": int(bool(found["problem"]))}
 
 
 def place_lineup_bets(repo_root: Path) -> dict[str, Any]:
@@ -529,10 +550,11 @@ def main() -> int:
         return score
 
     # GitHub passes unset variables as empty strings, which must not hide defaults.
-    source = LineupSource(EnrichmentSourceConfig.from_env({
+    sources = EnrichmentSourceConfig.from_env({
         **load_dotenv_map(config.env_file),
         **{key: value for key, value in os.environ.items() if value},
-    }))
+    })
+    source = LineupSource(sources)
     attempts: dict[tuple[str, str], datetime] = {}
 
     lineup_bets = LineupBets(run=lambda: place_lineup_bets(config.repo_root))
@@ -544,22 +566,29 @@ def main() -> int:
         )
         return {**found, **lineup_bets(found["after_prices"], utc_now())}
 
-    with ThreadPoolExecutor(max_workers=2) as executor, ThreadPoolExecutor(max_workers=1) as side:
-        lineups = BackgroundTick(side, collect_lineups)
+    follow = Bet365Track(run=lambda at: bet365_track.track(database, sources.rapidapi_keys, at, bet365_track.NEAR_KICKOFF))
+
+    with ThreadPoolExecutor(max_workers=2) as executor, ThreadPoolExecutor(max_workers=1) as side, ThreadPoolExecutor(max_workers=1) as other:
+        lineups, bet365 = BackgroundTick(side, collect_lineups), BackgroundTick(other, follow)
+
+        def on_tick(at: datetime) -> None:
+            lineups(at)
+            bet365(at)
+
         summary = run_watch_session(
             database=database,
             owner_id=args.owner_id or _default_owner_id(),
             capture=capture,
             post_capture=None if args.dry_run else post_capture,
             executor=executor,
-            on_tick=lineups,
+            on_tick=on_tick,
             lookahead_hours=args.lookahead_hours,
             max_session_seconds=args.max_session_minutes * 60,
             poll_seconds=args.poll_seconds,
             lease_seconds=args.lease_seconds,
             dry_run=args.dry_run,
         )
-        summary["lineups"] = lineups.finish()
+        summary["lineups"], summary["bet365"] = lineups.finish(), bet365.finish()
     print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
     return 2 if summary["status"] == "lease_lost" or summary.get("unfinished_posts") else 0
 

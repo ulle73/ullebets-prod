@@ -16,6 +16,7 @@ The test of the variant, written on 26 December 2026 before the first decision:
 Beside it, paper bets at bet365's own odds, over and under: the rule is in bet365_model.py and the test in report_other_books.py.
 And paper bets where the two bookmakers disagree, without a forecast of ours: rule and test are in disagreement_model.py.
 The same on corners with Pinnacle as the judge: pinnacle_model.py.
+bet365 is read once more when Unibet has been read some hours before kickoff: odds/bet365_track.py. No model reads those prices.
 Last, the leagues followed for corners only: support/corner_leagues.py. Only the two models that compare bookmakers bet on them.
 """
 from __future__ import annotations
@@ -44,7 +45,7 @@ from ullebets_v2.ev_model.count_bet_rules import AVERAGE, window
 from ullebets_v2.ev_model.count_bets import quotes
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.fixtures.live import FixtureSourceConfig
-from ullebets_v2.odds import corner_leagues
+from ullebets_v2.odds import bet365_track, corner_leagues
 from ullebets_v2.odds.book_comparison import unibet_readings
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.odds.other_books import BET365, GOALS_ONLY, NOT_PLAYED, collect, open_accounts
@@ -342,6 +343,10 @@ def main() -> None:
     report["pinnacle"] = dict(decisions=len(judged), bets=dict(Counter(f"{t['bet']['book']} {t['bet']['side']}" for t in judged if t["bet"])))
     problem = None
     if write:
+        try:
+            report["bet365_track"] = bet365_track.track(db, keys, datetime.now(UTC), bet365_track.FURTHER)
+        except Exception as error:  # nothing else depends on it. The run still ends in red below
+            problem, report["bet365_track"] = error, dict(failed=type(error).__name__)
         try:
             report["corner_leagues"] = corners_aside(db, datetime.now(UTC), env, keys)
         except Exception as error:  # the ordinary leagues are done and stored. The run still ends in red below

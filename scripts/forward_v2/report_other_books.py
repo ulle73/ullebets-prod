@@ -10,6 +10,7 @@ Paper bets at bet365 (bet365_model.py). The test, written on 28 December 2026 be
           Passed when ours is better by at least 2.3 times the error. Not there at 1,000 matches: rejected.
   moves   how much of our gap to the price the price has closed when it is read again before kickoff. Looked at from 100 matches. A sign, no proof.
   money   shown from the start, over and under apart, decides nothing before 300 bets.
+Whether bet365 follows Unibet: price_lag, with its own test in odds/price_lag.py.
 """
 from __future__ import annotations
 
@@ -32,10 +33,13 @@ from ullebets_v2.ev_model.count_bet_rules import AVERAGE, final_decisions, grade
 from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.ev_model.bet365_model import BOOK, market_mean
 from ullebets_v2.ev_model.other_books_model import VERSION, closing_value
+from ullebets_v2.odds import price_lag
+from ullebets_v2.odds.book_comparison import unibet_readings, utc
+from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.odds.other_books import BET365_LEAGUES, NOT_PLAYED
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import (
-    BET365_TIPS, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, FIXTURES_CANONICAL, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
+    BET365_TIPS, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, FIXTURES_CANONICAL, LINEUP_PRICES, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
 
@@ -166,6 +170,20 @@ def coverage(db, now: datetime, days: int = 7) -> dict:
             for league in ("all", *sorted(set(played.values()))) for keys in [{k for k, l in played.items() if league in ("all", l)}]}
 
 
+def lag(db, stats: dict, now: datetime, days: int) -> dict:
+    """Who follows whom. Only matches that have started, and only readings from the last eight hours before kickoff, where both are read side by side."""
+    followed = {r["match_key"] for r in db[OTHER_BOOK_PRICES].find({"book": BOOK, "moment": "track", "fetched_at": {"$gte": now - timedelta(days=days)}}, {"match_key": 1})}
+    starts = {f["match_key"]: f["start_time"] for f in db[FIXTURES_CANONICAL].find({"match_key": {"$in": sorted(followed)}, "start_time": {"$lte": now}}, {"match_key": 1, "start_time": 1})} if followed else {}
+    rows, keys = {}, sorted(starts)
+    for i in range(0, len(keys), 50):
+        where = {"match_key": {"$in": keys[i:i + 50]}}
+        inside = lambda r, name: timedelta(0) < utc(starts[r["match_key"]]) - utc(r[name]) <= timedelta(hours=9)  # noqa: E731
+        readings = [r for r in db[OTHER_BOOK_PRICES].find({**where, "book": BOOK, "source": BOOK, "moment": {"$in": ["now", "late", "track"]}}, {"_id": 0}) if inside(r, "fetched_at")]
+        prices = [r for table in (MARKET_SNAPSHOTS, LINEUP_PRICES) for r in db[table].find({**where, "period": "ALL"}, {"_id": 0, "raw_payload_hash": 0}) if inside(r, "snapshot_time")]
+        rows |= price_lag.moments(readings, unibet_readings([], prices, excluded_market), stats)
+    return price_lag.summary(rows)
+
+
 def report(db, now: datetime, days: int) -> dict:
     window = {"match_start_time": {"$gte": now - timedelta(days=days), "$lte": now}}
     average = [t for t in final_decisions(list(db[COUNT_TIPS].find({**window, "version": AVERAGE}, {"quotes": 0}))) if t.get("bet")]
@@ -186,7 +204,7 @@ def report(db, now: datetime, days: int) -> dict:
                 variant=closing_summary([t for t in tips if t["bet"]], last, stats, results),
                 same_moment_218=closing_summary([{**t, "bet": t["base"]["bet"]} for t in tips if t["base"]["bet"]], last, stats, results),
                 variant_against_218=against_218(tips, stats, results), betfair=exchange_summary(exchange),
-                bet365=bet365_summary(db, window, stats, now), bet365_coverage=coverage(db, now))
+                bet365=bet365_summary(db, window, stats, now), bet365_coverage=coverage(db, now), price_lag=lag(db, stats, now, days))
 
 
 def main() -> None:
