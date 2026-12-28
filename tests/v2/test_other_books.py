@@ -567,10 +567,42 @@ def late_world(bets, early, budget, later=0):
 
 
 def test_the_last_price_is_read_with_or_without_a_bet_but_bets_come_first():
-    assert set(late_world([4], [1, 2, 3], 22)) == {1, 2, 3, 4}  # 5 to 11 have neither a reading nor a bet
-    assert late_world([4], [1, 2, 3], 22)[0] == 4
+    read = late_world([4], [1, 2, 3], 22)
+    assert len(read) == ob.HOURLY[ob.BET365] and read[0] == 4 and set(read[1:4]) == {1, 2, 3}  # then those with neither, as far as the hour goes
     assert late_world([4], [1, 2, 3], 2, later=2) == [4]  # two bets later in the day keep the last calls
-    assert late_world([], [], 22) == []
+    assert len(late_world([], [], 22)) == ob.HOURLY[ob.BET365]
+
+
+def test_a_match_without_shots_the_day_before_is_read_until_the_last_hours():
+    db, transport, read = bet365_only([fixture()], shots=False)
+    seen = []
+    def go(hours, use):
+        at = START - timedelta(hours=hours)
+        rows = ob.collect(db, ["k"], at, write=True, transport=use, clock=lambda: at)[1]
+        seen.append([r["moment"] for r in rows if r["book"] == "bet365"])
+    for hours in (30, 20, 11):
+        go(hours, transport)
+    assert seen == [[], [], []] and len(read) == 3
+    _, shots, more = bet365_only([fixture()])
+    go(3, shots), go(1, shots), go(.5, shots)
+    assert seen[3:] == [["now"], ["late"], []] and len(more) == 2
+
+
+def test_a_match_first_listed_the_same_day_gets_its_number_and_its_reading():
+    db, transport, read = bet365_only([fixture()])
+    empty = lambda url, headers, timeout: ob.Answer(200, daily(20), json.dumps(dict(results=[])).encode()) if "betsapi2" in url else answer(429, left=0)
+    go = lambda hours, use: ob.collect(db, ["k"], START - timedelta(hours=hours), write=True, transport=use, clock=lambda: START - timedelta(hours=hours))[0]["on"]["bet365"]
+    assert [go(24, empty), go(20, transport), go(15, transport)] == [0, 0, 1] and read == ["0"]
+
+
+def test_the_coverage_counts_only_played_matches():
+    matches = [*many(4), {**fixture(), "match_key": "sofascore:off", "status_type": "postponed"}]
+    row = lambda i, moment: dict(match_key=f"sofascore:{i}", book="bet365", moment=moment)
+    db = Database({FIXTURES_CANONICAL: Table(matches), OTHER_BOOK_PRICES: Table([row(0, "now"), row(0, "late"), row(1, "late"), dict(row(2, "late"), book="pinnacle")]),
+                   BET365_TIPS: Table([dict(match_key="sofascore:0")])})
+    out = report.coverage(db, START + timedelta(hours=3))
+    assert out["all"] == out[fixture()["league_key"]] == dict(matches=4, before=1, late=2, both=1, decided=1)
+    assert report.coverage(db, START - timedelta(hours=3))["all"]["matches"] == 0
 
 
 def test_the_report_grades_bets_at_bet365_and_follows_the_price():

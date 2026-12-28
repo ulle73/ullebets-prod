@@ -9,11 +9,12 @@ Eight kinds of calls, each inside the free plan of its source:
   exchange Betfair's 1X2 and 2.5 goals with the money behind them, up to twelve matches in one call: once 18 to 36 hours before kickoff,
            once more 10 to 150 minutes before, and together with before
   links    OddsPapi's list of matches per league, with SofaScore's and Pinnacle's match ids
-  numbers  bet365's list of matches in a league, when a match within 36 hours has no number yet, at most once a day
+  numbers  bet365's list of matches in a league, when a match within 36 hours has no number yet, at most every eighth hour
   before   one reading per match 18 to 36 hours before kickoff: shots, shots on target and corners from bet365 itself, and as many of the same
-           matches as OddsPapi's plan allows: bet365, Pinnacle and unibet.com
-  late     bet365 once more, 10 to 150 minutes before kickoff: matches with a bet on shots first, then every match with a reading from the day
-           before, so that the last prices are not known only where there was a bet. No source keeps a closing price for them
+           matches as OddsPapi's plan allows: bet365, Pinnacle and unibet.com. A match that bet365 had no number or shots for by then is
+           still read from bet365 until 150 minutes before kickoff
+  late     bet365 once more, 10 to 150 minutes before kickoff, for every match: those with a bet on shots first, then those with an earlier
+           reading, then the rest, so that the last prices are not known only where there was a bet. No source keeps a closing price for them
   after    opening and closing prices of a played match that has a bet
 
 Which matches are read first when the calls do not reach all: the order of sha256(match_key). It knows nothing of teams, odds, bets or results.
@@ -74,7 +75,7 @@ LATE = timedelta(minutes=10), timedelta(minutes=150)
 SAME_DAY = timedelta(hours=12)  # a late reading without a bet leaves calls for the matches with a bet that start this soon
 AFTER = timedelta(hours=3), timedelta(days=14)
 LINK_AHEAD, LINK_AGAIN = timedelta(days=4), timedelta(days=2)
-NUMBERS_AGAIN, SHOTS_AGAIN = timedelta(hours=23), timedelta(hours=8)
+NUMBERS_AGAIN = SHOTS_AGAIN = timedelta(hours=8)
 GOALS_AGAIN = timedelta(minutes=110)  # Pinnacle's prices are at least this old before they are asked for again, unless a match starts within LATE
 KEEP = timedelta(hours=5)  # a Betfair price this new is used again beside bet365: a decision takes prices up to six hours old
 URGENT = timedelta(hours=22)  # Betfair waits until a match is this close, so that a whole round fits in one call
@@ -336,12 +337,12 @@ def _numbers(db, source: Source, links: list[dict], names: dict, now: datetime) 
 
 def _before(db, papi: Source, bet365: Source | Accounts, links: list[dict], now: datetime) -> list[dict]:
     order = lambda r: sha256(r["match_key"].encode()).hexdigest()
-    due = sorted((r for r in links if BEFORE[0] < r["start_time"] - now <= BEFORE[1]), key=order)
+    due = sorted((r for r in links if LATE[1] < r["start_time"] - now <= BEFORE[1]), key=order)
     read = {r["match_key"] for r in db[OTHER_BOOK_PRICES].find({"match_key": {"$in": [r["match_key"] for r in due]}, "source": {"$in": [ODDSPAPI, BET365]}, "moment": "now"},
                                                               {"match_key": 1})} if due else set()
     due, rows = [r for r in due if r["match_key"] not in read], []
     for link in due:
-        if not link.get("fixture_id"):
+        if not link.get("fixture_id") or link["start_time"] - now <= BEFORE[0]:
             continue
         found = papi.get("/fixtures/odds", "before", fixtureId=link["fixture_id"], bookmakers="bet365,pinnacle,unibet")
         if not found:
@@ -376,9 +377,9 @@ def _late(db, bet365: Source | Accounts, links: list[dict], now: datetime) -> li
     read = {(r["match_key"], r["moment"]) for r in db[OTHER_BOOK_PRICES].find({**where, "book": BET365, "moment": {"$in": ["now", "late"]}}, {"match_key": 1, "moment": 1})}
     bets = {r["match_key"] for name in (COUNT_TIPS, OTHER_BOOK_TIPS, BET365_TIPS)
             for r in db[name].find({**where, "bet": {"$ne": None}, "stat_key": {"$in": ["shotsOnGoal", "totalShots"]}}, {"match_key": 1})}
-    due = [r for k, r in soon.items() if r["start_time"] - now <= LATE[1] and (k, "late") not in read and (k in bets or (k, "now") in read)]
+    due = [r for k, r in soon.items() if r["start_time"] - now <= LATE[1] and (k, "late") not in read]
     later, rows = sum(soon[k]["start_time"] - now > LATE[1] for k in bets), []
-    for link in sorted(due, key=lambda r: (r["match_key"] not in bets, sha256(r["match_key"].encode()).hexdigest())):
+    for link in sorted(due, key=lambda r: (r["match_key"] not in bets, (r["match_key"], "now") not in read, sha256(r["match_key"].encode()).hexdigest())):
         if link["match_key"] not in bets and bet365.budget is not None and bet365.budget <= later:
             break
         found = bet365.get("/v3/bet365/prematch", "late", FI=link["bet365_id"])

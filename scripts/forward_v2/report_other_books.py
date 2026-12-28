@@ -32,9 +32,10 @@ from ullebets_v2.ev_model.count_bet_rules import AVERAGE, final_decisions, grade
 from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.ev_model.bet365_model import BOOK, market_mean
 from ullebets_v2.ev_model.other_books_model import VERSION, closing_value
+from ullebets_v2.odds.other_books import BET365_LEAGUES, NOT_PLAYED
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import (
-    BET365_TIPS, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
+    BET365_TIPS, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, FIXTURES_CANONICAL, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
 
@@ -153,6 +154,18 @@ def bet365_summary(db, window: dict, stats: dict, now: datetime) -> dict:
                 **{side: closing_summary([t for t in tips if t["bet"] and t["bet"]["side"] == side], last, stats, counts) for side in ("over", "under")})
 
 
+def coverage(db, now: datetime, days: int = 7) -> dict:
+    """How many of the matches played in the last days bet365 was read for: the day before, close to kickoff, both, and with a decision."""
+    played = {f["match_key"]: f["league_key"] for f in db[FIXTURES_CANONICAL].find(
+        {"start_time": {"$gte": now - timedelta(days=days), "$lte": now}, "league_key": {"$in": list(BET365_LEAGUES)}},
+        {"match_key": 1, "league_key": 1, "status_type": 1}) if f.get("status_type") not in NOT_PLAYED}
+    where = {"match_key": {"$in": sorted(played)}}
+    read = {m: {r["match_key"] for r in db[OTHER_BOOK_PRICES].find({**where, "book": BOOK, "moment": m}, {"match_key": 1})} for m in ("now", "late")} if played else dict(now=set(), late=set())
+    decided = {r["match_key"] for r in db[BET365_TIPS].find(where, {"match_key": 1})} if played else set()
+    return {league: dict(matches=len(keys), before=len(keys & read["now"]), late=len(keys & read["late"]), both=len(keys & read["now"] & read["late"]), decided=len(keys & decided))
+            for league in ("all", *sorted(set(played.values()))) for keys in [{k for k, l in played.items() if league in ("all", l)}]}
+
+
 def report(db, now: datetime, days: int) -> dict:
     window = {"match_start_time": {"$gte": now - timedelta(days=days), "$lte": now}}
     average = [t for t in final_decisions(list(db[COUNT_TIPS].find({**window, "version": AVERAGE}, {"quotes": 0}))) if t.get("bet")]
@@ -173,7 +186,7 @@ def report(db, now: datetime, days: int) -> dict:
                 variant=closing_summary([t for t in tips if t["bet"]], last, stats, results),
                 same_moment_218=closing_summary([{**t, "bet": t["base"]["bet"]} for t in tips if t["base"]["bet"]], last, stats, results),
                 variant_against_218=against_218(tips, stats, results), betfair=exchange_summary(exchange),
-                bet365=bet365_summary(db, window, stats, now))
+                bet365=bet365_summary(db, window, stats, now), bet365_coverage=coverage(db, now))
 
 
 def main() -> None:

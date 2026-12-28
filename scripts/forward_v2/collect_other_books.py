@@ -8,6 +8,8 @@ The test of the variant, written on 26 December 2026 before the first decision:
           Passed when the variant is better by at least 2.3 times the error of the difference. Not there at 1,000 matches: rejected.
   matches which ones are read is decided in other_books.py by sha256(match_key), the odds sources' lists and their free calls, never by odds,
           bets or results. Changed on 26 December 2026 from "earliest kickoff first, only through OddsPapi", with no decision stored yet.
+          Changed on 28 December 2026: a match bet365 had no shots for 18 hours before kickoff may be read until 150 minutes before. No result
+          of a decision had been looked at.
   money   shown from the start, decides nothing before 300 bets.
 218 decides the bets on the page whatever this says. A pass gives the variant a start date of its own.
 

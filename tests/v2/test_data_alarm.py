@@ -5,7 +5,7 @@ import json
 from scripts.forward_v2 import report_data_alarm as report
 from scripts.forward_v2.keep_schedules_alive import keep_alive
 from ullebets_v2.read_api.http import dispatch_get
-from ullebets_v2.verification.data_alarm import MAX_AGE_HOURS, STATS, read_data_alarm
+from ullebets_v2.verification.data_alarm import BET365_FROM, MAX_AGE_HOURS, STATS, read_data_alarm
 
 NOW = datetime(2026, 12, 21, 12, tzinfo=UTC)
 
@@ -33,6 +33,7 @@ def database(*, age=1, minutes=(300, 10), start=NOW - timedelta(hours=10), stats
         "match_results_canonical": Collection([{"match_key": "m", "home_score": 1, "away_score": 0}] if final else []),
         "match_stats_canonical": Collection({"match_key": "m", "stat_key": s, "period": "ALL", "actual_value": 0}
                                             for s in stats),
+        "other_book_prices": Collection(),
     }
 
 
@@ -53,6 +54,16 @@ def test_each_gap_is_reported():
     assert missing(minutes=(300, 45)) == ["last_price"]
     assert missing(final=False) == ["result"]
     assert missing(stats=STATS[:2]) == ["statistics"]
+
+
+def test_a_match_never_read_at_bet365_is_reported():
+    def gap(start, league="premier-league", read=False):
+        db = database(start=start)
+        db["fixtures_canonical"][0]["league_key"] = league
+        db["other_book_prices"] += [{"match_key": "m", "book": "bet365"}] if read else []
+        return [r["missing"] for r in read_data_alarm(db, now=start + timedelta(hours=1))["problems"]]
+    assert gap(BET365_FROM) == [["bet365"]] and "bet365" in report.MISSING
+    assert gap(BET365_FROM, read=True) == gap(BET365_FROM, league="mls") == gap(BET365_FROM - timedelta(hours=1)) == []
 
 
 def test_unplayed_and_recent_matches_do_not_trigger_result_alarm():

@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-28 - Every match read at bet365, the day before and close to kickoff
+
+**Status.** `VERIFIED` by tests and a simulated week. Published on 28 December with the owner's yes. `UNPROVEN` live: no run had been made with all accounts when it was published.
+
+- Measured first: of 25 matches on 26 and 27 December, 6 have a reading at bet365 and none a decision. Every match bet365 had listed was paired with ours, so names are not the fault.
+- Causes: the job read bet365 through one account, the calls ran out, and the rules were written for 24 calls a day.
+- Changed in `odds/other_books.py`: close to kickoff every match is read, not only those with a bet or an earlier reading. A match without shots or number 18 hours before may be read until
+  150 minutes before kickoff. bet365's list is asked for again after 8 hours, not 23.
+- The rule for which matches get a decision is wider than what was written on 26 December. Noted in `collect_other_books.py`. No result of a decision had been looked at.
+- `report_other_books.py` counts matches read per league. The data alarm reports a match from 29 December without any reading, and a job that has not succeeded for 6 hours.
+- Simulated week, 81 real fixtures, the real times between runs and 9 accounts: 81 read the day before, 76 close to kickoff, at most 39 calls a day, none refused. With 1 account: 79 and 44.
+  The simulation assumes that bet365 sells shots on every match. The 5 missed fall where GitHub starts no run for more than 140 minutes.
+- Tests: Python 1,172 passed (250 + 282 + 333 + 272 + 9 + 26), 4 of them new. Frontend untouched.
+- Next justified test: after publishing, read `bet365_coverage` in the job's report for 29 and 30 December (24 matches).
+
 ### 2026-12-28 - Unibet and bet365 compared line by line, and a table of who is best at what
 
 **Status.** `VERIFIED` locally on real data, read only. Published on 28 December with the owner's yes. Who is best at what is `UNPROVEN`: 6 matches of the 300 needed.

@@ -5,6 +5,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from ullebets_v2.odds.other_books import BET365_LEAGUES
 from ullebets_v2.settlement.common import result_is_finished
 
 STATS = ("cornerKicks", "shotsOnGoal", "totalShots")
@@ -17,12 +18,15 @@ MAX_AGE_HOURS = {
     "train_count_model": 40,
     "train_average_model": 40,
     "place_count_bets": 4,
+    "collect_other_books": 6,
 }
 # Minutes before kickoff that count as the last price, with half a minute rounding.
 LAST_PRICE = (4.5, 30.5)
 # A finished match gets this long for statistics to arrive.
 RESULT_GRACE = timedelta(hours=8)
 WINDOW = timedelta(hours=36)
+# Every match in bet365's leagues is read from this day on, so one without any reading is a fault.
+BET365_FROM = datetime(2026, 12, 29, tzinfo=UTC)
 NOT_PLAYED = {"postponed", "cancelled", "canceled", "abandoned"}
 
 
@@ -48,10 +52,11 @@ def _jobs(database, now):
 def _matches(database, now):
     fixtures = [row for row in database["fixtures_canonical"].find(
         {"start_time": {"$gte": now - WINDOW, "$lte": now}},
-        {"_id": 0, "match_key": 1, "start_time": 1, "status_type": 1, "home_team_name": 1, "away_team_name": 1},
+        {"_id": 0, "match_key": 1, "start_time": 1, "status_type": 1, "home_team_name": 1, "away_team_name": 1, "league_key": 1},
     ) if row.get("status_type") not in NOT_PLAYED]
     keys = [row["match_key"] for row in fixtures]
     prices, results, stats = defaultdict(list), {}, defaultdict(set)
+    at_bet365 = set()
     if keys:
         query = {"match_key": {"$in": keys}}
         for row in database["market_snapshots"].find(
@@ -59,6 +64,7 @@ def _matches(database, now):
         ):
             if row.get("stat_key") in STATS and not row.get("invalid_for_model"):
                 prices[row["match_key"]].append(_utc(row["snapshot_time"]))
+        at_bet365 = {row["match_key"] for row in database["other_book_prices"].find({**query, "book": "bet365"}, {"_id": 0, "match_key": 1})}
         for row in database["match_results_canonical"].find(query, {"_id": 0}):
             results[row["match_key"]] = row
         for row in database["match_stats_canonical"].find(
@@ -76,6 +82,8 @@ def _matches(database, now):
             missing.append("odds")
         elif not any(LAST_PRICE[0] <= minutes <= LAST_PRICE[1] for minutes in before):
             missing.append("last_price")
+        if start >= BET365_FROM and row.get("league_key") in BET365_LEAGUES and key not in at_bet365:
+            missing.append("bet365")
         if now - start >= RESULT_GRACE:
             if not result_is_finished(results.get(key) or {}):
                 missing.append("result")
