@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-28 - Lås vinsten: one side early, the other when the price has moved, a model of its own
 
-Status: `VERIFIED` by tests and a dry run on real odds. Not published. Whether it wins is `UNPROVEN`: nothing is stored or graded.
+Status: `VERIFIED` by tests and live. Published as `155c8b6` with the owner's yes 2026-12-28 15:16 UTC. Whether it wins is `UNPROVEN`: nothing is graded.
 
 Objective: the owner wants a paper model that only bets this way. 218 and every other model are untouched.
 
@@ -32,6 +32,8 @@ Objective: the owner wants a paper model that only bets this way. 218 and every 
 - Dry run 2026-12-28 on 29 and 30 December, nothing stored: 28 first bets (19 at Unibet, 9 at bet365; 15 on shots on goal, 13 on corners), no lock yet. All 28 were on odds older than 3 hours and would be marked as added afterwards, never counted towards the 300.
 - Tests: 1,279 Python tests (328 + 269 + 316 + 340 + 26), 18 of them new. 297 frontend tests, 4 of them new. Types, lint and build pass. The read API starts without numpy, pandas and scipy. Looked at 320, 375 and 1280 px with made-up locks and results.
 - FAILED and corrected before the full run: two of the new tests were wrong themselves, the model was not changed.
+- After publishing the job for other bookmakers was started by hand (run 52324068982): 28 first bets, the same as in the dry run, all marked as added afterwards, no lock yet, no calls made. API and view seen live.
+- Seen live at about 850 px and not corrected: the buttons Ej spelade and Rättade stretch to the height of the list of views beside them. Only looks.
 - Next justified test: the first real locks when bet365 is followed on 29 December, then the share locked and the worth by the last odds at 100 graded bets.
 
 ### 2026-12-28 - 218 told about the weather and new coaches, a model of its own
