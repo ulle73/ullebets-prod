@@ -33,7 +33,7 @@ Objective: the owner said yes to all five next steps: compare ten odds with the 
 - Grading and last odds 29 December 23:32 UTC: no bet on a match that began more than four hours before lacks a grade. bet365: 15 of 15 graded have last odds or a worked out value. Unibet: 78 of 111 have last odds; of the 33 without, 4 are from the evening of the 29th.
 - How old the odds are: on 233 answers from bet365 in four days the source had renewed the odds 3 to 7 minutes before we read them (median), at most 54. Of 45 lines read again after 15 hours in five matches, 17 had moved. So the source is not standing still as a whole. That it shows what the app shows is `UNPROVEN` until the owner has compared.
 - Earlier bets: nothing changed. The measurement has followed five matches in three leagues, all of which already had odds 56 to 106 hours before kickoff. An answer is expected around 5 January.
-- Tests: 1,377 Python tests pass, 14 of them new. No page was changed, so the page tests were not run again.
+- Tests: 1,377 Python tests pass, 10 of them new. No page was changed, so the page tests were not run again.
 - Remaining: publish, then the first run of the watch in the job, and the owner's comparison with the app.
 - Next: when the comparison is done, decide whether the model for standing lines can be trusted at all.
 
