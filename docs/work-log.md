@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-30 - A model for bet365's lines that stand still
 
-Status: `PARTIAL`. Built and tested, not published. No bet has been stored. That it makes money is `UNPROVEN`.
+Status: `PARTIAL`. Published as `e429f7e` with the owner's yes 2026-12-29 23:10 UTC. Live 23:11 UTC: the page and its address answer, Topplistan has eleven models, no errors in the browser. That the job places bets by itself is `UNPROVEN` until its first run, and no bet has been stored. That it makes money is `UNPROVEN`.
 
 Objective: the owner said yes to testing whether bet365 is slow when goal odds move. On its stored answers the goal odds should have moved the count by 2 percent or more 141 times, and 79 percent of those lines had not moved at all (tests 383 and 384 on the research branch, with their limits).
 
