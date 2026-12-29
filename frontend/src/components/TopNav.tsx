@@ -7,14 +7,12 @@ const primaryRoutes: Route[] = [
   { to: '/spel', label: 'Spel' },
   { to: '/matcher', label: 'Matcher' },
   { to: '/statistik', label: 'Statistik' },
-  { to: '/modell', label: 'Modell', end: true },
+  { to: '/modell', label: 'Modell' },
 ];
+// The pages about the older models are linked from the bottom of Modell, so that nobody takes them for the ones that bet now.
 const olderRoutes: Route[] = [
   { to: '/oversikt', label: 'Översikt' },
-  { to: '/auto', label: 'Spel & resultat' },
   { to: '/watchlist', label: 'Watchlist' },
-  { to: '/historik', label: 'Historik' },
-  { to: '/modell/gamla', label: 'Modell & proof' },
   { to: '/systemstatus', label: 'Systemstatus' },
 ];
 

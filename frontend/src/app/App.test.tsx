@@ -20,10 +20,10 @@ const dashboard = {
 };
 
 describe('Ullebets application shell', () => {
-  it('shows the new and the older pages in the menu', () => {
+  it('leaves the pages about the older models out of the menu', () => {
     renderApp('/oversikt', { '/api/v1/dashboard': dashboard });
     const nav = screen.getByRole('navigation', { name: 'Huvudnavigation' });
-    expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual(['Start', 'Spel', 'Matcher', 'Statistik', 'Modell', 'Översikt', 'Spel & resultat', 'Watchlist', 'Historik', 'Modell & proof', 'Systemstatus']);
+    expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toEqual(['Start', 'Spel', 'Matcher', 'Statistik', 'Modell', 'Översikt', 'Watchlist', 'Systemstatus']);
   });
 
   it('renders matches and matchup score returned by the read API', async () => {
@@ -41,5 +41,7 @@ describe('Ullebets application shell', () => {
     });
 
     expect(await screen.findByRole('heading', { name: 'Modell & proof' }, { timeout: 5_000 })).toBeInTheDocument();
+    // The page is not in the menu, so Modell is marked as where you are.
+    expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent('Modell');
   });
 });

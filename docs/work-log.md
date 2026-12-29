@@ -19,6 +19,17 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - The pages about the older models are out of the menu
+
+Status: `VERIFIED` by tests and looked at. Not published.
+
+Objective: the owner asked whether Modell & proof is used, and chose to take the three tabs about older models away.
+
+- Modell & proof, Spel & resultat and Historik are no longer in the menu. The pages, their addresses and their data are unchanged, and they are linked from "Äldre modeller och teknik" at the bottom of Modell. On Modell & proof the menu now marks Modell.
+- None of the nine models in Topplistan imports the older ones. The older ones are still scored and graded every day: 0 of 20 formulas above zero, -5.86 percent together on 571,343 rows from 381 matches, V3 -15.2 percent on 755 and V6 corners -12.4 on 140.
+- The jobs are left alone. `ev-shadow-settlement.yml` fetches the match results and grades both the older and the new models, so it must not be stopped as a whole.
+- Tests: 302 frontend, types, lint and build pass. No Python changed. Looked at 320, 375 and 1280 px, without the local API.
+
 ### 2026-12-29 - Topplistan can show only the safer bets
 
 Status: `VERIFIED` by tests and live. Published as `052ab45` with the owner's yes 2026-12-29 10:44 UTC. Both choices seen on the live page at 10:47 without errors.
