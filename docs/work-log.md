@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,29 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-30 - A paper model of its own for Scottish Premiership and Primeira Liga
+
+Status: `PARTIAL`. Built, tested and saved locally, not published. It judges real coming matches, but has found no bet in the first seven. Whether it makes money is `UNPROVEN`: there are no old prices from these leagues.
+
+Objective: shots on target at Unibet in two leagues that 218 does not know, without touching 218 or any other model.
+
+- Sources, 29 December:
+  - Unibet: all six Scottish matches on 30 December and Estoril-Alverca have lines for the whole match and for both teams, only over. The matches of 2-4 January had none yet.
+  - SofaScore: matches and statistics for both leagues. Against football-data for 26 December 4 of 5 Scottish matches had the same count, Celtic-Motherwell differed by one.
+  - All seven matches were paired right, by a written list of names. Two names are guesses, Estrela at Unibet and Academico Viseu at SofaScore. An unknown name gives no bet.
+- The rule is in `ev_model/style_model.py` and was written before any bet was looked for: goal odds and the teams' own style, learned on 2021-2026 and frozen in `style_model.json`; then halfway between that forecast and Unibet's; only over at odds 1.5-4 with a positive value; one decision per match, at most 36 hours ahead.
+- Test decided beforehand, old matches without prices (`scripts/research/freeze_style_model.py`): `PASSED`. The team's style adds to goal odds in Scotland (1,257 matches, z -2.8), Portugal (1,668, z -3.0) and together (z -4.1). It says nothing about the price.
+- Own collections (`style_matches`, `style_snapshots`, `style_counts`, `style_tips`, `style_results`), own route `/api/v1/bets/style`, own tab and own row in Topplistan. The last odds, the grading and the alarm know it. Unibet and football-data are open; SofaScore uses the ordinary accounts.
+- Topplistan has twelve models with this one and the one for lines that stand still, so its limit goes from 2.84 to 2.87 standard errors for all of them. No verdict had been read. No other model's rule, bets or results were changed.
+- Read-only on the real database, with every write refused: 7 matches read, 7 paired, 7 decided, 0 bets. Nothing was stored. The best line in each match was worth -4.8 to -7.8 %.
+  - Insight: our forecast lay 5 % above Unibet's on average, above in all 21 comparisons. A bet needs about 12-13 % on a whole match and 15-21 % on a team. Bets will therefore be rare, and 100 graded ones may not come this season.
+  - The rule was not loosened to get a bet. For information only: with our forecast alone, without the halfway step, the same matches give 2 bets, at +3.4 and +1.1 %. Test 378 found such a forecast worse than 218 at the same odds.
+- Tests: 1,354 Python tests (`pytest -n 6 tests`, 21 new cases) and 309 page tests (2 new) pass, and lint and build pass. The new tab was tested with made-up answers only, not looked at in a browser. FAILED once and passed when run again: `test_lock_bets.py` could not be read because PyYAML was missing on this computer.
+- Limits: Unibet shows only over here, so its fee cannot be seen and .07 a side is assumed from the leagues of 218. The forecast learned from closing goal odds but is used up to 36 hours before. The model stops after season 2026/27.
+- CodeGraph is not installed on this computer and was not used. The log was read in its latest entries, not in full.
+- Remaining: publishing needs a new yes from the owner. The first stored decision, last odds and grading on a real match are `UNPROVEN`.
+- Next: the owner decides whether a rule that seldom bets is worth running, or whether another rule is written before the first bet counts.
 
 ### 2026-12-30 - A model for bet365's lines that stand still
 

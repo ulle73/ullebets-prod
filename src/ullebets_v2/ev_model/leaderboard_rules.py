@@ -30,7 +30,7 @@ from statistics import NormalDist, mean
 BEGIN = datetime(2026, 12, 29, 12, tzinfo=UTC)
 LOOKS = (100, 300)
 PLACED = 30
-MODELS = 11  # 9 until the evening of 29 December and 10 until that night, when no model had been read. More models mean a stricter limit
+MODELS = 12  # 9 until the evening of 29 December, 10 and 11 during that night, when no model had been read. More models mean a stricter limit
 LIMIT = NormalDist().inv_cdf(1 - .05 / (MODELS * len(LOOKS)))
 FEE = {("unibet", "totalShots"): .12, ("unibet", "shotsOnGoal"): .07, ("unibet", "cornerKicks"): .045,
        **{("bet365", stat): .04 for stat in ("totalShots", "shotsOnGoal", "cornerKicks")}}

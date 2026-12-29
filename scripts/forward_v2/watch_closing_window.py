@@ -30,7 +30,7 @@ from ullebets_v2.config import V2Config, load_dotenv_map
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig
 from ullebets_v2.ev_model.lineup_model import FRESH as LINEUP_ODDS_FRESH
 from ullebets_v2.lineups import BackgroundTick, LineupSource, capture_lineups
-from ullebets_v2.odds import bet365_track, corner_leagues, standing_lines
+from ullebets_v2.odds import bet365_track, corner_leagues, standing_lines, style_leagues
 from ullebets_v2.odds.other_books import BET365, open_accounts
 from ullebets_v2.odds.service import load_fixture_targets_from_database
 from ullebets_v2.safety import ensure_v2_database
@@ -263,6 +263,13 @@ def read_last_corners(database: Any, keys: list[str], now: datetime) -> dict[str
     from scripts.forward_v2.collect_other_books import read_unibet
 
     return corner_leagues.read_last(database, now, lambda: open_accounts(database, BET365, keys, now), read_unibet)
+
+
+def read_last_style(database: Any, now: datetime) -> dict[str, Any]:
+    """The last odds of the bets in the two leagues of ev_model/style_model.py. Unibet only, so no calls are spent."""
+    from scripts.forward_v2.collect_other_books import read_unibet
+
+    return style_leagues.read_last(database, now, read_unibet)
 
 
 def place_lineup_bets(repo_root: Path) -> dict[str, Any]:
@@ -588,15 +595,18 @@ def main() -> int:
 
     follow = Bet365Track(run=lambda at: follow_bet365(database, sources.rapidapi_keys, at))
     last_corners = Bet365Track(run=lambda at: read_last_corners(database, sources.rapidapi_keys, at))
+    last_style = Bet365Track(run=lambda at: read_last_style(database, at))
 
     with ThreadPoolExecutor(max_workers=2) as executor, ThreadPoolExecutor(max_workers=1) as side, ThreadPoolExecutor(max_workers=1) as other:
         # Both spend the calls at bet365, so they share a thread and never run at once.
         lineups, bet365, corners = BackgroundTick(side, collect_lineups), BackgroundTick(other, follow), BackgroundTick(other, last_corners)
+        style = BackgroundTick(other, last_style)
 
         def on_tick(at: datetime) -> None:
             lineups(at)
             bet365(at)
             corners(at)
+            style(at)
 
         summary = run_watch_session(
             database=database,
@@ -612,6 +622,7 @@ def main() -> int:
             dry_run=args.dry_run,
         )
         summary["lineups"], summary["bet365"], summary["corner_leagues"] = lineups.finish(), bet365.finish(), corners.finish()
+        summary["style_leagues"] = style.finish()
     print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
     return 2 if summary["status"] == "lease_lost" or summary.get("unfinished_posts") else 0
 

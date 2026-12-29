@@ -15,6 +15,7 @@ const names: Record<LeaderboardModel['model'], [string, string, string]> = {
   conditions: ['Väder och tränare', '218 med vind, regn och ny tränare', 'visa=vader'],
   locks: ['Lås vinsten', 'Spelar båda sidor när oddsen rört sig', 'visa=las'],
   standing: ['Linor som står still', 'bet365 när måloddsen rört sig men inte linan', 'visa=still'],
+  style: ['Skottland och Portugal', 'Skott på mål i två ligor 218 inte kan', 'visa=ligor'],
   agreement: ['Två håller med', 'Vår prognos och bolagen säger samma sak', 'visa=ense'],
 };
 const verdicts: Record<LeaderVerdict['status'], string> = { early: 'För tidigt', promising: 'Lovande', even: 'Oavgjort', drop: 'Lägg ner' };

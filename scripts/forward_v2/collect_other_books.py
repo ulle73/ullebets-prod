@@ -17,6 +17,7 @@ Beside it, paper bets at bet365's own odds, over and under: the rule is in bet36
 And paper bets where the two bookmakers disagree, without a forecast of ours: rule and test are in disagreement_model.py.
 The same on corners with Pinnacle as the judge: pinnacle_model.py.
 And 218 at the bookmaker that pays most: best_price_model.py.
+Two leagues 218 does not know, Scottish Premiership and Primeira Liga, have a model of their own for shots on target at Unibet: style_model.py.
 bet365 is read once more when Unibet has been read some hours before kickoff: odds/bet365_track.py. No model reads those prices.
 Last, a few matches are followed from up to eight days ahead, to see when bet365 puts up its lines: odds/bet365_opening.py. No price of it is stored.
 Last, the leagues followed for corners only: support/corner_leagues.py. Only the two models that compare bookmakers bet on them.
@@ -42,12 +43,12 @@ from scripts.forward_v2.place_count_bets import latest_model
 from ullebets_v2.checkpoints.service import build_market_snapshot_docs
 from ullebets_v2.config import V2Config, load_dotenv_map
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig
-from ullebets_v2.ev_model import average_model, best_price_model, bet365_model, disagreement_model, other_books_model as other, pinnacle_model
+from ullebets_v2.ev_model import average_model, best_price_model, bet365_model, disagreement_model, other_books_model as other, pinnacle_model, style_model
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, window
 from ullebets_v2.ev_model.count_bets import quotes
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.fixtures.live import FixtureSourceConfig
-from ullebets_v2.odds import bet365_opening, bet365_track, corner_leagues
+from ullebets_v2.odds import bet365_opening, bet365_track, corner_leagues, style_leagues
 from ullebets_v2.odds.book_comparison import unibet_readings
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.odds.other_books import BET365, GOALS_ONLY, NOT_PLAYED, collect, open_accounts
@@ -57,12 +58,13 @@ from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
     BEST_PRICE_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, JOB_RUNS, MARKET_SNAPSHOTS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
-    CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
+    CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, PINNACLE_TIPS, RAW_OTHER_BOOKS, STYLE_COUNTS, STYLE_MATCHES, STYLE_SNAPSHOTS, STYLE_TIPS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
 from ullebets_v2.storage.mongo import get_database
 from ullebets_v2.support.corner_leagues import Aside
 from ullebets_v2.support.loaders import load_support_documents
+from ullebets_v2.support.style_leagues import STYLE_LEAGUES
 
 WORKFLOW = "collect-other-books.yml"
 STATS = ("cornerKicks", "shotsOnGoal", "totalShots")
@@ -372,6 +374,65 @@ def corners_aside(db, now: datetime, env: dict, keys: list[str], *, read=read_un
     return report
 
 
+def style_decisions(matches: list[dict], found: dict, results: dict, now: datetime) -> tuple[list[dict], dict]:
+    """The decisions on one reading of Unibet, and how many matches had to wait or could not be judged. results: league -> the season's file, as read."""
+    sm, rows, skipped = style_model, [], Counter()
+    prices = quotes(found["rows"], {m["match_key"]: m["start_time"] for m in matches})
+    for m in matches:
+        mine = prices[(prices.match_key == m["match_key"]) & (prices.period == "ALL") & prices.ladder_ok] if len(prices) else prices
+        observed = datetime.fromtimestamp(float(mine["observed"].max()), UTC) if len(mine) else now
+        left, played = m["start_time"] - observed, results[m["league_key"]]
+        if not sm.ready(set(mine.scope) if len(mine) else set(), left):
+            skipped["waiting_for_lines"] += 1
+            continue
+        home, away = (STYLE_LEAGUES[m["league_key"]].team(m[f"{side}_team_name"]) for side in ("home", "away"))
+        goals, why = found["goals"].get(m["match_key"]), sm.missing(home, away, played["matches"], m["start_time"])
+        if why is None and goals is None:
+            why = "no_goal_odds"
+        if why:  # may be there next time, so nothing is decided
+            skipped[why] += 1
+            continue
+        day = m["start_time"].date()
+        expected = sm.forecast(sm.follow(m["league_key"], played["matches"], day), home, away, goals)
+        said = sm.decide(mine[["scope", "line", "over"]].to_dict("records"), expected)
+        if not said["quotes"]:
+            skipped[said["reason"]] += 1
+            continue
+        rows.append(dict(_id=f"{sm.VERSION}:{m['match_key']}:{sm.STAT}", version=sm.VERSION, match_key=m["match_key"], stat_key=sm.STAT, stage=window(left.total_seconds() / 60),
+                         observed_at=observed, created_at=now, match_start_time=m["start_time"], league_key=m["league_key"], league_name=m["league_name"],
+                         home_team_name=m["home_team_name"], away_team_name=m["away_team_name"], **said, expected=expected, goals=dict(home=goals[0], away=goals[1]),
+                         results=dict(sha256=played["sha256"], until=max(x["day"] for x in played["matches"] if x["day"] < day).isoformat())))
+    return rows, dict(skipped)
+
+
+def place_style(db, now: datetime, *, write: bool, extra: list[dict] = (), read=read_unibet, get=style_leagues.download, transport=None, clock=lambda: datetime.now(UTC)) -> tuple[list[dict], dict]:
+    """Store what the model for the two leagues says, once per match. extra: matches a dry run has read but not stored."""
+    matches = [m for m in style_leagues.waiting(db, style_leagues.coming(db, now, extra=extra)) if m["start_time"] - now >= style_model.AHEAD[1]]
+    if not matches:
+        return [], dict(matches=0)
+    found = style_leagues.read_unibet(db, now, matches, read, store=write, transport=transport)
+    with_lines = {r["match_key"] for r in found["rows"]}
+    judged = [m for m in matches if m["match_key"] in with_lines]
+    results = {league: style_leagues.read_results(db, league, now, store=write, get=get) for league in sorted({m["league_key"] for m in judged})}
+    rows, skipped = style_decisions(judged, found, results, clock())
+    rows = [r for r in rows if r["match_start_time"] > clock()]
+    if write and rows:
+        _insert_new(db[STYLE_TIPS], rows)
+    return rows, dict(matches=len(matches), paired=found["paired"], with_lines=len(judged), skipped=skipped)
+
+
+def style_aside(db, now: datetime, env: dict, *, write: bool, read=read_unibet, clock=lambda: datetime.now(UTC)) -> dict:
+    """The two leagues of style_model.py, from matches to counts."""
+    fixtures = FixtureSourceConfig.from_env(env)
+    new, report = style_leagues.read_matches(db, now, fixtures, store=write)
+    rows, seen = place_style(db, clock(), write=write, extra=() if write else new, read=read, clock=clock)
+    report = dict(read=report, **seen, decisions=len(rows), bets=dict(Counter(f"{t['league_key']} {t['bet']['scope']}" for t in rows if t["bet"])))
+    if write:
+        report["closing"] = style_leagues.read_closing(db, clock(), read)
+        report["counts"] = style_leagues.read_counts(db, clock(), EnrichmentSourceConfig.from_env(env), fixtures)  # last, since it is slow and can wait
+    return report
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true")
@@ -387,7 +448,7 @@ def main() -> None:
     run = build_job_run_started_doc(job_name="collect_other_books", source_workflow=WORKFLOW, target_window={}, now=now)
     if write:
         mine = (RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, PINNACLE_TIPS, BEST_PRICE_TIPS,
-                CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, CORNER_COUNTS)
+                CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, CORNER_COUNTS, STYLE_MATCHES, STYLE_SNAPSHOTS, STYLE_COUNTS, STYLE_TIPS)
         bootstrap_indexes(db, plan=[row for row in build_core_index_plan() if row["collection"] in mine])
     report, prices = collect(db, keys, now, write=write, also=corner_leagues.pinnacle_leagues(db, now))
     at_bet365 = place_bet365(db, datetime.now(UTC), write=write, extra=prices)
@@ -413,11 +474,17 @@ def main() -> None:
         except Exception as error:  # the ordinary leagues are done and stored. The run still ends in red below
             problem, report["corner_leagues"] = error, dict(failed=type(error).__name__)
         try:
+            report["style_leagues"] = style_aside(db, datetime.now(UTC), env, write=True)
+        except Exception as error:  # as above
+            problem, report["style_leagues"] = error, dict(failed=type(error).__name__)
+        try:
             report["bet365_opening"] = bet365_opening.follow(db, keys, datetime.now(UTC))
         except Exception as error:  # a measurement only, read last so that nothing waits for it
             problem, report["bet365_opening"] = error, dict(failed=type(error).__name__)
         run.update(build_job_run_finished_update(status="succeeded", metrics=report)["$set"])
         db[JOB_RUNS].insert_one(run)
+    else:
+        report["style_leagues"] = style_aside(db, datetime.now(UTC), env, write=False)
     print(json.dumps(report))
     if problem:
         raise problem

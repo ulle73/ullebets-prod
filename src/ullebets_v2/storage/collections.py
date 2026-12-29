@@ -68,6 +68,11 @@ CORNER_MATCHES = "corner_matches"
 CORNER_PRICES = "corner_prices"
 CORNER_SNAPSHOTS = "corner_snapshots"
 CORNER_COUNTS = "corner_counts"
+STYLE_MATCHES = "style_matches"
+STYLE_SNAPSHOTS = "style_snapshots"
+STYLE_COUNTS = "style_counts"
+STYLE_TIPS = "style_tips"
+STYLE_RESULTS = "style_results"
 MODEL_SNAPSHOTS = "model_snapshots"
 EV_MODEL_SCORES = "ev_model_scores"
 ADAPTIVE_EV_MODELS = "adaptive_ev_models"
@@ -154,6 +159,11 @@ CANONICAL_COLLECTION_NAMES = (
     CORNER_PRICES,
     CORNER_SNAPSHOTS,
     CORNER_COUNTS,
+    STYLE_MATCHES,
+    STYLE_SNAPSHOTS,
+    STYLE_COUNTS,
+    STYLE_TIPS,
+    STYLE_RESULTS,
     MODEL_SNAPSHOTS,
     EV_MODEL_SCORES,
     ADAPTIVE_EV_MODELS,
