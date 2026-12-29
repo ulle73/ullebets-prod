@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - Bets at bet365 are graded against its last odds before kickoff
+
+Status: `VERIFIED` by tests and a dry run on the real database. Not published. `UNPROVEN` live: no bet at bet365 has been graded yet.
+
+Objective: the owner said yes to measuring the bets at bet365 against the newest odds before kickoff.
+
+- Before: the grading took one reading only, "late", taken once somewhere 10 to 150 minutes before. For the only match played so far with such bets (Melbourne - Wellington) it was 104 minutes before, although bet365 was read again 79, 34 and 9 minutes before ("track").
+- Now `late_odds` in `scripts/forward_v2/settle_count_bets.py` takes the last of the two kinds, read after the bet was placed, before kickoff and at most 150 minutes before. It covers the bets at bet365, Bästa pris, Olika odds, Pinnacle and Väder och tränare. The lock model already read both. Bets at Unibet, the models and the rules of Topplistan are unchanged.
+- The last reading decides alone. If its line has moved there is no last price. Written when 0 bets at bet365 had been graded, so no result is changed.
+- Seen in the dry run: in that match both shot bets, over 3.5 and over 10.5, have no last price, since bet365 sells one line per team and had moved it to 4.5 and 11.5. Both moved our way. Over all matches read more than once, 9 of 45 lines had moved. So the measure leaves out the bets where the price moved most. `UNPROVEN` how much that matters. Not changed here, since the rules of Topplistan are fixed.
+- The three leagues followed for corners only are still read once close to kickoff, so their last odds can be up to 150 minutes old.
+- `report_other_books.py` still uses "late" alone, as its test was written.
+- Tests: 1,293 Python pass (1 new). No frontend change.
+- Next: when tonight's matches are graded, count how many bets at bet365 got last odds and how old those were.
+
 ### 2026-12-29 - The pages about the older models are out of the menu
 
 Status: `VERIFIED` by tests and live. Published as `b0dbe3e` with the owner's yes 2026-12-29 11:31 UTC. The menu, the links on Modell and the page with its 20 formulas were seen live without errors.

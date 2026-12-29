@@ -58,6 +58,28 @@ def test_a_moved_line_has_no_last_price():
     assert all(r["closing_odds"] is None for r in db[BET365_RESULTS].rows)
 
 
+def last_odds(*readings, placed=1440):
+    """readings: minutes before kickoff, moment, line and the odds for under. None for the line: the statistic was not sold."""
+    db = world()
+    db[BET365_TIPS].rows = [{**tip("a"), "observed_at": START - timedelta(minutes=placed)}]
+    db[OTHER_BOOK_PRICES].rows = [dict(match_key="a", book="bet365", moment=moment, fetched_at=START - timedelta(minutes=minutes),
+                                       ladders=dict(totalShots=[dict(scope="home", line=line, over=2., under=under)]) if line else dict(cornerKicks=[]))
+                                  for minutes, moment, line, under in readings]
+    settle_bet365(db, NOW, dry_run=False)
+    return db[BET365_RESULTS].rows[0]["closing_odds"]
+
+
+def test_the_last_reading_before_kickoff_gives_the_last_odds_whatever_it_was_taken_for():
+    late, near = (104, "late", 13.5, 1.8), (9, "track", 13.5, 1.7)
+    assert last_odds(late, near) == last_odds(near, late) == 1.7 and last_odds(late) == 1.8 and last_odds(near) == 1.7
+    assert last_odds((40, "track", 13.5, 1.6), (12, "late", 13.5, 1.75)) == 1.75
+    assert last_odds(late, (9, "track", 14.5, 1.7)) is None  # the line moved, so the older price is not the last word
+    assert last_odds(late, (9, "track", None, None)) == 1.8  # not sold at the end
+    assert last_odds((300, "track", 13.5, 1.6)) is None and last_odds((9, "now", 13.5, 1.6)) is None
+    assert last_odds(late, (0, "track", 13.5, 1.1), (-10, "track", 13.5, 1.1)) == 1.8  # never once the match has begun
+    assert last_odds(late, placed=104) is None and last_odds(late, near, placed=60) == 1.7  # nor from before the bet
+
+
 def test_bets_at_bet365_are_labelled_on_both_sides():
     base = dict(scope="home", line=13.5, odds=1.9, market_expected=13.4)
     for side, expected in (("over", 14.6), ("under", 12.3)):

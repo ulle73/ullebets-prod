@@ -16,6 +16,7 @@ from ullebets_v2.ev_model.lock_model import find_lock, profit as profit_of, wort
 from ullebets_v2.odds.book_comparison import STATS as COMPARED, utc
 from ullebets_v2.odds.lock_readings import load_readings
 from ullebets_v2.odds.market_evidence import excluded_market
+from ullebets_v2.odds.other_books import LATE
 from ullebets_v2.read_api.book_comparison import load_pairs
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.settlement.common import (
@@ -73,15 +74,22 @@ def settle(db, now, *, dry_run):
     return dict(waiting=len(waiting), graded=len(graded), bets=sum(r["won"] is not None for r in graded), dry_run=dry_run)
 
 
-def late_odds(bet, stat, readings):
-    """bet365's price on the same bet at the reading 10 to 150 minutes before kickoff. None when it was not read or the line had moved."""
-    for reading in sorted(readings, key=lambda r: r["fetched_at"], reverse=True):
-        for row in (reading.get("ladders") or {}).get(stat, []):
-            if row["scope"] == bet["scope"] and row["line"] == bet["line"]:
-                return row.get(bet["side"])
-    return None
+def late_odds(tip, readings):
+    """bet365's last price on the same bet, read after the bet was placed and at most 150 minutes before kickoff.
+
+    Whatever the reading was taken for: "late" is read once, "track" beside every reading of Unibet, down to ten minutes before. Written on
+    29 December 2026, when no bet at bet365 had been graded. The last reading with the statistic decides alone.
+    When its line has moved there is no last price, since the older one is no longer what bet365 thinks."""
+    bet, stat, start = tip["bet"], tip["stat_key"], utc(tip["match_start_time"])
+    known = [r for r in readings if r["match_key"] == tip["match_key"] and (r.get("ladders") or {}).get(stat)
+             and utc(tip["observed_at"]) < utc(r["fetched_at"]) and timedelta(0) < start - utc(r["fetched_at"]) <= LATE[1]]
+    if not known:
+        return None
+    rows = max(known, key=lambda r: utc(r["fetched_at"]))["ladders"][stat]
+    return next((r.get(bet["side"]) for r in rows if (r["scope"], r["line"]) == (bet["scope"], bet["line"])), None)
 
 
+BEFORE_KICKOFF = ("late", "track")  # what bet365's readings close to kickoff are stored as
 LAST_ASIDE = (5, 150)  # minutes before kickoff. The leagues followed for corners are read less often, as bet365 always is
 
 
@@ -97,7 +105,7 @@ def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS
     keys = sorted({t["match_key"] for t in waiting})
     for i in range(0, len(keys), 50):
         where, part = {"match_key": {"$in": keys[i:i + 50]}}, [t for t in waiting if t["match_key"] in keys[i:i + 50]]
-        late = list(db[OTHER_BOOK_PRICES].find({**where, "book": "bet365", "moment": "late"}, {"_id": 0}))
+        late = list(db[OTHER_BOOK_PRICES].find({**where, "book": "bet365", "moment": {"$in": list(BEFORE_KICKOFF)}}, {"_id": 0}))
         found = results(part, list(db[MATCH_RESULTS_CANONICAL].find(where, {"_id": 0})),
                         list(db[MATCH_STATS_CANONICAL].find({**where, "period": "ALL", "stat_key": {"$in": sorted({t["stat_key"] for t in part})}}, {"_id": 0})), now)
         by_id = {t["_id"]: t for t in part}
@@ -108,7 +116,7 @@ def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS
                 last = closing_odds(tip, list(db[MARKET_SNAPSHOTS].find({"match_key": r["match_key"], "period": "ALL", "snapshot_time": {
                     "$gte": start - timedelta(minutes=last_minutes[1]), "$lte": start - timedelta(minutes=last_minutes[0])}}, {"_id": 0})), excluded_market, within=last_minutes)
             else:
-                last = late_odds(bet, r["stat_key"], [p for p in late if p["match_key"] == r["match_key"]]) if bet else None
+                last = late_odds(tip, late) if bet else None
             graded.append({**r, "closing_odds": last})
     if not dry_run:
         for row in graded:
