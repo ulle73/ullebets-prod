@@ -28,14 +28,14 @@ Status: `VERIFIED` for the reading on its first evening. Whether the grading use
 
 ### 2026-12-29 - A guard outside GitHub, and the closing watch in the alarm
 
-Status: `PARTIAL`. The alarm is published as `1d620e5` with the owner's yes 2026-12-29 15:34 UTC. Live 15:37 UTC: status ok, watch alive. The Discord text was published in n8n right after (version `14621b04`); a real fault sent by it is `UNPROVEN`. The guard is still switched off: it needs a key only the owner can create, and none was there at 15:37 UTC.
+Status: `PARTIAL`. The alarm is published as `1d620e5` with the owner's yes 2026-12-29 15:34 UTC. Live 15:37 UTC: status ok, watch alive. The Discord text was published in n8n right after (version `14621b04`); a real fault sent by it is `UNPROVEN`. The guard was switched on 19:38 UTC, when the owner had put the key in.
 
-- n8n workflow `1eG9iltJ4PFeXZ0h` "ULLEBETS - Vakt för GitHub-jobben", switched off: every 10 minutes it starts `v2-schedule-guard.yml` with `apply=true`. Which jobs are late is still decided by `guard_schedules.py` alone, so the rules live in one place. Settings read back: success data none, error data none, manual false, progress false, 120 s limit. A failed call goes to the shared error handler.
-- The same request sent from this computer at 15:18 UTC: 200, run 52550667982 succeeded, found the settlement overdue and started it. From n8n it is `UNPROVEN` until the key exists.
+- n8n workflow `1eG9iltJ4PFeXZ0h` "ULLEBETS - Vakt för GitHub-jobben": every 10 minutes it starts `v2-schedule-guard.yml` with `apply=true`. Which jobs are late is still decided by `guard_schedules.py` alone, so the rules live in one place. Settings read back: success data none, error data none, manual false, progress false, 120 s limit. A failed call goes to the shared error handler.
+- The same request sent from this computer at 15:18 UTC: 200, run 52550667982 succeeded, found the settlement overdue and started it. From n8n `VERIFIED`: one run by hand 19:37:18 UTC, then by itself 19:40:54 and 19:50:53, all succeeded. That it starts a late job from n8n is `UNPROVEN`, nothing was late then.
 - `/api/v1/data-alarm` has a ninth job, `closing_watch`: a fault when an ordinary match starts within 35 minutes to 3 hours and the watch has given no sign of life for 45 minutes. Set beside the 377 runs of 21-29 December it would have spoken once, today from 15:05 UTC.
 - FAILED and corrected in a draft: the Discord alarm (`o0hFXAuRvoYwOgMb`) only read stopped jobs and matches, so the ungraded bets, missing last odds and failed parts published earlier today never reached Discord. The text now has them, bet365 and the names of the newer jobs. Eight checks of the text passed in Node, and a run in n8n with made-up data and Discord bypassed succeeded.
 - Tests: 1,315 Python tests pass. Read-only on the real database at 15:16 UTC: status ok, watch alive.
-- Next: the key, switch the guard on, and see a run started by n8n.
+- Next: after a few days, count how late the jobs have been with the guard on.
 
 ### 2026-12-29 - The evening watch did not start by itself
 
