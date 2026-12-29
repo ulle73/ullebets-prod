@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-29 - Topplistan: every paper model measured the same way
 
-Status: `VERIFIED` by tests and looked at. Not published. Which model is best is `UNPROVEN`: no bet it counts is graded.
+Status: `VERIFIED` by tests and live. Published as `39c9adc` with the owner's yes 2026-12-29 10:11 UTC, and all nine rows seen on the live page at 10:14 without errors. Which model is best is `UNPROVEN`: no bet it counts is graded.
 
 Objective: the owner has nine paper models in pages of their own and could not compare them.
 
