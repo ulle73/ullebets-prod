@@ -1,0 +1,62 @@
+"""Every paper model measured the same way, on the same matches. The rules are in ev_model/leaderboard_rules.py."""
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, VERSION
+from ullebets_v2.ev_model.leaderboard_rules import BEGIN, LOOKS, PLACED, measured, order, verdict, worth
+from ullebets_v2.read_api.count_bets import _iso, _utc
+from ullebets_v2.storage.collections import (
+    BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS,
+    DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS,
+)
+
+BOOKS = ("unibet", "bet365")
+# name -> decisions, results and the bookmaker of bets that do not name one
+SOURCES = {
+    AVERAGE: (COUNT_TIPS, COUNT_RESULTS, "unibet"), VERSION: (COUNT_TIPS, COUNT_RESULTS, "unibet"), "bet365": (BET365_TIPS, BET365_RESULTS, "bet365"),
+    "bestPrice": (BEST_PRICE_TIPS, BEST_PRICE_RESULTS, None), "disagreement": (DISAGREEMENT_TIPS, DISAGREEMENT_RESULTS, None),
+    "pinnacle": (PINNACLE_TIPS, PINNACLE_RESULTS, None), "lineups": (LINEUP_TIPS, LINEUP_RESULTS, "unibet"),
+    "conditions": (CONDITIONS_TIPS, CONDITIONS_RESULTS, None), "locks": (LOCK_TIPS, LOCK_RESULTS, None),
+}
+TIP = dict.fromkeys(("version", "match_key", "stat_key", "match_start_time", "observed_at", "placed_late", "bet"), 1)
+RESULT = dict.fromkeys(("profit", "closing_odds", "worth", "lock"), 1)
+
+
+def _first(tips: list[dict]) -> list[dict]:
+    """The first bet on each match and statistic."""
+    chosen: dict = {}
+    for tip in sorted(tips, key=lambda t: (t["observed_at"], t["_id"])):
+        chosen.setdefault((tip["match_key"], tip["stat_key"]), tip)
+    return list(chosen.values())
+
+
+def _row(tip: dict, result: dict | None, book: str | None) -> dict:
+    bet, value = tip["bet"], None
+    book = bet.get("book") or book
+    if result and "lock" in result:
+        value = result["lock"]["profit"] if result["lock"] else result["worth"]
+    elif result:
+        value = worth(book, tip["stat_key"], bet["odds"], result.get("closing_odds"))
+    return dict(id=tip["_id"], match=tip["match_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value)
+
+
+def _result(rows: list[dict]) -> dict:
+    profits = [r["profit"] for r in rows if r["profit"] is not None]
+    return dict(bets=len(rows), settled=len(profits), won=sum(p > 0 for p in profits), profit=sum(profits) if profits else None, roi=sum(profits) / len(profits) if profits else None)
+
+
+def read_leaderboard(database: Any, *, now: datetime | None = None) -> dict[str, Any]:
+    now, tables, models = now or datetime.now(UTC), {}, []
+    for name, (source, target, book) in SOURCES.items():
+        if source not in tables:
+            tables[source] = list(database[source].find({"match_start_time": {"$gte": BEGIN}}, TIP)), {r["_id"]: r for r in database[target].find({}, RESULT)}
+        found, results = tables[source]
+        tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name)]
+        rows = [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]
+        settled = [r for r in rows if r["profit"] is not None]
+        known, average, error = measured(settled, "worth")
+        models.append({"model": name, **_result(rows), "worth": {"bets": known, "average": average, "spread": None if error is None else 1.96 * error},
+                       "verdict": verdict(settled), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}})
+    return {"generatedAt": _iso(now), "begin": _iso(BEGIN), "looks": list(LOOKS), "placed": PLACED, "models": order(models)}

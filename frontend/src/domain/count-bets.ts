@@ -138,6 +138,16 @@ export interface LineupBetsResponse {
   counts: { pending: number; settled: number }; bets: LineupBet[]; hasMore: boolean;
 }
 
+export interface LeaderResult { bets: number; settled: number; won: number; profit: number | null; roi: number | null; }
+/** bets: how many graded bets the verdict was read on, null before the first reading. */
+export interface LeaderVerdict { status: 'early' | 'promising' | 'even' | 'drop'; bets: number | null; }
+/** worth: what the bets were worth by the last odds without the fee, and how uncertain that is. place: null with too few bets. */
+export interface LeaderboardModel extends LeaderResult {
+  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks'; place: number | null;
+  worth: { bets: number; average: number | null; spread: number | null }; verdict: LeaderVerdict; books: Record<Bookmaker, LeaderResult>;
+}
+export interface LeaderboardResponse { generatedAt: string; begin: string; looks: number[]; placed: number; models: LeaderboardModel[]; }
+
 /** Odds from the first number up to, but not including, the second. The last one includes 4. */
 export type OddsSpan = 'low' | 'middle' | 'high';
 export const spanNames: Record<OddsSpan, string> = { low: '1,50–2', middle: '2–3', high: '3–4' };

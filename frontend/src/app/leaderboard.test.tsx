@@ -1,0 +1,42 @@
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { LeaderResult, LeaderboardModel, LeaderboardResponse } from '../domain/count-bets';
+import { renderApp } from '../test/render-app';
+
+const none: LeaderResult = { bets: 0, settled: 0, won: 0, profit: null, roi: null };
+const early: LeaderboardModel = { ...none, model: 'locks', place: null, worth: { bets: 0, average: null, spread: null }, verdict: { status: 'early', bets: null }, books: { unibet: none, bet365: { ...none, bets: 4 } } };
+const first: LeaderboardModel = {
+  model: 'bestPrice', place: 1, bets: 130, settled: 120, won: 70, profit: 9.5, roi: 0.079, worth: { bets: 90, average: 0.031, spread: 0.02 }, verdict: { status: 'promising', bets: 100 },
+  books: { unibet: { bets: 30, settled: 28, won: 15, profit: -1.25, roi: -0.04 }, bet365: { bets: 100, settled: 92, won: 55, profit: 10.75, roi: 0.12 } },
+};
+const data = (models: LeaderboardModel[]): LeaderboardResponse => ({ generatedAt: '2027-01-20T10:00:00Z', begin: '2026-12-29T12:00:00Z', looks: [100, 300], placed: 30, models });
+const show = (models: LeaderboardModel[]) => renderApp('/spel?visa=topplista', { '/api/v1/bets/leaderboard': data(models) });
+
+describe('the leaderboard', () => {
+  it('shows the place, the verdict, the value and each bookmaker', async () => {
+    show([first, { ...early, settled: 12, won: 5, bets: 12, profit: -2 }]);
+    const row = await screen.findByRole('row', { name: /1\. Bästa pris/ });
+    expect(row).toHaveTextContent('Lovandeefter 100 spel');
+    expect(row).toHaveTextContent('+3,1 %± 2,0 %, 90 spel');
+    expect(row).toHaveTextContent('+9,50 u70 av 120 vunna');
+    expect(within(row).getByText('−1,25 u')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'Bästa pris' })).toHaveAttribute('href', '/spel?visa=pris');
+    expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('För tidigt12 av 100 spel');
+    expect(screen.queryByText(/Inget spel är rättat än/)).not.toBeInTheDocument();
+  });
+
+  it('says that nothing is graded yet, and that luck makes someone look good', async () => {
+    show([early]);
+    expect(await screen.findByText(/Inget spel är rättat än/)).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('4 väntar');
+    expect(screen.getByText(/ser någon nästan alltid bra ut av ren tur/)).toBeInTheDocument();
+    expect(screen.getByText(/från tis 29 dec\.? 13:00/)).toBeInTheDocument();
+  });
+
+  it('has no choices that do nothing here', async () => {
+    show([first]);
+    expect(await screen.findByRole('table', { name: 'Topplistan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Topplistan' })).toHaveAttribute('aria-pressed', 'true');
+    for (const name of ['Spelbolag', 'Modell', 'Typ av spel', 'När vi spelade']) expect(screen.queryByRole('group', { name })).not.toBeInTheDocument();
+  });
+});

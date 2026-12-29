@@ -1,6 +1,6 @@
 import type { HabitsResponse } from '../domain/habits';
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
-import type { Bet365Response, BestPriceResponse, CompareResponse, ConditionsResponse, CountBetsResponse, CountModel, CountStage, CountStat, DisagreementResponse, Judge, LineupBetsResponse, LockResponse, OddsSpan, PlusResponse } from '../domain/count-bets';
+import type { Bet365Response, BestPriceResponse, CompareResponse, ConditionsResponse, CountBetsResponse, CountModel, CountStage, CountStat, DisagreementResponse, Judge, LeaderboardResponse, LineupBetsResponse, LockResponse, OddsSpan, PlusResponse } from '../domain/count-bets';
 import type { RefereeRow } from '../domain/lineup';
 import type { MatchPrices } from '../domain/prices';
 import type { AutoResponse, DashboardResponse, ForecastPoint, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
@@ -34,6 +34,7 @@ export function fetchBestPrice(query:Bet365Query,signal?:AbortSignal):Promise<Be
 export function fetchConditions(query:Bet365Query,signal?:AbortSignal):Promise<ConditionsResponse>{return getJson(buildApiUrl('/bets/conditions',query),signal);}
 export function fetchLocks(query:Bet365Query,signal?:AbortSignal):Promise<LockResponse>{return getJson(buildApiUrl('/bets/locks',query),signal);}
 export function fetchLineupBets(query:Bet365Query,signal?:AbortSignal):Promise<LineupBetsResponse>{return getJson(buildApiUrl('/bets/lineups',query),signal);}
+export function fetchLeaderboard(signal?:AbortSignal):Promise<LeaderboardResponse>{return getJson(buildApiUrl('/bets/leaderboard'),signal);}
 export interface PlusQuery extends ApiQuery { stat:CountStat|null;stage:CountStage|null;odds:OddsSpan|null;status:'pending'|'settled';limit:number; }
 export function fetchPlusLines(query:PlusQuery,signal?:AbortSignal):Promise<PlusResponse>{return getJson(buildApiUrl('/plus',query),signal);}
 export function fetchSchedule(signal?:AbortSignal):Promise<ScheduleResponse>{return getJson(buildApiUrl('/schedule'),signal);}

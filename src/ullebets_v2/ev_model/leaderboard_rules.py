@@ -1,0 +1,74 @@
+"""How the paper models are compared with each other. Standard library only. Places no bets and stops no model.
+
+Written on 29 December 2026 before the first match it counts had started. The old bets of 218 and the count model had been seen, so they are left out.
+  matches  kickoff from BEGIN on, the same for every model. Bets marked placed_late never count
+  bets     218 and the count model bet on the same thing at several times. Only their first bet on a match and statistic counts, as for the others
+  worth    what a bet is worth by the last odds before kickoff at the same bookmaker, without its fee: odds * (1 / last odds - fee) - 1.
+           To beat the last odds is not enough, since they hold the fee (test 369: 218 beat them and was still worth less than it cost).
+           FEE is in chance. Unibet's on shots are what 218 had learned that day, since Unibet sells no under there. The others are half of what
+           the two sides add up to over 1 on stored odds: 4.5 on 1,613 prices at Unibet, 4.0 on 360 at bet365.
+           Lås vinsten is measured as in lock_model.py: a locked bet by its safe profit
+  verdict  read twice, on the first 100 and the first 300 graded bets, and never in between. Matches are the unit, since bets on one match win together
+             promising  worth is surely above zero, and the profit is above zero too
+             drop       worth is surely below zero and the profit is not above it, or the profit is surely below zero
+             even       neither
+           Surely: LIMIT standard errors. With MODELS models read twice, there is then at most a 5 percent risk that any one worth nothing is called promising.
+           Worth counts only when at least half of the bets have last odds
+  place    from 30 bets with last odds, by worth less its uncertainty, so that a few lucky bets do not lead
+Promising is not proven. Each model's own rule, written in its own file, still stands.
+"""
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from math import sqrt
+from statistics import NormalDist, mean
+
+BEGIN = datetime(2026, 12, 29, 12, tzinfo=UTC)
+LOOKS = (100, 300)
+PLACED = 30
+MODELS = 9
+LIMIT = NormalDist().inv_cdf(1 - .05 / (MODELS * len(LOOKS)))
+FEE = {("unibet", "totalShots"): .12, ("unibet", "shotsOnGoal"): .07, ("unibet", "cornerKicks"): .045,
+       **{("bet365", stat): .04 for stat in ("totalShots", "shotsOnGoal", "cornerKicks")}}
+
+
+def worth(book: str, stat: str, odds: float, last: float | None) -> float | None:
+    return odds * (1 / last - FEE[book, stat]) - 1 if last else None
+
+
+def measured(rows: list[dict], field: str) -> tuple[int, float | None, float | None]:
+    """How many bets have the field, its mean, and the standard error with the match as the unit."""
+    known = [r for r in rows if r[field] is not None]
+    if not known:
+        return 0, None, None
+    average, matches = mean(r[field] for r in known), {}
+    for r in known:
+        matches[r["match"]] = matches.get(r["match"], 0.) + r[field] - average
+    n = len(matches)
+    return len(known), average, sqrt(n / (n - 1) * sum(x * x for x in matches.values())) / len(known) if n > 1 else None
+
+
+def verdict(rows: list[dict]) -> dict:
+    """rows: graded bets with match, start, id, profit and worth."""
+    look = max((n for n in LOOKS if len(rows) >= n), default=None)
+    if look is None:
+        return dict(status="early", bets=None)
+    first = sorted(rows, key=lambda r: (r["start"], r["id"]))[:look]
+    _, profit, wide = measured(first, "profit")
+    known, value, narrow = measured(first, "worth")
+    judged = 2 * known >= look and narrow is not None
+    if judged and value - LIMIT * narrow > 0 and profit > 0:
+        status = "promising"
+    elif (judged and value + LIMIT * narrow < 0 and profit <= 0) or profit + LIMIT * wide < 0:
+        status = "drop"
+    else:
+        status = "even"
+    return dict(status=status, bets=look)
+
+
+def order(models: list[dict]) -> list[dict]:
+    """The careful value first. Those with too few bets come after, without a place, the one with most graded bets first."""
+    ready = [m for m in models if m["worth"]["bets"] >= PLACED and m["worth"]["spread"] is not None]
+    ready.sort(key=lambda m: m["worth"]["spread"] - m["worth"]["average"])
+    rest = sorted((m for m in models if m not in ready), key=lambda m: -m["settled"])
+    return [{**m, "place": i} for i, m in enumerate(ready, 1)] + [{**m, "place": None} for m in rest]

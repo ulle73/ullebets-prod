@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - Topplistan: every paper model measured the same way
+
+Status: `VERIFIED` by tests and looked at. Not published. Which model is best is `UNPROVEN`: no bet it counts is graded.
+
+Objective: the owner has nine paper models in pages of their own and could not compare them.
+
+- The rules are in `ev_model/leaderboard_rules.py`, written before the first match they count (kickoff from 29 December 12:00 UTC). The older bets of 218 and the count model had been seen and are left out. Bets added afterwards never count.
+- 218 and the count model bet on the same thing at several times. Only the first bet on each match and statistic counts.
+- Measured by what a bet is worth at the last odds with the fee taken out, not by how often it beats them: test 369 showed 218 beating the last odds and still being worth less than it cost. Lås vinsten uses the value its grading already stores.
+- The fee is an estimate and locked. In chance: Unibet shots 12, shots on goal 7 (what 218 had learned on 29 December), corners 4.5 (1,613 stored prices), bet365 4 (360 stored prices).
+- The verdict is read at 100 and 300 graded bets only, with matches as the unit and a limit of 2.77 standard errors for nine models read twice. Both the worth and the profit must agree. Nothing is stopped automatically, and each model's own rule still stands.
+- A place needs 30 bets with known last odds, and is given by the worth less its uncertainty.
+- Read by `/api/v1/bets/leaderboard` in 0.65 s on the real database, read only: 140 bets waiting, 34 of them 218 at bet365. Shown as Topplistan under Spel.
+- Tests: 1,291 Python (330 + 269 + 316 + 342 + 26 and 8 new) and 300 frontend (3 new), types, lint and build pass. Looked at 320, 375, 768 and 1280 px, with real bets and with made-up figures for every verdict. Two layout faults on phone and tablet were corrected.
+- A dry run of the grading at 09:22 UTC reached every model, so the first figures should come during the night.
+- Next justified check: the list after the matches on 29 December, above all how many bets at bet365 have last odds. Below half, the worth decides nothing.
+
 ### 2026-12-29 - Every bet shows when its match is played, and when the bet was placed
 
 Status: `VERIFIED` by tests and live. Published as `df8c2ce` with the owner's yes 2026-12-29 09:44 UTC.
