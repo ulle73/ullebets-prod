@@ -19,6 +19,17 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - Topplistan shows the bets already graded
+
+Status: `VERIFIED` by tests and looked at. Not published.
+
+Objective: the list was empty although bets were graded, and the owner wanted to see them.
+
+- The first version left out every match before 29 December 12:00 UTC, figures included. Now the figures show every graded bet. Verdict and place still count only from the common start, before any of those bets is graded, and the page says so.
+- On the real database: Dagens modell 17 graded, +0.42 units, worth -12.6 percent (+-6.0, 14 bets). 218 11 graded, -1.92 units, worth -12.5 percent (+-6.3, 9 bets). Both agree with Rättade when each match and statistic counts once. The other seven have no graded bet.
+- The worth rests on few bets and an estimated fee, which is highest and least certain on Unibet's shots. It proves nothing yet.
+- Tests: 1,291 Python and 300 frontend, types, lint and build pass. One test of the statistics page took over 5 seconds while everything ran at once, and passed when its half was run again. Looked at 320 and 1280 px with real bets.
+
 ### 2026-12-29 - Topplistan: every paper model measured the same way
 
 Status: `VERIFIED` by tests and live. Published as `39c9adc` with the owner's yes 2026-12-29 10:11 UTC, and all nine rows seen on the live page at 10:14 without errors. Which model is best is `UNPROVEN`: no bet it counts is graded.

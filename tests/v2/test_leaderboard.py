@@ -50,7 +50,7 @@ def test_bets_on_the_same_match_are_not_more_certain():
 
 
 def test_the_careful_value_decides_the_place():
-    model = lambda name, n, average, spread, settled: dict(model=name, settled=settled, worth=dict(bets=n, average=average, spread=spread))  # noqa: E731
+    model = lambda name, n, average, spread, settled: dict(model=name, settled=settled, since=dict(bets=n, average=average, spread=spread))  # noqa: E731
     found = rules.order([model("few", 5, .9, .1, 5), model("wild", 40, .1, .2, 40), model("steady", 200, .03, .02, 200), model("none", 0, None, None, 60)])
     assert [(m["model"], m["place"]) for m in found] == [("steady", 1), ("wild", 2), ("none", None), ("few", None)]
 
@@ -60,26 +60,21 @@ def tip(key, name, start=START, book="bet365", hours=24, bet=True, **more):
                 bet=dict(book=book, odds=2., side="over", scope="all", line=8.5) if bet else None, **more)
 
 
-class Since(Table):
-    def find(self, where=None, *rest):
-        begin = ((where or {}).get("match_start_time") or {}).get("$gte")
-        return [r for r in self.rows if begin is None or r["match_start_time"] >= begin]
-
-
-def test_every_model_is_measured_on_the_same_matches_and_once_per_match_and_statistic():
+def test_every_graded_bet_shows_but_only_those_from_the_common_start_are_judged():
     best = [tip("a", "best_price_v1"), tip("b", "best_price_v1", book="unibet"), tip("late", "best_price_v1", placed_late=True), tip("no", "best_price_v1", bet=False),
             tip("old", "best_price_v1", start=rules.BEGIN - timedelta(minutes=1))]
     count = [tip("a", "average_218", hours=h) for h in (30, 60, 2)] + [tip("a", "count_model_v1")]
     db = Database({
-        BEST_PRICE_TIPS: Since(best), BEST_PRICE_RESULTS: Since([dict(_id=best[0]["_id"], profit=1., closing_odds=1.6), dict(_id=best[4]["_id"], profit=9., closing_odds=1.2)]),
-        COUNT_TIPS: Since(count), COUNT_RESULTS: Since([dict(_id=t["_id"], profit=p, closing_odds=None) for t, p in zip(count, (1., -1., 1.))]),
-        LOCK_TIPS: Since([tip("a", "lock_v1"), tip("b", "lock_v1")]),
-        LOCK_RESULTS: Since([dict(_id="lock_v1:a:24", profit=.06, lock=dict(profit=.05), worth=-.3), dict(_id="lock_v1:b:24", profit=-1., lock=None, worth=-.04)]),
+        BEST_PRICE_TIPS: Table(best), BEST_PRICE_RESULTS: Table([dict(_id=best[0]["_id"], profit=1., closing_odds=1.6), dict(_id=best[4]["_id"], profit=.9, closing_odds=1.25)]),
+        COUNT_TIPS: Table(count), COUNT_RESULTS: Table([dict(_id=t["_id"], profit=p, closing_odds=None) for t, p in zip(count, (1., -1., 1.))]),
+        LOCK_TIPS: Table([tip("a", "lock_v1"), tip("b", "lock_v1")]),
+        LOCK_RESULTS: Table([dict(_id="lock_v1:a:24", profit=.06, lock=dict(profit=.05), worth=-.3), dict(_id="lock_v1:b:24", profit=-1., lock=None, worth=-.04)]),
     })
     found = {m["model"]: m for m in read_leaderboard(db)["models"]}
     price = found["bestPrice"]
-    assert (price["bets"], price["settled"], price["won"], price["profit"]) == (2, 1, 1, 1.) and price["worth"]["average"] == pytest.approx(2 * (1 / 1.6 - .04) - 1)
-    assert price["books"]["unibet"]["bets"] == 1 and price["books"]["unibet"]["profit"] is None and price["books"]["bet365"]["profit"] == 1.
+    assert (price["bets"], price["settled"], price["won"], price["profit"]) == (3, 2, 2, 1.9) and price["worth"]["bets"] == 2
+    assert (price["since"]["settled"], price["since"]["bets"]) == (1, 1) and price["since"]["average"] == pytest.approx(2 * (1 / 1.6 - .04) - 1)
+    assert price["books"]["unibet"]["bets"] == 1 and price["books"]["unibet"]["profit"] is None and price["books"]["bet365"]["profit"] == 1.9
     # The bet made 60 hours before is the first one.
     assert (found["average_218"]["bets"], found["average_218"]["profit"], found["average_218"]["worth"]["bets"]) == (1, -1., 0) and found["count_model_v1"]["settled"] == 0
     assert found["locks"]["worth"]["average"] == pytest.approx(.005) and found["locks"]["won"] == 1

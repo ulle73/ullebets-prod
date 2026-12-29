@@ -1,4 +1,4 @@
-"""Every paper model measured the same way, on the same matches. The rules are in ev_model/leaderboard_rules.py."""
+"""Every paper model measured the same way. The figures show every graded bet, verdict and place only those from the common start. The rules are in ev_model/leaderboard_rules.py."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -47,16 +47,21 @@ def _result(rows: list[dict]) -> dict:
     return dict(bets=len(rows), settled=len(profits), won=sum(p > 0 for p in profits), profit=sum(profits) if profits else None, roi=sum(profits) / len(profits) if profits else None)
 
 
+def _worth(rows: list[dict]) -> dict:
+    known, average, error = measured(rows, "worth")
+    return {"bets": known, "average": average, "spread": None if error is None else 1.96 * error}
+
+
 def read_leaderboard(database: Any, *, now: datetime | None = None) -> dict[str, Any]:
     now, tables, models = now or datetime.now(UTC), {}, []
     for name, (source, target, book) in SOURCES.items():
         if source not in tables:
-            tables[source] = list(database[source].find({"match_start_time": {"$gte": BEGIN}}, TIP)), {r["_id"]: r for r in database[target].find({}, RESULT)}
+            tables[source] = list(database[source].find({}, TIP)), {r["_id"]: r for r in database[target].find({}, RESULT)}
         found, results = tables[source]
         tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name)]
         rows = [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]
         settled = [r for r in rows if r["profit"] is not None]
-        known, average, error = measured(settled, "worth")
-        models.append({"model": name, **_result(rows), "worth": {"bets": known, "average": average, "spread": None if error is None else 1.96 * error},
-                       "verdict": verdict(settled), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}})
+        since = [r for r in settled if r["start"] >= BEGIN]
+        models.append({"model": name, **_result(rows), "worth": _worth(settled), "since": {"settled": len(since), **_worth(since)},
+                       "verdict": verdict(since), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}})
     return {"generatedAt": _iso(now), "begin": _iso(BEGIN), "looks": list(LOOKS), "placed": PLACED, "models": order(models)}

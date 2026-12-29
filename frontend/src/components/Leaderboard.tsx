@@ -25,7 +25,7 @@ function Row({ row, looks }: { row: LeaderboardModel; looks: number[] }) {
   return (
     <tr>
       <th scope="row">{row.place !== null && `${row.place}. `}<Link to={`/spel?${search}`}>{name}</Link><span>{about}</span></th>
-      <td data-label="Dom"><em className={`leader-verdict is-${status}`}>{verdicts[status]}</em><small>{bets === null ? `${row.settled} av ${looks[0]} spel` : `efter ${bets} spel`}</small></td>
+      <td data-label="Dom"><em className={`leader-verdict is-${status}`}>{verdicts[status]}</em><small>{bets === null ? `${row.since.settled} av ${looks[0]} nya spel` : `efter ${bets} spel`}</small></td>
       <td data-label="Värde" className={tone(row.worth.average)}>{percent(row.worth.average)}{row.worth.bets > 0 && <small>{row.worth.spread !== null && `± ${percent(row.worth.spread).replace('+', '')}, `}{row.worth.bets} spel</small>}</td>
       <td data-label="Resultat" className={tone(row.profit)}>{units(row.profit)}{row.settled > 0 && <small>{row.won} av {row.settled} vunna</small>}</td>
       <td data-label="Unibet">{atBook(row.books.unibet)}</td>
@@ -44,7 +44,7 @@ export function Leaderboard() {
   return (
     <section className="bet-day">
       <h2>Topplistan</h2>
-      <p className="bets-trained">{`Alla modeller mäts på samma sätt, på matcher från ${when(data.begin)}. Varje match och typ av spel räknas en gång. Spel som är tillagda i efterhand räknas inte.`}</p>
+      <p className="bets-trained">{`Siffrorna visar alla rättade spel hittills. Domen och placeringen räknar bara matcher från ${when(data.begin)}, så att alla modeller startar lika. Varje match och typ av spel räknas en gång. Spel som är tillagda i efterhand räknas inte.`}</p>
       {!settled && <p className="bets-trained">Inget spel är rättat än. Siffrorna kommer några timmar efter de första matcherna.</p>}
       <div className="bet-table bet-table--stack leaderboard">
         <table aria-label="Topplistan">
@@ -53,8 +53,8 @@ export function Leaderboard() {
         </table>
       </div>
       <p className="bets-explain"><strong>Värde mot sista oddset</strong> visar vad spelet var värt enligt oddset strax före avspark, när bolagets avgift är borträknad. Över noll är bra. Det säger mer än vinst och förlust i början, eftersom turen spelar mindre roll. Avgiften är uppskattad.</p>
-      <p className="bets-explain"><strong>Domen</strong> {`sätts två gånger: efter ${data.looks[0]} och efter ${data.looks[1]} rättade spel. Lovande betyder att värdet säkert är över noll och att modellen gått plus. Lägg ner betyder att den säkert är för dålig. Däremellan är det oavgjort. Ingen modell stoppas automatiskt.`}</p>
-      <p className="bets-explain">{`Med ${data.models.length} modeller ser någon nästan alltid bra ut av ren tur. Därför är kravet hårdare än om vi bara hade en, och en modell får ingen placering förrän den har ${data.placed} spel med ett känt sista odds. Lovande är inte samma sak som bevisat.`}</p>
+      <p className="bets-explain"><strong>Domen</strong> {`sätts två gånger: efter ${data.looks[0]} och efter ${data.looks[1]} nya rättade spel. Lovande betyder att värdet säkert är över noll och att modellen gått plus. Lägg ner betyder att den säkert är för dålig. Däremellan är det oavgjort. Ingen modell stoppas automatiskt.`}</p>
+      <p className="bets-explain">{`Med ${data.models.length} modeller ser någon nästan alltid bra ut av ren tur. Därför är kravet hårdare än om vi bara hade en, och en modell får ingen placering förrän den har ${data.placed} nya spel med ett känt sista odds. Lovande är inte samma sak som bevisat.`}</p>
     </section>
   );
 }

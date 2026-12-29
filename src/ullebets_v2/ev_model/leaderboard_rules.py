@@ -1,7 +1,8 @@
 """How the paper models are compared with each other. Standard library only. Places no bets and stops no model.
 
 Written on 29 December 2026 before the first match it counts had started. The old bets of 218 and the count model had been seen, so they are left out.
-  matches  kickoff from BEGIN on, the same for every model. Bets marked placed_late never count
+  matches  verdict and place: kickoff from BEGIN on, the same for every model. Bets marked placed_late never count
+           The figures on the page show the graded bets before that too, since the owner wants to see them. They decide nothing
   bets     218 and the count model bet on the same thing at several times. Only their first bet on a match and statistic counts, as for the others
   worth    what a bet is worth by the last odds before kickoff at the same bookmaker, without its fee: odds * (1 / last odds - fee) - 1.
            To beat the last odds is not enough, since they hold the fee (test 369: 218 beat them and was still worth less than it cost).
@@ -68,7 +69,7 @@ def verdict(rows: list[dict]) -> dict:
 
 def order(models: list[dict]) -> list[dict]:
     """The careful value first. Those with too few bets come after, without a place, the one with most graded bets first."""
-    ready = [m for m in models if m["worth"]["bets"] >= PLACED and m["worth"]["spread"] is not None]
-    ready.sort(key=lambda m: m["worth"]["spread"] - m["worth"]["average"])
+    ready = [m for m in models if m["since"]["bets"] >= PLACED and m["since"]["spread"] is not None]
+    ready.sort(key=lambda m: m["since"]["spread"] - m["since"]["average"])
     rest = sorted((m for m in models if m not in ready), key=lambda m: -m["settled"])
     return [{**m, "place": i} for i, m in enumerate(ready, 1)] + [{**m, "place": None} for m in rest]
