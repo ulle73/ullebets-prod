@@ -14,7 +14,8 @@ OWNER = "github-actions[bot]"
 JOBS = {"ingest_fixtures_window": "Hämta matcher", "capture_odds_checkpoints": "Hämta odds",
         "ingest_match_enrichment": "Hämta resultat och statistik", "build_teamprofiles": "Uppdatera lagprofiler",
         "train_count_model": "Träna om modellen", "train_average_model": "Träna om modell 218",
-        "place_count_bets": "Spara nya spel", "collect_other_books": "Hämta odds från bet365"}
+        "place_count_bets": "Spara nya spel", "collect_other_books": "Hämta odds från bet365",
+        "closing_watch": "Bevakningen av sista odds före avspark"}
 MISSING = {"odds": "odds saknas helt", "last_price": "odds 5–30 minuter före avspark saknas",
            "bet365": "odds från bet365 saknas helt",
            "result": "slutresultat saknas", "statistics": "hörnor, skott eller skott på mål saknas"}

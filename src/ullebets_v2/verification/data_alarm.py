@@ -21,6 +21,10 @@ MAX_AGE_HOURS = {
     "place_count_bets": 4,
     "collect_other_books": 6,
 }
+# The closing watch should live from four hours before a match. It is a fault when a match is this near and the watch has been silent
+# this long. Read back over 21-29 Dec 2026 that happened once, when the watch really had not started.
+WATCH_AHEAD = (timedelta(minutes=35), timedelta(hours=3))
+WATCH_SILENT_HOURS = 0.75
 # Minutes before kickoff that count as the last price, with half a minute rounding.
 LAST_PRICE = (4.5, 30.5)
 # A finished match gets this long for statistics to arrive.
@@ -50,6 +54,16 @@ def _jobs(database, now):
                       "age_hours": None if age is None else round(age, 1),
                       "max_hours": limit, "ok": age is not None and age <= limit}
     return rows
+
+
+def _watch(database, now):
+    """The closing watch is only needed when a match is near, so it has a rule of its own."""
+    at = _utc((database["closing_watch_sessions"].find_one({"session_key": "closing-watch:global"}) or {}).get("last_heartbeat_at"))
+    age = None if at is None else (now - at).total_seconds() / 3600
+    near = any(row.get("status_type") not in NOT_PLAYED for row in database["fixtures_canonical"].find(
+        {"start_time": {"$gte": now + WATCH_AHEAD[0], "$lte": now + WATCH_AHEAD[1]}}, {"_id": 0, "status_type": 1}))
+    return {"last_success": at.isoformat() if at else None, "age_hours": None if age is None else round(age, 1),
+            "max_hours": WATCH_SILENT_HOURS, "ok": not near or (age is not None and age <= WATCH_SILENT_HOURS)}
 
 
 def _matches(database, now):
@@ -100,7 +114,7 @@ def _matches(database, now):
 
 def read_data_alarm(database: Any, *, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(UTC)
-    jobs = _jobs(database, now)
+    jobs = _jobs(database, now) | {"closing_watch": _watch(database, now)}
     checked, problems = _matches(database, now)
     stopped = [name for name, row in jobs.items() if not row["ok"]]
     bets = read_bet_alarm(database, now)

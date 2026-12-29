@@ -39,6 +39,7 @@ def database(*, age=1, minutes=(300, 10), start=NOW - timedelta(hours=10), stats
         "other_book_prices": Collection(),
         **{name: Collection() for source, (target, _) in bet_alarm.TABLES.items() for name in (source, target)},
         "corner_matches": Collection(),
+        "closing_watch_sessions": Collection(),
     }
 
 
@@ -87,6 +88,19 @@ def test_stopped_or_never_run_jobs_trigger():
     assert read_data_alarm(database(age=5), now=NOW)["stopped_jobs"] == ["capture_odds_checkpoints", "place_count_bets"]
     empty = {**database(), "job_runs": Collection()}
     assert set(read_data_alarm(empty, now=NOW)["stopped_jobs"]) == set(MAX_AGE_HOURS)
+
+
+def test_a_silent_closing_watch_is_reported_only_when_a_match_is_near():
+    def stopped(ahead, silent, status="notstarted"):
+        db = database(start=NOW + timedelta(minutes=ahead), minutes=(1500,), stats=(), final=False, status=status)
+        if silent is not None:
+            db["closing_watch_sessions"].append({"session_key": "closing-watch:global", "last_heartbeat_at": NOW - timedelta(minutes=silent), "started_at": NOW})
+        return read_data_alarm(db, now=NOW)["stopped_jobs"]
+
+    assert stopped(170, 46) == stopped(40, 46) == stopped(170, None) == ["closing_watch"]
+    # Alive, no match near, the last readings already made, or the match called off.
+    assert stopped(170, 44) == stopped(190, 600) == stopped(20, 600) == stopped(170, 600, "postponed") == []
+    assert set(report.JOBS) == set(MAX_AGE_HOURS) | {"closing_watch"}
 
 
 def test_endpoint_answers_503_with_report():
