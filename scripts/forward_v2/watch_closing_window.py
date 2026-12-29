@@ -30,7 +30,7 @@ from ullebets_v2.config import V2Config, load_dotenv_map
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig
 from ullebets_v2.ev_model.lineup_model import FRESH as LINEUP_ODDS_FRESH
 from ullebets_v2.lineups import BackgroundTick, LineupSource, capture_lineups
-from ullebets_v2.odds import bet365_track, corner_leagues
+from ullebets_v2.odds import bet365_track, corner_leagues, standing_lines
 from ullebets_v2.odds.other_books import BET365, open_accounts
 from ullebets_v2.odds.service import load_fixture_targets_from_database
 from ullebets_v2.safety import ensure_v2_database
@@ -244,7 +244,18 @@ class Bet365Track:
         found = self.run(now)
         if not found["problem"]:
             self.rest_until = None
-        return {"calls": found["calls"], "read": found["read"], "problems": int(bool(found["problem"]))}
+        return {"calls": found["calls"], "read": found["read"], "problems": int(bool(found["problem"])), **{k: v for k, v in found.items() if k.startswith("standing_")}}
+
+
+def follow_bet365(database: Any, keys: list[str], now: datetime) -> dict[str, Any]:
+    """bet365 is read, and the bets on lines that stood still are placed on what came. Those can never stop the reading."""
+    found = bet365_track.track(database, keys, now, bet365_track.NEAR_KICKOFF)
+    if not found["read"]:
+        return found
+    try:
+        return {**found, "standing_bets": len(standing_lines.place(database, utc_now(), write=True))}
+    except Exception:
+        return {**found, "standing_errors": 1}
 
 
 def read_last_corners(database: Any, keys: list[str], now: datetime) -> dict[str, Any]:
@@ -575,7 +586,7 @@ def main() -> int:
         )
         return {**found, **lineup_bets(found["after_prices"], utc_now())}
 
-    follow = Bet365Track(run=lambda at: bet365_track.track(database, sources.rapidapi_keys, at, bet365_track.NEAR_KICKOFF))
+    follow = Bet365Track(run=lambda at: follow_bet365(database, sources.rapidapi_keys, at))
     last_corners = Bet365Track(run=lambda at: read_last_corners(database, sources.rapidapi_keys, at))
 
     with ThreadPoolExecutor(max_workers=2) as executor, ThreadPoolExecutor(max_workers=1) as side, ThreadPoolExecutor(max_workers=1) as other:

@@ -10,6 +10,7 @@ Written on 29 December 2026 before the first match it counts had started. The ol
            the two sides add up to over 1 on stored odds: 4.5 on 1,613 prices at Unibet, 4.0 on 360 at bet365.
            When bet365 has moved its line there are no last odds on ours. Then the chance comes from the line it moved to (on_our_line in bet365_model.py).
            Added later on 29 December, when no bet at bet365 had been graded, since those bets are the ones where the price moved most
+           Linor som står still is measured by Unibet's last odds, since bet365's last odds are the line it says is wrong (standing_line_model.py)
            Lås vinsten is measured as in lock_model.py: a locked bet by its safe profit
   verdict  read twice, on the first 100 and the first 300 graded bets, and never in between. Matches are the unit, since bets on one match win together
              promising  worth is surely above zero, and the profit is above zero too
@@ -29,7 +30,7 @@ from statistics import NormalDist, mean
 BEGIN = datetime(2026, 12, 29, 12, tzinfo=UTC)
 LOOKS = (100, 300)
 PLACED = 30
-MODELS = 10  # 9 until the evening of 29 December, when no model had been read. More models mean a stricter limit
+MODELS = 11  # 9 until the evening of 29 December and 10 until that night, when no model had been read. More models mean a stricter limit
 LIMIT = NormalDist().inv_cdf(1 - .05 / (MODELS * len(LOOKS)))
 FEE = {("unibet", "totalShots"): .12, ("unibet", "shotsOnGoal"): .07, ("unibet", "cornerKicks"): .045,
        **{("bet365", stat): .04 for stat in ("totalShots", "shotsOnGoal", "cornerKicks")}}

@@ -58,6 +58,8 @@ CONDITIONS_TIPS = "conditions_tips"
 CONDITIONS_RESULTS = "conditions_results"
 MATCH_CONDITIONS = "match_conditions"
 LOCK_TIPS = "lock_tips"
+STANDING_TIPS = "standing_line_tips"
+STANDING_RESULTS = "standing_line_results"
 LOCK_FINDS = "lock_finds"
 LOCK_RESULTS = "lock_results"
 LINEUP_TIPS = "lineup_tips"
@@ -142,6 +144,8 @@ CANONICAL_COLLECTION_NAMES = (
     CONDITIONS_RESULTS,
     MATCH_CONDITIONS,
     LOCK_TIPS,
+    STANDING_TIPS,
+    STANDING_RESULTS,
     LOCK_FINDS,
     LOCK_RESULTS,
     LINEUP_TIPS,

@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - A model for bet365's lines that stand still
+
+Status: `PARTIAL`. Built and tested, not published. No bet has been stored. That it makes money is `UNPROVEN`.
+
+Objective: the owner said yes to testing whether bet365 is slow when goal odds move. On its stored answers the goal odds should have moved the count by 2 percent or more 141 times, and 79 percent of those lines had not moved at all (tests 383 and 384 on the research branch, with their limits).
+
+- `ev_model/standing_line_model.py` (`standing_line_v1`): the count bet365's line points at, moved by what its own goal odds have done since the first reading with the same line and odds. Over or under, at least 2 percent worth, odds 1.5 to 4, once per match and statistic, never changed. The rule was written before any result of its matches was read.
+- `odds/standing_lines.py` places the bets on answers already stored, at most 30 minutes old. It makes no calls. It runs last in the job for other bookmakers, and in the watch before kickoff after each answer from bet365. If it fails there, the reading goes on.
+- Graded as the other bets at bet365. Its worth is taken from Unibet's last odds on the same line, since bet365's own last odds are the line it says is wrong. Without that line at Unibet there is no worth.
+- Page: Spel, "Linor som står still". Address `/api/v1/bets/standing`. Topplistan has eleven models, so its limit goes from 2.81 to 2.84 standard errors. No verdict had been read.
+- `bet_alarm.py` reports its bets if they are never graded, but not for missing last odds.
+- Read-only on the real database: on the stored answers it would have taken 5 bets in 3 matches on 29 December. They are not added. Right now there is no bet to take.
+- Tests: 1,346 Python tests and 310 page tests pass, and the build passes. FAILED first and corrected: odds that are not numbers stopped the reading of an answer, and the build refused a made-up time in a page test.
+- Limits: few readings before kickoff, so a line may have moved and come back unseen. A real bet needs the line to still be there, and bet365 may limit accounts that only take old lines.
+- Also checked: n8n has no failed run of the Discord flow since its new version was published. It stores only failed runs, so that it has run is not shown by this.
+- Next: 100 and 300 graded bets.
+
 ### 2026-12-29 - A model that waits for two ways of counting to agree, bet365 in Discord, and a copy of the database
 
 Status: `PARTIAL`. Published as `d094fe3` with the owner's yes 2026-12-29 22:44 UTC, and the Discord flow at the same time (n8n version `3a4184b4`). Live 22:46 UTC: the page and its address answer, one bet is waiting, Topplistan has ten models, the data alarm is ok. A message about a bet at bet365 sent by the flow is `UNPROVEN`: no such bet had been taken in the last three hours. That any of it makes money is `UNPROVEN`.

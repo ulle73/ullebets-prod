@@ -10,7 +10,7 @@ from ullebets_v2.read_api.agreement_bets import find_agreement
 from ullebets_v2.read_api.count_bets import _iso, _safe_ev, _utc
 from ullebets_v2.storage.collections import (
     BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS,
-    DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS,
+    DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS, STANDING_RESULTS, STANDING_TIPS,
 )
 
 BOOKS = ("unibet", "bet365")
@@ -19,13 +19,13 @@ SOURCES = {
     AVERAGE: (COUNT_TIPS, COUNT_RESULTS, "unibet"), VERSION: (COUNT_TIPS, COUNT_RESULTS, "unibet"), "bet365": (BET365_TIPS, BET365_RESULTS, "bet365"),
     "bestPrice": (BEST_PRICE_TIPS, BEST_PRICE_RESULTS, None), "disagreement": (DISAGREEMENT_TIPS, DISAGREEMENT_RESULTS, None),
     "pinnacle": (PINNACLE_TIPS, PINNACLE_RESULTS, None), "lineups": (LINEUP_TIPS, LINEUP_RESULTS, "unibet"),
-    "conditions": (CONDITIONS_TIPS, CONDITIONS_RESULTS, None), "locks": (LOCK_TIPS, LOCK_RESULTS, None),
+    "conditions": (CONDITIONS_TIPS, CONDITIONS_RESULTS, None), "locks": (LOCK_TIPS, LOCK_RESULTS, None), "standing": (STANDING_TIPS, STANDING_RESULTS, "bet365"),
 }
 AGREEMENT = "agreement"  # has no decisions of its own, see ev_model/agreement_model.py
 # The models that say which of their bets are safer. The others weigh bookmakers against each other and have no such label.
 LABELLED = (AVERAGE, "bet365", "bestPrice", "lineups", "conditions")
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "match_start_time", "observed_at", "placed_late", "bet"), 1)
-RESULT = dict.fromkeys(("profit", "closing_odds", "closing_moved", "worth", "lock"), 1)
+RESULT = dict.fromkeys(("profit", "closing_odds", "closing_moved", "worth", "lock", "unibet_says"), 1)
 
 
 def _first(tips: list[dict]) -> list[dict]:
@@ -41,6 +41,8 @@ def _row(tip: dict, result: dict | None, book: str | None) -> dict:
     book = bet.get("book") or book
     if result and "lock" in result:
         value = result["lock"]["profit"] if result["lock"] else result["worth"]
+    elif result and "unibet_says" in result:
+        value = bet["odds"] * result["unibet_says"]["chance"] - 1 if result["unibet_says"] else None
     elif result and result.get("closing_moved"):
         value = bet["odds"] * result["closing_moved"]["chance"] - 1
     elif result:

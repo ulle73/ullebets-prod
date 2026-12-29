@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from ullebets_v2.config import V2Config
 from ullebets_v2.ev_model.bet365_model import on_our_line
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, LAST, closing_odds, final_decisions, grade
+from ullebets_v2.ev_model.standing_line_model import unibet_says
 from ullebets_v2.ev_model.lock_model import find_lock, profit as profit_of, worth
 from ullebets_v2.odds.book_comparison import STATS as COMPARED, utc
 from ullebets_v2.odds.lock_readings import load_readings
@@ -25,7 +26,7 @@ from ullebets_v2.settlement.common import (
 )
 from ullebets_v2.storage.collections import (
     BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_FINDS, LOCK_RESULTS, LOCK_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
-    OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS,
+    OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS, STANDING_RESULTS, STANDING_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
 from ullebets_v2.support.corner_leagues import Aside
@@ -123,9 +124,13 @@ def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS
         for r in found:
             tip = by_id[r["_id"]]
             bet, start = tip.get("bet"), tip["match_start_time"]
-            if bet and bet.get("book") == "unibet":
-                last = dict(closing_odds=closing_odds(tip, list(db[MARKET_SNAPSHOTS].find({"match_key": r["match_key"], "period": "ALL", "snapshot_time": {
-                    "$gte": start - timedelta(minutes=last_minutes[1]), "$lte": start - timedelta(minutes=last_minutes[0])}}, {"_id": 0})), excluded_market, within=last_minutes))
+            at_unibet = lambda asked: closing_odds(asked, list(db[MARKET_SNAPSHOTS].find({"match_key": r["match_key"], "period": "ALL", "snapshot_time": {
+                "$gte": start - timedelta(minutes=last_minutes[1]), "$lte": start - timedelta(minutes=last_minutes[0])}}, {"_id": 0})), excluded_market, within=last_minutes)  # noqa: E731
+            if source == STANDING_TIPS and bet:
+                # Its own last odds are the line that stood still, so Unibet's are asked. Even for a bet in the last half hour.
+                last = dict(closing_odds=None, unibet_says=unibet_says(tip["stat_key"], bet, at_unibet(dict(tip, stage="first", bet=dict(bet, side="over")))))
+            elif bet and bet.get("book") == "unibet":
+                last = dict(closing_odds=at_unibet(tip))
             else:
                 last = closing_at_bet365(tip, late, learned) if bet else dict(closing_odds=None)
             graded.append({**r, **last})
@@ -204,6 +209,7 @@ def main() -> None:
                       "pinnacle": settle_bet365(db, now, dry_run=args.dry_run, source=PINNACLE_TIPS, target=PINNACLE_RESULTS),
                       "best_price": settle_bet365(db, now, dry_run=args.dry_run, source=BEST_PRICE_TIPS, target=BEST_PRICE_RESULTS),
                       "conditions": settle_bet365(db, now, dry_run=args.dry_run, source=CONDITIONS_TIPS, target=CONDITIONS_RESULTS),
+                      "standing": settle_bet365(db, now, dry_run=args.dry_run, source=STANDING_TIPS, target=STANDING_RESULTS),
                       "locks": settle_locks(db, now, dry_run=args.dry_run),
                       "lineups": settle_bet365(db, now, dry_run=args.dry_run, source=LINEUP_TIPS, target=LINEUP_RESULTS),
                       "corner_leagues": {name: settle_bet365(Aside(db), now, dry_run=args.dry_run, source=source, target=target, last_minutes=LAST_ASIDE) for name, source, target in (

@@ -20,11 +20,12 @@ from ullebets_v2.storage import collections as c
 TABLES = {
     c.COUNT_TIPS: (c.COUNT_RESULTS, "unibet"), c.BET365_TIPS: (c.BET365_RESULTS, "bet365"), c.LINEUP_TIPS: (c.LINEUP_RESULTS, "unibet"),
     c.DISAGREEMENT_TIPS: (c.DISAGREEMENT_RESULTS, None), c.PINNACLE_TIPS: (c.PINNACLE_RESULTS, None), c.BEST_PRICE_TIPS: (c.BEST_PRICE_RESULTS, None),
-    c.CONDITIONS_TIPS: (c.CONDITIONS_RESULTS, None), c.LOCK_TIPS: (c.LOCK_RESULTS, None),
+    c.CONDITIONS_TIPS: (c.CONDITIONS_RESULTS, None), c.LOCK_TIPS: (c.LOCK_RESULTS, None), c.STANDING_TIPS: (c.STANDING_RESULTS, "bet365"),
 }
 WINDOW = timedelta(days=3)
 GRACE, GRACE_CORNERS = timedelta(hours=12), timedelta(hours=18)
 ENOUGH = 10
+NO_LAST = (c.LOCK_TIPS, c.STANDING_TIPS)  # not judged by the last odds of the bookmaker they bet at
 PARTS, RUNS = ("corner_leagues", "bet365_track"), 3
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "stage", "observed_at", "match_start_time", "bet"), 1)
 
@@ -48,7 +49,7 @@ def read_bet_alarm(database: Any, now: datetime) -> dict[str, Any]:
         for tip in tips:
             if tip["_id"] not in results:
                 waiting[tip["match_key"]].append(tip)
-            elif source != c.LOCK_TIPS and tip["stage"] != "last":  # a bet in the last half hour was itself at the last odds
+            elif source not in NO_LAST and tip["stage"] != "last":  # a bet in the last half hour was itself at the last odds
                 graded.append((tip, tip["bet"].get("book") or book, results[tip["_id"]]))
 
     keys = sorted({*waiting, *(tip["match_key"] for tip, _, _ in graded)})
