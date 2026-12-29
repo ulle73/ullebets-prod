@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-29 - Topplistan can show only the safer bets
 
-Status: `VERIFIED` by tests and looked at. Not published.
+Status: `VERIFIED` by tests and live. Published as `052ab45` with the owner's yes 2026-12-29 10:44 UTC. Both choices seen on the live page at 10:47 without errors.
 
 Objective: the owner wanted to see only the safer bets in the list, and did not understand "0 av 100" beside 17 graded bets.
 
