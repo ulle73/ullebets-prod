@@ -21,14 +21,14 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-29 - A guard outside GitHub, and the closing watch in the alarm
 
-Status: `PARTIAL`. Built and tested, not published and not switched on. The guard needs a key only the owner can create.
+Status: `PARTIAL`. The alarm is published as `1d620e5` with the owner's yes 2026-12-29 15:34 UTC. Live 15:37 UTC: status ok, watch alive. The Discord text was published in n8n right after (version `14621b04`); a real fault sent by it is `UNPROVEN`. The guard is still switched off: it needs a key only the owner can create, and none was there at 15:37 UTC.
 
 - n8n workflow `1eG9iltJ4PFeXZ0h` "ULLEBETS - Vakt för GitHub-jobben", switched off: every 10 minutes it starts `v2-schedule-guard.yml` with `apply=true`. Which jobs are late is still decided by `guard_schedules.py` alone, so the rules live in one place. Settings read back: success data none, error data none, manual false, progress false, 120 s limit. A failed call goes to the shared error handler.
 - The same request sent from this computer at 15:18 UTC: 200, run 52550667982 succeeded, found the settlement overdue and started it. From n8n it is `UNPROVEN` until the key exists.
 - `/api/v1/data-alarm` has a ninth job, `closing_watch`: a fault when an ordinary match starts within 35 minutes to 3 hours and the watch has given no sign of life for 45 minutes. Set beside the 377 runs of 21-29 December it would have spoken once, today from 15:05 UTC.
-- FAILED and corrected in a draft: the Discord alarm (`o0hFXAuRvoYwOgMb`) only read stopped jobs and matches, so the ungraded bets, missing last odds and failed parts published earlier today never reached Discord. The text now has them, bet365 and the names of the newer jobs. Eight checks of the text passed in Node, and a run in n8n with made-up data and Discord bypassed succeeded. The live version is unchanged.
+- FAILED and corrected in a draft: the Discord alarm (`o0hFXAuRvoYwOgMb`) only read stopped jobs and matches, so the ungraded bets, missing last odds and failed parts published earlier today never reached Discord. The text now has them, bet365 and the names of the newer jobs. Eight checks of the text passed in Node, and a run in n8n with made-up data and Discord bypassed succeeded.
 - Tests: 1,315 Python tests pass. Read-only on the real database at 15:16 UTC: status ok, watch alive.
-- Next: publish both, then see a run started by n8n.
+- Next: the key, switch the guard on, and see a run started by n8n.
 
 ### 2026-12-29 - The evening watch did not start by itself
 
