@@ -5,13 +5,16 @@ import json
 from scripts.forward_v2 import report_data_alarm as report
 from scripts.forward_v2.keep_schedules_alive import keep_alive
 from ullebets_v2.read_api.http import dispatch_get
+from ullebets_v2.verification import bet_alarm
 from ullebets_v2.verification.data_alarm import BET365_FROM, MAX_AGE_HOURS, STATS, read_data_alarm
 
 NOW = datetime(2026, 12, 21, 12, tzinfo=UTC)
 
 
 class Collection(list):
-    def find(self, query, projection=None):
+    def find(self, query, projection=None, sort=None, limit=0):
+        if sort:
+            return sorted(self, key=lambda r: r["started_at"], reverse=True)[:limit]
         keys = query.get("match_key", {}).get("$in")
         window = query.get("start_time")
         return [r for r in self if (keys is None or r["match_key"] in keys)
@@ -34,6 +37,8 @@ def database(*, age=1, minutes=(300, 10), start=NOW - timedelta(hours=10), stats
         "match_stats_canonical": Collection({"match_key": "m", "stat_key": s, "period": "ALL", "actual_value": 0}
                                             for s in stats),
         "other_book_prices": Collection(),
+        **{name: Collection() for source, (target, _) in bet_alarm.TABLES.items() for name in (source, target)},
+        "corner_matches": Collection(),
     }
 
 

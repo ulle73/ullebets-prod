@@ -1,4 +1,4 @@
-"""Read-only alarm for stopped jobs and matches with incomplete price or result data."""
+"""Read-only alarm for stopped jobs, matches with incomplete price or result data, and paper bets that are not graded as they should."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -7,6 +7,7 @@ from typing import Any
 
 from ullebets_v2.odds.other_books import BET365_LEAGUES
 from ullebets_v2.settlement.common import result_is_finished
+from ullebets_v2.verification.bet_alarm import read_bet_alarm
 
 STATS = ("cornerKicks", "shotsOnGoal", "totalShots")
 # Hours without a successful run. Normal maxima 20-24 Dec 2026: 8.2, 1.5, 2.1, 19.0.
@@ -102,5 +103,10 @@ def read_data_alarm(database: Any, *, now: datetime | None = None) -> dict[str, 
     jobs = _jobs(database, now)
     checked, problems = _matches(database, now)
     stopped = [name for name, row in jobs.items() if not row["ok"]]
-    return {"status": "alarm" if stopped or problems else "ok", "generatedAt": now.isoformat(),
-            "stopped_jobs": stopped, "jobs": jobs, "matches_checked": checked, "problems": problems}
+    bets = read_bet_alarm(database, now)
+    # A match without a result is already reported, and its bets can only wait.
+    known = {row["match_key"] for row in problems if {"result", "statistics"} & set(row["missing"])}
+    bets["ungraded"] = [row for row in bets["ungraded"] if row["match_key"] not in known]
+    wrong = stopped or problems or bets["ungraded"] or bets["last_odds"] or bets["failed_parts"]
+    return {"status": "alarm" if wrong else "ok", "generatedAt": now.isoformat(),
+            "stopped_jobs": stopped, "jobs": jobs, "matches_checked": checked, "problems": problems, "bets": bets}

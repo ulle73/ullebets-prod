@@ -19,9 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - The data alarm follows the paper bets too
+
+Status: `VERIFIED` by tests and on the real database. Not published.
+
+Objective: the owner said yes to an alarm for bets that are never graded or lack last odds. Yesterday's missing grading was found by the owner, not by the alarm.
+
+- New `verification/bet_alarm.py`, part of `/api/v1/data-alarm` and of the GitHub issue that mails the owner. Three things raise it: a bet of any model without a result 12 hours after kickoff, or 18 in the leagues followed for corners; more than half of at least 10 graded bets at a bookmaker without last odds; and a step for bet365 or the corner leagues that failed in each of the three latest runs, which the job itself counts as succeeded.
+- The limits come from what is normal: of 357 graded decisions half were graded within 3.9 hours of kickoff and all within 9.4. About one in five bets at Unibet lacks last odds without a fault, so single ones are not reported.
+- Looks three days back. A postponed match is left out, a moved one counts from its new kickoff, and a match already reported without a result is not named twice.
+- Real database: no alarm now, nor as of any of the last seven days, 53 bets checked, 1.5 s. Asked as if it were nine hours later it names Melbourne Victory - Wellington Phoenix with 6 bets, so it does see a bet that is left.
+- Tests: 1,314 Python pass (14 new). No page was changed.
+- Limit: GitHub mails only when the issue opens. A new fault while one is already open changes the text without a mail.
+
 ### 2026-12-29 - The last odds in League One, League Two and Primeira Liga are read half an hour before kickoff
 
-Status: `VERIFIED` by tests and a dry run on the real database. Not published. `UNPROVEN` live: the closing watch has not run with it.
+Status: `VERIFIED` by tests and a dry run on the real database. Published as `f15733d` with the owner's yes 2026-12-29 12:38 UTC, site built 12:40 UTC. `UNPROVEN` live: the closing watch has not run with it.
 
 Objective: the owner said yes to reading these leagues closer to kickoff. They were read only when the ordinary job happened to run, so the last odds could be two and a half hours old.
 
