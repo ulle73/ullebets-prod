@@ -2,7 +2,7 @@ export type CountStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
 export type CountWindow = '3d' | '2d' | '1d' | '12h' | '2h' | '30m' | 'last';
 export type CountStage = 'first' | CountWindow;
 
-export type CountModel = 'count_model_v1' | 'average_218' | 'lineup_v1' | 'best_price_v1' | 'conditions_v1' | 'lock_v1';
+export type CountModel = 'count_model_v1' | 'average_218' | 'lineup_v1' | 'best_price_v1' | 'conditions_v1' | 'lock_v1' | 'style_leagues_v1';
 
 export type Bookmaker = 'unibet' | 'bet365';
 export const bookNames: Record<Bookmaker, string> = { unibet: 'Unibet', bet365: 'bet365' };
@@ -150,13 +150,20 @@ export interface AgreementResponse {
   counts: { pending: number; settled: number }; bets: AgreementBet[]; hasMore: boolean;
 }
 
+/** Shots on target at Unibet in two leagues 218 does not know. judged: matches with a decision, also those without a bet. */
+export interface StyleBet extends CountBet { leagueKey: string; }
+export interface StyleResponse {
+  generatedAt: string; needed: number; judged: number; summary: CountSummary; leagues: (CountSummary & { key: string; name: string })[]; curve: CountBetsResponse['curve'];
+  counts: { pending: number; settled: number }; bets: StyleBet[]; hasMore: boolean;
+}
+
 export interface LeaderResult { bets: number; settled: number; won: number; profit: number | null; roi: number | null; }
 export interface LeaderWorth { bets: number; average: number | null; spread: number | null; }
 /** bets: how many graded bets the verdict was read on, null before the first reading. */
 export interface LeaderVerdict { status: 'early' | 'promising' | 'even' | 'drop'; bets: number | null; }
 /** worth: what the bets were worth by the last odds without the fee, and how uncertain that is. since: the same from the common start on, which alone decides verdict and place. place: null with too few bets. Both are null when only the safer bets are shown. */
 export interface LeaderboardModel extends LeaderResult {
-  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement'; place: number | null;
+  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'style'; place: number | null;
   worth: LeaderWorth; since: LeaderWorth & { settled: number }; verdict: LeaderVerdict | null; books: Record<Bookmaker, LeaderResult>;
 }
 export interface LeaderboardResponse { generatedAt: string; begin: string; looks: number[]; placed: number; models: LeaderboardModel[]; }
@@ -174,7 +181,7 @@ export interface PlusResponse {
   generatedAt: string; all: PlusGroup; main: PlusGroup; spans: Record<OddsSpan, PlusGroup>; counts: { pending: number; settled: number }; lines: PlusLine[]; hasMore: boolean;
 }
 
-export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris', conditions_v1: 'Väder och tränare', lock_v1: 'Lås vinsten' };
+export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris', conditions_v1: 'Väder och tränare', lock_v1: 'Lås vinsten', style_leagues_v1: 'Skottland och Portugal' };
 /** 218 is the standard model, so it always comes first. */
 export const modelOrder: CountModel[] = ['average_218', 'count_model_v1'];
 export const modelOptions = modelOrder.map((model): [CountModel, string] => [model, modelNames[model]]);

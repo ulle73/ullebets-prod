@@ -25,9 +25,10 @@ from ullebets_v2.settlement.common import (
 )
 from ullebets_v2.storage.collections import (
     BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_FINDS, LOCK_RESULTS, LOCK_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
-    OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS,
+    OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS, STYLE_RESULTS, STYLE_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
+from ullebets_v2.support import style_leagues
 from ullebets_v2.support.corner_leagues import Aside
 
 
@@ -208,6 +209,7 @@ def main() -> None:
                       "lineups": settle_bet365(db, now, dry_run=args.dry_run, source=LINEUP_TIPS, target=LINEUP_RESULTS),
                       "corner_leagues": {name: settle_bet365(Aside(db), now, dry_run=args.dry_run, source=source, target=target, last_minutes=LAST_ASIDE) for name, source, target in (
                           ("disagreement", DISAGREEMENT_TIPS, DISAGREEMENT_RESULTS), ("pinnacle", PINNACLE_TIPS, PINNACLE_RESULTS))},
+                      "style_leagues": settle_bet365(style_leagues.Aside(db), now, dry_run=args.dry_run, source=STYLE_TIPS, target=STYLE_RESULTS, last_minutes=LAST_ASIDE),
                       "comparison": settle_comparison(db, now, dry_run=args.dry_run)}))
 
 

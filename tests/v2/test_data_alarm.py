@@ -39,6 +39,7 @@ def database(*, age=1, minutes=(300, 10), start=NOW - timedelta(hours=10), stats
         "other_book_prices": Collection(),
         **{name: Collection() for source, (target, _) in bet_alarm.TABLES.items() for name in (source, target)},
         "corner_matches": Collection(),
+        "style_matches": Collection(),
         "closing_watch_sessions": Collection(),
     }
 

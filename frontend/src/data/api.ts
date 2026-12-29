@@ -1,6 +1,6 @@
 import type { HabitsResponse } from '../domain/habits';
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
-import type { AgreementResponse, Bet365Response, BestPriceResponse, CompareResponse, ConditionsResponse, CountBetsResponse, CountModel, CountStage, CountStat, DisagreementResponse, Judge, LeaderboardResponse, LineupBetsResponse, LockResponse, OddsSpan, PlusResponse } from '../domain/count-bets';
+import type { AgreementResponse, Bet365Response, BestPriceResponse, CompareResponse, ConditionsResponse, CountBetsResponse, CountModel, CountStage, CountStat, DisagreementResponse, Judge, LeaderboardResponse, LineupBetsResponse, LockResponse, OddsSpan, PlusResponse, StyleResponse } from '../domain/count-bets';
 import type { RefereeRow } from '../domain/lineup';
 import type { MatchPrices } from '../domain/prices';
 import type { AutoResponse, DashboardResponse, ForecastPoint, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
@@ -33,6 +33,7 @@ export function fetchDisagreement(judge:Judge,query:Bet365Query,signal?:AbortSig
 export function fetchBestPrice(query:Bet365Query,signal?:AbortSignal):Promise<BestPriceResponse>{return getJson(buildApiUrl('/bets/best-price',query),signal);}
 export function fetchConditions(query:Bet365Query,signal?:AbortSignal):Promise<ConditionsResponse>{return getJson(buildApiUrl('/bets/conditions',query),signal);}
 export function fetchAgreement(query:Bet365Query,signal?:AbortSignal):Promise<AgreementResponse>{return getJson(buildApiUrl('/bets/agreement',query),signal);}
+export function fetchStyle(query:Bet365Query,signal?:AbortSignal):Promise<StyleResponse>{return getJson(buildApiUrl('/bets/style',query),signal);}
 export function fetchLocks(query:Bet365Query,signal?:AbortSignal):Promise<LockResponse>{return getJson(buildApiUrl('/bets/locks',query),signal);}
 export function fetchLineupBets(query:Bet365Query,signal?:AbortSignal):Promise<LineupBetsResponse>{return getJson(buildApiUrl('/bets/lineups',query),signal);}
 export function fetchLeaderboard(safe:boolean,signal?:AbortSignal):Promise<LeaderboardResponse>{return getJson(buildApiUrl('/bets/leaderboard',{safe:safe?1:null}),signal);}

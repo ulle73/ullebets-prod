@@ -30,6 +30,7 @@ from ullebets_v2.read_api.book_comparison import read_book_comparison
 from ullebets_v2.read_api.disagreement_bets import read_disagreement_bets, read_pinnacle_bets
 from ullebets_v2.read_api.count_bets import read_count_bets
 from ullebets_v2.read_api.agreement_bets import read_agreement_bets
+from ullebets_v2.read_api.style_bets import read_style_bets
 from ullebets_v2.read_api.best_price_bets import read_best_price_bets
 from ullebets_v2.read_api.conditions_bets import read_conditions_bets
 from ullebets_v2.read_api.leaderboard import read_leaderboard
@@ -164,7 +165,7 @@ def _cache_policy(path_with_query: str) -> _CachePolicy | None:
         return _CachePolicy(max_age=30, stale_while_revalidate=3600)
     if path.startswith(("/api/v1/matches/", "/api/v1/prices/", "/api/v1/forecasts/")):
         return _CachePolicy(max_age=30, stale_while_revalidate=3600)
-    if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/bets/bet365", "/api/v1/bets/compare", "/api/v1/bets/lineups", "/api/v1/bets/best-price", "/api/v1/bets/conditions", "/api/v1/bets/locks", "/api/v1/bets/leaderboard", "/api/v1/bets/agreement", "/api/v1/plus"}:
+    if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/bets/bet365", "/api/v1/bets/compare", "/api/v1/bets/lineups", "/api/v1/bets/best-price", "/api/v1/bets/conditions", "/api/v1/bets/locks", "/api/v1/bets/leaderboard", "/api/v1/bets/agreement", "/api/v1/bets/style", "/api/v1/plus"}:
         return _CachePolicy(max_age=30, stale_while_revalidate=900)
     return None
 
@@ -238,7 +239,7 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
             limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
         )
     paper = {"/api/v1/bets/lineups": read_lineup_bets, "/api/v1/bets/best-price": read_best_price_bets, "/api/v1/bets/conditions": read_conditions_bets, "/api/v1/bets/locks": read_lock_bets,
-             "/api/v1/bets/agreement": read_agreement_bets}
+             "/api/v1/bets/agreement": read_agreement_bets, "/api/v1/bets/style": read_style_bets}
     if read := paper.get(normalized_path):
         return HTTPStatus.OK, read(
             database,

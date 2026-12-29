@@ -24,7 +24,7 @@ def test_worth_takes_the_fee_out_of_the_last_odds():
 
 
 def test_the_limit_allows_for_every_model_read_twice():
-    assert len(SOURCES) + 1 == rules.MODELS and rules.LIMIT == pytest.approx(2.81, abs=.01)
+    assert len(SOURCES) + 1 == rules.MODELS and rules.LIMIT == pytest.approx(2.84, abs=.005)
 
 
 def test_the_verdict_is_read_at_100_and_300_and_not_in_between():
@@ -105,4 +105,4 @@ def test_only_the_safer_bets_of_the_models_that_label_them():
 
 def test_the_page_can_ask_for_it():
     status, body = dispatch_get(Database(), "/api/v1/bets/leaderboard", {})
-    assert status == HTTPStatus.OK and body["looks"] == [100, 300] and len(body["models"]) == 10 and _cache_policy("/api/v1/bets/leaderboard") is not None
+    assert status == HTTPStatus.OK and body["looks"] == [100, 300] and len(body["models"]) == 11 and _cache_policy("/api/v1/bets/leaderboard") is not None

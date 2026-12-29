@@ -20,14 +20,15 @@ MISSING = {"odds": "odds saknas helt", "last_price": "odds 5–30 minuter före 
            "bet365": "odds från bet365 saknas helt",
            "result": "slutresultat saknas", "statistics": "hörnor, skott eller skott på mål saknas"}
 
-PARTS = {"corner_leagues": "Hörnligorna (League One, League Two och Primeira Liga)", "bet365_track": "Uppföljningen av bet365:s odds"}
+PARTS = {"corner_leagues": "Hörnligorna (League One, League Two och Primeira Liga)", "bet365_track": "Uppföljningen av bet365:s odds",
+         "style_leagues": "Skott på mål i Scottish Premiership och Primeira Liga"}
 
 
 def bet_lines(bets):
     lines = [f"- **{PARTS[name]}** har misslyckats i de tre senaste hämtningarna." for name in bets.get("failed_parts", ())]
     lines += [f"- **{row['match']}** ({row['start'][:16].replace('T', ' ')} UTC): {row['bets']} spel är inte rättade. "
               "Matchen kan vara uppskjuten." for row in bets.get("ungraded", ())]
-    lines += [f"- **{row['book']}{' i hörnligorna' if row['corner_leagues'] else ''}**: {row['missing']} av {row['bets']} rättade spel "
+    lines += [f"- **{row['book']}{' i hörnligorna' if row['corner_leagues'] else ' i Skottland och Portugal' if row.get('style_leagues') else ''}**: {row['missing']} av {row['bets']} rättade spel "
               "de senaste tre dagarna saknar sista odds." for row in bets.get("last_odds", ())]
     return lines
 

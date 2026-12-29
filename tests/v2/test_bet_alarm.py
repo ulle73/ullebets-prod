@@ -52,6 +52,7 @@ def test_a_bet_of_any_model_that_is_never_graded_is_reported(table):
 
 def test_a_bet_gets_the_time_the_grading_needs():
     assert waiting(hours=11.9) == [] and waiting(hours=80) == []
+    assert waiting(hours=17, match=c.STYLE_MATCHES, table=c.STYLE_TIPS) == [] and waiting(hours=19, match=c.STYLE_MATCHES, table=c.STYLE_TIPS) == [("Hull - Leeds", 1)]
     assert waiting(hours=17, match=c.CORNER_MATCHES) == [] and waiting(hours=19, match=c.CORNER_MATCHES) == [("Hull - Leeds", 1)]
     assert waiting(status="postponed") == waiting(start=NOW - timedelta(hours=2)) == waiting(odds=None) == []
     assert waiting(match=None) == [("None - None", 1)]
@@ -78,6 +79,8 @@ def test_last_odds_are_reported_when_most_bets_at_a_bookmaker_lack_them():
     assert rounds(5, known=dict(closing_odds=None, closing_moved=dict(line=10.5, chance=.5, odds=1.9))) == []
     assert rounds(6, table=c.COUNT_TIPS) == [("unibet", False, 6, 10)] and rounds(10, table=c.COUNT_TIPS, stage="last") == []
     assert rounds(7, table=c.PINNACLE_TIPS, match=c.CORNER_MATCHES, book="unibet") == [("unibet", True, 7, 10)]
+    # Primeira Liga is followed for corners too. A bet of the model for shots on target there is not one of the corner leagues.
+    assert rounds(7, table=c.STYLE_TIPS, match=c.CORNER_MATCHES) == [("unibet", False, 7, 10)]
 
 
 def test_the_same_bet_of_two_models_is_one_bet():
