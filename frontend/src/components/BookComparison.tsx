@@ -21,7 +21,7 @@ const teamOf = (line: ComparedLine, match: ComparedMatch) => (line.scope === 'al
 function MatchLines({ match }: { match: ComparedMatch }) {
   return (
     <section className="bet-match">
-      <MatchHead match={match} showDay />
+      <MatchHead match={match} />
       <table className="compare-lines">
         <thead>
           <tr><th rowSpan={2} scope="col">Lina</th>{sides.map((side) => <th colSpan={2} scope="colgroup" className={side === 'under' ? 'is-second' : undefined} key={side}>{sideNames[side]}</th>)}</tr>

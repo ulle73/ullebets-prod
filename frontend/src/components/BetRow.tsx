@@ -8,7 +8,7 @@ function Badge({ bet }: { bet: CountBet }) {
   if (bet.status === 'won') return <span className="bet-badge bet-badge--won">Vinst {units(bet.profit)}</span>;
   if (bet.status === 'lost') return <span className="bet-badge bet-badge--lost">Förlust {units(bet.profit)}</span>;
   if (bet.status === 'waiting') return <span className="bet-badge">Väntar på rättning</span>;
-  return <span className="bet-badge bet-badge--played">Spelat {when(bet.placedAt)}</span>;
+  return <span className="bet-badge bet-badge--played">Spelet lagt {when(bet.placedAt)}</span>;
 }
 
 const target = (bet: CountBet) => (bet.scope === 'all' ? 'Hela matchen' : bet.scope === 'home' ? bet.homeTeamName : bet.awayTeamName);

@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-29 - Every bet shows when its match is played, and when the bet was placed
+
+Status: `VERIFIED` by tests and looked at. Not published.
+
+Objective: the owner saw bets marked "Spelat mån 28 dec." under Bästa pris and took them for matches played but not graded.
+
+- Nothing was left ungraded. All 24 bets under Bästa pris are on matches on 29 and 30 December. The label gave the time the bet was placed.
+- A dry run of `settle_count_bets.py` on the real database at 09:22 UTC: no match with a bet waits for grading in any of the models. The grading job has run about every 90 minutes since the day before, all green.
+- The head of every match now says Avspark with day, date and time, in every view of bets. The label on the bet says Spelet lagt. Changed: `MatchHead.tsx`, `BetRow.tsx`, `BetsPage.tsx`, `PlusLines.tsx`, `BookComparison.tsx`, `bets.css`.
+- 297 frontend tests, types, lint and build pass. After a last change of one style line the build and the 24 tests of the bets pages were run again. Looked at 320, 375 and 1280 px with the live bets. No Python was changed.
+- Seen, not changed: the choice of safer bets does nothing under Bästa pris, so weak bets show there as well.
 
 ### 2026-12-28 - Health check of every job and model: five teams never got odds from Unibet
 

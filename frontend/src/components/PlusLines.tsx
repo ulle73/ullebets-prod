@@ -33,7 +33,7 @@ function Results({ data, span }: { data: PlusResponse; span: OddsSpan | null }) 
 function MatchLines({ lines }: { lines: PlusLine[] }) {
   return (
     <section className="bet-match">
-      <MatchHead match={lines[0]!} showDay />
+      <MatchHead match={lines[0]!} />
       <div className="bet-table bet-table--stack bet-table--inside">
         <table>
           <thead><tr><th scope="col">Spel</th><th scope="col">När</th><th scope="col">Odds</th><th scope="col">Vår chans</th><th scope="col">Vår EV</th><th scope="col">Vi trodde</th><th scope="col">Det blev</th></tr></thead>

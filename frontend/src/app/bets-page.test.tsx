@@ -34,7 +34,9 @@ describe('bets page', () => {
   it('opens on the bets and shows that a bet is registered before the match', async () => {
     renderApp('/spel', { '/api/v1/bets': body({}) });
     const card = await screen.findByRole('article', { name: 'Över 10,5 skott · Arsenal, Arsenal – Chelsea' });
-    expect(card).toHaveTextContent(/Spelat .*20:50/);
+    expect(card).toHaveTextContent(/Spelet lagt .*20:50/);
+    // The day of the match stands on every card, so the day the bet was placed cannot be taken for it.
+    expect(screen.getByRole('link', { name: /Arsenal – Chelsea/ })).toHaveTextContent(/Avspark\s*lör 26 dec\.? 21:00/);
     for (const text of ['Vi tror', '11,9', 'Unibet tror', '10,3', '+27,3 %']) expect(within(card).getByText(text)).toBeInTheDocument();
     expect(screen.queryByText(/T-30|closing|scope|V6/i)).not.toBeInTheDocument();
   });
@@ -73,7 +75,7 @@ describe('bets page', () => {
 
   it('opens on model 218 and can show one time and the other model', async () => {
     const { fetchMock } = renderApp('/spel', { '/api/v1/bets': body({ bets: [{ ...open, minutesBefore: 29 }] }) });
-    expect(await screen.findByText(/^Spelat /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Spelet lagt /)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Sista oddset/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Hörnor' }));
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?stat=cornerKicks&stage=last&model=average_218&status=pending&limit=50'));

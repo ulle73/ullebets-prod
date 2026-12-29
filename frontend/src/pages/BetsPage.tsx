@@ -28,10 +28,10 @@ import { matchDetailPath } from '../domain/match-route';
 
 const PAGE = 50;
 
-function MatchCard({ bets, showDay = false, since = null }: { bets: CountBet[]; showDay?: boolean; since?: number | null }) {
+function MatchCard({ bets, since = null }: { bets: CountBet[]; since?: number | null }) {
   return (
     <section className="bet-match">
-      <MatchHead match={bets[0]!} showDay={showDay} />
+      <MatchHead match={bets[0]!} />
       <BetGroup bets={bets} since={since} />
     </section>
   );
@@ -42,10 +42,10 @@ type BookBets = Record<Bookmaker, CountBet[]>;
 type Silent = Partial<Record<Bookmaker, string>>;
 
 /** Both bookmakers' bets on the same match beside each other. */
-function BothCard({ bets, showDay = false, since = null, silent }: { bets: BookBets; showDay?: boolean; since?: number | null; silent: Silent }) {
+function BothCard({ bets, since = null, silent }: { bets: BookBets; since?: number | null; silent: Silent }) {
   return (
     <section className="bet-match">
-      <MatchHead match={(bets.unibet[0] ?? bets.bet365[0])!} showDay={showDay} />
+      <MatchHead match={(bets.unibet[0] ?? bets.bet365[0])!} />
       <BookColumns bets={bets} since={since} silent={silent} />
     </section>
   );
@@ -55,11 +55,11 @@ function BothCard({ bets, showDay = false, since = null, silent }: { bets: BookB
 function MatchDays({ bets, since, both, silent }: { bets: CountBet[]; since: number | null; both: boolean; silent: Silent }) {
   const started = bets.filter((bet) => bet.status === 'waiting');
   const days = groupBy(bets.filter((bet) => bet.status !== 'waiting'), (bet) => dayName(bet.startTime));
-  const cards = (rows: CountBet[], showDay: boolean) => (
+  const cards = (rows: CountBet[], started: boolean) => (
     <div className={both ? 'bet-stack' : 'bet-grid'}>
       {groupBy(rows, (bet) => bet.matchKey).map(([key, group]) => (both
-        ? <BothCard bets={byBook(group)} since={showDay ? null : since} showDay={showDay} silent={silent} key={key} />
-        : <MatchCard bets={group} since={showDay ? null : since} showDay={showDay} key={key} />))}
+        ? <BothCard bets={byBook(group)} since={started ? null : since} silent={silent} key={key} />
+        : <MatchCard bets={group} since={started ? null : since} key={key} />))}
     </div>
   );
   return (
@@ -117,7 +117,7 @@ function SettledBets({ data }: { data: BookAnswer }) {
       {curve.length >= 5 && <ResultCurve points={curve} />}
       <section className="bet-day">
         <h2>Senast rättade</h2>
-        <div className="bet-grid">{latest.map(([key, group]) => <MatchCard bets={group} showDay key={key} />)}</div>
+        <div className="bet-grid">{latest.map(([key, group]) => <MatchCard bets={group} key={key} />)}</div>
       </section>
       <h2>Alla rättade spel</h2>
       <BetTable bets={data.bets} />
