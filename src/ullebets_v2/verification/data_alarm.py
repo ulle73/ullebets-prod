@@ -20,6 +20,7 @@ MAX_AGE_HOURS = {
     "train_average_model": 40,
     "place_count_bets": 4,
     "collect_other_books": 6,
+    "backup_database": 240,  # once a week on the owner's computer, which can be turned off for some days
 }
 # The closing watch should live from four hours before a match. It is a fault when a match is this near and the watch has been silent
 # this long. Read back over 21-29 Dec 2026 that happened once, when the watch really had not started.

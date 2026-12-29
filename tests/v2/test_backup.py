@@ -60,3 +60,36 @@ def test_the_way_back_adds_and_never_changes(tmp_path):
     assert backup.restore(database, backup.documents(tmp_path, "tips"), write=True)["missing"] == 1099
     assert len(database.rows) == 1100 and database.rows["0000"] == kept and database.rows["0007"]["odds"] == 1.57
     assert backup.restore(database, backup.documents(tmp_path, "tips"), write=True)["missing"] == 0
+
+
+def test_the_weekly_run_keeps_the_latest_copies(tmp_path):
+    def made(day, rows=ROWS):
+        folder = tmp_path / f"2027-01-{day:02}"
+        folder.mkdir()
+        backup.finish(folder, {"tips": backup.save(Collection(rows), folder / "tips.bson.gz")}, NOW)
+        return folder
+    for day in (1, 8, 15):
+        assert backup.remove_old(tmp_path, made(day)) == []
+    (tmp_path / "2026-12-01").mkdir()  # an interrupted one is not a copy, and other folders are not touched
+    (tmp_path / "eget").mkdir()
+    made(22)
+    assert backup.remove_old(tmp_path, made(29)) == ["2027-01-01"]
+    assert backup.remove_old(tmp_path, made(30, ROWS[:500])) == []  # half the database is gone: every copy stays
+    assert [p.name for p in backup.copies(tmp_path)] == [f"2027-01-{d:02}" for d in (8, 15, 22, 29, 30)]
+    assert (tmp_path / "2026-12-01").exists() and (tmp_path / "eget").exists()
+
+
+def test_a_weekly_run_that_fails_says_so_without_the_address(tmp_path, monkeypatch):
+    from scripts.forward_v2 import backup_database as job
+    saved = []
+    monkeypatch.setattr(job, "ensure_v2_database", lambda config: None)
+    monkeypatch.setattr(job, "get_database", lambda config: {"job_runs": type("Runs", (), {"insert_one": lambda self, row: saved.append(row)})()})
+    def broken(*_):
+        raise RuntimeError("mongodb://secret")
+    monkeypatch.setattr(job, "save", broken)
+    assert job.main(["weekly", str(tmp_path)]) == 1 and not saved
+    monkeypatch.setattr(job, "save", lambda *_: dict(folder=str(tmp_path / "2027-01-01"), collections=1, documents=5, megabytes=.1, wrong=[]))
+    monkeypatch.setattr(job.backup, "remove_old", lambda *_: [])
+    assert job.main(["weekly", str(tmp_path)]) == 0 and saved[0]["job_name"] == "backup_database" and saved[0]["status"] == "succeeded"
+    log = (tmp_path / "log.txt").read_text(encoding="utf-8")
+    assert log.count("\n") == 2 and "RuntimeError" in log and "secret" not in log
