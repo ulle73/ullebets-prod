@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-30 - A paper model of its own for Scottish Premiership and Primeira Liga
 
-Status: `PARTIAL`. Built, tested and saved locally, not published. It judges real coming matches, but has found no bet in the first seven. Whether it makes money is `UNPROVEN`: there are no old prices from these leagues.
+Status: `PARTIAL`. Published as `dcfc95b` with the owner's yes 2026-12-29 23:24 UTC, merged with the model for lines that stand still. Live 23:26 UTC: the page and its address answer, also in a phone's width, Topplistan has twelve models, no errors in the browser. It judges real coming matches, but has found no bet in the first seven. Whether it makes money is `UNPROVEN`: there are no old prices from these leagues.
 
 Objective: shots on target at Unibet in two leagues that 218 does not know, without touching 218 or any other model.
 
@@ -39,8 +39,9 @@ Objective: shots on target at Unibet in two leagues that 218 does not know, with
 - Tests: 1,354 Python tests (`pytest -n 6 tests`, 21 new cases) and 309 page tests (2 new) pass, and lint and build pass. The new tab was tested with made-up answers only, not looked at in a browser. FAILED once and passed when run again: `test_lock_bets.py` could not be read because PyYAML was missing on this computer.
 - Limits: Unibet shows only over here, so its fee cannot be seen and .07 a side is assumed from the leagues of 218. The forecast learned from closing goal odds but is used up to 36 hours before. The model stops after season 2026/27.
 - CodeGraph is not installed on this computer and was not used. The log was read in its latest entries, not in full.
-- Remaining: publishing needs a new yes from the owner. The first stored decision, last odds and grading on a real match are `UNPROVEN`.
-- Next: the owner decides whether a rule that seldom bets is worth running, or whether another rule is written before the first bet counts.
+- After the merge: 1,367 Python tests and 312 page tests pass, and types, lint and build pass. Read-only once more on the real database 23:20 UTC: 7 matches read, paired and decided, 0 bets, best line -2.9 to -5.8 %. FAILED first: the trial read no matches, since it was started without the keys of the source. The job on GitHub has them.
+- Remaining: the job has not run with this model yet. The first stored decision, last odds and grading on a real match are `UNPROVEN`.
+- Next: read the first run of the job for other bookmakers, then the first graded bet.
 
 ### 2026-12-30 - A model for bet365's lines that stand still
 
