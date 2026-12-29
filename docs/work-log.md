@@ -19,9 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - The evening watch did not start by itself
+
+Status: `FAILED` and started by hand. The cause outside GitHub is `UNPROVEN`.
+
+- At 15:10 UTC neither the closing watch nor the odds job had started since 12:57, though the first match was due at 18:00 and the watch looks four hours ahead. GitHub reported no fault. It starts few scheduled runs here, and the hosted guard is scheduled the same way.
+- The runs every half hour until 11:29 UTC were started from the owner's account, in the pattern of the installed schedule guard. It is not on this computer, and has started nothing since. The likely reason is that the other computer is off, which has not been checked.
+- Started with the project's own `guard_schedules.py --apply` at 15:11 UTC: closing watch 52549433308 and odds job 52549425879, both on `15cb762`. The watch can run until about 20:31 UTC, past the matches at 19:45.
+- The data alarm did not see it: it allows the odds job four hours and does not follow the closing watch at all.
+- Next: a guard that depends neither on GitHub's schedule nor on a computer being on, and the watch in the alarm.
+
 ### 2026-12-29 - The data alarm follows the paper bets too
 
-Status: `VERIFIED` by tests and on the real database. Not published.
+Status: `VERIFIED` by tests and on the real database. Published as `15cb762` with the owner's yes 2026-12-29 13:14 UTC. Live 13:16 UTC: status ok, 51 bets checked in 0.9 s.
 
 Objective: the owner said yes to an alarm for bets that are never graded or lack last odds. Yesterday's missing grading was found by the owner, not by the alarm.
 
