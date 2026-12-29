@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-29 - Every bet shows when its match is played, and when the bet was placed
 
-Status: `VERIFIED` by tests and looked at. Not published.
+Status: `VERIFIED` by tests and live. Published as `df8c2ce` with the owner's yes 2026-12-29 09:44 UTC.
 
 Objective: the owner saw bets marked "Spelat mån 28 dec." under Bästa pris and took them for matches played but not graded.
 
@@ -29,6 +29,7 @@ Objective: the owner saw bets marked "Spelat mån 28 dec." under Bästa pris and
 - A dry run of `settle_count_bets.py` on the real database at 09:22 UTC: no match with a bet waits for grading in any of the models. The grading job has run about every 90 minutes since the day before, all green.
 - The head of every match now says Avspark with day, date and time, in every view of bets. The label on the bet says Spelet lagt. Changed: `MatchHead.tsx`, `BetRow.tsx`, `BetsPage.tsx`, `PlusLines.tsx`, `BookComparison.tsx`, `bets.css`.
 - 297 frontend tests, types, lint and build pass. After a last change of one style line the build and the 24 tests of the bets pages were run again. Looked at 320, 375 and 1280 px with the live bets. No Python was changed.
+- Seen live after publishing. One page load at the moment Vercel changed version (about 09:47 UTC) was blank, since the old page asked for a file that was gone. The next load was right. Not corrected: a reload is enough.
 - Seen, not changed: the choice of safer bets does nothing under Bästa pris, so weak bets show there as well.
 
 ### 2026-12-28 - Health check of every job and model: five teams never got odds from Unibet
