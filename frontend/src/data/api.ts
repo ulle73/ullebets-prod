@@ -34,7 +34,7 @@ export function fetchBestPrice(query:Bet365Query,signal?:AbortSignal):Promise<Be
 export function fetchConditions(query:Bet365Query,signal?:AbortSignal):Promise<ConditionsResponse>{return getJson(buildApiUrl('/bets/conditions',query),signal);}
 export function fetchLocks(query:Bet365Query,signal?:AbortSignal):Promise<LockResponse>{return getJson(buildApiUrl('/bets/locks',query),signal);}
 export function fetchLineupBets(query:Bet365Query,signal?:AbortSignal):Promise<LineupBetsResponse>{return getJson(buildApiUrl('/bets/lineups',query),signal);}
-export function fetchLeaderboard(signal?:AbortSignal):Promise<LeaderboardResponse>{return getJson(buildApiUrl('/bets/leaderboard'),signal);}
+export function fetchLeaderboard(safe:boolean,signal?:AbortSignal):Promise<LeaderboardResponse>{return getJson(buildApiUrl('/bets/leaderboard',{safe:safe?1:null}),signal);}
 export interface PlusQuery extends ApiQuery { stat:CountStat|null;stage:CountStage|null;odds:OddsSpan|null;status:'pending'|'settled';limit:number; }
 export function fetchPlusLines(query:PlusQuery,signal?:AbortSignal):Promise<PlusResponse>{return getJson(buildApiUrl('/plus',query),signal);}
 export function fetchSchedule(signal?:AbortSignal):Promise<ScheduleResponse>{return getJson(buildApiUrl('/schedule'),signal);}

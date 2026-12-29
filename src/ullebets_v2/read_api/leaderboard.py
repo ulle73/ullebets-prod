@@ -6,7 +6,7 @@ from typing import Any
 
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, VERSION
 from ullebets_v2.ev_model.leaderboard_rules import BEGIN, LOOKS, PLACED, measured, order, verdict, worth
-from ullebets_v2.read_api.count_bets import _iso, _utc
+from ullebets_v2.read_api.count_bets import _iso, _safe_ev, _utc
 from ullebets_v2.storage.collections import (
     BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS,
     DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS,
@@ -20,6 +20,8 @@ SOURCES = {
     "pinnacle": (PINNACLE_TIPS, PINNACLE_RESULTS, None), "lineups": (LINEUP_TIPS, LINEUP_RESULTS, "unibet"),
     "conditions": (CONDITIONS_TIPS, CONDITIONS_RESULTS, None), "locks": (LOCK_TIPS, LOCK_RESULTS, None),
 }
+# The models that say which of their bets are safer. The others weigh bookmakers against each other and have no such label.
+LABELLED = (AVERAGE, "bet365", "bestPrice", "lineups", "conditions")
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "match_start_time", "observed_at", "placed_late", "bet"), 1)
 RESULT = dict.fromkeys(("profit", "closing_odds", "worth", "lock"), 1)
 
@@ -52,16 +54,19 @@ def _worth(rows: list[dict]) -> dict:
     return {"bets": known, "average": average, "spread": None if error is None else 1.96 * error}
 
 
-def read_leaderboard(database: Any, *, now: datetime | None = None) -> dict[str, Any]:
+def read_leaderboard(database: Any, *, safe: bool = False, now: datetime | None = None) -> dict[str, Any]:
+    """safe: only the safer bets of the models that label them. Verdict and place are about all bets, so they are left out then."""
     now, tables, models = now or datetime.now(UTC), {}, []
     for name, (source, target, book) in SOURCES.items():
+        if safe and name not in LABELLED:
+            continue
         if source not in tables:
             tables[source] = list(database[source].find({}, TIP)), {r["_id"]: r for r in database[target].find({}, RESULT)}
         found, results = tables[source]
-        tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name)]
+        tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name) and (not safe or (_safe_ev(t) or 0) > 0)]
         rows = [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]
         settled = [r for r in rows if r["profit"] is not None]
         since = [r for r in settled if r["start"] >= BEGIN]
         models.append({"model": name, **_result(rows), "worth": _worth(settled), "since": {"settled": len(since), **_worth(since)},
                        "verdict": verdict(since), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}})
-    return {"generatedAt": _iso(now), "begin": _iso(BEGIN), "looks": list(LOOKS), "placed": PLACED, "models": order(models)}
+    return {"generatedAt": _iso(now), "begin": _iso(BEGIN), "looks": list(LOOKS), "placed": PLACED, "models": [{**m, "place": None, "verdict": None} for m in models] if safe else order(models)}

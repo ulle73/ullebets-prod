@@ -19,13 +19,15 @@ const verdicts: Record<LeaderVerdict['status'], string> = { early: 'För tidigt'
 const tone = (value: number | null) => (value === null ? undefined : value >= 0 ? 'is-won' : 'is-lost');
 const atBook = (row: LeaderResult) => (row.settled ? units(row.profit) : row.bets ? `${row.bets} väntar` : '—');
 
-function Row({ row, looks }: { row: LeaderboardModel; looks: number[] }) {
+/** These pages can show only the safer bets, so the choice follows along. */
+const follows = ['average_218', 'bet365'];
+
+function Row({ row, looks, safe }: { row: LeaderboardModel; looks: number[]; safe: boolean }) {
   const [name, about, search] = names[row.model];
-  const { status, bets } = row.verdict;
   return (
     <tr>
-      <th scope="row">{row.place !== null && `${row.place}. `}<Link to={`/spel?${search}`}>{name}</Link><span>{about}</span></th>
-      <td data-label="Dom"><em className={`leader-verdict is-${status}`}>{verdicts[status]}</em><small>{bets === null ? `${row.since.settled} av ${looks[0]} nya spel` : `efter ${bets} spel`}</small></td>
+      <th scope="row">{row.place !== null && `${row.place}. `}<Link to={`/spel?${search}${safe && follows.includes(row.model) ? '&styrka=sakrare' : ''}`}>{name}</Link><span>{about}</span></th>
+      {row.verdict && <td data-label="Dom"><em className={`leader-verdict is-${row.verdict.status}`}>{verdicts[row.verdict.status]}</em><small>{row.verdict.bets !== null ? `efter ${row.verdict.bets} spel` : row.since.settled ? `${row.since.settled} av ${looks[0]} nya spel` : `kommer efter ${looks[0]} nya spel`}</small></td>}
       <td data-label="Värde" className={tone(row.worth.average)}>{percent(row.worth.average)}{row.worth.bets > 0 && <small>{row.worth.spread !== null && `± ${percent(row.worth.spread).replace('+', '')}, `}{row.worth.bets} spel</small>}</td>
       <td data-label="Resultat" className={tone(row.profit)}>{units(row.profit)}{row.settled > 0 && <small>{row.won} av {row.settled} vunna</small>}</td>
       <td data-label="Unibet">{atBook(row.books.unibet)}</td>
@@ -35,8 +37,8 @@ function Row({ row, looks }: { row: LeaderboardModel; looks: number[] }) {
 }
 
 /** Every paper model on the same matches, measured the same way. */
-export function Leaderboard() {
-  const query = useLeaderboard();
+export function Leaderboard({ safe }: { safe: boolean }) {
+  const query = useLeaderboard(safe);
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar topplistan" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Topplistan kunde inte hämtas" detail="Försök igen om en stund." />;
@@ -44,17 +46,19 @@ export function Leaderboard() {
   return (
     <section className="bet-day">
       <h2>Topplistan</h2>
-      <p className="bets-trained">{`Siffrorna visar alla rättade spel hittills. Domen och placeringen räknar bara matcher från ${when(data.begin)}, så att alla modeller startar lika. Varje match och typ av spel räknas en gång. Spel som är tillagda i efterhand räknas inte.`}</p>
-      {!settled && <p className="bets-trained">Inget spel är rättat än. Siffrorna kommer några timmar efter de första matcherna.</p>}
+      <p className="bets-trained">{safe
+        ? 'Bara de säkrare spelen, från de modeller som märker sina spel. Ett säkrare spel är värt mer än det kostar även om vi bara har rätt till tre fjärdedelar. Domen och placeringen gäller alla spel, så de visas inte här.'
+        : `Siffrorna visar alla rättade spel hittills. Domen och placeringen räknar bara matcher från ${when(data.begin)}, så att alla modeller startar lika. Äldre spel syns i siffrorna men räknas inte mot de ${data.looks[0]}. Varje match och typ av spel räknas en gång. Spel som är tillagda i efterhand räknas inte.`}</p>
+      {!settled && <p className="bets-trained">{safe ? 'Inget säkrare spel' : 'Inget spel'} är rättat än. Siffrorna kommer några timmar efter de första matcherna.</p>}
       <div className="bet-table bet-table--stack leaderboard">
         <table aria-label="Topplistan">
-          <thead><tr><th scope="col">Modell</th><th scope="col">Dom</th><th scope="col">Värde mot sista oddset</th><th scope="col">Resultat</th><th scope="col"><BookMark book="unibet" /></th><th scope="col"><BookMark book="bet365" /></th></tr></thead>
-          <tbody>{data.models.map((row) => <Row row={row} looks={data.looks} key={row.model} />)}</tbody>
+          <thead><tr><th scope="col">Modell</th>{!safe && <th scope="col">Dom</th>}<th scope="col">Värde mot sista oddset</th><th scope="col">Resultat</th><th scope="col"><BookMark book="unibet" /></th><th scope="col"><BookMark book="bet365" /></th></tr></thead>
+          <tbody>{data.models.map((row) => <Row row={row} looks={data.looks} safe={safe} key={row.model} />)}</tbody>
         </table>
       </div>
       <p className="bets-explain"><strong>Värde mot sista oddset</strong> visar vad spelet var värt enligt oddset strax före avspark, när bolagets avgift är borträknad. Över noll är bra. Det säger mer än vinst och förlust i början, eftersom turen spelar mindre roll. Avgiften är uppskattad.</p>
-      <p className="bets-explain"><strong>Domen</strong> {`sätts två gånger: efter ${data.looks[0]} och efter ${data.looks[1]} nya rättade spel. Lovande betyder att värdet säkert är över noll och att modellen gått plus. Lägg ner betyder att den säkert är för dålig. Däremellan är det oavgjort. Ingen modell stoppas automatiskt.`}</p>
-      <p className="bets-explain">{`Med ${data.models.length} modeller ser någon nästan alltid bra ut av ren tur. Därför är kravet hårdare än om vi bara hade en, och en modell får ingen placering förrän den har ${data.placed} nya spel med ett känt sista odds. Lovande är inte samma sak som bevisat.`}</p>
+      {!safe && <p className="bets-explain"><strong>Domen</strong> {`sätts två gånger: efter ${data.looks[0]} och efter ${data.looks[1]} nya rättade spel. Lovande betyder att värdet säkert är över noll och att modellen gått plus. Lägg ner betyder att den säkert är för dålig. Däremellan är det oavgjort. Ingen modell stoppas automatiskt.`}</p>}
+      {!safe && <p className="bets-explain">{`Med ${data.models.length} modeller ser någon nästan alltid bra ut av ren tur. Därför är kravet hårdare än om vi bara hade en, och en modell får ingen placering förrän den har ${data.placed} nya spel med ett känt sista odds. Lovande är inte samma sak som bevisat.`}</p>}
     </section>
   );
 }

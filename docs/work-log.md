@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - Topplistan can show only the safer bets
+
+Status: `VERIFIED` by tests and looked at. Not published.
+
+Objective: the owner wanted to see only the safer bets in the list, and did not understand "0 av 100" beside 17 graded bets.
+
+- `/api/v1/bets/leaderboard?safe=1` and the choice "Bara säkrare". It shows the five models that label their bets: 218, 218 at bet365, Bästa pris, Med startelvor and Väder och tränare. The other four have no such label and are left out.
+- Verdict and place are about all bets, so they are not shown for the safer ones. A verdict on a part of the bets would be one more chance for luck, which the limit does not allow for.
+- Before any new bet is graded the list now says "kommer efter 100 nya spel", and the text says that older bets show but do not count towards the 100. The rules are unchanged.
+- On the real database: 218 has 7 safer bets graded, 4 won, +2.08 units, worth -10.9 percent (+-7.4). The same 7, 4 and +2.08 as Rättade with the same choice. Too few to say that the safer ones are better.
+- Tests: 1,292 Python (1 new) and 302 frontend (2 new), types, lint and build pass. Looked at 320 and 1280 px with real bets.
+
 ### 2026-12-29 - Topplistan shows the bets already graded
 
 Status: `VERIFIED` by tests and live. Published as `746193e` with the owner's yes 2026-12-29 10:30 UTC, and the 28 graded bets seen on the live page at 10:33.

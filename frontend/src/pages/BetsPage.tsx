@@ -199,8 +199,8 @@ export function BetsPage() {
   const rawBook = params.get('bolag');
   // The first two are about Unibet's odds only, the others need no answer from bet365.
   const book = closing || plus || eleven || price || conditions || locks || board ? 'unibet' : isBook(rawBook) ? rawBook : null;
-  // Only 218 labels its bets as safer or weak, and the bets at bet365 are always those of 218.
-  const labelled = listed && (book === 'bet365' || model === 'average_218');
+  // Only 218 and the models built on it label their bets as safer or weak, and the bets at bet365 are always those of 218.
+  const labelled = board || (listed && (book === 'bet365' || model === 'average_218'));
   const safe = labelled && params.get('styrka') === 'sakrare';
   const status = settled ? 'settled' : 'pending';
   // One time has one bet per match and type already, and at bet365 there is only one time.
@@ -247,7 +247,7 @@ export function BetsPage() {
           options={[['', 'Alla'], ...(locks ? [] : [['totalShots', statNames.totalShots] as [CountStat, string]]), ['shotsOnGoal', statNames.shotsOnGoal], ...(plus || eleven || price || conditions ? [] : [['cornerKicks', statNames.cornerKicks] as [CountStat, string]])]} />}
       </div>
       {book !== 'unibet' && !compare && !apart && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. {book === null && 'Valen av modell och tid gäller bara Unibet. '}Spelen på bet365 är nya och än så länge inte bevisat bra.</p>}
-      {board ? <Leaderboard /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
+      {board ? <Leaderboard safe={safe} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)
           : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} /> : (

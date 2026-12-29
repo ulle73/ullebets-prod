@@ -5,7 +5,7 @@ import pytest
 
 from ullebets_v2.ev_model import leaderboard_rules as rules
 from ullebets_v2.read_api.http import _cache_policy, dispatch_get
-from ullebets_v2.read_api.leaderboard import SOURCES, read_leaderboard
+from ullebets_v2.read_api.leaderboard import LABELLED, SOURCES, read_leaderboard
 from ullebets_v2.storage.collections import BEST_PRICE_RESULTS, BEST_PRICE_TIPS, COUNT_RESULTS, COUNT_TIPS, LOCK_RESULTS, LOCK_TIPS
 from tests.v2.test_other_books import Database, Table
 
@@ -79,6 +79,20 @@ def test_every_graded_bet_shows_but_only_those_from_the_common_start_are_judged(
     assert (found["average_218"]["bets"], found["average_218"]["profit"], found["average_218"]["worth"]["bets"]) == (1, -1., 0) and found["count_model_v1"]["settled"] == 0
     assert found["locks"]["worth"]["average"] == pytest.approx(.005) and found["locks"]["won"] == 1
     assert found["bet365"]["bets"] == 0 and set(found) == set(SOURCES)
+
+
+def test_only_the_safer_bets_of_the_models_that_label_them():
+    # The first bet on the match is a weak one, so the first safer one counts, as on the page of 218.
+    count = [tip("a", "average_218", hours=60), tip("a", "average_218", hours=30), tip("a", "average_218", hours=2), tip("b", "average_218"), tip("a", "count_model_v1")]
+    for t, value in zip(count, (-.01, .02, .03, -.1)):
+        t["bet"]["safe_ev"] = value
+    db = Database({COUNT_TIPS: Table(count), COUNT_RESULTS: Table([dict(_id=t["_id"], profit=p, closing_odds=1.8) for t, p in zip(count, (-1., 1., .5, -1., 1.))])})
+    found = {m["model"]: m for m in read_leaderboard(db, safe=True)["models"]}
+    assert set(found) == set(LABELLED) and all(m["verdict"] is None and m["place"] is None for m in found.values())
+    assert (found["average_218"]["bets"], found["average_218"]["profit"], found["average_218"]["worth"]["bets"]) == (1, 1., 1)
+    assert {m["model"]: m for m in read_leaderboard(db)["models"]}["average_218"]["profit"] == -2.
+    status, body = dispatch_get(db, "/api/v1/bets/leaderboard", {"safe": ["1"]})
+    assert status == HTTPStatus.OK and len(body["models"]) == len(LABELLED)
 
 
 def test_the_page_can_ask_for_it():

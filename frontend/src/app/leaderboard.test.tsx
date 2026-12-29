@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { LeaderResult, LeaderboardModel, LeaderboardResponse } from '../domain/count-bets';
 import { renderApp } from '../test/render-app';
@@ -21,7 +21,7 @@ describe('the leaderboard', () => {
     expect(row).toHaveTextContent('+9,50 u70 av 120 vunna');
     expect(within(row).getByText('−1,25 u')).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: 'Bästa pris' })).toHaveAttribute('href', '/spel?visa=pris');
-    expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('För tidigt0 av 100 nya spel');
+    expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('För tidigtkommer efter 100 nya spel');
     // Bets graded before the common start show in the figures and count for nothing.
     expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('−2,00 u5 av 12 vunna');
     expect(screen.queryByText(/Inget spel är rättat än/)).not.toBeInTheDocument();
@@ -33,6 +33,26 @@ describe('the leaderboard', () => {
     expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('4 väntar');
     expect(screen.getByText(/ser någon nästan alltid bra ut av ren tur/)).toBeInTheDocument();
     expect(screen.getByText(/från tis 29 dec\.? 13:00/)).toBeInTheDocument();
+  });
+
+  it('can show only the safer bets, without a verdict on them', async () => {
+    const safer: LeaderboardModel = { ...first, model: 'average_218', place: null, verdict: null, settled: 6, won: 3, profit: 0.5 };
+    const answers = { '/api/v1/bets/leaderboard': data([first]) };
+    const { fetchMock } = renderApp('/spel?visa=topplista', answers);
+    await screen.findByRole('row', { name: /1\. Bästa pris/ });
+    answers['/api/v1/bets/leaderboard'] = data([safer]);
+    fireEvent.click(screen.getByRole('button', { name: 'Bara säkrare' }));
+    const row = await screen.findByRole('row', { name: /^Modell 218/ });
+    expect(row).toHaveTextContent('+0,50 u3 av 6 vunna');
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/spel?bolag=unibet&styrka=sakrare');
+    expect(screen.queryByRole('columnheader', { name: 'Dom' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/ren tur/)).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/leaderboard\?safe=1$/), expect.anything());
+  });
+
+  it('counts towards the verdict once new bets are graded', async () => {
+    show([{ ...early, settled: 29, bets: 29, since: { settled: 12, bets: 12, average: 0, spread: 0.1 } }]);
+    expect(await screen.findByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('För tidigt12 av 100 nya spel');
   });
 
   it('has no choices that do nothing here', async () => {

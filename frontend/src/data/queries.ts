@@ -183,8 +183,8 @@ export function useConditions(query: Bet365Query) {
   return useQuery({ queryKey: ['conditions-bets', query], queryFn: ({ signal }) => fetchConditions(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
-export function useLeaderboard() {
-  return useQuery({ queryKey: ['leaderboard'], queryFn: ({ signal }) => fetchLeaderboard(signal), staleTime: 30_000, refetchInterval: 60_000 });
+export function useLeaderboard(safe: boolean) {
+  return useQuery({ queryKey: ['leaderboard', safe], queryFn: ({ signal }) => fetchLeaderboard(safe, signal), staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function useLineupBets(query: Bet365Query) {
