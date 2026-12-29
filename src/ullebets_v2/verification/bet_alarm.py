@@ -27,7 +27,7 @@ WINDOW = timedelta(days=3)
 GRACE, GRACE_CORNERS = timedelta(hours=12), timedelta(hours=18)
 ENOUGH = 10
 NO_LAST = (c.LOCK_TIPS, c.STANDING_TIPS)  # not judged by the last odds of the bookmaker they bet at
-PARTS, RUNS = ("corner_leagues", "bet365_track", "style_leagues"), 3
+PARTS, RUNS = ("corner_leagues", "bet365_track", "style_leagues", "goal_watch"), 3
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "stage", "observed_at", "match_start_time", "bet"), 1)
 
 

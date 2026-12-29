@@ -21,7 +21,8 @@ MISSING = {"odds": "odds saknas helt", "last_price": "odds 5–30 minuter före 
            "result": "slutresultat saknas", "statistics": "hörnor, skott eller skott på mål saknas"}
 
 PARTS = {"corner_leagues": "Hörnligorna (League One, League Two och Primeira Liga)", "bet365_track": "Uppföljningen av bet365:s odds",
-         "style_leagues": "Skott på mål i Scottish Premiership och Primeira Liga"}
+         "style_leagues": "Skott på mål i Scottish Premiership och Primeira Liga",
+         "goal_watch": "Bevakningen av måloddsen"}
 
 
 def bet_lines(bets):

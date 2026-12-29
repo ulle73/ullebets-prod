@@ -19,6 +19,7 @@ The same on corners with Pinnacle as the judge: pinnacle_model.py.
 And 218 at the bookmaker that pays most: best_price_model.py.
 Two leagues 218 does not know, Scottish Premiership and Primeira Liga, have a model of their own for shots on target at Unibet: style_model.py.
 bet365 is read once more when Unibet has been read some hours before kickoff: odds/bet365_track.py. No model reads those prices.
+bet365 is also read when Unibet's goal odds have moved since its last answer: odds/goal_watch.py. Only the model for lines that stand still sees it.
 Last, a few matches are followed from up to eight days ahead, to see when bet365 puts up its lines: odds/bet365_opening.py. No price of it is stored.
 Last, the leagues followed for corners only: support/corner_leagues.py. Only the two models that compare bookmakers bet on them.
 """
@@ -48,7 +49,7 @@ from ullebets_v2.ev_model.count_bet_rules import AVERAGE, window
 from ullebets_v2.ev_model.count_bets import quotes
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.fixtures.live import FixtureSourceConfig
-from ullebets_v2.odds import bet365_opening, bet365_track, corner_leagues, style_leagues
+from ullebets_v2.odds import bet365_opening, bet365_track, corner_leagues, goal_watch, style_leagues
 from ullebets_v2.odds.book_comparison import unibet_readings
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.odds.other_books import BET365, GOALS_ONLY, NOT_PLAYED, collect, open_accounts
@@ -57,7 +58,7 @@ from ullebets_v2.read_api.book_comparison import load_pairs
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
-    BEST_PRICE_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, JOB_RUNS, MARKET_SNAPSHOTS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
+    BEST_PRICE_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, GOAL_WATCH, JOB_RUNS, MARKET_SNAPSHOTS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS,
     CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, PINNACLE_TIPS, RAW_OTHER_BOOKS, STYLE_COUNTS, STYLE_MATCHES, STYLE_SNAPSHOTS, STYLE_TIPS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
@@ -448,7 +449,7 @@ def main() -> None:
     run = build_job_run_started_doc(job_name="collect_other_books", source_workflow=WORKFLOW, target_window={}, now=now)
     if write:
         mine = (RAW_OTHER_BOOKS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, PINNACLE_TIPS, BEST_PRICE_TIPS,
-                CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, CORNER_COUNTS, STYLE_MATCHES, STYLE_SNAPSHOTS, STYLE_COUNTS, STYLE_TIPS)
+                CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, CORNER_COUNTS, STYLE_MATCHES, STYLE_SNAPSHOTS, STYLE_COUNTS, STYLE_TIPS, GOAL_WATCH)
         bootstrap_indexes(db, plan=[row for row in build_core_index_plan() if row["collection"] in mine])
     report, prices = collect(db, keys, now, write=write, also=corner_leagues.pinnacle_leagues(db, now))
     at_bet365 = place_bet365(db, datetime.now(UTC), write=write, extra=prices)
@@ -477,6 +478,10 @@ def main() -> None:
             report["style_leagues"] = style_aside(db, datetime.now(UTC), env, write=True)
         except Exception as error:  # as above
             problem, report["style_leagues"] = error, dict(failed=type(error).__name__)
+        try:
+            report["goal_watch"] = goal_watch.follow(db, keys, datetime.now(UTC), {x["league_key"]: x["unibet_base_url"] for x in support["leagues"] if x.get("unibet_base_url")})
+        except Exception as error:  # as above. Before the search for opening odds, which takes what calls are left
+            problem, report["goal_watch"] = error, dict(failed=type(error).__name__)
         try:
             report["bet365_opening"] = bet365_opening.follow(db, keys, datetime.now(UTC))
         except Exception as error:  # a measurement only, read last so that nothing waits for it
