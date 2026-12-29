@@ -14,8 +14,9 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+for folder in (ROOT, SRC):
+    if str(folder) not in sys.path:
+        sys.path.insert(0, str(folder))
 
 from ullebets_v2.closing.downstream import refresh_closing_dependents
 from ullebets_v2.closing.service import run_closing_capture
@@ -29,7 +30,8 @@ from ullebets_v2.config import V2Config, load_dotenv_map
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig
 from ullebets_v2.ev_model.lineup_model import FRESH as LINEUP_ODDS_FRESH
 from ullebets_v2.lineups import BackgroundTick, LineupSource, capture_lineups
-from ullebets_v2.odds import bet365_track
+from ullebets_v2.odds import bet365_track, corner_leagues
+from ullebets_v2.odds.other_books import BET365, open_accounts
 from ullebets_v2.odds.service import load_fixture_targets_from_database
 from ullebets_v2.safety import ensure_v2_database
 from ullebets_v2.storage.collections import (
@@ -226,7 +228,7 @@ class LineupBets:
 
 
 class Bet365Track:
-    """bet365 after every reading of Unibet close to kickoff. Rests when the source is at fault, so that a tick a minute does not use up the calls."""
+    """bet365 after every reading of Unibet close to kickoff, and the last odds in the leagues followed for corners. Rests when the source is at fault, so that a tick a minute does not use up the calls."""
 
     REST = timedelta(minutes=10)
 
@@ -243,6 +245,13 @@ class Bet365Track:
         if not found["problem"]:
             self.rest_until = None
         return {"calls": found["calls"], "read": found["read"], "problems": int(bool(found["problem"]))}
+
+
+def read_last_corners(database: Any, keys: list[str], now: datetime) -> dict[str, Any]:
+    # Loaded here, so that nothing in that job can keep the watch from starting.
+    from scripts.forward_v2.collect_other_books import read_unibet
+
+    return corner_leagues.read_last(database, now, lambda: open_accounts(database, BET365, keys, now), read_unibet)
 
 
 def place_lineup_bets(repo_root: Path) -> dict[str, Any]:
@@ -567,13 +576,16 @@ def main() -> int:
         return {**found, **lineup_bets(found["after_prices"], utc_now())}
 
     follow = Bet365Track(run=lambda at: bet365_track.track(database, sources.rapidapi_keys, at, bet365_track.NEAR_KICKOFF))
+    last_corners = Bet365Track(run=lambda at: read_last_corners(database, sources.rapidapi_keys, at))
 
     with ThreadPoolExecutor(max_workers=2) as executor, ThreadPoolExecutor(max_workers=1) as side, ThreadPoolExecutor(max_workers=1) as other:
-        lineups, bet365 = BackgroundTick(side, collect_lineups), BackgroundTick(other, follow)
+        # Both spend the calls at bet365, so they share a thread and never run at once.
+        lineups, bet365, corners = BackgroundTick(side, collect_lineups), BackgroundTick(other, follow), BackgroundTick(other, last_corners)
 
         def on_tick(at: datetime) -> None:
             lineups(at)
             bet365(at)
+            corners(at)
 
         summary = run_watch_session(
             database=database,
@@ -588,7 +600,7 @@ def main() -> int:
             lease_seconds=args.lease_seconds,
             dry_run=args.dry_run,
         )
-        summary["lineups"], summary["bet365"] = lineups.finish(), bet365.finish()
+        summary["lineups"], summary["bet365"], summary["corner_leagues"] = lineups.finish(), bet365.finish(), corners.finish()
     print(json.dumps(summary, indent=2, ensure_ascii=False, default=str))
     return 2 if summary["status"] == "lease_lost" or summary.get("unfinished_posts") else 0
 

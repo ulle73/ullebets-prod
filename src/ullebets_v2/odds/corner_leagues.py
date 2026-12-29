@@ -5,6 +5,8 @@
   bet365   the league's numbers, then each match once from 36 hours before kickoff, and once more 10 to 150 minutes before when a bet was made there.
            A league whose match had no corners rests for eight hours. At most BET365_CALLS a day, and never the last KEEP: the ordinary leagues come first
   unibet   each time one of the others has been read, so that the odds are from the same moment, and at every run the last 150 minutes when a bet was made there
+  last     half an hour before kickoff the closing watch reads the bookmakers where a bet was made once more, for the last odds of the bet. bet365's
+           answer is stored as "track", which no decision reads. Added on 29 December 2026, when no bet in these leagues had been graded
   counts   once a match with a bet has been over for some hours, asked for again every sixth hour until it is there, COUNTS matches a run
 """
 from __future__ import annotations
@@ -17,6 +19,7 @@ import zlib
 
 from ullebets_v2.enrichment.live import EnrichmentSourceConfig, extract_scores_from_event, fetch_match_statistics
 from ullebets_v2.fixtures.live import FixtureSourceConfig, FixtureSourceUnavailableError, fetch_live_fixture_batches
+from ullebets_v2.odds.bet365_track import KEEP as KEEP_NEAR, MOMENT
 from ullebets_v2.odds.discovery import extract_event_list
 from ullebets_v2.odds.fetch import fetch_list_view_payload
 from ullebets_v2.odds.other_books import BEFORE, BET365, LATE, NOT_PLAYED, NUMBERS_AGAIN, PINNACLE, Accounts, price_rows
@@ -34,6 +37,7 @@ FRESH = timedelta(minutes=60)
 PLAYED = timedelta(hours=3), timedelta(days=14)
 MOVED = timedelta(hours=3)  # a match that ended up this far from its kickoff was postponed, and its bets are not graded
 BET365_CALLS, KEEP = 60, 30
+NEAR = timedelta(minutes=30)
 COUNTS = 6  # matches a run. The answer takes over ten seconds a match
 # Says nothing about which team it is
 COMMON = {"city", "town", "united", "rovers", "county", "athletic", "albion", "wanderers", "sporting", "vale", "saint", "madeira"}
@@ -142,6 +146,21 @@ def with_bets(db, matches: list[dict], book: str) -> set[str]:
     return {t["match_key"] for t in _bets(db, matches) if t["bet"]["book"] == book}
 
 
+def _ask(accounts: Accounts, match: dict, moment: str, kind: str) -> list[dict] | None:
+    """bet365's corners for a match. None without an answer."""
+    found = accounts.get("/v3/bet365/prematch", kind, FI=match["bet365_id"])
+    if not found:
+        return None
+    book = from_bet365(found[0], found[1].timestamp())
+    return _corners(price_rows(match["match_key"], {BET365: book}, moment, found[1], BET365, match["bet365_id"])) if book and found[1] < match["start_time"] else []
+
+
+def _store_bet365(db, accounts: Accounts, rows: list[dict]) -> None:
+    for name, part, key in ((RAW_OTHER_BOOKS, accounts.raw, "raw_key"), (CORNER_PRICES, rows, "price_key")):
+        if part:
+            upsert_rows(db[name], part, key_fields=(key,), insert_only=True)
+
+
 def read_bet365(db, now: datetime, accounts: Accounts) -> dict:
     matches = coming(db, now)
     if not matches:
@@ -153,13 +172,9 @@ def read_bet365(db, now: datetime, accounts: Accounts) -> dict:
     bets, rows = with_bets(db, matches, BET365), []
 
     def ask(match: dict, moment: str, kind: str) -> bool | None:
-        found = accounts.get("/v3/bet365/prematch", kind, FI=match["bet365_id"])
-        if not found:
-            return None
-        book = from_bet365(found[0], found[1].timestamp())
-        new = _corners(price_rows(match["match_key"], {BET365: book}, moment, found[1], BET365, match["bet365_id"])) if book and found[1] < match["start_time"] else []
-        rows.extend(new)
-        return bool(new)
+        new = _ask(accounts, match, moment, kind)
+        rows.extend(new or [])
+        return None if new is None else bool(new)
 
     for m in matches:  # the last odds first, since they cannot be read again
         if m["match_key"] in bets and m.get("bet365_id") and LATE[0] <= m["start_time"] - now <= LATE[1] and (m["match_key"], "late") not in read and left():
@@ -183,10 +198,7 @@ def read_bet365(db, now: datetime, accounts: Accounts) -> dict:
         for m in due:
             if not left() or not ask(m, "now", "corner_before"):
                 break
-    if accounts.raw:
-        upsert_rows(db[RAW_OTHER_BOOKS], accounts.raw, key_fields=("raw_key",), insert_only=True)
-    if rows:
-        upsert_rows(db[CORNER_PRICES], rows, key_fields=("price_key",), insert_only=True)
+    _store_bet365(db, accounts, rows)
     return dict(calls=accounts.calls, read=len(rows), problem=accounts.problem)
 
 
@@ -220,8 +232,10 @@ def read_unibet(db, now: datetime, read: Callable, transport=None) -> int:
     bets = with_bets(db, matches, "unibet")
     closing = lambda m: m["match_key"] in bets and m["start_time"] - now <= LATE[1]  # noqa: E731
     due = [m for m in matches if closing(m) or m["match_key"] in others and (m["match_key"] not in last or last[m["match_key"]] < others[m["match_key"]])]
-    if not due:
-        return 0
+    return len(_ask_unibet(db, now, due, read, transport)) if due else 0
+
+
+def _ask_unibet(db, now: datetime, due: list[dict], read: Callable, transport=None) -> set[str]:
     due = named_by_unibet([{k: v for k, v in m.items() if k != "_id"} for m in due], transport)
     rows, _, raw = read(due, support_documents(), now) if due else ([], {}, [])
     if raw:
@@ -229,7 +243,36 @@ def read_unibet(db, now: datetime, read: Callable, transport=None) -> int:
     rows = [{**r, "corner_key": f"{r['match_key']}|{r['scope']}|{r['line']}|{now.isoformat()}"} for r in rows if r["stat_key"] == STAT and r["period"] == "ALL"]
     if rows:
         upsert_rows(db[CORNER_SNAPSHOTS], rows, key_fields=("corner_key",), insert_only=True)
-    return len({r["match_key"] for r in rows})
+    return {r["match_key"] for r in rows}
+
+
+def read_last(db, now: datetime, accounts: Callable[[], Accounts], read: Callable, *, transport=None, clock=lambda: datetime.now(UTC)) -> dict:
+    """The last odds of the bets, for the closing watch. One answer from each bookmaker with a bet is enough. problem: something is still missing."""
+    near = [m for m in coming(db, now, NEAR) if m["start_time"] - now >= LATE[0]]
+    if not near:
+        return dict(calls=0, read=0, problem=False)
+
+    def missing(name: str, table: str, field: str, **where) -> list[dict]:
+        bets = with_bets(db, near, name)
+        mine = [m for m in near if m["match_key"] in bets]
+        rows = db[table].find({"match_key": {"$in": [m["match_key"] for m in mine]}, field: {"$gte": now - NEAR}, **where}, {"match_key": 1, field: 1}) if mine else []
+        start = {m["match_key"]: m["start_time"] for m in mine}
+        done = {r["match_key"] for r in rows if utc(r[field]) >= start[r["match_key"]] - NEAR}
+        return [m for m in mine if m["match_key"] not in done]
+
+    at_bet365, at_unibet = missing(BET365, CORNER_PRICES, "fetched_at", book=BET365), missing("unibet", CORNER_SNAPSHOTS, "snapshot_time")
+    calls, found = 0, set()
+    if numbered := [m for m in at_bet365 if m.get("bet365_id")]:
+        source, rows = accounts(), []
+        for m in numbered:
+            if source.budget is not None and source.budget <= KEEP_NEAR or (new := _ask(source, m, MOMENT, "corner_last")) is None:
+                break
+            rows += new
+        _store_bet365(db, source, rows)
+        calls, found = source.calls, {(BET365, r["match_key"]) for r in rows}
+    if at_unibet:
+        found |= {("unibet", key) for key in _ask_unibet(db, clock(), at_unibet, read, transport)}
+    return dict(calls=calls, read=len(found), problem=len(found) < len(at_bet365) + len(at_unibet))
 
 
 def corner_counts(statistics: Any) -> tuple[int, int] | None:

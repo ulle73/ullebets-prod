@@ -19,9 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - The last odds in League One, League Two and Primeira Liga are read half an hour before kickoff
+
+Status: `VERIFIED` by tests and a dry run on the real database. Not published. `UNPROVEN` live: the closing watch has not run with it.
+
+Objective: the owner said yes to reading these leagues closer to kickoff. They were read only when the ordinary job happened to run, so the last odds could be two and a half hours old.
+
+- `read_last` in `odds/corner_leagues.py`, called every minute by the closing watch: 10 to 30 minutes before kickoff each bookmaker with a bet on the match is read once. If something is missing it is tried again after ten minutes. The reading by the ordinary job is kept as a reserve.
+- bet365's answer is stored as `track`, which no decision reads. The grading already takes the last reading before kickoff, so nothing changed there. Bets, limits and models are untouched.
+- It stops when 60 calls are left, as the following of the ordinary leagues does, and shares a thread with it so the two never spend calls at once.
+- Dry run with the clock set to 19:16 UTC: 13 matches would be asked for at bet365, and Unibet was really read for 4 of 4 matches, 38 corner rows. bet365 was not asked and nothing was stored. At 19:14 nothing was due. The worst hour tonight is estimated at 68 calls of the 81 the nine accounts allow.
+- Tests: 1,300 Python pass (4 new). No page was changed.
+- Limit: when no ordinary match is near, the watch only looks in when GitHub starts it, about twice an hour. A match can then be missed, and the older reading is used.
+- Next: tomorrow, count how many of the 13 have odds read within 30 minutes of kickoff.
+
 ### 2026-12-29 - A line bet365 has moved is worked out on ours
 
-Status: `VERIFIED` by tests, on one real match and looked at with made-up results. Not published. `UNPROVEN` live: no bet at bet365 has been graded yet.
+Status: `VERIFIED` by tests, on one real match and looked at with made-up results. Published as `ac29530` with the owner's yes 2026-12-29 12:03 UTC, and the site checked after the build at 12:05 UTC. `UNPROVEN` live: no bet at bet365 has been graded yet.
 
 Objective: the owner asked how to deal with bet365 moving its line, and said yes to working the last odds out on the line of the bet.
 

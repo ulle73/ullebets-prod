@@ -7,7 +7,8 @@ import pytest
 pytest.importorskip("pandas")
 
 from scripts.forward_v2 import collect_other_books as job
-from scripts.forward_v2.settle_count_bets import LAST_ASIDE, settle_bet365
+from scripts.forward_v2 import watch_closing_window as watch
+from scripts.forward_v2.settle_count_bets import LAST_ASIDE, last_reading, settle_bet365
 from tests.v2.test_bet365_bets import Table
 from tests.v2.test_other_books import NOW, Database
 from ullebets_v2.odds import corner_leagues as cl
@@ -154,6 +155,56 @@ def test_bet365_rests_without_corners_and_leaves_calls_for_the_ordinary_leagues(
     assert cl.read_bet365(db, NOW + ob.NUMBERS_AGAIN + timedelta(minutes=1), Bet365(None))["calls"] == 1
     db[c.RAW_OTHER_BOOKS].rows += [dict(raw_key=str(i), source="bet365", kind="corner_before", query=dict(FI=str(i)), fetched_at=NOW) for i in range(cl.BET365_CALLS)]
     assert cl.read_bet365(db, NOW + timedelta(hours=9), Bet365(None))["calls"] == 0
+
+
+def near(monkeypatch, *books, minutes=30, book=dict(cornerKicks=[dict(scope="home", line=5.5, over=1.8, under=2.2)])):
+    db = Database()
+    days(monkeypatch, [event()])
+    cl.read_matches(db, NOW, None)
+    db[c.CORNER_MATCHES].rows[0]["bet365_id"] = "99"
+    db[c.PINNACLE_TIPS].rows += [dict(_id=b, match_key=KEY, match_start_time=START, observed_at=NOW, stat_key="cornerKicks", bet=dict(book=b, scope="home", line=5.5, side="over")) for b in books]
+    def go(left=minutes, budget=200, book=book, over=2.):
+        source, asked, at = Bet365(book, budget), [], START - timedelta(minutes=left)
+        source.get = lambda path, kind, _get=source.get, **query: (_get(path, kind, **query)[0], at)
+        found = cl.read_last(db, at, lambda: source, unibet(over, asked), clock=lambda: at)
+        return found, source.asked, len(asked)
+    return db, go
+
+
+def test_the_last_odds_are_read_once_half_an_hour_before_and_only_where_there_is_a_bet(monkeypatch):
+    db, go = near(monkeypatch, "bet365", "unibet")
+    nothing = (dict(calls=0, read=0, problem=False), [], 0)
+    assert go(31) == nothing and go(9) == nothing
+    assert go(30) == (dict(calls=1, read=2, problem=False), [("corner_last", "99")], 1) and go(20) == nothing
+    assert [r["moment"] for r in db[c.CORNER_PRICES].rows] == ["track"] and {r["stat_key"] for r in db[c.CORNER_SNAPSHOTS].rows} == {"cornerKicks"}
+    assert last_reading(db[c.PINNACLE_TIPS].rows[0], list(Aside(db)[c.OTHER_BOOK_PRICES].rows)) == [dict(scope="home", line=5.5, over=1.8, under=2.2)]
+    assert near(monkeypatch)[1]() == nothing
+    assert near(monkeypatch, "bet365")[1]()[1:] == ([("corner_last", "99")], 0) and near(monkeypatch, "unibet")[1]()[1:] == ([], 1)
+
+
+def test_an_older_reading_does_not_do_and_a_missing_one_is_asked_for_again(monkeypatch):
+    db, go = near(monkeypatch, "bet365")
+    late = START - timedelta(minutes=100)
+    db[c.CORNER_PRICES].rows.append(dict(price_key="x", match_key=KEY, book="bet365", moment="late", fetched_at=late, ladders={}))
+    assert go(30, book=None)[0] == dict(calls=1, read=0, problem=True)
+    assert go(20, budget=cl.KEEP_NEAR)[0] == dict(calls=0, read=0, problem=True)  # the ordinary leagues come first
+    assert go(20)[0] == dict(calls=1, read=1, problem=False)
+
+
+def test_no_bet_is_decided_from_the_last_reading(monkeypatch):
+    db, go = near(monkeypatch, "bet365")
+    go(30)
+    db[c.PINNACLE_TIPS].rows.clear()
+    at = START - timedelta(minutes=30)
+    db[c.CORNER_PRICES].rows.append(dict(price_key="p", match_key=KEY, book="pinnacle", source="pinnacle", moment="now", fetched_at=at, ladders=dict(cornerKicks=[dict(scope="home", line=5.5, over=1.5, under=2.6)])))
+    assert job.place_pinnacle(Aside(db), at, write=True, clock=lambda: at) == [] and job.place_disagreement(Aside(db), at, write=True, clock=lambda: at) == []
+
+
+def test_the_watch_reads_them_with_the_reader_of_the_job(monkeypatch):
+    db, _ = near(monkeypatch, "unibet")
+    monkeypatch.setattr(job, "read_unibet", unibet(2.))
+    monkeypatch.setattr(watch, "open_accounts", lambda *a: pytest.fail("no bet at bet365"))
+    assert watch.read_last_corners(db, [], START - timedelta(minutes=30)) == dict(calls=0, read=1, problem=False)
 
 
 STATS = [dict(period="ALL", groups=[dict(statisticsItems=[dict(key="cornerKicks", homeValue=7, awayValue=3)])]), dict(period="1ST", groups=[dict(statisticsItems=[dict(key="cornerKicks", homeValue=1, awayValue=1)])])]
