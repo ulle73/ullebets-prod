@@ -21,14 +21,14 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-29 - A model that waits for two ways of counting to agree, bet365 in Discord, and a copy of the database
 
-Status: `PARTIAL`. Built and tested, not published. That any of it makes money is `UNPROVEN`.
+Status: `PARTIAL`. Published as `d094fe3` with the owner's yes 2026-12-29 22:44 UTC, and the Discord flow at the same time (n8n version `3a4184b4`). Live 22:46 UTC: the page and its address answer, one bet is waiting, Topplistan has ten models, the data alarm is ok. A message about a bet at bet365 sent by the flow is `UNPROVEN`: no such bet had been taken in the last three hours. That any of it makes money is `UNPROVEN`.
 
 Objective: the owner asked for ten large improvements. Seven were research on old matches and are logged on the research branch. These are the three that were built.
 
 - `ev_model/agreement_model.py`, `read_api/agreement_bets.py` and `/api/v1/bets/agreement`: a paper bet only when our forecast (218 and those built on it) and the comparison of bookmakers have taken the same bet. It is taken at the odds of the one that came last. The rule was written before any pair was looked for. Nothing is stored and no other model is touched.
   - Read-only on the real database: 1 such bet so far, waiting. They will be few.
   - Topplistan now has ten models instead of nine, so its limit went from 2.77 to 2.81 standard errors. No verdict had been read.
-- n8n `ePgUWLHdmNb7M1nD` "Nya spel": a draft also writes the bets at bet365, over and under, and the lowest odds at which each bet is worth taking. The live version is unchanged. A run with made-up data and Discord bypassed succeeded; the finished message has not been seen. The figures it needs are there for all 12 bets at bet365 that were open at that time. Storage settings read back: success none, error all, manual false, progress false, 300 s limit.
+- n8n `ePgUWLHdmNb7M1nD` "Nya spel": the flow also writes the bets at bet365, over and under, and the lowest odds at which each bet is worth taking. A run with made-up data and Discord bypassed succeeded; the finished message has not been seen. The figures it needs are there for all 12 bets at bet365 that were open at that time. Storage settings read back: success none, error all, manual false, progress false, 300 s limit.
 - `scripts/forward_v2/backup_database.py` with `storage/backup.py`: copies every collection except those built again from others to a folder on this computer, reads the files back and compares counts and checksums. The way back only adds missing documents and never changes one. It is never stored on GitHub, since the repository is public.
   - First copy 2026-12-29: 67 collections, 1,004,568 documents, 591 MB, 8.5 minutes, every file read back without a fault. Six collections compared with the database afterwards, without writing (602,708 documents): nothing in the copy was missing there.
 - Tests: 1,333 Python tests and 307 page tests pass, and the build passes. FAILED once and passed when run again alone: one page test that took too long while everything ran at once.
