@@ -5,7 +5,7 @@ import pytest
 
 from ullebets_v2.ev_model import leaderboard_rules as rules
 from ullebets_v2.read_api.http import _cache_policy, dispatch_get
-from ullebets_v2.read_api.leaderboard import LABELLED, SOURCES, read_leaderboard
+from ullebets_v2.read_api.leaderboard import AGREEMENT, LABELLED, SOURCES, read_leaderboard
 from ullebets_v2.storage.collections import BEST_PRICE_RESULTS, BEST_PRICE_TIPS, COUNT_RESULTS, COUNT_TIPS, LOCK_RESULTS, LOCK_TIPS
 from tests.v2.test_other_books import Database, Table
 
@@ -24,7 +24,7 @@ def test_worth_takes_the_fee_out_of_the_last_odds():
 
 
 def test_the_limit_allows_for_every_model_read_twice():
-    assert len(SOURCES) == rules.MODELS and rules.LIMIT == pytest.approx(2.77, abs=.01)
+    assert len(SOURCES) + 1 == rules.MODELS and rules.LIMIT == pytest.approx(2.81, abs=.01)
 
 
 def test_the_verdict_is_read_at_100_and_300_and_not_in_between():
@@ -78,7 +78,7 @@ def test_every_graded_bet_shows_but_only_those_from_the_common_start_are_judged(
     # The bet made 60 hours before is the first one.
     assert (found["average_218"]["bets"], found["average_218"]["profit"], found["average_218"]["worth"]["bets"]) == (1, -1., 0) and found["count_model_v1"]["settled"] == 0
     assert found["locks"]["worth"]["average"] == pytest.approx(.005) and found["locks"]["won"] == 1
-    assert found["bet365"]["bets"] == 0 and set(found) == set(SOURCES)
+    assert found["bet365"]["bets"] == 0 and set(found) == {*SOURCES, AGREEMENT}
 
 
 def test_a_moved_line_counts_by_the_chance_it_leaves_ours():
@@ -105,4 +105,4 @@ def test_only_the_safer_bets_of_the_models_that_label_them():
 
 def test_the_page_can_ask_for_it():
     status, body = dispatch_get(Database(), "/api/v1/bets/leaderboard", {})
-    assert status == HTTPStatus.OK and body["looks"] == [100, 300] and len(body["models"]) == 9 and _cache_policy("/api/v1/bets/leaderboard") is not None
+    assert status == HTTPStatus.OK and body["looks"] == [100, 300] and len(body["models"]) == 10 and _cache_policy("/api/v1/bets/leaderboard") is not None

@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAuto,
-  fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchDisagreement, fetchLeaderboard, fetchLineupBets, fetchLocks,
+  fetchAgreement, fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchDisagreement, fetchLeaderboard, fetchLineupBets, fetchLocks,
   fetchCountBets,
   fetchPlusLines,
   fetchDashboard,
@@ -185,6 +185,10 @@ export function useConditions(query: Bet365Query) {
 
 export function useLeaderboard(safe: boolean) {
   return useQuery({ queryKey: ['leaderboard', safe], queryFn: ({ signal }) => fetchLeaderboard(safe, signal), staleTime: 30_000, refetchInterval: 60_000 });
+}
+
+export function useAgreement(query: Bet365Query) {
+  return useQuery({ queryKey: ['agreement-bets', query], queryFn: ({ signal }) => fetchAgreement(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function useLineupBets(query: Bet365Query) {

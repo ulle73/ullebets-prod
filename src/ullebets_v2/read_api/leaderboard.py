@@ -6,6 +6,7 @@ from typing import Any
 
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, VERSION
 from ullebets_v2.ev_model.leaderboard_rules import BEGIN, LOOKS, PLACED, measured, order, verdict, worth
+from ullebets_v2.read_api.agreement_bets import find_agreement
 from ullebets_v2.read_api.count_bets import _iso, _safe_ev, _utc
 from ullebets_v2.storage.collections import (
     BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS,
@@ -20,6 +21,7 @@ SOURCES = {
     "pinnacle": (PINNACLE_TIPS, PINNACLE_RESULTS, None), "lineups": (LINEUP_TIPS, LINEUP_RESULTS, "unibet"),
     "conditions": (CONDITIONS_TIPS, CONDITIONS_RESULTS, None), "locks": (LOCK_TIPS, LOCK_RESULTS, None),
 }
+AGREEMENT = "agreement"  # has no decisions of its own, see ev_model/agreement_model.py
 # The models that say which of their bets are safer. The others weigh bookmakers against each other and have no such label.
 LABELLED = (AVERAGE, "bet365", "bestPrice", "lineups", "conditions")
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "match_start_time", "observed_at", "placed_late", "bet"), 1)
@@ -56,6 +58,13 @@ def _worth(rows: list[dict]) -> dict:
     return {"bets": known, "average": average, "spread": None if error is None else 1.96 * error}
 
 
+def _model(name: str, rows: list[dict]) -> dict:
+    settled = [r for r in rows if r["profit"] is not None]
+    since = [r for r in settled if r["start"] >= BEGIN]
+    return {"model": name, **_result(rows), "worth": _worth(settled), "since": {"settled": len(since), **_worth(since)},
+            "verdict": verdict(since), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}}
+
+
 def read_leaderboard(database: Any, *, safe: bool = False, now: datetime | None = None) -> dict[str, Any]:
     """safe: only the safer bets of the models that label them. Verdict and place are about all bets, so they are left out then."""
     now, tables, models = now or datetime.now(UTC), {}, []
@@ -66,9 +75,7 @@ def read_leaderboard(database: Any, *, safe: bool = False, now: datetime | None 
             tables[source] = list(database[source].find({}, TIP)), {r["_id"]: r for r in database[target].find({}, RESULT)}
         found, results = tables[source]
         tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name) and (not safe or (_safe_ev(t) or 0) > 0)]
-        rows = [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]
-        settled = [r for r in rows if r["profit"] is not None]
-        since = [r for r in settled if r["start"] >= BEGIN]
-        models.append({"model": name, **_result(rows), "worth": _worth(settled), "since": {"settled": len(since), **_worth(since)},
-                       "verdict": verdict(since), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}})
+        models.append(_model(name, [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]))
+    if not safe:
+        models.append(_model(AGREEMENT, [_row(tip, result, None) for tip, _, result in find_agreement(database)]))
     return {"generatedAt": _iso(now), "begin": _iso(BEGIN), "looks": list(LOOKS), "placed": PLACED, "models": [{**m, "place": None, "verdict": None} for m in models] if safe else order(models)}

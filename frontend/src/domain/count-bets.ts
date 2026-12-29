@@ -139,13 +139,24 @@ export interface LineupBetsResponse {
   counts: { pending: number; settled: number }; bets: LineupBet[]; hasMore: boolean;
 }
 
+/** A bet our forecast and the comparison of bookmakers both took. from: the model whose bet it is. agrees: the earlier bet, maybe on another line and at another bookmaker. */
+export type AgreementSource = 'average_218' | 'bet365' | 'bestPrice' | 'lineups' | 'conditions' | 'disagreement' | 'pinnacle';
+export interface AgreementBet extends Omit<CountBet, 'model' | 'expected' | 'marketExpected'> {
+  expected: number | null; marketExpected: number | null; book: Bookmaker; from: AgreementSource; cornerLeague: boolean;
+  agrees: { from: AgreementSource; book: Bookmaker; line: number; odds: number };
+}
+export interface AgreementResponse {
+  generatedAt: string; needed: number; summary: CountSummary; books: Record<Bookmaker, CountSummary>; curve: CountBetsResponse['curve'];
+  counts: { pending: number; settled: number }; bets: AgreementBet[]; hasMore: boolean;
+}
+
 export interface LeaderResult { bets: number; settled: number; won: number; profit: number | null; roi: number | null; }
 export interface LeaderWorth { bets: number; average: number | null; spread: number | null; }
 /** bets: how many graded bets the verdict was read on, null before the first reading. */
 export interface LeaderVerdict { status: 'early' | 'promising' | 'even' | 'drop'; bets: number | null; }
 /** worth: what the bets were worth by the last odds without the fee, and how uncertain that is. since: the same from the common start on, which alone decides verdict and place. place: null with too few bets. Both are null when only the safer bets are shown. */
 export interface LeaderboardModel extends LeaderResult {
-  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks'; place: number | null;
+  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement'; place: number | null;
   worth: LeaderWorth; since: LeaderWorth & { settled: number }; verdict: LeaderVerdict | null; books: Record<Bookmaker, LeaderResult>;
 }
 export interface LeaderboardResponse { generatedAt: string; begin: string; looks: number[]; placed: number; models: LeaderboardModel[]; }

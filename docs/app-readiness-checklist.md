@@ -285,8 +285,10 @@ was successful. Delayed native schedules still need ongoing monitoring.
 - [x] Simulated timestamps are rejected in real write mode.
 - [ ] `UNPROVEN` Run and save an explicit production index audit for every
   high-volume collection.
-- [ ] `NOT STARTED` Define and verify backup, restore, retention, and disaster
-  recovery procedures for `ullebets_v2`.
+- [ ] `PARTIAL` Define and verify backup, restore, retention, and disaster
+  recovery procedures for `ullebets_v2`. A copy is made and checked with
+  `backup_database.py` (2026-12-29, 67 collections). It is started by hand, and
+  a restore has only been tested on made-up data.
 
 ## 2. Support data, leagues, and teams
 
