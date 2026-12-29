@@ -19,6 +19,13 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - The late corner reading works live
+
+Status: `VERIFIED` for the reading on its first evening. Whether the grading uses it is `UNPROVEN` until the matches are graded.
+
+- Read-only at 19:36 UTC, before the 19:45 matches: bet365 13 of 13 matches with bets read 29-30 minutes before kickoff, Unibet 4 of 4 at 29 minutes. The watch was run 52549433308, started by hand at 15:11 UTC.
+- The rolling fixtures and the settlement were late again at 19:36 UTC and were started with `guard_schedules.py --apply`.
+
 ### 2026-12-29 - A guard outside GitHub, and the closing watch in the alarm
 
 Status: `PARTIAL`. The alarm is published as `1d620e5` with the owner's yes 2026-12-29 15:34 UTC. Live 15:37 UTC: status ok, watch alive. The Discord text was published in n8n right after (version `14621b04`); a real fault sent by it is `UNPROVEN`. The guard is still switched off: it needs a key only the owner can create, and none was there at 15:37 UTC.
