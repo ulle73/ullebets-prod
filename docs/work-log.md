@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-29 - Topplistan shows the bets already graded
 
-Status: `VERIFIED` by tests and looked at. Not published.
+Status: `VERIFIED` by tests and live. Published as `746193e` with the owner's yes 2026-12-29 10:30 UTC, and the 28 graded bets seen on the live page at 10:33.
 
 Objective: the list was empty although bets were graded, and the owner wanted to see them.
 
