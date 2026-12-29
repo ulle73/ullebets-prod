@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from ullebets_v2.config import V2Config
-from ullebets_v2.ev_model.count_bet_rules import LAST, closing_odds, final_decisions, grade
+from ullebets_v2.ev_model.bet365_model import on_our_line
+from ullebets_v2.ev_model.count_bet_rules import AVERAGE, LAST, closing_odds, final_decisions, grade
 from ullebets_v2.ev_model.lock_model import find_lock, profit as profit_of, worth
 from ullebets_v2.odds.book_comparison import STATS as COMPARED, utc
 from ullebets_v2.odds.lock_readings import load_readings
@@ -23,7 +24,7 @@ from ullebets_v2.settlement.common import (
     build_result_lookup, build_stat_scope_lookup, build_stats_lookup, resolve_actual_context,
 )
 from ullebets_v2.storage.collections import (
-    BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_FINDS, LOCK_RESULTS, LOCK_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
+    BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, BOOK_COMPARISONS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_MODELS, COUNT_RESULTS, COUNT_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_FINDS, LOCK_RESULTS, LOCK_TIPS, MARKET_SNAPSHOTS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL,
     OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, PINNACLE_RESULTS, PINNACLE_TIPS,
 )
 from ullebets_v2.storage.mongo import get_database
@@ -74,19 +75,27 @@ def settle(db, now, *, dry_run):
     return dict(waiting=len(waiting), graded=len(graded), bets=sum(r["won"] is not None for r in graded), dry_run=dry_run)
 
 
-def late_odds(tip, readings):
-    """bet365's last price on the same bet, read after the bet was placed and at most 150 minutes before kickoff.
+def last_reading(tip, readings):
+    """bet365's last odds on the statistic of a bet, read after the bet was placed and at most 150 minutes before kickoff.
 
     Whatever the reading was taken for: "late" is read once, "track" beside every reading of Unibet, down to ten minutes before. Written on
     29 December 2026, when no bet at bet365 had been graded. The last reading with the statistic decides alone.
-    When its line has moved there is no last price, since the older one is no longer what bet365 thinks."""
-    bet, stat, start = tip["bet"], tip["stat_key"], utc(tip["match_start_time"])
+    When its line has moved the older price is no longer what bet365 thinks. Then there is no last price, and what the new line says about
+    ours is stored beside it, see on_our_line in ev_model/bet365_model.py."""
+    stat, start = tip["stat_key"], utc(tip["match_start_time"])
     known = [r for r in readings if r["match_key"] == tip["match_key"] and (r.get("ladders") or {}).get(stat)
              and utc(tip["observed_at"]) < utc(r["fetched_at"]) and timedelta(0) < start - utc(r["fetched_at"]) <= LATE[1]]
-    if not known:
-        return None
-    rows = max(known, key=lambda r: utc(r["fetched_at"]))["ladders"][stat]
-    return next((r.get(bet["side"]) for r in rows if (r["scope"], r["line"]) == (bet["scope"], bet["line"])), None)
+    return max(known, key=lambda r: utc(r["fetched_at"]))["ladders"][stat] if known else []
+
+
+def closing_at_bet365(tip, readings, learned):
+    """The last price of the bet, or what the line it was moved to says. learned: 218's stored statistics, for the spread."""
+    bet, rows = tip["bet"], last_reading(tip, readings)
+    same = next((r for r in rows if (r["scope"], r["line"]) == (bet["scope"], bet["line"])), None)
+    if same:
+        return dict(closing_odds=same.get(bet["side"]))
+    moved = on_our_line(bet, rows, learned[tip["stat_key"]]) if tip["stat_key"] in learned else None
+    return dict(closing_odds=None, **({"closing_moved": moved} if moved else {}))
 
 
 BEFORE_KICKOFF = ("late", "track")  # what bet365's readings close to kickoff are stored as
@@ -103,6 +112,8 @@ def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS
         done |= {r["_id"] for r in db[target].find({"_id": {"$in": [t["_id"] for t in tips[i:i + 200]]}}, {"_id": 1})}
     waiting = [t for t in tips if t["_id"] not in done]
     keys = sorted({t["match_key"] for t in waiting})
+    model = db[COUNT_MODELS].find_one({"_id": {"$gte": f"{AVERAGE}:", "$lt": f"{AVERAGE};"}}, {"stats": 1}, sort=[("_id", -1)]) if waiting else None
+    learned = model["stats"] if model else {}
     for i in range(0, len(keys), 50):
         where, part = {"match_key": {"$in": keys[i:i + 50]}}, [t for t in waiting if t["match_key"] in keys[i:i + 50]]
         late = list(db[OTHER_BOOK_PRICES].find({**where, "book": "bet365", "moment": {"$in": list(BEFORE_KICKOFF)}}, {"_id": 0}))
@@ -113,11 +124,11 @@ def settle_bet365(db, now, *, dry_run, source=BET365_TIPS, target=BET365_RESULTS
             tip = by_id[r["_id"]]
             bet, start = tip.get("bet"), tip["match_start_time"]
             if bet and bet.get("book") == "unibet":
-                last = closing_odds(tip, list(db[MARKET_SNAPSHOTS].find({"match_key": r["match_key"], "period": "ALL", "snapshot_time": {
-                    "$gte": start - timedelta(minutes=last_minutes[1]), "$lte": start - timedelta(minutes=last_minutes[0])}}, {"_id": 0})), excluded_market, within=last_minutes)
+                last = dict(closing_odds=closing_odds(tip, list(db[MARKET_SNAPSHOTS].find({"match_key": r["match_key"], "period": "ALL", "snapshot_time": {
+                    "$gte": start - timedelta(minutes=last_minutes[1]), "$lte": start - timedelta(minutes=last_minutes[0])}}, {"_id": 0})), excluded_market, within=last_minutes))
             else:
-                last = late_odds(tip, late) if bet else None
-            graded.append({**r, "closing_odds": last})
+                last = closing_at_bet365(tip, late, learned) if bet else dict(closing_odds=None)
+            graded.append({**r, **last})
     if not dry_run:
         for row in graded:
             db[target].update_one({"_id": row["_id"]}, {"$setOnInsert": {k: v for k, v in row.items() if k != "_id"}}, upsert=True)

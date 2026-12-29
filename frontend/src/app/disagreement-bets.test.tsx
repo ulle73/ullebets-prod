@@ -38,6 +38,12 @@ describe('the model of bookmakers who disagree', () => {
     expect(screen.getByRole('row', { name: /Spel hos Unibet/ })).toHaveTextContent('1 av 1');
   });
 
+  it('works the last odds out when bet365 has moved its line', async () => {
+    const moved: DisagreementBet = { ...bet, book: 'bet365', status: 'won', actual: 7, profit: 1.04, closingMoved: { line: 6.5, odds: 1.62 } };
+    renderApp('/spel?visa=oense&klart=ja', { '/api/v1/bets/disagreement': data({ bets: [moved], counts: { pending: 0, settled: 1 } }) });
+    expect(await screen.findByText('bet365 flyttade gränsen från 5,5 till 6,5. Omräknat till vår gräns var sista oddset ungefär 1,62, mot våra 2,04.')).toBeInTheDocument();
+  });
+
   it('has a model of its own for corners with Pinnacle as the judge', async () => {
     renderApp('/spel?visa=oense&domare=pinnacle&typ=totalShots', { '/api/v1/bets/pinnacle': data({ bets: [{ ...bet, against: 'pinnacle' }] }), '/api/v1/bets/disagreement': data({ bets: [] }) });
     expect(await screen.findByRole('article', { name: 'Över 5,5 hörnor, Arsenal' })).toHaveTextContent('Rätt odds enligt Pinnacle1,94');

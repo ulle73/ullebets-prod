@@ -33,6 +33,23 @@ def market_mean(rows: list[dict], learned: dict, scope: str) -> float | None:
     return am.fair_mean([r for r in two_sided(rows) if r["line"] % 1 == .5], None, spread_of(learned, scope))
 
 
+def on_our_line(bet: dict, rows: list[dict], learned: dict) -> dict | None:
+    """What bet365's odds on another line say about the bet's own line. rows: the last reading of the statistic. For the grading only.
+
+    bet365 sells one line per team and moves it. Written on 29 December 2026, when no bet at bet365 had been graded.
+    line    the line it sold at the end, the one nearest the bet's
+    chance  that the bet wins, by the count those odds point at, without the margin
+    odds    roughly what bet365 would have paid for the bet, with its margin put back. Worked out, never offered"""
+    sold = [r for r in two_sided(rows) if r["scope"] == bet["scope"] and r["line"] % 1 == .5]
+    mean = market_mean(sold, learned, bet["scope"])
+    if mean is None:
+        return None
+    near = min(sold, key=lambda r: (abs(r["line"] - bet["line"]), r["line"]))
+    above = over(bet["line"], mean, spread_of(learned, bet["scope"]))
+    chance = above if bet["side"] == "over" else 1 - above
+    return dict(line=float(near["line"]), chance=round(chance, 4), odds=round(1 / (chance + (1 / near["over"] + 1 / near["under"] - 1) / 2), 3))
+
+
 def options(quotes: list[dict]) -> list[dict]:
     out = []
     for q in quotes:

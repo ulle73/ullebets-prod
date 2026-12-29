@@ -8,6 +8,8 @@ Written on 29 December 2026 before the first match it counts had started. The ol
            To beat the last odds is not enough, since they hold the fee (test 369: 218 beat them and was still worth less than it cost).
            FEE is in chance. Unibet's on shots are what 218 had learned that day, since Unibet sells no under there. The others are half of what
            the two sides add up to over 1 on stored odds: 4.5 on 1,613 prices at Unibet, 4.0 on 360 at bet365.
+           When bet365 has moved its line there are no last odds on ours. Then the chance comes from the line it moved to (on_our_line in bet365_model.py).
+           Added later on 29 December, when no bet at bet365 had been graded, since those bets are the ones where the price moved most
            Lås vinsten is measured as in lock_model.py: a locked bet by its safe profit
   verdict  read twice, on the first 100 and the first 300 graded bets, and never in between. Matches are the unit, since bets on one match win together
              promising  worth is surely above zero, and the profit is above zero too

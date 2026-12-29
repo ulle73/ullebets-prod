@@ -81,6 +81,14 @@ def test_every_graded_bet_shows_but_only_those_from_the_common_start_are_judged(
     assert found["bet365"]["bets"] == 0 and set(found) == set(SOURCES)
 
 
+def test_a_moved_line_counts_by_the_chance_it_leaves_ours():
+    tips = [tip(k, "best_price_v1") for k in "ab"]
+    db = Database({BEST_PRICE_TIPS: Table(tips), BEST_PRICE_RESULTS: Table([dict(_id=tips[0]["_id"], profit=1., closing_odds=None, closing_moved=dict(line=9.5, chance=.6, odds=1.56)),
+                                                                          dict(_id=tips[1]["_id"], profit=1., closing_odds=None)])})
+    worth = next(m for m in read_leaderboard(db)["models"] if m["model"] == "bestPrice")["worth"]
+    assert worth["bets"] == 1 and worth["average"] == pytest.approx(.2)
+
+
 def test_only_the_safer_bets_of_the_models_that_label_them():
     # The first bet on the match is a weak one, so the first safer one counts, as on the page of 218.
     count = [tip("a", "average_218", hours=60), tip("a", "average_218", hours=30), tip("a", "average_218", hours=2), tip("b", "average_218"), tip("a", "count_model_v1")]

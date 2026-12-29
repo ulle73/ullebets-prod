@@ -19,9 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - A line bet365 has moved is worked out on ours
+
+Status: `VERIFIED` by tests, on one real match and looked at with made-up results. Not published. `UNPROVEN` live: no bet at bet365 has been graded yet.
+
+Objective: the owner asked how to deal with bet365 moving its line, and said yes to working the last odds out on the line of the bet.
+
+- The bet itself is never touched: it is stored at once with its line and odds, and won or lost on that line.
+- `on_our_line` in `ev_model/bet365_model.py`: the count that bet365's last odds point at, without the margin, gives the chance on our line. The spread is the one 218 has learned. Stored as `closing_moved` (line, chance, odds) beside an empty `closing_odds`, so a worked out price is never mixed with a real one. "Slog sista oddset" still counts real last odds only.
+- Topplistan uses the chance directly for the worth. This adds to its rules, on the same day and while 0 bets at bet365 had been graded, so no result could steer it.
+- Melbourne - Wellington: over 3.5 shots on goal at 1.833 when the line went to 4.5 gives 1.517, over 10.5 shots at 1.727 with 11.5 gives 1.570.
+- How exact: Unibet sells several corner lines with both sides, so one line was worked out from the next, 888 pairs in 48 matches. Typical error 1.2 points of chance. A line that moved up made over 0.9 points too good, one that moved down 1.2 points too bad, so it exaggerates a move a little. Shots could not be checked this way, since Unibet sells no under there.
+- Shown as "omräknat" in the table and with a sentence on the bet.
+- Tests: 1,296 Python (3 new) and 304 frontend (2 new), types, lint and build pass. Six page tests timed out at 5 s when everything ran at once and passed when their half was run again. Looked at 375 and 1280 px.
+- Next: with tonight's results, count how many bets at bet365 have last odds and how many of them are worked out.
+
 ### 2026-12-29 - Bets at bet365 are graded against its last odds before kickoff
 
-Status: `VERIFIED` by tests and a dry run on the real database. Not published. `UNPROVEN` live: no bet at bet365 has been graded yet.
+Status: `VERIFIED` by tests and a dry run on the real database. Published as `a59bcbe` with the owner's yes 2026-12-29 11:39 UTC. `UNPROVEN` live: no bet at bet365 has been graded yet.
 
 Objective: the owner said yes to measuring the bets at bet365 against the newest odds before kickoff.
 

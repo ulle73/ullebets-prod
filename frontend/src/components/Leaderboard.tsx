@@ -56,7 +56,7 @@ export function Leaderboard({ safe }: { safe: boolean }) {
           <tbody>{data.models.map((row) => <Row row={row} looks={data.looks} safe={safe} key={row.model} />)}</tbody>
         </table>
       </div>
-      <p className="bets-explain"><strong>Värde mot sista oddset</strong> visar vad spelet var värt enligt oddset strax före avspark, när bolagets avgift är borträknad. Över noll är bra. Det säger mer än vinst och förlust i början, eftersom turen spelar mindre roll. Avgiften är uppskattad.</p>
+      <p className="bets-explain"><strong>Värde mot sista oddset</strong> visar vad spelet var värt enligt oddset strax före avspark, när bolagets avgift är borträknad. Över noll är bra. Det säger mer än vinst och förlust i början, eftersom turen spelar mindre roll. Avgiften är uppskattad. Har bet365 flyttat gränsen räknar vi om det nya oddset till vår gräns.</p>
       {!safe && <p className="bets-explain"><strong>Domen</strong> {`sätts två gånger: efter ${data.looks[0]} och efter ${data.looks[1]} nya rättade spel. Lovande betyder att värdet säkert är över noll och att modellen gått plus. Lägg ner betyder att den säkert är för dålig. Däremellan är det oavgjort. Ingen modell stoppas automatiskt.`}</p>}
       {!safe && <p className="bets-explain">{`Med ${data.models.length} modeller ser någon nästan alltid bra ut av ren tur. Därför är kravet hårdare än om vi bara hade en, och en modell får ingen placering förrän den har ${data.placed} nya spel med ett känt sista odds. Lovande är inte samma sak som bevisat.`}</p>}
     </section>

@@ -3,6 +3,7 @@ import {
   before, bookNames, dayName, groupBy, odds, outcome, percent, pick, units, type CountStat, type DisagreementBet, type DisagreementGroup, type DisagreementResponse, type Judge,
 } from '../domain/count-bets';
 import { BetTiles } from './BetTiles';
+import { LastOddsNote } from './LastOddsNote';
 import { MatchHead } from './MatchHead';
 import { ResultCurve } from './ResultCurve';
 import { StateNotice } from './StateNotice';
@@ -33,7 +34,7 @@ function ApartRow({ bet }: { bet: DisagreementBet }) {
         {bet.profit !== null && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>
       <Votes bet={bet} />
-      {bet.closingOdds !== null && <p className="bet-row__note">{bet.odds > bet.closingOdds ? 'Vi slog sista oddset' : bet.odds < bet.closingOdds ? 'Sista oddset var bättre' : 'Sista oddset var detsamma'}: {odds(bet.odds)} mot {odds(bet.closingOdds)}.</p>}
+      <LastOddsNote bet={bet} />
     </article>
   );
 }

@@ -7,7 +7,7 @@ where at that moment. Several such pairs in a row say who follows whom: odds/pri
   when     within AHEAD of kickoff, Unibet read less than FRESH ago, and no answer from bet365 since then, whatever that one was asked for
   calls    only while more than KEEP are left over all accounts. The ordinary readings in other_books.py go first
   moment   stored as "track", which no model and no bet reads. The lock model looks for its second bet here, and since 29 December 2026 the grading
-           takes the last odds of a bet at bet365 from it, see late_odds in scripts/forward_v2/settle_count_bets.py
+           takes the last odds of a bet at bet365 from it, see last_reading in scripts/forward_v2/settle_count_bets.py
 """
 from __future__ import annotations
 

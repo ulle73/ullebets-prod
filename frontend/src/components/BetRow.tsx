@@ -2,6 +2,7 @@ import { isNew } from '../data/last-visit';
 import { betOfferKey } from '../domain/prices';
 import { before, betTitle, bookOf, count, groupBy, marketName, matchName, modelNames, modelOrder, odds, outcome, percent, pick, stageNames, strengthNames, strengthOf, units, when, type CountBet } from '../domain/count-bets';
 import { CountScale } from './CountScale';
+import { LastOddsNote } from './LastOddsNote';
 import { OddsPeek } from './OddsMoves';
 
 function Badge({ bet }: { bet: CountBet }) {
@@ -45,7 +46,7 @@ function BetRow({ bet, showModel, since }: { bet: CountBet; showModel: boolean; 
         {graded && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>
       {strengthOf(bet) && <p className="bet-row__note"><StrengthLabel bet={bet} /> {percent(bet.safeEv ?? null)} om vi bara har rätt till tre fjärdedelar.</p>}
-      {bet.closingOdds !== null && <p className="bet-row__note">{bet.odds > bet.closingOdds ? 'Vi slog sista oddset' : bet.odds < bet.closingOdds ? 'Sista oddset var bättre' : 'Sista oddset var detsamma'}: {odds(bet.odds)} mot {odds(bet.closingOdds)}.</p>}
+      <LastOddsNote bet={bet} />
     </article>
   );
 }

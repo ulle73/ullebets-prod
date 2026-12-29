@@ -14,6 +14,7 @@ export interface CountBet {
   stat: CountStat; stage: CountStage; window: CountWindow; scope: 'home' | 'away' | 'all'; side: 'over' | 'under'; line: number; odds: number; probability: number;
   ev: number; /** Our EV if we are only three quarters right. Only model 218 has it. */ safeEv?: number | null; expected: number; marketExpected: number; placedAt: string; minutesBefore: number;
   status: 'open' | 'waiting' | 'won' | 'lost'; actual: number | null; profit: number | null; closingOdds: number | null;
+  /** bet365 had moved its line. odds: what the new line says ours would have paid. */ closingMoved?: { line: number; odds: number } | null;
 }
 
 /** A bet that is still worth something if we are a quarter wrong, or not. */

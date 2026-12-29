@@ -50,6 +50,12 @@ describe('bets at bet365', () => {
     expect(await within(screen.getByRole('region', { name: 'bet365' })).findByText('Kunde inte hämtas')).toBeInTheDocument();
   });
 
+  it('say what a moved line was worth on ours, and that it is worked out', async () => {
+    const moved: CountBet = { ...under, status: 'won', actual: 10, profit: 0.83, closingMoved: { line: 11.5, odds: 1.52 } };
+    renderApp('/spel?visa=rattade', both(unibet([]), bet365([moved], { counts: { pending: 0, settled: 1 } })));
+    expect(within(await screen.findByRole('region', { name: 'Rättade spel hos bet365' })).getByText('omräknat').parentElement).toHaveTextContent('1,52 omräknat');
+  });
+
   it('have results of their own, over and under apart', async () => {
     const done: CountBet = { ...under, status: 'won', actual: 10, profit: 0.83 };
     const total = { ...summary, settled: 1, won: 1, profit: 0.83, roi: 0.83 };

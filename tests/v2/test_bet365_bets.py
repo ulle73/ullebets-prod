@@ -4,13 +4,14 @@ from http import HTTPStatus
 import pytest
 
 from scripts.forward_v2.settle_count_bets import settle_bet365
+from tests.v2.test_average_model import average
 from tests.v2.test_other_books import NOW, Database, Table as Rows
 from ullebets_v2.ev_model import average_model as am
 from ullebets_v2.ev_model import bet365_model as bm
 from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.read_api.http import dispatch_get
 from ullebets_v2.storage.collections import (
-    BET365_RESULTS, BET365_TIPS, COUNT_RESULTS, FIXTURES_CANONICAL, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES,
+    BET365_RESULTS, BET365_TIPS, COUNT_MODELS, COUNT_RESULTS, FIXTURES_CANONICAL, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_PRICES,
 )
 
 START = NOW - timedelta(hours=5)
@@ -78,6 +79,33 @@ def test_the_last_reading_before_kickoff_gives_the_last_odds_whatever_it_was_tak
     assert last_odds((300, "track", 13.5, 1.6)) is None and last_odds((9, "now", 13.5, 1.6)) is None
     assert last_odds(late, (0, "track", 13.5, 1.1), (-10, "track", 13.5, 1.1)) == 1.8  # never once the match has begun
     assert last_odds(late, placed=104) is None and last_odds(late, near, placed=60) == 1.7  # nor from before the bet
+
+
+def test_a_moved_line_says_what_ours_would_have_paid():
+    learned = dict(team_spread=1.3, total_spread=1.4)
+    row = lambda line, mean, scope="home": dict(scope=scope, line=line, over=1 / (over(line, mean, 1.3) + .04), under=1 / (1 - over(line, mean, 1.3) + .04))
+    bet = lambda side: dict(scope="home", side=side, line=13.5, odds=1.9)
+    ours = over(13.5, 15., 1.3)
+    found = bm.on_our_line(bet("over"), [row(14.5, 15.), row(8.5, 9., "away")], learned)
+    assert found["line"] == 14.5 and found["chance"] == pytest.approx(ours, abs=.002) and found["odds"] == pytest.approx(1 / (ours + .04), abs=.01)
+    assert bm.on_our_line(bet("under"), [row(14.5, 15.)], learned)["chance"] == pytest.approx(1 - ours, abs=.002)
+    assert bm.on_our_line(bet("over"), [row(8.5, 9., "away")], learned) is None and bm.on_our_line(bet("over"), [dict(row(14.5, 15.), under=None)], learned) is None
+
+
+def test_a_bet_on_a_moved_line_is_stored_apart_from_the_real_last_odds_and_shown():
+    db = world(late_line=14.5)
+    db[COUNT_MODELS] = Table([average()])
+    settle_bet365(db, NOW, dry_run=False)
+    a, b = (next(r for r in db[BET365_RESULTS].rows if r["match_key"] == k) for k in "ab")
+    assert a["closing_odds"] is None and a["closing_moved"]["line"] == 14.5 and "closing_moved" not in b
+    shown = {r["matchKey"]: r for r in dispatch_get(db, "/api/v1/bets/bet365", {})[1]["bets"]}
+    assert shown["a"]["closingMoved"] == dict(line=14.5, odds=a["closing_moved"]["odds"]) and shown["a"]["closingOdds"] is None and shown["b"]["closingMoved"] is None
+    assert dispatch_get(db, "/api/v1/bets/bet365", {})[1]["summary"]["closed"] == 0  # worked out, so it is no last price that we beat
+    # On an unmoved line nothing is worked out.
+    still = world()
+    still[COUNT_MODELS] = Table([average()])
+    settle_bet365(still, NOW, dry_run=False)
+    assert not any("closing_moved" in r for r in still[BET365_RESULTS].rows)
 
 
 def test_bets_at_bet365_are_labelled_on_both_sides():

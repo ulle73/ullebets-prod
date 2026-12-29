@@ -50,6 +50,8 @@ def _bet(tip, result, now):
         "placedAt": _iso(tip["created_at"]), "minutesBefore": round(minutes), "window": window(minutes), "status": status,
         "actual": result["actual"] if result else None, "profit": result["profit"] if result else None,
         "closingOdds": result.get("closing_odds") if result else None,
+        # bet365 had moved its line, so this is worked out from the new one. It is not counted among the last odds we beat.
+        "closingMoved": {k: moved[k] for k in ("line", "odds")} if (moved := (result or {}).get("closing_moved")) else None,
     }
 
 

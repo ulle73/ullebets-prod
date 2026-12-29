@@ -23,7 +23,7 @@ SOURCES = {
 # The models that say which of their bets are safer. The others weigh bookmakers against each other and have no such label.
 LABELLED = (AVERAGE, "bet365", "bestPrice", "lineups", "conditions")
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "match_start_time", "observed_at", "placed_late", "bet"), 1)
-RESULT = dict.fromkeys(("profit", "closing_odds", "worth", "lock"), 1)
+RESULT = dict.fromkeys(("profit", "closing_odds", "closing_moved", "worth", "lock"), 1)
 
 
 def _first(tips: list[dict]) -> list[dict]:
@@ -39,6 +39,8 @@ def _row(tip: dict, result: dict | None, book: str | None) -> dict:
     book = bet.get("book") or book
     if result and "lock" in result:
         value = result["lock"]["profit"] if result["lock"] else result["worth"]
+    elif result and result.get("closing_moved"):
+        value = bet["odds"] * result["closing_moved"]["chance"] - 1
     elif result:
         value = worth(book, tip["stat_key"], bet["odds"], result.get("closing_odds"))
     return dict(id=tip["_id"], match=tip["match_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value)

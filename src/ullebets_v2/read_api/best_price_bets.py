@@ -13,7 +13,7 @@ from ullebets_v2.storage.collections import BEST_PRICE_RESULTS, BEST_PRICE_TIPS
 def _at_the_other(bet: dict) -> dict:
     """The same bet at the lower odds. Won or lost is the same, only the pay differs."""
     odds = bet["otherOdds"]
-    return {**bet, "odds": odds, "ev": bet["probability"] * odds - 1, "closingOdds": None,
+    return {**bet, "odds": odds, "ev": bet["probability"] * odds - 1, "closingOdds": None, "closingMoved": None,
             "profit": None if bet["profit"] is None else round(odds - 1, 4) if bet["status"] == "won" else -1.0}
 
 

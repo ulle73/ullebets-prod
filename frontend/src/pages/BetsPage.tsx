@@ -83,7 +83,7 @@ function BetTable({ bets }: { bets: CountBet[] }) {
               <th scope="row"><Link to={matchDetailPath(bet.matchKey)}>{betTitle(bet)}</Link><span>{matchName(bet)} · {when(bet.startTime)}</span></th>
               <td data-label="När">{before(bet.minutesBefore)}</td>
               <td data-label="Odds"><BetOdds bet={bet} /></td>
-              {early && <td data-label="Sista oddset" className={bet.closingOdds && bet.odds > bet.closingOdds ? 'is-won' : undefined}>{bet.closingOdds ? odds(bet.closingOdds) : '—'}</td>}
+              {early && <td data-label="Sista oddset" className={bet.closingOdds && bet.odds > bet.closingOdds ? 'is-won' : undefined}>{bet.closingMoved ? <span>{odds(bet.closingMoved.odds)} <small>omräknat</small></span> : bet.closingOdds ? odds(bet.closingOdds) : '—'}</td>}
               <td data-label="Vi trodde">{count(bet.expected)}</td><td data-label="Det blev">{bet.actual}</td><td data-label="Vår EV"><span>{percent(bet.ev)} <StrengthLabel bet={bet} /></span></td>
               <td data-label="Resultat" className={bet.status === 'won' ? 'is-won' : 'is-lost'}>{units(bet.profit)}</td>
             </tr>
