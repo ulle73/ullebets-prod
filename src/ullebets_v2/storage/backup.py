@@ -79,6 +79,11 @@ def copies(root: Path) -> list[Path]:
     return sorted(p for p in root.iterdir() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name) and (p / LIST).is_file())
 
 
+def clear(folder: Path) -> None:
+    if folder.exists():
+        shutil.rmtree(folder)
+
+
 def remove_old(root: Path, new: Path) -> list[str]:
     """new: the copy just made and checked. Returns the names of those removed."""
     count = lambda folder: sum(f["count"] for f in read_list(folder).values())  # noqa: E731

@@ -1,6 +1,8 @@
 """The copy of the database: complete, noticed when damaged, and never writing over anything."""
 from datetime import UTC, datetime
 
+import pytest
+
 from ullebets_v2.storage import backup
 
 NOW = datetime(2026, 12, 29, 21, tzinfo=UTC)
@@ -93,3 +95,28 @@ def test_a_weekly_run_that_fails_says_so_without_the_address(tmp_path, monkeypat
     assert job.main(["weekly", str(tmp_path)]) == 0 and saved[0]["job_name"] == "backup_database" and saved[0]["status"] == "succeeded"
     log = (tmp_path / "log.txt").read_text(encoding="utf-8")
     assert log.count("\n") == 2 and "RuntimeError" in log and "secret" not in log
+
+
+def test_a_run_that_stops_halfway_leaves_the_copy_from_earlier_the_same_day(tmp_path, monkeypatch):
+    from scripts.forward_v2 import backup_database as job
+
+    class Database(dict):
+        def list_collection_names(self):
+            return list(self)
+    folder = tmp_path / datetime.now(UTC).date().isoformat()
+    assert job.save(Database(tips=Collection(ROWS)), tmp_path)["wrong"] == [] and backup.check(folder) == []
+
+    class Stops:
+        def find(self, _):
+            raise ConnectionError
+    with pytest.raises(ConnectionError):
+        job.save(Database(tips=Collection(ROWS[:3]), z=Stops()), tmp_path)
+    assert backup.read_list(folder)["tips"]["count"] == len(ROWS) and backup.check(folder) == [] and backup.copies(tmp_path) == [folder]
+    # One that is damaged when it is read back does not take the place either, and one of a few collections never replaces a whole one.
+    with monkeypatch.context() as m:
+        m.setattr(job.backup, "check", lambda _: ["tips"])
+        assert job.save(Database(tips=Collection(ROWS[:3])), tmp_path)["wrong"] == ["tips"]
+    job.save(Database(tips=Collection(ROWS[:3])), tmp_path, ["tips"])
+    assert backup.read_list(folder)["tips"]["count"] == len(ROWS) and backup.copies(tmp_path) == [folder]
+    job.save(Database(tips=Collection(ROWS[:7])), tmp_path)
+    assert backup.read_list(folder)["tips"]["count"] == 7 and not list(tmp_path.glob("*.part"))

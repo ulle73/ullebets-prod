@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - bet365 is read when the goal odds move, and a copy of the database every week
+
+Status: `PARTIAL`. Tested, committed on this computer only, not published. The weekly copy is scheduled on the owner's computer.
+
+Objective: the owner said yes to all five next steps: compare ten odds with the app, read bet365 when something happens, secure the work, check grading and last odds, and take bets earlier if the measurement supports it.
+
+- `odds/goal_watch.py`: each run of the job for other bookmakers reads Unibet's lists, which are open, and works out the expected goals of every coming match in bet365's leagues. When they have moved a count by 2 percent or more since bet365's last answer, bet365 is read for that match. At most 8 calls a run and 40 a day, the largest move first, never in the last 150 minutes, which have a job of their own. Only the raw answer is stored, so only the model for standing lines uses it. New collection `goal_watch`, and the data alarm reports it when it fails three runs in a row.
+- Read-only on real data 29 December: 6 lists, no failure, 1 second, goals for 63 of 64 coming matches (Celta Vigo - Deportivo has none). On Unibet's stored answers of four days, 281 answers in 64 matches, such a move happened 6 to 7 times a day. Those are read more seldom than the watch will, so the real number may differ.
+- `backup_database.py weekly`: a copy every Sunday 10:00 Swedish time, or when the computer is next on, by Windows' task scheduler ("Ullebets veckokopia"). It runs from `C:/dev/ullebets-kopia`, keeps the four latest whole copies and writes `log.txt` beside them. The data alarm warns after ten days without one.
+- FAILED and corrected: the first scheduled run wrote over the copy from earlier the same evening, file by file, since both had the same date. A run that stopped halfway would have left no whole copy. A copy is now made beside the others and takes its name only when it has been checked.
+- The research, tests 1 to 384, is in a private repository, with GitHub Actions turned off there. Before the upload every version of every file was searched for the 17 secret values of this computer and for common patterns: only the made-up address in `.env.example`. Without signing in the address answers 404.
+- Grading and last odds 29 December 23:32 UTC: no bet on a match that began more than four hours before lacks a grade. bet365: 15 of 15 graded have last odds or a worked out value. Unibet: 78 of 111 have last odds; of the 33 without, 4 are from the evening of the 29th.
+- How old the odds are: on 233 answers from bet365 in four days the source had renewed the odds 3 to 7 minutes before we read them (median), at most 54. Of 45 lines read again after 15 hours in five matches, 17 had moved. So the source is not standing still as a whole. That it shows what the app shows is `UNPROVEN` until the owner has compared.
+- Earlier bets: nothing changed. The measurement has followed five matches in three leagues, all of which already had odds 56 to 106 hours before kickoff. An answer is expected around 5 January.
+- Tests: 1,377 Python tests pass, 14 of them new. No page was changed, so the page tests were not run again.
+- Remaining: publish, then the first run of the watch in the job, and the owner's comparison with the app.
+- Next: when the comparison is done, decide whether the model for standing lines can be trusted at all.
+
 ### 2026-12-30 - A paper model of its own for Scottish Premiership and Primeira Liga
 
 Status: `PARTIAL`. Published as `dcfc95b` with the owner's yes 2026-12-29 23:24 UTC, merged with the model for lines that stand still. Live 23:26 UTC: the page and its address answer, also in a phone's width, Topplistan has twelve models, no errors in the browser. It judges real coming matches, but has found no bet in the first seven. Whether it makes money is `UNPROVEN`: there are no old prices from these leagues.

@@ -62,14 +62,19 @@ def main(argv: list[str] | None = None) -> int:
 
 def save(database, root: Path, only: list[str] | None = None) -> dict:
     now = datetime.now(UTC)
-    folder = root / now.date().isoformat()
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / backup.LIST).unlink(missing_ok=True)  # one from earlier today is replaced
+    # Made beside the others. It takes its name, and the place of one from earlier today, when it has been checked. So a run that stops halfway spoils nothing
+    folder = root / (now.date().isoformat() + ("-only" if only else ""))
+    made = root / f"{folder.name}.part"
+    backup.clear(made)
+    made.mkdir(parents=True)
     names = only or backup.chosen(database.list_collection_names())
     with ThreadPoolExecutor(AT_ONCE) as pool:
-        files = dict(zip(names, pool.map(lambda n: backup.save(database[n], folder / f"{n}.bson.gz"), names)))
-    backup.finish(folder, files, now)
-    wrong = backup.check(folder)
+        files = dict(zip(names, pool.map(lambda n: backup.save(database[n], made / f"{n}.bson.gz"), names)))
+    backup.finish(made, files, now)
+    wrong = backup.check(made)
+    if not wrong:
+        backup.clear(folder)
+        made.rename(folder)
     return dict(folder=str(folder), collections=len(files), documents=sum(f["count"] for f in files.values()), megabytes=round(sum(f["bytes"] for f in files.values()) / 1e6, 1), wrong=wrong)
 
 
