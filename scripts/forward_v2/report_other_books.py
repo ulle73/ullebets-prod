@@ -11,6 +11,7 @@ Paper bets at bet365 (bet365_model.py). The test, written on 28 December 2026 be
   moves   how much of our gap to the price the price has closed when it is read again before kickoff. Looked at from 100 matches. A sign, no proof.
   money   shown from the start, over and under apart, decides nothing before 300 bets.
 Whether bet365 follows Unibet: price_lag, with its own test in odds/price_lag.py.
+When bet365 puts up its lines, and how much they move until we read them: bet365_opening.
 """
 from __future__ import annotations
 
@@ -33,7 +34,7 @@ from ullebets_v2.ev_model.count_bet_rules import AVERAGE, final_decisions, grade
 from ullebets_v2.ev_model.count_math import over
 from ullebets_v2.ev_model.bet365_model import BOOK, market_mean
 from ullebets_v2.ev_model.other_books_model import VERSION, closing_value
-from ullebets_v2.odds import price_lag
+from ullebets_v2.odds import bet365_opening, price_lag
 from ullebets_v2.odds.book_comparison import unibet_readings, utc
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.odds.other_books import BET365_LEAGUES, NOT_PLAYED
@@ -204,7 +205,8 @@ def report(db, now: datetime, days: int) -> dict:
                 variant=closing_summary([t for t in tips if t["bet"]], last, stats, results),
                 same_moment_218=closing_summary([{**t, "bet": t["base"]["bet"]} for t in tips if t["base"]["bet"]], last, stats, results),
                 variant_against_218=against_218(tips, stats, results), betfair=exchange_summary(exchange),
-                bet365=bet365_summary(db, window, stats, now), bet365_coverage=coverage(db, now), price_lag=lag(db, stats, now, days))
+                bet365=bet365_summary(db, window, stats, now), bet365_coverage=coverage(db, now), price_lag=lag(db, stats, now, days),
+                bet365_opening=bet365_opening.summary(db, stats, now))
 
 
 def main() -> None:

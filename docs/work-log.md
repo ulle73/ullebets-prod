@@ -19,6 +19,26 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-29 - When bet365 puts up its lines
+
+Status: `PARTIAL`. A first look is done. A measurement is built and tested, not published. The exact time, and how much the lines move, are `UNPROVEN`.
+
+Objective: the owner said yes to finding out how early bet365 sells shots, shots on target and corners. The ordinary reading comes 18 to 36 hours before kickoff, so nothing earlier had been seen.
+
+- First look 29 December, about 20:15 UTC, 22 calls with the owner's accounts: 6 league lists and one match for each league and day, 16 matches, 56 to 183 hours before kickoff.
+  - England and Australia: all three statistics at every match read, 56 to 114 hours before. They came out earlier than that.
+  - Spain and Italy: shots and shots on target at 96 and 87 hours, no corners. Nothing at 120 hours or more.
+  - France: corners only, at 92 and 114 hours. Germany and the Netherlands had no match of ours to read.
+  - One match in each place, one moment. It shows that lines are out two to three days before we read them, not when they come.
+- New `odds/bet365_opening.py`, last in the job for other bookmakers: one match for each league and day, chosen by sha256(match_key), from eight days ahead until the ordinary reading takes over. Every twelfth hour, every eighth the last five days while something is missing.
+- At most 40 calls a day and 8 a run, and only while more than 80 are left over all accounts. On the fixtures now known it wants 39 readings the first day, then 31 and 25. About 70 a day are unused.
+- Stored as raw answers of their own kind, never as price rows. No model, bet, grading or alarm reads them. The matches' numbers at bet365 are stored with the ordinary ones.
+- `report_other_books.py` shows it as `bet365_opening`: when each statistic came out, and how much line and count moved until the ordinary reading.
+- Tests: 1,323 Python pass (8 new). The report was run read-only on the real database, with only the first look in it. No page was changed.
+- FAILED once in a test and corrected: accounts unused for a day counted as empty, which would have stopped the measurement on quiet days.
+- Limit: the hours are only as exact as the time between two readings.
+- Next: after one week, read `bet365_opening`. If the lines are out days earlier and move much, test an earlier decision as a model of its own. The present models keep their time.
+
 ### 2026-12-29 - The late corner reading works live
 
 Status: `VERIFIED` for the reading on its first evening. Whether the grading uses it is `UNPROVEN` until the matches are graded.

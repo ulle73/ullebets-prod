@@ -18,6 +18,7 @@ And paper bets where the two bookmakers disagree, without a forecast of ours: ru
 The same on corners with Pinnacle as the judge: pinnacle_model.py.
 And 218 at the bookmaker that pays most: best_price_model.py.
 bet365 is read once more when Unibet has been read some hours before kickoff: odds/bet365_track.py. No model reads those prices.
+Last, a few matches are followed from up to eight days ahead, to see when bet365 puts up its lines: odds/bet365_opening.py. No price of it is stored.
 Last, the leagues followed for corners only: support/corner_leagues.py. Only the two models that compare bookmakers bet on them.
 """
 from __future__ import annotations
@@ -46,7 +47,7 @@ from ullebets_v2.ev_model.count_bet_rules import AVERAGE, window
 from ullebets_v2.ev_model.count_bets import quotes
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.fixtures.live import FixtureSourceConfig
-from ullebets_v2.odds import bet365_track, corner_leagues
+from ullebets_v2.odds import bet365_opening, bet365_track, corner_leagues
 from ullebets_v2.odds.book_comparison import unibet_readings
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.odds.other_books import BET365, GOALS_ONLY, NOT_PLAYED, collect, open_accounts
@@ -411,6 +412,10 @@ def main() -> None:
             report["corner_leagues"] = corners_aside(db, datetime.now(UTC), env, keys)
         except Exception as error:  # the ordinary leagues are done and stored. The run still ends in red below
             problem, report["corner_leagues"] = error, dict(failed=type(error).__name__)
+        try:
+            report["bet365_opening"] = bet365_opening.follow(db, keys, datetime.now(UTC))
+        except Exception as error:  # a measurement only, read last so that nothing waits for it
+            problem, report["bet365_opening"] = error, dict(failed=type(error).__name__)
         run.update(build_job_run_finished_update(status="succeeded", metrics=report)["$set"])
         db[JOB_RUNS].insert_one(run)
     print(json.dumps(report))
