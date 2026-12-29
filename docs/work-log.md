@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-29 - The pages about the older models are out of the menu
 
-Status: `VERIFIED` by tests and looked at. Not published.
+Status: `VERIFIED` by tests and live. Published as `b0dbe3e` with the owner's yes 2026-12-29 11:31 UTC. The menu, the links on Modell and the page with its 20 formulas were seen live without errors.
 
 Objective: the owner asked whether Modell & proof is used, and chose to take the three tabs about older models away.
 
