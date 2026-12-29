@@ -48,7 +48,7 @@ Objective: the owner said yes to reading these leagues closer to kickoff. They w
 
 ### 2026-12-29 - A line bet365 has moved is worked out on ours
 
-Status: `VERIFIED` by tests, on one real match and looked at with made-up results. Published as `ac29530` with the owner's yes 2026-12-29 12:03 UTC, and the site checked after the build at 12:05 UTC. `UNPROVEN` live: no bet at bet365 has been graded yet.
+Status: `VERIFIED` by tests, on one real match and looked at with made-up results. Published as `ac29530` with the owner's yes 2026-12-29 12:03 UTC, and the site checked after the build at 12:05 UTC. First live grading 13:02 UTC, run 52525458860, success: the first four bets at bet365, all on Melbourne Victory - Wellington Phoenix (1-2) and all lost. Every one has last odds, two real (1.909 and 2.1, unchanged) and two worked out (1.517 against our 1.833, 1.570 against 1.727), the same figures as in the dry run. One match says nothing about the models.
 
 Objective: the owner asked how to deal with bet365 moving its line, and said yes to working the last odds out on the line of the bet.
 
