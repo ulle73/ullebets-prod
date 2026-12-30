@@ -26,6 +26,7 @@ from ullebets_v2.odds.other_books import BEFORE, BET365, LATE, NOT_PLAYED, NUMBE
 from ullebets_v2.odds.other_books_format import from_bet365, from_pinnacle, team_words
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
+    ASIAN_CORNER_TIPS,
     CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, DISAGREEMENT_TIPS, GOAL_TIPS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
 )
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, support_documents
@@ -139,7 +140,7 @@ def read_pinnacle(db, now: datetime) -> int:
 
 def _bets(db, matches: list[dict]) -> list[dict]:
     where = {"match_key": {"$in": [m["match_key"] for m in matches]}, "bet": {"$ne": None}}
-    return [t for name in (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS) for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
+    return [t for name in (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS) for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
 
 
 def with_bets(db, matches: list[dict], book: str) -> set[str]:
@@ -275,9 +276,10 @@ def read_last(db, now: datetime, accounts: Callable[[], Accounts], read: Callabl
     return dict(calls=calls, read=len(found), problem=len(found) < len(at_bet365) + len(at_unibet))
 
 
-def corner_counts(statistics: Any) -> tuple[int, int] | None:
+def corner_counts(statistics: Any, part: str = "ALL") -> tuple[int, int] | None:
+    """part: "ALL" is the match and "1ST" the first half."""
     for period in statistics if isinstance(statistics, list) else ():
-        if period.get("period") == "ALL":
+        if period.get("period") == part:
             for group in period.get("groups") or []:
                 for item in group.get("statisticsItems") or []:
                     if item.get("key") == STAT and None not in (item.get("homeValue"), item.get("awayValue")):
@@ -308,7 +310,9 @@ def read_counts(db, now: datetime, config: EnrichmentSourceConfig, fixtures: Fix
                 if found := corner_counts(stats):
                     upsert_rows(db[RAW_OTHER_BOOKS], [_raw("sofascore", "counts", dict(match=number), now, dict(event=event, statistics=stats))], key_fields=("raw_key",), insert_only=True)
                     upsert_rows(db[CORNER_COUNTS], [dict(count_key=f"{m['match_key']}|{scope}", match_key=m["match_key"], stat_key=STAT, period="ALL", scope=scope, actual_value=value, seen_at=now)
-                                                    for scope, value in (("home", found[0]), ("away", found[1]), ("all", sum(found)))], key_fields=("count_key",), insert_only=True)
+                                                    for scope, value in (("home", found[0]), ("away", found[1]), ("all", sum(found)))]
+                                + [dict(count_key=f"{m['match_key']}|{scope}|1ST", match_key=m["match_key"], stat_key=STAT, period="1ST", scope=scope, actual_value=value, seen_at=now)
+                                   for half in [corner_counts(stats, "1ST")] if half for scope, value in (("home", half[0]), ("away", half[1]), ("all", sum(half)))], key_fields=("count_key",), insert_only=True)
                     change.update(home_score=home, away_score=away, status_type="finished")
                     done += 1
             upsert_rows(db[CORNER_MATCHES], [change], key_fields=("match_key",), insert_only=False)

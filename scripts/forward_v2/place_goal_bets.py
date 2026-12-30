@@ -1,8 +1,9 @@
-"""Paper bets on goals at bet365 with Pinnacle as the judge. Makes no calls. Safe to repeat.
+"""Paper bets on goals and Asian corners at bet365 with Pinnacle as the judge. Makes no calls. Safe to repeat.
 
     python scripts/forward_v2/place_goal_bets.py --dry-run    show, store nothing
 
-Runs after collect_other_books.py, and in the watch before kickoff after each answer from bet365. The rule is in goals_model.py.
+Runs after collect_other_books.py, and in the watch before kickoff after each answer from bet365. The rules are in goals_model.py and
+asian_corners_model.py. One that fails does not stop the other, but the step fails.
 """
 from __future__ import annotations
 
@@ -34,17 +35,27 @@ def main() -> None:
     run = build_job_run_started_doc(job_name="place_goal_bets", source_workflow="collect-other-books.yml", target_window={}, now=now)
     if write:
         goal_bets.bootstrap(db)
-    rows = goal_bets.place(db, now, write=write)
-    bets = [r for r in rows if r["bet"]]
-    report = dict(decisions=len(rows), bets=len(bets), by_market=dict(Counter(r["bet"]["scope"] for r in bets)))
+    report, bets, failed = {}, [], []
+    for name, kind in goal_bets.KINDS.items():
+        try:
+            rows = goal_bets.place(db, now, write=write, kind=kind)
+        except Exception as error:
+            report[name] = dict(failed=type(error).__name__)
+            failed.append(name)
+            continue
+        found = [r for r in rows if r["bet"]]
+        report[name] = dict(decisions=len(rows), bets=len(found), by_market=dict(Counter(r["bet"]["scope"] for r in found)))
+        bets += found
     if write:
-        run.update(build_job_run_finished_update(status="succeeded", metrics=report)["$set"])
+        run.update(build_job_run_finished_update(status="failed" if failed else "succeeded", metrics=report)["$set"])
         db[JOB_RUNS].insert_one(run)
     print(json.dumps(report))
     if args.dry_run:
         for r in bets:
             b = r["bet"]
-            print(f"  {r['home_team_name']} - {r['away_team_name']}, {b['scope']} {b['side']} {b['line']} @ {b['odds']}, {b['ev']:+.1%}, Pinnacle {b['other_odds']}")
+            print(f"  {r['home_team_name']} - {r['away_team_name']}, {r['stat_key']} {b['scope']} {b['side']} {b['line']} @ {b['odds']}, {b['ev']:+.1%}, Pinnacle {b['other_odds']}")
+    if failed:
+        raise SystemExit(f"failed: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

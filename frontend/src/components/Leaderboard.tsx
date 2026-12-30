@@ -16,6 +16,7 @@ const names: Record<LeaderboardModel['model'], [string, string, string]> = {
   locks: ['Lås vinsten', 'Spelar båda sidor när oddsen rört sig', 'visa=las'],
   standing: ['Linor som står still', 'bet365 när måloddsen rört sig men inte linan', 'visa=still'],
   goals: ['Mål på bet365', 'Målodds som Pinnacle värderar högre', 'visa=mal'],
+  asianCorners: ['Asiatiska hörnor', 'bet365:s hörnor som Pinnacle värderar högre', 'visa=asiatiska'],
   style: ['Skottland och Portugal', 'Skott på mål i två ligor 218 inte kan', 'visa=ligor'],
   agreement: ['Två håller med', 'Vår prognos och bolagen säger samma sak', 'visa=ense'],
 };

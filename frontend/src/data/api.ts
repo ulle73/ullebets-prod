@@ -35,6 +35,7 @@ export function fetchConditions(query:Bet365Query,signal?:AbortSignal):Promise<C
 export function fetchAgreement(query:Bet365Query,signal?:AbortSignal):Promise<AgreementResponse>{return getJson(buildApiUrl('/bets/agreement',query),signal);}
 export function fetchStanding(query:Bet365Query,signal?:AbortSignal):Promise<StandingResponse>{return getJson(buildApiUrl('/bets/standing',query),signal);}
 export function fetchGoalBets(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/goals',query),signal);}
+export function fetchAsianCorners(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/asian-corners',query),signal);}
 export function fetchStyle(query:Bet365Query,signal?:AbortSignal):Promise<StyleResponse>{return getJson(buildApiUrl('/bets/style',query),signal);}
 export function fetchLocks(query:Bet365Query,signal?:AbortSignal):Promise<LockResponse>{return getJson(buildApiUrl('/bets/locks',query),signal);}
 export function fetchLineupBets(query:Bet365Query,signal?:AbortSignal):Promise<LineupBetsResponse>{return getJson(buildApiUrl('/bets/lineups',query),signal);}

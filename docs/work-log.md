@@ -19,9 +19,27 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - A model of its own for bet365's Asian corners, with Pinnacle as the judge
+
+Status: `PARTIAL`. Built, tested and published at the owner's request to start it so that it takes bets. No bet has been placed by it yet.
+
+Objective: the owner wants to follow the bets of research test 387 (19 of 57 matches gave a bet, worth +4.9 percent by Pinnacle's last odds on 18 bets where 20 were asked for: too little data, points to yes).
+
+- Rule, `ev_model/asian_corners_model.py`, fixed before the first decision: Asian total for the match and for the first half, and Asian handicap. The rest is as in the goals model, and so is the code that finds, stores and grades (`odds/goal_bets.py`). The ordinary corner lines stay with "Pinnacle som domare", so the two can hold bets on the same match.
+- New against 387: bet365's odds may be at most an hour old. Replayed on everything stored, in memory only: 14 bets in 50 matches, 28 percent. Of the five that fell away, three (Grimsby, Wrexham, Hull) rested on odds older than an hour, and two (Portugal, 28 December) on a time when Pinnacle's corners were not read there. A sixth came at a later reading. The others have the same odds and worth as in 387.
+- Six of the replayed bets could be graded: 3 won, 3 lost, -0.25 u. Too few to say anything, and NOT stored. The model starts empty.
+- The first half is graded on the corners of the first half. In the leagues followed for corners those are now stored as well, from the same answer as before.
+- Topplistan has 14 models, so the limit went from 2.89 to 2.91. No model had been read.
+- `place_goal_bets.py` places both. One that fails does not stop the other, but the step fails and says which.
+- Dry run on the real database 2026-12-30 01:00 UTC: one match compared by each model, no bet.
+- Tests: 1,417 Python tests and 317 page tests pass, and types, lint and build pass. Seen on desktop and 375 px with the replayed bets in memory.
+- `VERIFIED` in passing: the goal watch read bet365 by itself for the first time, 00:48 UTC, stored as `goals_moved`.
+- `UNPROVEN`: the first stored bet, its last odds and its grading in the real jobs, for both this model and the one for goals.
+- Known weakness: Pinnacle seldom changes its corner odds, so its last odds say little. The results decide.
+
 ### 2026-12-30 - A model of its own for goals at bet365, with Pinnacle as the judge
 
-Status: `PARTIAL`. Built and tested, committed locally, not published. No bet has been placed by it yet.
+Status: `PARTIAL`. Published as `b6b7059` with the owner's yes 2026-12-30 00:49 UTC. Live 00:51 UTC: the address for the bets answers, Topplistan holds it and the data alarm is ok. No bet has been placed by it yet.
 
 Objective: the owner wants to follow such a model although research test 386 pointed to no (odds about 7 percent too low on average, 15 bets in 64 matches, and one bet in ten held against Pinnacle both before and after).
 

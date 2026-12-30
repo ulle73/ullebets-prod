@@ -36,6 +36,19 @@ describe('bets on goals at bet365', () => {
     expect(screen.queryByRole('group', { name: 'Typ av spel' })).not.toBeInTheDocument();
   });
 
+  it('shows the Asian corners the same way', async () => {
+    const corner: GoalBet = { ...bet, stat: 'cornerKicks', scope: 'half', side: 'under', line: 4.5, status: 'won', profit: 1.1, score: { home: 1, away: 3 } };
+    expect(goalPick({ ...corner, scope: 'handicap', side: 'away', line: 1.5 })).toBe('Chelsea −1,5 hörnor');
+    renderApp('/spel?visa=asiatiska&klart=ja', { '/api/v1/bets/asian-corners': data({ markets: { total: none, half: { ...none, bets: 1 }, handicap: none }, bets: [corner] }) });
+    const row = await screen.findByRole('article', { name: 'Under 4,5 hörnor i första halvlek' });
+    expect(row).toHaveTextContent('Vinst +1,10 u');
+    expect(row).toHaveTextContent('Hörnor1–3');
+    const table = screen.getByRole('table', { name: 'Resultat för varje typ av hörnspel' });
+    expect(table).toHaveTextContent('Första halvlek');
+    expect(table).not.toHaveTextContent('Ett lags mål');
+    expect(screen.getByText(/pekade mot ja, men på bara 18 spel/)).toBeInTheDocument();
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });

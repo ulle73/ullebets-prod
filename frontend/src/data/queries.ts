@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAuto,
-  fetchAgreement, fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchDisagreement, fetchGoalBets, fetchLeaderboard, fetchLineupBets, fetchLocks, fetchStanding, fetchStyle,
+  fetchAgreement, fetchAsianCorners, fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchDisagreement, fetchGoalBets, fetchLeaderboard, fetchLineupBets, fetchLocks, fetchStanding, fetchStyle,
   fetchCountBets,
   fetchPlusLines,
   fetchDashboard,
@@ -195,8 +195,9 @@ export function useAgreement(query: Bet365Query) {
   return useQuery({ queryKey: ['agreement-bets', query], queryFn: ({ signal }) => fetchAgreement(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
-export function useGoalBets(query: Bet365Query) {
-  return useQuery({ queryKey: ['goal-bets', query], queryFn: ({ signal }) => fetchGoalBets(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
+/** Both models at bet365 with Pinnacle as the judge give the same kind of answer. */
+export function useGoalBets(corners: boolean, query: Bet365Query) {
+  return useQuery({ queryKey: [corners ? 'asian-corners' : 'goal-bets', query], queryFn: ({ signal }) => (corners ? fetchAsianCorners : fetchGoalBets)(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function useStyle(query: Bet365Query) {

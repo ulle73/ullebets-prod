@@ -21,7 +21,8 @@ from ullebets_v2.ev_model.disagreement_model import WORTH
 VERSION, STAT, BOOK, JUDGE = "goals_v1", "goals", "bet365", "pinnacle"
 APART, FRESH, EDGE = timedelta(minutes=20), timedelta(minutes=60), timedelta(minutes=5)
 NEEDED = 300
-SIDES = {"all": ("over", "under"), "home": ("over", "under"), "away": ("over", "under"), "handicap": ("home", "away"), "result": ("home", "draw", "away")}
+# half is the total of the first half, which only asian_corners_model.py uses.
+SIDES = {"all": ("over", "under"), "half": ("over", "under"), "home": ("over", "under"), "away": ("over", "under"), "handicap": ("home", "away"), "result": ("home", "draw", "away")}
 TOTALS = ("goal_line", "alternative_goal_line", "goals_over_under", "alternative_total_goals")
 TEAM = {"1": "home", "2": "away"}
 RESULT = {"1": "home", "Draw": "draw", "2": "away"}
@@ -51,8 +52,8 @@ def _bet365(name: str, price: dict) -> tuple[str, float, str] | None:
     return None
 
 
-def bet365_prices(payload: dict) -> list[dict]:
-    """Every price on goals in an answer. at: the clock of its part, in seconds, or None."""
+def prices_in(payload: dict, find) -> list[dict]:
+    """Every price in an answer that find knows. at: the clock of its part, in seconds, or None."""
     out, event = [], next(iter(payload.get("results") or []), None)
     for part in event.values() if isinstance(event, dict) else ():
         for group in part if isinstance(part, list) else [part]:
@@ -61,11 +62,24 @@ def bet365_prices(payload: dict) -> list[dict]:
             for name, market in (group.get("sp") or {}).items():
                 for price in (market.get("odds") or []) if isinstance(market, dict) else ():
                     try:
-                        found, odds = _bet365(name, price), float(price["odds"])
+                        found, odds = find(name, price), float(price["odds"])
                     except (TypeError, ValueError, KeyError, ZeroDivisionError):
                         continue
                     if found and odds > 1 and found[2] in SIDES[found[0]]:
                         out.append(dict(scope=found[0], line=found[1], side=found[2], odds=odds, at=float(group.get("updated_at") or 0) or None))
+    return out
+
+
+def bet365_prices(payload: dict) -> list[dict]:
+    return prices_in(payload, _bet365)
+
+
+def ladder(rows: list[tuple]) -> dict:
+    """(scope, line) -> side -> odds, from rows of scope, line, side and odds."""
+    out: dict = {}
+    for scope, line, side, odds in rows:
+        if odds and odds > 1:
+            out.setdefault((scope, line), {}).setdefault(side, float(odds))
     return out
 
 
@@ -83,11 +97,7 @@ def pinnacle_prices(event: dict) -> dict:
         for t in [goals.get(team), *(more.values() if isinstance(more, dict) else more)]:
             if t and t.get("points") is not None:
                 rows += [(team, float(t["points"]), side, t.get(side)) for side in SIDES[team]]
-    out: dict = {}
-    for scope, line, side, odds in rows:
-        if odds and odds > 1:
-            out.setdefault((scope, line), {}).setdefault(side, float(odds))
-    return out
+    return ladder(rows)
 
 
 def chances(scope: str, prices: dict) -> dict | None:
@@ -126,10 +136,10 @@ def options(found: list[dict]) -> list[dict]:
 
 
 def profit(bet: dict, home: int, away: int) -> float:
-    """Per unit. A quarter line is half a unit on each of the two lines around it. On the line itself the money comes back."""
+    """Per unit. home and away: the count of each team in the match, or in the half the bet is about. A quarter line is half a unit on each of the two lines around it. On the line itself the money comes back."""
     if bet["scope"] == "result":
         return bet["odds"] - 1 if bet["side"] == ("home" if home > away else "away" if home < away else "draw") else -1.
-    count = {"all": home + away, "home": home, "away": away, "handicap": home - away}[bet["scope"]]
+    count = {"all": home + away, "half": home + away, "home": home, "away": away, "handicap": home - away}[bet["scope"]]
     line = -bet["line"] if bet["scope"] == "handicap" else bet["line"]
     sign = 1 if bet["side"] in ("over", "home") else -1
     halves = [line] if (2 * line) % 1 == 0 else [line - .25, line + .25]

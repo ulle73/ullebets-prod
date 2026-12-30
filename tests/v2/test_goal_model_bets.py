@@ -10,7 +10,7 @@ pytest.importorskip("pandas")
 from scripts.forward_v2 import watch_closing_window as watch
 from tests.v2.test_bet365_bets import Table
 from tests.v2.test_other_books import KEY, NOW, START, Database, fixture
-from ullebets_v2.ev_model import goals_model as gm
+from ullebets_v2.ev_model import asian_corners_model as am, goals_model as gm
 from ullebets_v2.odds import corner_leagues, goal_bets
 from ullebets_v2.odds.other_books import LEAGUES
 from ullebets_v2.read_api.http import _cache_policy, dispatch_get
@@ -65,7 +65,7 @@ def test_both_bookmakers_are_read_the_same_way():
 @pytest.mark.parametrize(("scope", "side", "line", "score", "paid"), [
     ("all", "over", 2.5, (2, 1), 1.), ("all", "under", 2.5, (2, 1), -1), ("all", "over", 3, (2, 1), 0), ("all", "over", 2.75, (2, 1), .5), ("all", "under", 2.75, (2, 1), -.5),
     ("home", "over", 1.5, (2, 0), 1.), ("away", "over", 1.5, (2, 0), -1), ("handicap", "home", -1, (2, 1), 0), ("handicap", "away", -1, (2, 1), 0), ("handicap", "home", -.75, (2, 1), .5),
-    ("handicap", "away", -.75, (2, 1), -.5), ("handicap", "away", .5, (1, 1), -1), ("handicap", "home", .5, (1, 1), 1.), ("result", "draw", 0, (1, 1), 1.), ("result", "home", 0, (0, 1), -1), ("result", "away", 0, (0, 1), 1.),
+    ("half", "over", 3.75, (2, 2), .5), ("half", "under", 4, (2, 2), 0), ("handicap", "away", -.75, (2, 1), -.5), ("handicap", "away", .5, (1, 1), -1), ("handicap", "home", .5, (1, 1), 1.), ("result", "draw", 0, (1, 1), 1.), ("result", "home", 0, (0, 1), -1), ("result", "away", 0, (0, 1), 1.),
 ])
 def test_every_kind_of_bet_is_paid_right(scope, side, line, score, paid):
     assert gm.profit(dict(scope=scope, side=side, line=line, odds=2.), *score) == paid
@@ -195,12 +195,99 @@ def test_the_page_can_ask_for_it():
 def test_the_watch_places_goals_even_when_the_other_model_fails(monkeypatch):
     monkeypatch.setattr(watch.bet365_track, "track", lambda *a: dict(calls=1, read=1, problem=None))
     monkeypatch.setattr(watch.standing_lines, "place", lambda *a, **k: 1 / 0)
-    monkeypatch.setattr(watch.goal_bets, "place", lambda *a, **k: [dict(bet={}), dict(bet=None), dict(bet=dict(odds=2.))])
-    assert watch.follow_bet365({}, [], NOW) == dict(calls=1, read=1, problem=None, standing_errors=1, goal_bets=1)
+    monkeypatch.setattr(watch.goal_bets, "place", lambda *a, **k: 1 / 0 if "kind" in k else [dict(bet={}), dict(bet=None), dict(bet=dict(odds=2.))])
+    assert watch.follow_bet365({}, [], NOW) == dict(calls=1, read=1, problem=None, standing_errors=1, goal_bets=1, asian_errors=1)
 
 
 def test_the_job_is_wired():
-    assert {c.GOAL_TIPS, c.GOAL_RESULTS} <= {row["collection"] for row in build_core_index_plan()}
+    assert {c.GOAL_TIPS, c.GOAL_RESULTS, c.ASIAN_CORNER_TIPS, c.ASIAN_CORNER_RESULTS} <= {row["collection"] for row in build_core_index_plan()}
     text = open(".github/workflows/collect-other-books.yml", encoding="utf-8").read()
     assert text.index("collect_other_books.py") < text.index("place_goal_bets.py \\\n          --dry-run") and text.count("place_goal_bets.py") >= 1
-    assert '"goals": goal_bets.settle(' in open("scripts/forward_v2/settle_count_bets.py", encoding="utf-8").read()
+    assert set(goal_bets.KINDS) == {"goals", "asian_corners"} and "goal_bets.KINDS.items()" in open("scripts/forward_v2/settle_count_bets.py", encoding="utf-8").read()
+
+
+def corner_answer(at, over=2.2, under=1.7):
+    market = lambda *odds: dict(odds=list(odds))  # noqa: E731
+    two = lambda line, a, b: market(dict(name=line, header="Over", odds=str(a)), dict(name=line, header="Under", odds=str(b)))  # noqa: E731
+    return dict(results=[dict(FI="77", asian_lines=dict(updated_at=str(at.timestamp()), sp={
+        "asian_total_corners": two("10.5", 1.85, 1.95), "asian_corners": two("10.0,10.5", 1.9, 1.9), "1st_half_asian_corners": two("4.5", over, under), "corners_2_way": two("9.5", 3., 1.3),
+        "asian_handicap_corners": market(dict(header="1", handicap="-1.5", odds="1.90"), dict(header="2", handicap="+1.5", odds="1.90"))}))])
+
+
+def corner_event(over=1.95, under=1.95, **more):
+    two = lambda line, a, b: {str(line): dict(points=line, over=a, under=b)}  # noqa: E731
+    return dict(event_id=50, parent_id=5, league_id=9, league_name="England - Premier League Corners", home="Aston Villa (Corners)", away="Leeds United (Corners)", starts=START.strftime("%Y-%m-%dT%H:%M:%SZ"), periods=dict(
+        num_0=dict(period_status=1, totals=two(10.5, 1.9, 1.9), spreads={"-1.5": dict(hdp=-1.5, home=1.9, away=1.9)}, team_total=dict(home=dict(points=5.5, over=1.9, under=1.9))),
+        num_1=dict(period_status=1, totals=two(4.5, over, under))), **more)
+
+
+def asian_world(db=None):
+    db = db or world()
+    at = NOW - timedelta(minutes=3)
+    db[c.RAW_OTHER_BOOKS].rows[0] = raw("b1", "bet365", at, corner_answer(at), FI="77")
+    old = db[c.RAW_OTHER_BOOKS].rows[-1]
+    match = json.loads(zlib.decompress(old["payload"]))["events"][0]
+    db[c.RAW_OTHER_BOOKS].rows[-1] = raw("p1", "pinnacle", old["fetched_at"], dict(events=[match, corner_event(), dict(corner_event(), event_id=51, league_name="Bookings", periods={})]), sport_id=1)
+    return db
+
+
+def go_corners(db, at=NOW):
+    return goal_bets.place(db, at, write=True, kind=goal_bets.CORNERS, clock=lambda: at)
+
+
+def test_asian_corners_are_read_without_the_ordinary_lines():
+    assert set(gm.by_line(am.bet365_prices(corner_answer(NOW)))) == {("all", 10.5), ("all", 10.25), ("half", 4.5), ("handicap", -1.5)}
+    assert am.pinnacle_prices(corner_event()) == {("all", 10.5): dict(over=1.9, under=1.9), ("half", 4.5): dict(over=1.95, under=1.95), ("handicap", -1.5): dict(home=1.9, away=1.9)}
+
+
+def test_corners_are_judged_by_the_corners_of_the_same_match_and_apart_from_goals():
+    db = asian_world()
+    (tip,) = go_corners(db)
+    bet = tip["bet"]
+    assert (tip["_id"], tip["stat_key"], tip["pinnacle_id"], bet["scope"], bet["side"], bet["line"], bet["odds"]) == (f"{am.VERSION}:{KEY}", "cornerKicks", 5, "half", "over", 4.5, 2.2)
+    assert go_corners(db) == [] and len(db[c.ASIAN_CORNER_TIPS].rows) == 1 and not db[c.GOAL_TIPS].rows
+    # Only corners in the answer, so there is nothing for the goals.
+    assert go(db) == []
+    db = asian_world()
+    db[c.RAW_OTHER_BOOKS].rows[-1] = raw("p1", "pinnacle", NOW, dict(events=[event()]), sport_id=1)
+    assert go_corners(db) == []
+
+
+@pytest.mark.parametrize("aside", [False, True])
+def test_the_first_half_is_graded_on_the_first_half(aside):
+    db = asian_world(corner_world()[0] if aside else None)
+    (tip,) = go_corners(db)
+    start = NOW - timedelta(hours=5)
+    db[c.ASIAN_CORNER_TIPS].rows[0].update(match_start_time=start, observed_at=start - timedelta(hours=5))
+    last = start - timedelta(minutes=30)
+    db[c.RAW_OTHER_BOOKS].rows += [raw("b3", "bet365", last, corner_answer(last, 2., 1.8), FI="77"), raw("p2", "pinnacle", start - timedelta(hours=1), dict(events=[event(), corner_event(2., 1.9)]))]
+    count = lambda period, home, away: [dict(match_key=tip["match_key"], stat_key="cornerKicks", period=period, scope=s, actual_value=v) for s, v in (("home", home), ("away", away), ("all", home + away))]  # noqa: E731
+    table = c.CORNER_COUNTS if aside else c.MATCH_STATS_CANONICAL
+    db[table], db[c.ASIAN_CORNER_RESULTS] = Table(count("ALL", 7, 5)), Table()
+    settle = lambda: goal_bets.settle(db, NOW, dry_run=False, kind=goal_bets.CORNERS)  # noqa: E731
+    assert settle() == dict(waiting=1, graded=0, dry_run=False)
+    db[table].rows += count("1ST", 1, 3)
+    assert settle()["graded"] == 1
+    (row,) = db[c.ASIAN_CORNER_RESULTS].rows
+    assert (row["profit"], row["score"], row["actual"], row["closing_odds"]) == (-1, dict(home=1, away=3), 4, 2.) and row["judge_says"]["chance"] == pytest.approx(1 / 2. - (1 / 2. + 1 / 1.9 - 1) / 2)
+    body = dispatch_get(db, "/api/v1/bets/asian-corners", {"status": ["settled"]})[1]
+    assert set(body["markets"]) == {"total", "half", "handicap"} and body["markets"]["half"]["settled"] == 1 and body["bets"][0]["stat"] == "cornerKicks" and body["bets"][0]["status"] == "lost"
+    assert next(m for m in read_leaderboard(db, now=NOW)["models"] if m["model"] == "asianCorners")["settled"] == 1 and _cache_policy("/api/v1/bets/asian-corners") is not None
+
+
+def test_the_leagues_followed_for_corners_keep_the_first_half_too():
+    statistics = [dict(period=p, groups=[dict(statisticsItems=[dict(key="cornerKicks", homeValue=h, awayValue=a)])]) for p, h, a in (("ALL", 7, 5), ("1ST", 1, 3))]
+    assert corner_leagues.corner_counts(statistics) == (7, 5) and corner_leagues.corner_counts(statistics, "1ST") == (1, 3) and corner_leagues.corner_counts(statistics[:1], "1ST") is None
+
+
+def test_the_step_goes_on_with_the_other_kind_and_fails_afterwards(monkeypatch, capsys):
+    from scripts.forward_v2 import place_goal_bets as step
+    db = Database()
+    monkeypatch.setattr(step.V2Config, "from_env", lambda root: None)
+    monkeypatch.setattr(step, "ensure_v2_database", lambda config: None)
+    monkeypatch.setattr(step, "get_database", lambda config: db)
+    monkeypatch.setattr(step.goal_bets, "place", lambda db, now, write, kind: 1 / 0 if kind is goal_bets.GOALS else [])
+    monkeypatch.setattr(step.sys, "argv", ["place_goal_bets.py", "--dry-run"])
+    with pytest.raises(SystemExit, match="goals"):
+        step.main()
+    assert json.loads(capsys.readouterr().out.splitlines()[0]) == dict(goals=dict(failed="ZeroDivisionError"), asian_corners=dict(decisions=0, bets=0, by_market={}))

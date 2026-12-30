@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -244,15 +245,15 @@ class Bet365Track:
         found = self.run(now)
         if not found["problem"]:
             self.rest_until = None
-        return {"calls": found["calls"], "read": found["read"], "problems": int(bool(found["problem"])), **{k: v for k, v in found.items() if k.startswith(("standing_", "goal_"))}}
+        return {"calls": found["calls"], "read": found["read"], "problems": int(bool(found["problem"])), **{k: v for k, v in found.items() if k.startswith(("standing_", "goal_", "asian_"))}}
 
 
 def follow_bet365(database: Any, keys: list[str], now: datetime) -> dict[str, Any]:
-    """bet365 is read, and the bets on lines that stood still and on goals are placed on what came. Those can never stop the reading."""
+    """bet365 is read, and the bets on lines that stood still, on goals and on Asian corners are placed on what came. Those can never stop the reading."""
     found = bet365_track.track(database, keys, now, bet365_track.NEAR_KICKOFF)
     if not found["read"]:
         return found
-    for name, place in (("standing", standing_lines.place), ("goal", goal_bets.place)):
+    for name, place in (("standing", standing_lines.place), ("goal", goal_bets.place), ("asian", partial(goal_bets.place, kind=goal_bets.CORNERS))):
         try:
             found[f"{name}_bets"] = sum(bool(r["bet"]) for r in place(database, utc_now(), write=True))
         except Exception:

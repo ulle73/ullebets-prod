@@ -217,7 +217,7 @@ def main() -> None:
                       "corner_leagues": {name: settle_bet365(Aside(db), now, dry_run=args.dry_run, source=source, target=target, last_minutes=LAST_ASIDE) for name, source, target in (
                           ("disagreement", DISAGREEMENT_TIPS, DISAGREEMENT_RESULTS), ("pinnacle", PINNACLE_TIPS, PINNACLE_RESULTS))},
                       "style_leagues": settle_bet365(style_leagues.Aside(db), now, dry_run=args.dry_run, source=STYLE_TIPS, target=STYLE_RESULTS, last_minutes=LAST_ASIDE),
-                      "goals": goal_bets.settle(db, now, dry_run=args.dry_run),
+                      **{name: goal_bets.settle(db, now, dry_run=args.dry_run, kind=kind) for name, kind in goal_bets.KINDS.items()},
                       "comparison": settle_comparison(db, now, dry_run=args.dry_run)}))
 
 

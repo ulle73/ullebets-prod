@@ -118,9 +118,9 @@ def test_the_watch_goes_on_when_a_bet_cannot_be_placed(monkeypatch):
     monkeypatch.setattr(watch.standing_lines, "place", lambda *a, **k: [dict(bet={"odds": 2.})])
     monkeypatch.setattr(watch.goal_bets, "place", lambda *a, **k: [])
     run = watch.Bet365Track(run=lambda at: watch.follow_bet365({}, [], at), now=lambda: NOW)
-    assert run(NOW) == dict(calls=1, read=1, problems=0, standing_bets=1, goal_bets=0)
+    assert run(NOW) == dict(calls=1, read=1, problems=0, standing_bets=1, goal_bets=0, asian_bets=0)
     monkeypatch.setattr(watch.standing_lines, "place", lambda *a, **k: 1 / 0)
-    assert run(NOW) == dict(calls=1, read=1, problems=0, standing_errors=1, goal_bets=0)
+    assert run(NOW) == dict(calls=1, read=1, problems=0, standing_errors=1, goal_bets=0, asian_bets=0)
 
 
 def graded(stage="1d"):
