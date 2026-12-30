@@ -25,7 +25,7 @@ import { StyleBets } from '../components/StyleBets';
 import { useNewSince } from '../data/last-visit';
 import { useBet365Bets, useCountBets } from '../data/queries';
 import {
-  before, betTitle, bookNames, books, byBook, count, dayName, groupBy, matchName, odds, percent, spanNames, spans, stageNames, stages, statNames, units, upcoming, when,
+  before, betTitle, bookNames, books, byBook, closeSide, count, dayName, groupBy, matchName, odds, percent, spanNames, spans, stageNames, stages, statNames, units, upcoming, when,
   type Bet365Response, type Bookmaker, type CountBet, type CountBetsResponse, type CountStage, type CountStat, type OddsSpan,
 } from '../domain/count-bets';
 import { matchDetailPath } from '../domain/match-route';
@@ -74,9 +74,19 @@ function MatchDays({ bets, since, both, silent }: { bets: CountBet[]; since: num
   );
 }
 
+/** The last odds, coloured by which way they went after our bet. */
+function LastOdds({ bet }: { bet: CountBet }) {
+  const last = bet.closingMoved?.odds ?? bet.closingOdds;
+  if (!last) return <>—</>;
+  const gain = bet.odds / last - 1;
+  return <span className={`close-${closeSide(gain)}`}>{odds(last)} <small>{percent(gain)}{bet.closingMoved && ' omräknat'}</small></span>;
+}
+
 function BetTable({ bets }: { bets: CountBet[] }) {
   const early = bets.some((bet) => bet.stage !== 'last');
   return (
+    <>
+    {early && <p className="bets-trained">Sista oddset: <span className="close-better">grönt</span> = vi fick bättre odds, <span className="close-worse">rött</span> = vi fick sämre, <span className="close-near">gult</span> = typ samma (högst 3 % skillnad), <span className="close-same">vitt</span> = exakt lika.{bets.some((bet) => bet.closingMoved) && ' Omräknade odds räknas inte med i summan.'}</p>}
     <div className="bet-table bet-table--stack">
       <table>
         <thead><tr><th>Spel</th><th>När</th><th>Odds</th>{early && <th>Sista oddset</th>}<th>Vi trodde</th><th>Det blev</th><th>Vår EV</th><th>Resultat</th></tr></thead>
@@ -86,7 +96,7 @@ function BetTable({ bets }: { bets: CountBet[] }) {
               <th scope="row"><Link to={matchDetailPath(bet.matchKey)}>{betTitle(bet)}</Link><span>{matchName(bet)} · {when(bet.startTime)}</span></th>
               <td data-label="När">{before(bet.minutesBefore)}</td>
               <td data-label="Odds"><BetOdds bet={bet} /></td>
-              {early && <td data-label="Sista oddset" className={bet.closingOdds && bet.odds > bet.closingOdds ? 'is-won' : undefined}>{bet.closingMoved ? <span>{odds(bet.closingMoved.odds)} <small>omräknat</small></span> : bet.closingOdds ? odds(bet.closingOdds) : '—'}</td>}
+              {early && <td data-label="Sista oddset"><LastOdds bet={bet} /></td>}
               <td data-label="Vi trodde">{count(bet.expected)}</td><td data-label="Det blev">{bet.actual}</td><td data-label="Vår EV"><span>{percent(bet.ev)} <StrengthLabel bet={bet} /></span></td>
               <td data-label="Resultat" className={bet.status === 'won' ? 'is-won' : 'is-lost'}>{units(bet.profit)}</td>
             </tr>
@@ -94,6 +104,7 @@ function BetTable({ bets }: { bets: CountBet[] }) {
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -114,7 +125,7 @@ function BookFigures({ data, stage, once = false }: { data: BookAnswer; stage: C
 function SettledBets({ data }: { data: BookAnswer }) {
   // The four newest matches in full, everything in the table.
   const latest = groupBy(data.bets, (bet) => bet.matchKey).slice(0, 4);
-  const curve = 'curve' in data ? data.curve : [];
+  const curve = data.curve ?? [];
   if (!data.bets.length) return <StateNotice state="empty" title="Inga rättade spel än" detail="Spelen rättas några timmar efter matchen." />;
   return (
     <>

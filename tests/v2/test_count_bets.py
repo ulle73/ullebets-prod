@@ -355,3 +355,12 @@ def test_closing_watch_places_bets_only_after_a_capture(monkeypatch, tmp_path):
     assert watch_closing_window.place_count_bets(repo_root=tmp_path, capture_summary={"market_snapshots": 0}) == {"status": "skipped"}
     assert watch_closing_window.place_count_bets(repo_root=tmp_path, capture_summary={"market_snapshots": 3}) == {"bets": 1}
     assert len(calls) == 1 and calls[0][-2:] == ["--match-key", "m"]
+
+
+def test_the_last_odds_are_split_into_better_about_the_same_equal_and_worse():
+    from ullebets_v2.read_api.count_bets import _curve
+    rows = [dict(id=str(i), matchKey=str(i), startTime=f"2026-12-{i + 1:02}", status="won", profit=1., ev=.1, odds=2.5, closingOdds=last) for i, last in enumerate((2., 2.55, 2.45, 2.5, 2.75, None))]
+    said = _summary(rows)
+    assert said["closeSplit"] == {"better": 1, "near": 2, "same": 1, "worse": 1} and said["closed"] == 5 and said["beatClose"] == 2
+    running = [p["closing"] for p in _curve(rows)]
+    assert running[0] == .25 and running[-1] == running[-2] == pytest.approx(said["closeGain"] * 5, abs=.01)  # one without last odds adds nothing

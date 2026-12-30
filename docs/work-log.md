@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - How our odds stood against the last ones, in colour and added up
+
+Status: `PARTIAL`. Built, tested and looked at with real bets on this computer. Not published.
+
+Objective: the owner asked for a running sum of how much we beat the last odds, how many went the wrong way, red when we did not beat them, white when equal and yellow for about the same.
+
+- Spel, Rättade: the last odds are green when ours were better, red when worse, white when equal, and yellow when the two differ by at most 3 percent. The difference in percent stands under the odds, so the colour is not alone in saying it. The same words and colours stand on the bet cards.
+- Why 3 percent: it is one or two steps in Unibet's own list of odds (2.50, 2.55, 2.60). In 78 graded bets there was a natural gap there: none between -2.8 and -4.6, and none between +2.6 and +3.8 percent. It is a choice for the eye only. No verdict and no bet uses it.
+- The tile "Slog sista oddset" counts better, about the same, equal and worse, and shows the sum. `closeSplit` in every summary of the read API, so the other models' pages show it too. "Slog" still means any better odds at all.
+- The result curve has a third line, "Mot sista oddset". The bookmaker's fee is not taken out of it, and the page says so. The answer for bet365 now has a curve as well.
+- Seen on real bets 2026-12-30 00:00 UTC, model 218, one bet a row: Unibet 9 better, 2 about the same, 3 equal, 2 worse, together +1.08 u over 16. bet365 6 better, 4 equal, 0 worse, together +0.62 u over 10. Far too few to say anything, and the fee is still in it.
+- Tests: 1,378 Python tests and 313 page tests pass, and types, lint and build pass. FAILED first and corrected: two page tests that looked for the old text.
+- The weekly copy: the corrected version was run once by the task scheduler. Whole, 67 collections, 1,006,967 documents, 591 MB, 8 minutes. It replaced the one from earlier the same day only when it had been checked.
+- Next: publish with the owner's yes.
+
 ### 2026-12-30 - bet365 is read when the goal odds move, and a copy of the database every week
 
 Status: `PARTIAL`. Published as `991d5a8` with the owner's yes 2026-12-29 23:47 UTC. Live 23:49 UTC: the start page and the addresses for bets answer, and the data alarm is ok and knows the weekly copy. The first scheduled copy is whole: 67 collections, 1,006,962 documents, 591 MB, nothing wrong when read back, 9 minutes. That the watch reads bet365 by itself is `UNPROVEN` until the job has run with it.
@@ -34,7 +49,7 @@ Objective: the owner said yes to all five next steps: compare ten odds with the 
 - How old the odds are: on 233 answers from bet365 in four days the source had renewed the odds 3 to 7 minutes before we read them (median), at most 54. Of 45 lines read again after 15 hours in five matches, 17 had moved. So the source is not standing still as a whole. That it shows what the app shows is `UNPROVEN` until the owner has compared.
 - Earlier bets: nothing changed. The measurement has followed five matches in three leagues, all of which already had odds 56 to 106 hours before kickoff. An answer is expected around 5 January.
 - Tests: 1,377 Python tests pass, 10 of them new. No page was changed, so the page tests were not run again.
-- Remaining: the first run of the watch in the job, one more copy with the corrected code (started 2026-12-29 23:47 UTC), and the owner's comparison with the app.
+- Remaining: the first run of the watch in the job, and the owner's comparison with the app.
 - Next: when the comparison is done, decide whether the model for standing lines can be trusted at all.
 
 ### 2026-12-30 - A paper model of its own for Scottish Premiership and Primeira Liga

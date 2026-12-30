@@ -22,7 +22,19 @@ export type Strength = 'safe' | 'weak';
 export const strengthNames: Record<Strength, string> = { safe: 'Säkrare', weak: 'Svagt' };
 export const strengthOf = (bet: Pick<CountBet, 'safeEv'>): Strength | null => (bet.safeEv == null ? null : bet.safeEv > 0 ? 'safe' : 'weak');
 
+/** How the odds we took stood against the last ones before kickoff. near: the two differ by at most NEAR_CLOSE, which is one or two steps in the bookmaker's own list of odds. */
+export type CloseSide = 'better' | 'near' | 'same' | 'worse';
+export const closeSides: CloseSide[] = ['better', 'near', 'same', 'worse'];
+export const closeNames: Record<CloseSide, string> = { better: 'bättre', near: 'typ samma', same: 'lika', worse: 'sämre' };
+/** The same as in read_api/count_bets.py. */
+export const NEAR_CLOSE = 0.03;
+export function closeSide(gain: number): CloseSide {
+  if (gain === 0) return 'same';
+  return Math.abs(gain) <= NEAR_CLOSE ? 'near' : gain > 0 ? 'better' : 'worse';
+}
+
 export interface CountSummary {
+  closeSplit?: Record<CloseSide, number>;
   closed: number; beatClose: number; closeGain: number | null;
   bets: number; settled: number; won: number; expectedEv: number | null; roi: number | null; profit: number | null; low: number | null; high: number | null;
 }
@@ -57,12 +69,12 @@ export interface CountBetsResponse {
   comparison: CountComparison; proof?: CountProof | null; strength?: Record<Strength, CountSummary>;
   closing: { stats: ClosingStat[]; tips: ClosingTip[] };
   generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number };
-  curve: { at: string; profit: number; expected: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
+  curve: { at: string; profit: number; expected: number; /** How much more our odds have paid than the last ones, added up. */ closing?: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
 }
 
 /** Paper bets at bet365, over and under. They have an answer of their own and are never added to those at Unibet. */
 export interface Bet365Response {
-  generatedAt: string; summary: CountSummary; sides: Record<CountBet['side'], CountSummary>; counts: { pending: number; settled: number }; bets: CountBet[]; hasMore: boolean;
+  generatedAt: string; summary: CountSummary; sides: Record<CountBet['side'], CountSummary>; curve?: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: CountBet[]; hasMore: boolean;
 }
 
 /** One side of a line at both bookmakers. best is missing when only one of them sells it, or both pay the same. */

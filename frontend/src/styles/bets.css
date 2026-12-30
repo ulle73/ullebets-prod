@@ -1,5 +1,9 @@
 .app-shell--wide { grid-template-columns:minmax(0,1fr); }
-.bets-page, .match-bets { --chart-ours:#109ba8; --chart-market:#b5852a; }
+.bets-page, .match-bets { --chart-ours:#109ba8; --chart-market:#b5852a; --chart-closing:#a08cf0; }
+.close-better { color:var(--color-over); }
+.close-near { color:#f0c04a; }
+.close-same { color:var(--color-text); }
+.close-worse { color:#ff8a93; }
 .bets-page { width:100%; max-width:1180px; margin:0 auto; gap:18px; }
 .bets-header h1 { margin:0; font-size:28px; letter-spacing:-.03em; }
 .bets-header p, .bets-trained, .bets-explain { margin:6px 0 0; max-width:720px; color:var(--color-text-secondary); font-size:14px; line-height:1.55; }
@@ -95,6 +99,9 @@ a.bet-match__head:hover { background:#1a2b3d; }
 .result-curve__path { stroke-width:2; stroke-linejoin:round; }
 .result-curve__path--profit { stroke:var(--chart-ours); }
 .result-curve__path--expected { stroke:var(--chart-market); }
+.result-curve__path--closing { stroke:var(--chart-closing); }
+.result-curve__key--closing::before { background:var(--chart-closing); }
+.result-curve__note { margin:0; font-size:12px; line-height:1.5; color:var(--color-text-secondary); }
 .result-curve__label { position:absolute; left:0; transform:translateY(-120%); font-size:12px; color:var(--color-text-secondary); }
 .bet-badge { flex:0 0 auto; padding:5px 10px; border-radius:999px; background:rgba(255,255,255,.06); color:var(--color-text-secondary); font-size:12px; font-weight:700; white-space:nowrap; }
 .bet-badge--played { background:rgba(32,184,196,.16); color:var(--color-brand); }
@@ -117,6 +124,15 @@ a.bet-match__head:hover { background:#1a2b3d; }
 .bet-table thead th { color:var(--color-text-secondary); font-size:12px; font-weight:600; }
 .bet-table tbody tr { border-top:1px solid var(--color-border); }
 .bet-table tbody th span { display:block; margin-top:3px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
+.bet-table td > [class^='close-'] { font-weight:700; }
+.bet-table td > [class^='close-'] small { display:block; margin-top:2px; font-size:12px; font-weight:400; opacity:.85; }
+.close-split { display:grid; gap:6px; margin-top:4px; }
+.close-split__bar { display:flex; gap:2px; height:6px; }
+.close-split__bar span { flex-basis:0; border-radius:3px; background:#e8edf2; }
+.close-split__bar .is-better { background:var(--color-over); }
+.close-split__bar .is-near { background:#f0c04a; }
+.close-split__bar .is-worse { background:#ef5c68; }
+.close-split__counts { display:flex; flex-wrap:wrap; gap:2px 10px; font-weight:600; }
 .bet-table .is-won { color:var(--color-over); font-weight:700; }
 .bet-table .is-lost { color:#ff8a93; font-weight:700; }
 .model-share { margin:0; padding:12px 14px; border-top:1px solid var(--color-border); color:var(--color-text-secondary); font-size:12px; line-height:1.5; }

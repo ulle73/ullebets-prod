@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE
-from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _iso, _summary, is_safe
+from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, is_safe
 from ullebets_v2.storage.collections import BET365_RESULTS, BET365_TIPS, FIXTURES_CANONICAL
 
 SIDES = ("over", "under")
@@ -31,4 +31,4 @@ def read_bet365_bets(database: Any, *, stat: str | None = None, match_key: str |
         fixture = fixtures.get(bet["matchKey"], {})
         bet.update(homeTeamKey=fixture.get("home_team_key"), awayTeamKey=fixture.get("away_team_key"), leagueName=fixture.get("league_name"))
     return {"generatedAt": _iso(now), "summary": _summary(bets), "sides": {side: _summary([b for b in bets if b["side"] == side]) for side in SIDES},
-            "counts": {"pending": len(pending), "settled": len(settled)}, "bets": shown, "hasMore": len(rows) > limit}
+            "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "bets": shown, "hasMore": len(rows) > limit}

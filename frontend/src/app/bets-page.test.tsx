@@ -53,8 +53,22 @@ describe('bets page', () => {
   it('shows whether a bet on the first price beat the last one', async () => {
     const bet: CountBet = { ...won, stage: 'first', window: '3d', minutesBefore: 5000, closingOdds: 1.72 };
     renderApp('/spel?visa=rattade', { '/api/v1/bets': body({ bets: [bet], counts: { pending: 0, settled: 1 }, summary: { ...summary, settled: 1, won: 1, closed: 1, beatClose: 1, closeGain: 0.081 } }) });
-    expect(await screen.findByText('Vi slog sista oddset: 1,86 mot 1,72.')).toBeInTheDocument();
+    expect((await screen.findByText('Vi slog sista oddset')).parentElement).toHaveTextContent('Vi slog sista oddset: 1,86 mot 1,72.');
     expect(screen.getByText('Vårt odds var +8,1 % mot det sista')).toBeInTheDocument();
+  });
+
+  it('colours the last odds by which way they went, with yellow for about the same, and counts them', async () => {
+    const early: CountBet = { ...won, stage: 'first', window: '3d', minutesBefore: 5000, odds: 2.5 };
+    const bets = [2.06, 2.55, 2.5, 2.75, null].map((closingOdds, i) => ({ ...early, id: `b${i}`, matchKey: `m${i}`, closingOdds }));
+    const curve = [0.21, 0.19, 0.19, 0.1, 0.1].map((value, i) => ({ at: `2026-12-2${i}T15:00:00Z`, profit: i, expected: 0.1 * i, closing: value }));
+    renderApp('/spel?visa=rattade', { '/api/v1/bets': body({ bets, curve, counts: { pending: 0, settled: 5 }, summary: { ...summary, settled: 5, won: 5, closed: 4, beatClose: 1, closeGain: 0.025, closeSplit: { better: 1, near: 1, same: 1, worse: 1 } } }) });
+    const table = within((await screen.findAllByRole('table')).find((t) => t.querySelector('[data-label="Sista oddset"]'))!);
+    const cells = table.getAllByRole('row').slice(1).map((row) => row.querySelector('[data-label="Sista oddset"]')!);
+    expect(cells.map((cell) => [cell.textContent, cell.firstElementChild?.className ?? null])).toEqual([
+      ['2,06 +21,4 %', 'close-better'], ['2,55 −2,0 %', 'close-near'], ['2,50 0,0 %', 'close-same'], ['2,75 −9,1 %', 'close-worse'], ['—', null]]);
+    const tile = screen.getAllByText('Slog sista oddset')[0]!.closest('article')!;
+    for (const text of ['1 av 4', '1 bättre', '1 typ samma', '1 lika', '1 sämre', 'Ihop +0,10 u · +2,5 % i snitt']) expect(within(tile).getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Mot sista oddset \+0,10 u/ })).toBeInTheDocument();
   });
 
   it('lists the same match at every time it was played', async () => {

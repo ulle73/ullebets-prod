@@ -17,6 +17,7 @@ STATS = ("totalShots", "shotsOnGoal", "cornerKicks")
 MAX_LIMIT = 200
 MIN_INTERVAL = 30
 MAX_POINTS = 120
+NEAR_CLOSE = .03  # the same as in frontend/src/domain/count-bets.ts
 MAX_CLOSING = 100
 
 
@@ -116,6 +117,12 @@ def _spread(settled, average):
     return 1.96 * sqrt(n / (n - 1) * sum(x * x for x in matches.values())) / len(settled) if n >= MIN_INTERVAL else None
 
 
+def _close_split(gains):
+    """How our odds stood against the last ones. Within NEAR_CLOSE is one or two steps in the bookmaker's own list of odds, so it says little either way."""
+    return {"better": sum(x > NEAR_CLOSE for x in gains), "near": sum(x != 0 and abs(x) <= NEAR_CLOSE for x in gains),
+            "same": sum(x == 0 for x in gains), "worse": sum(x < -NEAR_CLOSE for x in gains)}
+
+
 def _summary(bets):
     settled = [b for b in bets if b["profit"] is not None]
     profits = [b["profit"] for b in settled]
@@ -123,7 +130,7 @@ def _summary(bets):
     spread = _spread(settled, average) if profits else None
     closed = [b["odds"] / b["closingOdds"] - 1 for b in settled if b["closingOdds"]]
     return {
-        "closed": len(closed), "beatClose": sum(x > 0 for x in closed), "closeGain": mean(closed) if closed else None,
+        "closed": len(closed), "beatClose": sum(x > 0 for x in closed), "closeGain": mean(closed) if closed else None, "closeSplit": _close_split(closed),
         "bets": len(bets), "settled": len(settled), "won": sum(b["status"] == "won" for b in settled),
         "expectedEv": mean(b["ev"] for b in settled) if settled else None, "roi": average, "profit": sum(profits) if profits else None,
         "low": average - spread if spread is not None else None, "high": average + spread if spread is not None else None,
@@ -131,11 +138,12 @@ def _summary(bets):
 
 
 def _curve(settled):
-    """Running result and running expected value in units, oldest bet first."""
-    points, profit, expected = [], 0.0, 0.0
+    """Running result, running expected value and how much more our odds paid than the last ones, in units, oldest bet first. A bet without last odds adds nothing to the third."""
+    points, profit, expected, closing = [], 0.0, 0.0, 0.0
     for bet in sorted(settled, key=lambda b: (b["startTime"], b["id"])):
         profit, expected = profit + bet["profit"], expected + bet["ev"]
-        points.append({"at": bet["startTime"], "profit": round(profit, 2), "expected": round(expected, 2)})
+        closing += bet["odds"] / bet["closingOdds"] - 1 if bet["closingOdds"] else 0
+        points.append({"at": bet["startTime"], "profit": round(profit, 2), "expected": round(expected, 2), "closing": round(closing, 2)})
     step = -(-len(points) // MAX_POINTS) or 1
     return points[::-step][::-1]
 
