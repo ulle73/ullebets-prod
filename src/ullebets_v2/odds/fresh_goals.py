@@ -1,4 +1,5 @@
-"""Reads bet365 and Pinnacle from OddsPapi's own address for the coming matches of five leagues at a time, and places the bets of ev_model/fresh_goals_model.py.
+"""Reads bet365 and Pinnacle from OddsPapi's own address for the coming matches of five leagues at a time, and places the bets of ev_model/fresh_goals_model.py
+and fresh_corners_model.py.
 
 One call holds one bookmaker and at most TOGETHER leagues, so a reading is two calls. The free plan has 250. Written on 30 December 2026:
   which    the leagues with most matches SOON before kickoff that have not been read for AGAIN, and only when they have ENOUGH such matches together. Chosen for the
@@ -6,7 +7,7 @@ One call holds one bookmaker and at most TOGETHER leagues, so a reading is two c
            then too. Every match of a league that is read is compared, up to three days ahead. Teams, odds, bets and results play no part
   calls    /account says how many are spent and costs none. What is left is spread over the days until the plan's next month, at most BURST times an even share in
            a day since matches come at weekends. Whether the plan really is renewed each month is not known: if not, the reading stops with KEPT calls left
-  stored   the goals and corner lines of both as they came, not the rest of the answer, which is 14 MB. No model reads the corners
+  stored   the goals and corner lines of both as they came, not the rest of the answer, which is 14 MB. The corners never decide what is read
 The key goes in the address, so an address is never stored or shown.
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ from ullebets_v2.ev_model.count_bet_rules import window
 from ullebets_v2.odds import goal_bets
 from ullebets_v2.odds.book_comparison import utc
 from ullebets_v2.odds.other_books import LEAGUES, NOT_PLAYED, Answer, fetch
-from ullebets_v2.storage.collections import CORNER_MATCHES, FIXTURES_CANONICAL, FRESH_GOAL_TIPS, OTHER_BOOK_LINKS, RAW_OTHER_BOOKS
+from ullebets_v2.storage.collections import CORNER_MATCHES, FIXTURES_CANONICAL, OTHER_BOOK_LINKS, RAW_OTHER_BOOKS
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
 SOURCE, KIND, HOST = "oddspapi_own", "fresh_goals", "https://api.oddspapi.io/v4"
@@ -103,12 +104,12 @@ def trimmed(answer: list[dict], book: str) -> list[dict]:
     return out
 
 
-def lines(row: dict) -> dict:
-    """line -> side -> odds and when they last changed, for the goals of both teams."""
+def lines(row: dict, wanted: str, scopes: tuple[str, ...]) -> dict:
+    """(scope, line) -> side -> odds and when they last changed, for goals or corners."""
     out: dict = {}
     for stat, scope, line, side, odds, changed in row["prices"]:
-        if (stat, scope) == ("goals", "all"):
-            out.setdefault(line, {})[side] = dict(odds=odds, changed=datetime.fromisoformat(changed) if changed else None)
+        if stat == wanted and scope in scopes:
+            out.setdefault((scope, line), {})[side] = dict(odds=odds, changed=datetime.fromisoformat(changed) if changed else None)
     return out
 
 
@@ -159,29 +160,38 @@ def read(db, key: str, leagues: list[str], *, transport, clock, sleep=time.sleep
     return stored, found, None
 
 
-def place(db, matches: dict, found: dict, now: datetime) -> list[dict]:
-    """The first bet on each match, and once that a match was compared without one."""
-    pairs, done = paired({book: rows for book, (_, rows) in found.items()}, matches), set()
+def place(db, matches: dict, found: dict, now: datetime, kind: goal_bets.Kind = goal_bets.FRESH) -> list[dict]:
+    """The first bet on each part of each match, and once that a match was compared without one. The goals have one part."""
+    rules, pairs, done = kind.rules, paired({book: rows for book, (_, rows) in found.items()}, matches), {}
     if pairs:
-        done = {r["_id"] for r in db[FRESH_GOAL_TIPS].find({"match_key": {"$in": sorted(pairs)}}, {"_id": 1})}
+        for r in db[kind.tips].find({"match_key": {"$in": sorted(pairs)}}, {"_id": 1, "match_key": 1}):
+            done.setdefault(r["match_key"], set()).add(r["_id"])
     out = []
     for key, books in sorted(pairs.items()):
-        m, name = matches[key], f"{fm.VERSION}:{key}"
-        at = found[gm.BOOK][0]
-        if name in done or not fm.LATEST <= m["start_time"] - at <= fm.EARLIEST:
+        m, name, at = matches[key], f"{rules.VERSION}:{key}", found[gm.BOOK][0]
+        if not rules.LATEST <= m["start_time"] - at <= rules.EARLIEST:
             continue
-        options = fm.compared(lines(books[gm.BOOK]), lines(books[gm.JUDGE]), at, found[gm.JUDGE][0])
+        options = rules.compared(*(lines(books[book], rules.STAT, rules.PARTS) for book in (gm.BOOK, gm.JUDGE)), at, found[gm.JUDGE][0])
         if not options:
             continue
-        bets = gm.options(options)
-        name, version = (name, fm.VERSION) if bets else (f"{name}:seen", f"{fm.VERSION}_seen")
-        if name in done:
-            continue
+        parts = {part: [o for o in gm.options(options) if o["scope"] == part] for part in rules.PARTS}
+        bets = {name if len(rules.PARTS) == 1 else f"{name}:{part}": chosen for part, chosen in parts.items() if chosen}
+        if not bets and key not in done:
+            bets = {f"{name}:seen": []}
         number = books[gm.JUDGE]["number"]
-        out.append(dict(_id=name, version=version, match_key=key, stat_key=fm.STAT, stage=window((m["start_time"] - at).total_seconds() / 60), observed_at=at, created_at=now, match_start_time=m["start_time"],
-                        bet365_id=books[gm.BOOK]["number"], pinnacle_id=int(number) if number.isdigit() else None, fixture_id=books[gm.BOOK]["fixture"], **{field: m.get(field) for field in MATCH},
-                        compared=len(options), options=bets, bet=bets[0] if bets else None))
+        out += [dict(_id=_id, version=rules.VERSION if chosen else f"{rules.VERSION}_seen", match_key=key, stat_key=rules.STAT, stage=window((m["start_time"] - at).total_seconds() / 60), observed_at=at, created_at=now,
+                     match_start_time=m["start_time"], bet365_id=books[gm.BOOK]["number"], pinnacle_id=int(number) if number.isdigit() else None, fixture_id=books[gm.BOOK]["fixture"], **{field: m.get(field) for field in MATCH},
+                     compared=len(options), options=chosen, bet=chosen[0] if chosen else None) for _id, chosen in bets.items() if _id not in done.get(key, ())]
     return out
+
+
+def _insert(db, table: str, rows: list[dict]) -> None:
+    if rows:
+        try:
+            db[table].insert_many(rows, ordered=False)
+        except BulkWriteError as error:  # another run may have stored the same bet first. That one stands.
+            if any(e["code"] != 11000 for e in error.details["writeErrors"]):
+                raise
 
 
 def run(db, key: str | None, now: datetime, *, write: bool, transport=fetch, clock=lambda: datetime.now(UTC), sleep=time.sleep) -> tuple[dict, list[dict]]:
@@ -192,7 +202,7 @@ def run(db, key: str | None, now: datetime, *, write: bool, transport=fetch, clo
         last |= {k: utc(r["fetched_at"]) for k in r.get("matches") or []}
     matches = linked(db, now)
     leagues = due(matches, last, now)
-    report = dict(matches=len(matches), leagues=leagues, calls=0, left_today=None, compared=0, bets=0, problem=None)
+    report = dict(matches=len(matches), leagues=leagues, calls=0, left_today=None, compared=0, bets=0, corner_matches=0, corner_bets=0, problem=None)
     if not leagues:
         return report, []
     if not key:
@@ -209,12 +219,11 @@ def run(db, key: str | None, now: datetime, *, write: bool, transport=fetch, clo
     report |= dict(calls=len(stored), problem=problem)
     if write:
         db[RAW_OTHER_BOOKS].insert_many([{**r, "matches": asked} for r in stored])
-    rows = place(db, matches, found, clock()) if found else []
-    report |= dict(compared=len(rows), bets=sum(bool(r["bet"]) for r in rows))
-    if write and rows:
-        try:
-            db[FRESH_GOAL_TIPS].insert_many(rows, ordered=False)
-        except BulkWriteError as error:  # another run may have stored the same bet first. That one stands.
-            if any(e["code"] != 11000 for e in error.details["writeErrors"]):
-                raise
-    return report, rows
+    placed, out = clock(), []
+    for kind, matches_compared, bets in ((goal_bets.FRESH, "compared", "bets"), (goal_bets.FRESH_CORNERS, "corner_matches", "corner_bets")):  # goals are stored before the corners are looked at
+        rows = place(db, matches, found, placed, kind) if found else []
+        report |= {matches_compared: len({r["match_key"] for r in rows}), bets: sum(bool(r["bet"]) for r in rows)}
+        if write:
+            _insert(db, kind.tips, rows)
+        out += rows
+    return report, out

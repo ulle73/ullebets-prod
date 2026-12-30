@@ -44,7 +44,7 @@ function GoalRow({ bet }: { bet: GoalBet }) {
   );
 }
 
-const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh', { title: string; sold: string; table: string; total: string; team: string; test: string; rule?: string }> = {
+const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts', { title: string; sold: string; table: string; total: string; team: string; test: string; rule?: string }> = {
   goals: {
     title: 'Mål på bet365', sold: 'mål, handikapp och vinnare', table: 'Resultat för varje typ av målspel', total: 'Båda lagens mål', team: 'Ett lags mål',
     test: 'Testet innan vi byggde modellen pekade mot nej: bet365:s målodds var ungefär 7 % för låga i snitt, och bara ett av tio spel höll när Pinnacle lästes både före och efter. Oddsen vi läser från bet365 är dessutom ofta gamla nära avspark, så spelen ser bättre ut än de är. ”Mål med färska odds” läser dem från ett annat håll.',
@@ -62,6 +62,11 @@ const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh', { title:
     title: 'Alla hörnlinor', sold: 'alla vanliga hörnlinor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
     test: 'I testet innan vi byggde modellen gav 630 spel på bet365:s gamla linor +4,6 %, men felmarginalen var lika stor. Pinnacle visste mer om hörnor än bet365. Att spelen ger vinst är inte bevisat.',
   },
+  parts: {
+    title: 'Flera hörnspel', sold: 'hörnor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
+    rule: 'Betalar bet365 minst 2 % mer än spelet är värt enligt Pinnacle spelar modellen 1 enhet på papper. Den kan ta ett spel på matchens hörnor, ett på hemmalagets och ett på bortalagets, alltså högst tre per match. Båda bolagen läses samtidigt, från tre dygn till en timme före avspark. Vi har bara ett visst antal läsningar i månaden, så alla matcher kommer inte med. ”Slog sista oddset” saknas för många spel på ett lags hörnor.',
+    test: 'I testet på 2 579 gamla matcher gav de extra spelen +3,4 %, men felmarginalen var 4,5 procentenheter åt varje håll. Resultatet svängde mer mellan månaderna än slumpen brukar ge, och vi vet inte varför. Spel i samma match vinner och förlorar ofta ihop. Många av spelen är desamma som i ”Alla hörnlinor”, så två plusresultat är inte två bevis. Att spelen ger vinst är inte bevisat.',
+  },
   adaptive: {
     title: 'Självjusterande', sold: 'alla vanliga hörnlinor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
     rule: 'Modellen lär sig av varje match hur mycket den ska lita på Pinnacle och hur mycket på bet365. Den tittar på åt vilket håll Pinnacles odds rör sig före avspark, inte på vem som vann. Betalar bet365 minst 2 % mer än modellen tycker är rätt spelar den på papper, högst ett spel per match. Insatsen är 1 enhet för varje 10 % spelet är värt, högst 3.',
@@ -69,7 +74,7 @@ const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh', { title:
   },
 };
 
-/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. The last one again with a judge that learns, and goals again with both bookmakers read at once. */
+/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. The last one again with a judge that learns, and goals again with both bookmakers read at once. parts: several corner bets a match from the same answers. */
 export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled: boolean }) {
   const text = texts[kind];
   const query = useGoalBets(kind, { stat: null, status: settled ? 'settled' : 'pending', limit: 200 });

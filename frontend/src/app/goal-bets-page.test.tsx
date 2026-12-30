@@ -80,6 +80,20 @@ describe('bets on goals at bet365', () => {
     expect(screen.getByText(/att spelen ger vinst är inte bevisat/)).toBeInTheDocument();
   });
 
+  it('shows several corner bets on the same match under one heading', async () => {
+    const corner = (scope: 'all' | 'home', line: number): GoalBet => ({ ...bet, id: `fresh_corners_v1:m1:${scope}`, stat: 'cornerKicks', scope, line });
+    renderApp('/spel?visa=flera-hornspel', { '/api/v1/bets/fresh-corners': data({ summary: { ...none, bets: 2 }, markets: { total: { ...none, bets: 1 }, team: { ...none, bets: 1 } }, counts: { pending: 2, settled: 0 }, bets: [corner('all', 9.5), corner('home', 4.5)] }) });
+    expect(await screen.findByRole('article', { name: 'Över 9,5 hörnor' })).toBeInTheDocument();
+    const bets = screen.getAllByRole('article', { name: /hörnor/ });
+    expect(bets).toHaveLength(2);
+    expect(bets[1]).toHaveTextContent('Arsenal');
+    expect(screen.getByRole('heading', { name: 'Flera hörnspel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Flera hörnspel' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/högst tre per match/)).toBeInTheDocument();
+    expect(screen.queryByText(/högst ett spel per match/)).not.toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Resultat för varje typ av hörnspel' })).toHaveTextContent('Ett lags hörnor');
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });

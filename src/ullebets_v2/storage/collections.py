@@ -67,6 +67,8 @@ ASIAN_CORNER_TIPS = "asian_corner_tips"
 ASIAN_CORNER_RESULTS = "asian_corner_results"
 FRESH_GOAL_TIPS = "fresh_goal_tips"
 FRESH_GOAL_RESULTS = "fresh_goal_results"
+FRESH_CORNER_TIPS = "fresh_corner_tips"
+FRESH_CORNER_RESULTS = "fresh_corner_results"
 ADAPTIVE_CORNER_TIPS = "adaptive_corner_tips"
 ADAPTIVE_CORNER_RESULTS = "adaptive_corner_results"
 ADAPTIVE_CORNER_LESSONS = "adaptive_corner_lessons"
@@ -170,6 +172,8 @@ CANONICAL_COLLECTION_NAMES = (
     ASIAN_CORNER_RESULTS,
     FRESH_GOAL_TIPS,
     FRESH_GOAL_RESULTS,
+    FRESH_CORNER_TIPS,
+    FRESH_CORNER_RESULTS,
     ADAPTIVE_CORNER_TIPS,
     ADAPTIVE_CORNER_RESULTS,
     ADAPTIVE_CORNER_LESSONS,

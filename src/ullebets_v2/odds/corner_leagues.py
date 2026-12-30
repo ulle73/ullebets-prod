@@ -32,7 +32,7 @@ from ullebets_v2.odds.other_books_format import from_bet365, from_pinnacle, team
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
     ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS,
-    CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, DISAGREEMENT_TIPS, GOAL_TIPS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
+    CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, DISAGREEMENT_TIPS, FRESH_CORNER_TIPS, FRESH_GOAL_TIPS, GOAL_TIPS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
 )
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, LINES_ONLY, support_documents
 
@@ -155,13 +155,16 @@ def read_pinnacle(db, now: datetime) -> int:
     return len(rows)
 
 
-def _bets(db, matches: list[dict]) -> list[dict]:
+LAST_ODDS = (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS, ADAPTIVE_CORNER_TIPS, FRESH_CORNER_TIPS)  # their last odds are read near kickoff
+
+
+def _bets(db, matches: list[dict], tables: tuple[str, ...] = (*LAST_ODDS, FRESH_GOAL_TIPS)) -> list[dict]:
     where = {"match_key": {"$in": [m["match_key"] for m in matches]}, "bet": {"$ne": None}}
-    return [t for name in (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS, ADAPTIVE_CORNER_TIPS) for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
+    return [t for name in tables for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
 
 
 def with_bets(db, matches: list[dict], book: str) -> set[str]:
-    return {t["match_key"] for t in _bets(db, matches) if t["bet"]["book"] == book}
+    return {t["match_key"] for t in _bets(db, matches, LAST_ODDS) if t["bet"]["book"] == book}
 
 
 def _ask(accounts: Accounts, match: dict, moment: str, kind: str) -> list[dict] | None:

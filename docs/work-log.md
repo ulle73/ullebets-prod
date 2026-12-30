@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - Paper model with up to three corner bets a match
+
+Status: `PARTIAL`. Built and tested in this branch. Not published, nothing written to the database.
+
+- Objective: the owner said yes to a model of its own after research test 394. `ev_model/fresh_corners_model.py`, `fresh_corners_v1`, "Flera hörnspel" on the site. One bet each on the corners of the match, the home team and the away team, at bet365 with Pinnacle as the judge. `corner_lines_v1` is unchanged, for comparison.
+- Why: in 394 the 598 extra bets gave +3.4 percent +- 4.5, and 0.90 +- 0.33 of the promised value came true. No profit is shown. The first half gave no answer and is not included.
+- Reading: the OddsPapi answers that `odds/fresh_goals.py` already reads for the goals, so no more calls there. Goal bets are stored before the corners are looked at. Last odds and results come from the ordinary sources, and near kickoff that can use some BetsAPI calls for matches where only this model has a bet.
+- Judged by the profit at 300 bets, with the match as the unit of the error. Topplistan has 18 models and the limit is 2.99 standard errors. Left out of the test of stakes there, since many bets are the same as in `corner_lines_v1`.
+- Found and fixed on the way, both in `fresh_goals_v1`: the bet alarm would have reported missing last odds after ten graded bets, though the model never has any. Matches in the leagues followed only for corners would not have got a result when only this model had a bet.
+- Real odds, one reading of five leagues (2 calls), nothing stored: 22 matches had corners at both bookmakers, 7 bets in 7 matches. Pinnacle had no corners yet for the 12 Championship matches. bet365 had 18 to 20 lines on the match and 8 to 14 a team, Pinnacle 2 to 3 and 1. The same reading gave no goal bet.
+- Tests: 1,489 backend tests and 323 frontend tests pass, types and lint clean. The page was looked at in 1280 and 375 pixels with those bets, two made-up bets and made-up results, no sideways scroll, no console errors.
+- Correction: the entry below said 1,503 backend tests. The published version `8389e47` has 1,477. No test has been removed.
+- `UNPROVEN`: a stored bet, a graded bet and any profit.
+- Next justified test: publish if the owner says yes, then look at the first reading by the job, expected from about 05:00 UTC on 1 January.
+
 ### 2026-12-30 - Paper model on goals with both bookmakers read at once
 
 Status: `PARTIAL`. Built, tested and published as `8389e47` with the owner's yes 2026-12-30. First live run 52849053129 (started by hand) succeeded: 39 matches followed, too few near kickoff to read, so no call was made and the key has not been used by the job yet. The page and `/api/v1/bets/fresh-goals` answer. `ODDSPAPI_KEY` was put in GitHub Actions as a secret first: without it the job fails as soon as there is something to read.
@@ -29,7 +44,7 @@ Status: `PARTIAL`. Built, tested and published as `8389e47` with the owner's yes
 - Reading, `odds/fresh_goals.py`: two calls for five leagues. Only when at least 8 matches start within 1 to 10 hours, again after three hours, and rationed by `/account`, which costs nothing. In a replay of August to December that gave about 20 bets a month from twenty leagues. That the free plan's 250 calls are renewed each month is `UNPROVEN`. If they are not, the reading stops with 10 left.
 - Judged first at 50 bets with Pinnacle's last odds, then at 100 and 300. bet365 is not read again near kickoff, so Topplistan measures this model by Pinnacle's last odds. Topplistan now has 17 models and the limit is 2.98 standard errors.
 - Real odds, nothing stored: 39 matches had numbers, a reading of five leagues compared 34 of them and gave no bet. Expected, since about 2 percent of matches give one. The first try failed: two calls in a row are refused with 429. It now waits 5 seconds and tries again after 15 and 30. Pinnacle had been read within three hours of kickoff for 52 of 52 matches in the last days.
-- Tests: 1,503 backend tests pass, 322 frontend tests, types and lint clean. Page looked at in 1280 and 375 pixels with two invented bets, no sideways scroll, no console errors.
+- Tests: 1,477 backend tests pass (first written as 1,503, corrected the same day), 322 frontend tests, types and lint clean. Page looked at in 1280 and 375 pixels with two invented bets, no sideways scroll, no console errors.
 - `UNPROVEN`: a real bet, a stored reading, a graded bet, and the eight leagues added on 30 December, which get their Pinnacle numbers from the ordinary answers when a match is near.
 - Next justified test: the first reading by the job itself, expected from about 05:00 UTC on 1 January. Then nothing until 50 bets.
 

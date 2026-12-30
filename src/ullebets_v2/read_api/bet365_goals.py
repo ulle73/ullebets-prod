@@ -1,4 +1,4 @@
-"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py, corner_lines_model.py and adaptive_corners_model.py. Never added to the bets of 218."""
+"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py, corner_lines_model.py, adaptive_corners_model.py, fresh_goals_model.py and fresh_corners_model.py. Never added to the bets of 218."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -8,7 +8,7 @@ from typing import Any
 from ullebets_v2.ev_model import adaptive_corners_model, fresh_goals_model
 from ullebets_v2.ev_model.goals_model import NEEDED
 from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, _utc
-from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS
+from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
 MARKETS = {"total": ("all",), "team": ("home", "away"), "handicap": ("handicap",), "result": ("result",)}
@@ -61,6 +61,11 @@ def read_asian_corners(database: Any, *, stat: str | None = None, status: str | 
 
 def read_corner_lines(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
     return _read(database, CORNER_LINE_TIPS, CORNER_LINE_RESULTS, LINE_MARKETS, status, limit, now)
+
+
+def read_fresh_corners(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+    """Up to three bets a match. The match is the unit of the error in the summary."""
+    return _read(database, FRESH_CORNER_TIPS, FRESH_CORNER_RESULTS, LINE_MARKETS, status, limit, now)
 
 
 def _by_stake(bets: list[dict]) -> dict:

@@ -57,7 +57,7 @@ class Source:
 
 def world(matches=8, league="premier-league", linked=True, start=KICKOFF):
     rows = [fixture(n, league, start) for n in range(matches)]
-    return Database({c.FIXTURES_CANONICAL: Table(rows), c.FRESH_GOAL_TIPS: Table(), c.FRESH_GOAL_RESULTS: Table(), c.RAW_OTHER_BOOKS: Raw(),
+    return Database({c.FIXTURES_CANONICAL: Table(rows), c.FRESH_GOAL_TIPS: Table(), c.FRESH_GOAL_RESULTS: Table(), c.FRESH_CORNER_TIPS: Table(), c.FRESH_CORNER_RESULTS: Table(), c.RAW_OTHER_BOOKS: Raw(),
                      c.OTHER_BOOK_LINKS: Table([dict(match_key=r["match_key"], fixture_id=f"id{n}", bet365_id=str(1000 + n), pinnacle_id=1000 + n) for n, r in enumerate(rows)] if linked else [])})
 
 
@@ -73,7 +73,7 @@ def go(db, source=None, at=NOW, key=SECRET, write=True, slept=None):
 def test_one_reading_is_two_calls_and_gives_one_bet_a_match():
     db, source = world(), Source()
     report, rows = go(db, source)
-    assert report == dict(matches=8, leagues=["premier-league"], calls=2, left_today=30, compared=8, bets=8, problem=None)
+    assert report == dict(matches=8, leagues=["premier-league"], calls=2, left_today=30, compared=8, bets=8, corner_matches=0, corner_bets=0, problem=None)
     assert [("/account" in u, "bookmaker=pinnacle" in u, "tournamentIds=17&" in u) for u in source.asked] == [(True, False, False), (False, True, True), (False, False, True)]
     tip = db[c.FRESH_GOAL_TIPS].find_one({"match_key": "sofascore:3"})
     assert (tip["_id"], tip["bet365_id"], tip["pinnacle_id"], tip["fixture_id"], tip["home_team_name"]) == ("fresh_goals_v1:sofascore:3", "1003", 1003, "id3", "Home 3")
@@ -163,10 +163,10 @@ def test_closed_prices_are_left_out():
     assert go(world(), Source(ours={n: shut for n in range(8)}))[0]["compared"] == 0  # one side alone is no line
 
 
-def test_corners_are_kept_but_never_bet_on():
+def test_corners_are_kept_and_the_goal_model_never_bets_on_them():
     both = lambda over, under: {n: market(over, under, 10803) for n in range(8)}  # noqa: E731
     db = world()
-    assert go(db, Source(both(2.4, 1.6), both(1.95, 1.95)))[0]["compared"] == 0
+    assert go(db, Source(both(2.4, 1.6), both(1.95, 1.95)))[0]["compared"] == 0 and not db[c.FRESH_GOAL_TIPS].rows
     assert json.loads(zlib.decompress(db[c.RAW_OTHER_BOOKS].rows[0]["payload"]))[0]["prices"][0][:4] == ["cornerKicks", "all", 9.5, "over"]
     assert fg.OVERS["1022"] == ("goals", "all", 8.5) and fg.OVERS["101472"] == ("cornerKicks", "away", .5) and fg.OVERS["10843"] == ("cornerKicks", "all", 19.5)
 
@@ -196,9 +196,9 @@ def test_matches_that_cannot_be_bet_on_are_not_followed(change):
 
 def test_only_half_lines_between_the_odds_limits_and_worth_two_percent():
     price = lambda over, under: dict(over=dict(odds=over, changed=None), under=dict(odds=under, changed=None))  # noqa: E731
-    pick = lambda ours, sharp, line=2.5: [b["odds"] for b in goal_bets.gm.options(fm.compared({line: price(*ours)}, {line: price(*sharp)}, NOW, NOW))]  # noqa: E731
+    pick = lambda ours, sharp, line=2.5: [b["odds"] for b in goal_bets.gm.options(fm.compared({("all", line): price(*ours)}, {("all", line): price(*sharp)}, NOW, NOW))]  # noqa: E731
     assert pick((2.2, 1.7), (1.95, 1.95)) == [2.2] and pick((2.03, 1.7), (1.95, 1.95)) == [] and pick((2.2, 1.7), (1.95, 1.95), 2.0) == [] and pick((4.5, 1.1), (4., 1.25)) == []
-    assert fm.compared({2.5: price(2.2, 1.7)}, {3.5: price(1.95, 1.95)}, NOW, NOW) == []
+    assert fm.compared({("all", 2.5): price(2.2, 1.7)}, {("all", 3.5): price(1.95, 1.95)}, NOW, NOW) == []
 
 
 def test_bets_are_graded_with_pinnacles_last_odds_and_shown_on_the_page():

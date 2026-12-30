@@ -21,6 +21,7 @@ from datetime import timedelta
 from ullebets_v2.ev_model import goals_model as gm
 
 VERSION, STAT, FIRST_READ = "fresh_goals_v1", "goals", 50
+PARTS = ("all",)
 EARLIEST, LATEST = timedelta(hours=72), timedelta(hours=1)  # before kickoff
 
 
@@ -30,13 +31,14 @@ def pinnacle_prices(event: dict) -> dict:
 
 
 def compared(ours: dict, sharp: dict, ours_at, sharp_at) -> list[dict]:
-    """Every side of every line that both have, as a bet. ours and sharp: line -> side -> dict(odds, changed)."""
+    """Every side of every line that both have, as a bet. ours and sharp: (scope, line) -> side -> dict(odds, changed)."""
     out = []
-    for line in sorted(ours.keys() & sharp.keys()):
-        if line % 1 != .5 or len(ours[line]) != 2:
+    for scope, line in sorted(ours.keys() & sharp.keys()):
+        same = ours[scope, line], sharp[scope, line]
+        if line % 1 != .5 or len(same[0]) != 2:
             continue
-        for side, c in (gm.chances("all", {s: p["odds"] for s, p in sharp[line].items()}) or {}).items():
-            mine, theirs = ours[line][side], sharp[line][side]
-            out.append(dict(scope="all", side=side, line=line, book=gm.BOOK, against=gm.JUDGE, odds=mine["odds"], other_odds=theirs["odds"], probability=c, fair_odds=1 / c, ev=c * mine["odds"] - 1,
+        for side, c in (gm.chances(scope, {s: p["odds"] for s, p in same[1].items()}) or {}).items():
+            mine, theirs = same[0][side], same[1][side]
+            out.append(dict(scope=scope, side=side, line=line, book=gm.BOOK, against=gm.JUDGE, odds=mine["odds"], other_odds=theirs["odds"], probability=c, fair_odds=1 / c, ev=c * mine["odds"] - 1,
                             read_at={gm.BOOK: ours_at, gm.JUDGE: sharp_at}, changed_at={gm.BOOK: mine["changed"], gm.JUDGE: theirs["changed"]}))
     return out

@@ -1,8 +1,9 @@
-"""Reads bet365 and Pinnacle from OddsPapi and places paper bets on goals. Safe to repeat: it reads only when enough matches wait and calls are left.
+"""Reads bet365 and Pinnacle from OddsPapi and places paper bets on goals and corners. Safe to repeat: it reads only when enough matches wait and calls are left.
 
     python scripts/forward_v2/read_fresh_goals.py --dry-run    make the calls, store nothing
 
-Runs after place_goal_bets.py. When it reads is decided in odds/fresh_goals.py and the bets in ev_model/fresh_goals_model.py. settle_count_bets.py grades them.
+Runs after place_goal_bets.py. When it reads is decided in odds/fresh_goals.py and the bets in ev_model/fresh_goals_model.py and
+fresh_corners_model.py. settle_count_bets.py grades them.
 Needs ODDSPAPI_KEY, which is never shown.
 """
 from __future__ import annotations
@@ -44,7 +45,7 @@ def main() -> None:
     if args.dry_run:
         for r in rows:
             if b := r["bet"]:
-                print(f"  {r['home_team_name']} - {r['away_team_name']}, goals {b['side']} {b['line']} @ {b['odds']}, {b['ev']:+.1%}, Pinnacle {b['other_odds']}")
+                print(f"  {r['home_team_name']} - {r['away_team_name']}, {r['stat_key']} {b['scope']} {b['side']} {b['line']} @ {b['odds']}, {b['ev']:+.1%}, Pinnacle {b['other_odds']}")
     if report["problem"]:
         raise SystemExit(f"failed: {report['problem']}")
 
