@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-30 - A first answer from bet365 for every match, so that a line that stands still can be found
 
-Status: `PARTIAL`. Built and tested, NOT published. No answer has been read with it yet.
+Status: `PARTIAL`. Published as `4660cc7` 2026-12-30 14:14 UTC with the owner's yes. The first live run with it, 14:22 UTC, read as intended.
 
 Objective: the owner said yes to more of bet365's calls on lines that stand still, after research test 389 (old matches, imagined lines: +7.1 percent +- 0.8; nothing proven on real bets).
 
@@ -33,6 +33,8 @@ Objective: the owner said yes to more of bet365's calls on lines that stand stil
 - Side effect: the models for goals and Asian corners read every raw answer "from the first one", by their own rule. With Pinnacle's odds beside it they can now place their one bet a match up to three days ahead. The models that read stored price rows see nothing of it.
 - Tests: all 1,429 Python tests pass (`pytest -n 6 tests`, 7 new). The page is untouched. Tried on the real database with writes stopped and a made-up bet365: 50 matches watched, 10 in the window, 3 had an answer, 7 waited.
 - CodeGraph is not set up here and was not used: one module and its callers were read in full.
+- `VERIFIED` live 14:22 UTC: 62 matches watched, 18 waited for a first answer, 8 calls (2 lists, 6 answers), 0 moves. No answer had all three statistics: two had corners only, two shots and shots on target only, two none. They are asked again after 12 hours. No early bet was placed.
+- Calls: 165 over nine accounts in the 24 hours before the run, more than the 154 named above. No account has gone below the two calls it must keep, by its own quota answer. An account can show more than 22 in 24 hours, since each is renewed at its own time of day. The three refusals are accounts without a subscription.
 - `UNPROVEN`: how many more bets it gives, and that they win. Next: read the job's report a day after publishing, and research test 383 again at 30 matches (22 now).
 
 ### 2026-12-30 - Stakes by value beside flat stakes in Topplistan
