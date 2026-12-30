@@ -20,7 +20,7 @@ from ullebets_v2.storage.collections import (
     RAW_OTHER_BOOKS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
-from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
+from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, LINES_ONLY
 
 GRADED = timedelta(hours=3), timedelta(days=45)  # after kickoff
 JUDGED_LAST = timedelta(hours=3), timedelta(hours=1)  # Pinnacle's last odds: at most this long before kickoff, and at least this long after the bet
@@ -87,7 +87,7 @@ def place(db, now: datetime, *, write: bool, kind: Kind = GOALS, clock=lambda: d
     links, numbers = _numbered(db, {"bet365_id": {"$in": sorted({r["query"]["FI"] for r in recent})}})
     where = {"match_key": {"$in": sorted(set(links.values()))}}
     matches = {f["match_key"]: {**f, "start_time": utc(f["start_time"])} for name in (CORNER_MATCHES, FIXTURES_CANONICAL) for f in db[name].find(where)
-               if f.get("status_type") not in NOT_PLAYED and utc(f["start_time"]) - now > gm.EDGE} if links else {}
+               if f.get("status_type") not in NOT_PLAYED and utc(f["start_time"]) - now > gm.EDGE and (kind is LINES or f.get("league_key") not in LINES_ONLY)} if links else {}
     done = {r["_id"] for r in db[kind.tips].find(where, {"_id": 1})} if matches else set()
     matches = {k: m for k, m in matches.items() if f"{rules.VERSION}:{k}" not in done}
     wanted = [r for r in recent if links.get(r["query"]["FI"]) in matches]

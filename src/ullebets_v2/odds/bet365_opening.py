@@ -37,9 +37,14 @@ def order(key: str) -> str:
     return sha256(key.encode()).hexdigest()
 
 
-def left(accounts: Accounts, subscribed: set[str]) -> int:
+def left(accounts: Accounts, known: set[str]) -> int:
     """Calls left over all accounts. One that has not answered for a week may have no subscription and counts as nothing."""
-    return sum(s.budget if s.budget is not None else RENEWED if s.account in subscribed else 0 for s in accounts.each if not s.problem)
+    return sum(s.budget if s.budget is not None else RENEWED if s.account in known else 0 for s in accounts.each if not s.problem)
+
+
+def subscribed(db, now: datetime) -> set[str]:
+    """The accounts that have answered in a week."""
+    return {r.get("account") for r in db[RAW_OTHER_BOOKS].find({"source": BET365, "kind": {"$ne": REFUSED}, "fetched_at": {"$gte": now - timedelta(days=7)}}, {"account": 1})}
 
 
 def coming(db, now: datetime) -> tuple[dict, list[str]]:
@@ -72,9 +77,8 @@ def follow(db, keys: list[str], now: datetime, *, transport=fetch, clock=lambda:
         elif r["query"]["FI"] not in seen or utc(r["fetched_at"]) > utc(seen[r["query"]["FI"]]["fetched_at"]):
             seen[r["query"]["FI"]] = r
     accounts, links, read = open_accounts(db, BET365, keys, now, transport=transport, clock=clock), [], {}
-    subscribed = {r.get("account") for r in db[RAW_OTHER_BOOKS].find({"source": BET365, "kind": {"$ne": REFUSED}, "fetched_at": {"$gte": now - timedelta(days=7)}}, {"account": 1})
-                  } if any(s.budget is None for s in accounts.each) else set()
-    may = lambda: accounts.calls < min(A_RUN, CALLS - today) and left(accounts, subscribed) > KEEP  # noqa: E731
+    known = subscribed(db, now) if any(s.budget is None for s in accounts.each) else set()
+    may = lambda: accounts.calls < min(A_RUN, CALLS - today) and left(accounts, known) > KEEP  # noqa: E731
     for league in sorted({matches[k]["league_key"] for k in mine if k not in numbers}):
         if BET365_LEAGUES[league] in asked or not may():
             continue

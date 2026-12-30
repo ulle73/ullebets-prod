@@ -17,7 +17,7 @@ from ullebets_v2.odds.service import load_fixture_targets_from_database
 from ullebets_v2.read_api.http import dispatch_get
 from ullebets_v2.storage import collections as c
 from ullebets_v2.storage.indexes import build_core_index_plan
-from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, Aside, support_documents
+from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, LINES_ONLY, Aside, support_documents
 
 START, KEY = NOW + timedelta(hours=30), "sofascore:7"
 NEW = {c.CORNER_MATCHES, c.CORNER_PRICES, c.CORNER_SNAPSHOTS, c.CORNER_COUNTS}
@@ -90,6 +90,10 @@ def test_names_that_differ_are_paired_and_doubt_is_left_alone():
     assert found(("Bradford City", "Notts County"), match("Lincoln City", "Derby County")) == {}  # only words that many teams have
     assert found(("Braga", "Porto"), match("Braga", "Benfica")) == {}
     assert found(("Braga", "Porto"), match("Braga", "Porto"), match("SC Braga", "FC Porto", "b")) == {}
+    for theirs, ours in ((("Hearts", "Kilmarnock"), ("Heart of Midlothian", "Kilmarnock")), (("Reims", "Laval"), ("Stade de Reims", "Stade Lavallois")),
+                         (("Kocaelispor", "Kasimpasa"), ("Kocaelispor", "Kas\u0131mpa\u015fa")), (("AE Kifisias", "Asteras Tripolis"), ("AE Kifisia", "Asteras Aktor"))):
+        assert found(theirs, match(*ours)) == {"a": 1}
+    assert found(("Real Oviedo", "Real Valladolid"), match("Real Sociedad B", "Real Zaragoza")) == {}
     late = match("Braga", "Porto")
     late["start_time"] += timedelta(minutes=16)
     assert found(("Braga", "Porto"), late) == {}
@@ -99,11 +103,14 @@ def test_the_matches_never_reach_the_ordinary_collections(monkeypatch):
     db = Database()
     asked = days(monkeypatch, [event(), event(8, 24, "Luton", "Barnsley"), event(9, 17, "Arsenal", "Chelsea")])
     assert cl.read_matches(db, NOW, None) == dict(seen=6, failed=0) and {d for _, d in asked} == {"2026-12-26", "2026-12-27", "2026-12-28"}
+    assert len(asked) == 30  # ten countries
     assert {m["match_key"]: m["league_key"] for m in db[c.CORNER_MATCHES].rows} == {KEY: "primeira-liga", "sofascore:8": "league-one"}
     assert not db[c.FIXTURES_CANONICAL].rows and load_fixture_targets_from_database(database=db, reference_time=NOW) == []
     assert cl.pinnacle_leagues(db, NOW) == (1957, 2386, 6303, 6600)
     asked.clear()
     assert cl.read_matches(db, NOW + timedelta(hours=1), None)["seen"] == 0 and not asked
+    cl.read_matches(db, NOW + timedelta(hours=9), None)
+    assert {country for country, _ in asked} >= {1, 44} and {day for country, day in asked if country not in (1, 44)} <= {"2026-12-29"}  # the new ones once a day
 
 
 def test_the_ordinary_call_to_pinnacle_holds_the_leagues_too(monkeypatch):
@@ -272,5 +279,125 @@ def test_the_whole_run_reads_before_it_decides_and_stores_nothing_elsewhere(monk
 
 def test_the_leagues_are_apart_from_the_ordinary_ones():
     assert not set(CORNER_LEAGUES) & set(ob.LEAGUES) and NEW <= set(c.CANONICAL_COLLECTION_NAMES) and NEW <= {r["collection"] for r in build_core_index_plan()}
-    assert set(Aside.NAMES.values()) == NEW and {x["league_key"] for x in support_documents()["leagues"]} == set(CORNER_LEAGUES)
+    assert set(Aside.NAMES.values()) == NEW and {x["league_key"] for x in support_documents()["leagues"]} == set(CORNER_LEAGUES) - LINES_ONLY == {"league-one", "league-two", "primeira-liga"}
+    numbers = [n for x in CORNER_LEAGUES.values() for n in (x.pinnacle[0], x.pinnacle[1])]
+    assert len(LINES_ONLY) == 8 and len(set(numbers)) == 22 and len({x.sofascore for x in CORNER_LEAGUES.values()}) == len({x.bet365 for x in CORNER_LEAGUES.values()}) == 11
     assert Aside({c.PINNACLE_TIPS: 1, c.CORNER_MATCHES: 2})[c.PINNACLE_TIPS] == 1
+
+
+# --- The eight leagues followed for one model only -----------------------------------------------------------------------
+BOOK = dict(cornerKicks=[dict(scope="home", line=5.5, over=1.8, under=2.2)])
+
+
+class Day(Bet365):
+    """Has a league's list, the list of a day in two pages, and the matches."""
+    def __init__(self, *events, **more):
+        super().__init__(**{"book": BOOK, **more})
+        self.events = events
+
+    def get(self, path, kind, **query):
+        self.calls, self.asked = self.calls + 1, self.asked + [query.get("FI") or query.get("league_id") or (query["day"], query["page"])]
+        self.raw.append(dict(raw_key=f"d{NOW}{self.calls}{kind}{query}", source="bet365", kind=kind, query=query, fetched_at=NOW, quota={}))
+        if "FI" in query:
+            return dict(found=self.book), NOW
+        mine = [e for e in self.events if "day" not in query and e["league"]["id"] == str(query["league_id"]) or query.get("page") == 2]
+        return dict(results=mine, pager=dict(per_page=50, total=60)), NOW
+
+
+def listed(number, league, name, home, away, start=START):
+    return dict(id=str(number), league=dict(id=str(league), name=name), home=dict(name=home), away=dict(name=away), time=str(int(start.timestamp())))
+
+
+def lines(monkeypatch, *matches, sharp=NOW):
+    """matches: number, league and teams, all read at SofaScore and with corner odds at Pinnacle."""
+    db = Database()
+    days(monkeypatch, [event(*m) for m in matches])
+    cl.read_matches(db, NOW, None)
+    db[c.CORNER_PRICES].rows += [dict(price_key=f"p{m[0]}", match_key=f"sofascore:{m[0]}", book="pinnacle", moment="lines", fetched_at=sharp, ladders=BOOK) for m in matches]
+    return db
+
+
+DUNDEE = (21, 36, "Dundee FC", "Dundee United")
+AT_BET365 = listed(501, 10041335, "Scotland Premiership", "Dundee", "Dundee Utd")
+
+
+def test_the_new_leagues_get_one_reading_of_their_own_kind(monkeypatch):
+    db = lines(monkeypatch, DUNDEE)
+    source = Day(AT_BET365)
+    assert cl.read_lines(db, NOW, source) == dict(due=1, calls=2, read=1, problem=None) and source.asked == [10041335, "501"]
+    assert {r["moment"] for r in db[c.CORNER_PRICES].rows} == {"lines"} and cl.read_lines(db, NOW, Day(AT_BET365))["calls"] == 0
+    # No other model, and no other reading, knows that they are there.
+    assert cl.read_bet365(db, NOW, Bet365(BOOK))["calls"] == 0 and cl.read_unibet(db, NOW, unibet(2.2)) == 0
+    for place in (job.place_pinnacle, job.place_disagreement):
+        assert place(Aside(db), NOW, write=True, clock=lambda: NOW) == []
+
+
+def test_pinnacles_odds_on_them_are_marked_too(monkeypatch):
+    db = Database()
+    days(monkeypatch, [event(*DUNDEE)])
+    cl.read_matches(db, NOW, None)
+    raw = pinnacle()
+    data = json.loads(zlib.decompress(raw["payload"]).decode().replace("2386", "2421").replace("6600", "6519").replace("Braga", "Dundee").replace("Nacional", "Dundee United"))
+    db[c.RAW_OTHER_BOOKS].rows.append({**raw, "payload": zlib.compress(json.dumps(data).encode())})
+    assert cl.pinnacle_leagues(db, NOW) == (2421, 6519) and cl.read_pinnacle(db, NOW) == 1 and db[c.CORNER_PRICES].rows[0]["moment"] == "lines"
+
+
+@pytest.mark.parametrize("sharp", [None, NOW - timedelta(minutes=21)])
+def test_nothing_is_asked_without_odds_from_pinnacle_at_the_same_moment(monkeypatch, sharp):
+    db = lines(monkeypatch, DUNDEE, sharp=sharp or NOW)
+    if not sharp:
+        db[c.CORNER_PRICES].rows.clear()
+    assert cl.read_lines(db, NOW, Day(AT_BET365)) == dict(due=0, calls=0, read=0)
+
+
+def test_the_other_leagues_go_first(monkeypatch):
+    db = lines(monkeypatch, DUNDEE)
+    assert cl.read_lines(db, NOW, Day(AT_BET365, budget=cl.LINES_KEEP))["calls"] == 0 and cl.LINES_KEEP > cl.KEEP
+    # What they have spent never takes a call from the first three leagues.
+    db[c.RAW_OTHER_BOOKS].rows += [dict(raw_key=str(i), source="bet365", kind="lines_before", query=dict(FI=f"x{i}"), fetched_at=NOW) for i in range(cl.LINES_CALLS - 1)]
+    assert cl.read_lines(db, NOW, Day(AT_BET365))["calls"] == 1
+    days(monkeypatch, [event()])
+    cl.read_matches(db, NOW + timedelta(hours=9), None)
+    assert cl.read_bet365(db, NOW + timedelta(hours=9), Bet365(BOOK))["calls"] == 2
+
+
+def test_the_first_to_begin_goes_first_whatever_the_league(monkeypatch):
+    early = START - timedelta(hours=5)
+    db = lines(monkeypatch, DUNDEE, (22, 182, "Metz", "Nancy", early), (23, 54, "Eibar", "Burgos"))
+    source = Day(AT_BET365, listed(502, 10041083, "France Ligue 2", "Metz", "Nancy", early), listed(503, 10036538, "Spain Segunda", "Eibar", "Burgos"))
+    monkeypatch.setattr(cl, "LINES_RUN", 5)
+    assert cl.read_lines(db, NOW, source)["read"] == 2 and source.asked[3] == "502" and len(source.asked) == 5
+
+
+def test_a_match_without_corners_rests(monkeypatch):
+    db = lines(monkeypatch, DUNDEE)
+    assert cl.read_lines(db, NOW, Day(AT_BET365, book=None)) == dict(due=1, calls=2, read=0, problem=None)
+    assert cl.read_lines(db, NOW + timedelta(minutes=10), Day(AT_BET365))["calls"] == 0
+
+
+def test_a_league_without_a_number_is_found_in_the_list_of_the_day_and_remembered(monkeypatch):
+    db = lines(monkeypatch, (31, 52, "Gaziantep FK", "Galatasaray"))
+    turkish = [listed(601, 777, "Turkey Super Lig", "Gaziantep", "Galatasaray"), listed(602, 778, "Turkey 1 Lig", "Gaziantep", "Galatasaray")]
+    source = Day(*turkish)
+    day = f"{START:%Y%m%d}"
+    assert cl.read_lines(db, NOW, source)["read"] == 1 and source.asked == [(day, 1), (day, 2), "601"]
+    (match,) = db[c.CORNER_MATCHES].rows
+    assert (match["bet365_id"], match["bet365_league"]) == ("601", 777)
+    db[c.CORNER_MATCHES].rows.append({k: v for k, v in {**match, "match_key": "sofascore:32", "home_team_name": "Rizespor", "away_team_name": "Fenerbahçe"}.items() if k not in ("bet365_id", "bet365_league")})
+    db[c.CORNER_PRICES].rows.append(dict(price_key="p32", match_key="sofascore:32", book="pinnacle", moment="lines", fetched_at=NOW, ladders=BOOK))
+    db[c.RAW_OTHER_BOOKS].rows.clear()
+    again = Day(listed(603, 777, "Turkey Super Lig", "Rizespor", "Fenerbahce"))
+    assert cl.read_lines(db, NOW, again)["read"] == 1 and again.asked == [777, "603"]
+
+
+def test_their_last_odds_come_after_those_of_the_others(monkeypatch):
+    db = Database()
+    days(monkeypatch, [event(*DUNDEE), event()])
+    cl.read_matches(db, NOW, None)
+    for row in db[c.CORNER_MATCHES].rows:
+        row["bet365_id"] = row["source_match_id"]
+        db[c.CORNER_LINE_TIPS].rows.append(dict(_id=row["match_key"], match_key=row["match_key"], match_start_time=START, bet=dict(book="bet365")))
+    db[c.CORNER_MATCHES].rows.sort(key=lambda m: m["league_key"] == "primeira-liga")
+    source, at = Day(), START - timedelta(minutes=30)
+    source.get = lambda path, kind, _get=source.get, **query: (_get(path, kind, **query)[0], at)
+    assert cl.read_last(db, at, lambda: source, unibet(2.), clock=lambda: at)["read"] == 2 and source.asked == ["7", "21"]

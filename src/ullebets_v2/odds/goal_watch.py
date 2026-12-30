@@ -21,7 +21,7 @@ from urllib.error import URLError
 
 from ullebets_v2.ev_model.average_model import goals_from_payload
 from ullebets_v2.ev_model.standing_line_model import moved, read as lines_in
-from ullebets_v2.odds.bet365_opening import LISTED, READ as OPENING, left, order
+from ullebets_v2.odds.bet365_opening import LISTED, READ as OPENING, left, order, subscribed
 from ullebets_v2.odds.book_comparison import STATS, utc
 from ullebets_v2.odds.fetch import fetch_list_view_payload
 from ullebets_v2.odds.other_books import BEFORE, BET365, BET365_LEAGUES, LATE, NOT_PLAYED, REFUSED, fetch, open_accounts, pair
@@ -122,17 +122,16 @@ def follow(db, keys: list[str], now: datetime, urls: dict[str, str], *, transpor
     if not wanted and (not waiting or firsts >= FIRST_CALLS):
         return report
     accounts = open_accounts(db, BET365, keys, now, transport=transport, clock=clock)
-    subscribed = {r.get("account") for r in db[RAW_OTHER_BOOKS].find({"source": BET365, "kind": {"$ne": REFUSED}, "fetched_at": {"$gte": now - timedelta(days=7)}}, {"account": 1})
-                  } if any(s.budget is None for s in accounts.each) else set()
+    known = subscribed(db, now) if any(s.budget is None for s in accounts.each) else set()
     ladders: dict = {}
     for key in wanted:
-        found = accounts.get("/v3/bet365/prematch", READ, FI=numbers[key]) if left(accounts, subscribed) > KEEP else None
+        found = accounts.get("/v3/bet365/prematch", READ, FI=numbers[key]) if left(accounts, known) > KEEP else None
         if not found:
             break
         report["read"] += 1
         ladders[numbers[key]] = stats_in(found[0])
     until, links = accounts.calls + min(FIRST_RUN, FIRST_CALLS - firsts), []
-    may = lambda: accounts.calls < until and left(accounts, subscribed) > KEEP  # noqa: E731
+    may = lambda: accounts.calls < until and left(accounts, known) > KEEP  # noqa: E731
     for league in sorted({matches[k]["league_key"] for k in waiting if k not in numbers}):
         if BET365_LEAGUES[league] in listed or not may():
             continue

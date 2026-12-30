@@ -110,5 +110,5 @@ def test_the_alarm_and_its_issue_say_it_in_words():
     alarm = read_data_alarm(db, now=WHEN)
     assert alarm["status"] == "alarm" and alarm["problems"] == [] and "**A - B** (2026-12-20 23:00 UTC): 1 spel är inte rättade" in report.body(alarm)
     text = report.body({**alarm, "bets": dict(ungraded=[], failed_parts=["corner_leagues"], last_odds=[dict(book="bet365", corner_leagues=True, bets=12, missing=8)])})
-    assert "**bet365 i hörnligorna**: 8 av 12 rättade spel" in text and "League One" in text and "misslyckats" in text
+    assert "**bet365 i hörnligorna**: 8 av 12 rättade spel" in text and "**Hörnligorna** har" in text and "misslyckats" in text
     assert report.body({k: v for k, v in alarm.items() if k != "bets"})

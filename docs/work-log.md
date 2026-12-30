@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - Eight more leagues for the model on every corner line
+
+Status: `PARTIAL`. Built, tested and published with the owner's yes 2026-12-30. bet365's answer for a match in these leagues has not been seen live, so that step is `UNPROVEN`.
+
+- Objective: the owner said yes to following the eight leagues of research test 391 that the app did not have: LaLiga 2, Serie B in Italy, 2. Bundesliga, Ligue 2, Pro League in Belgium, Super Lig, Super League in Greece and Scottish Premiership. There Pinnacle knew more about corners than bet365 in leagues never used before (0.87 +- 0.31 of the difference came true). 732 bets gave +4.0 percent +- 4.3, so a profit is not proven. All eight or none, never those that did best.
+- Only `corner_lines_v1` bets on them. Its rule is unchanged and it is still judged at 300 bets. No other model has been tried there, so their odds are stored as "lines", which no other model reads, and `goal_bets.place` leaves them out for goals and Asian corners. Unibet is not read.
+- Order: every other league goes first. bet365 is asked once a match, only when Pinnacle had corner odds on it less than 20 minutes ago, the first kickoff first. At most 20 calls a run and 60 a day, and only while more than 80 are left over all accounts. The searches that only measure (`goal_watch`, `bet365_opening`) have the same limit of 80 and run later, so they may get fewer calls on full weekends.
+- Pinnacle: no extra call, the ordinary one holds the leagues. SofaScore: the list of a country and a day once in 24 hours, about 24 calls a day.
+- Insight: Pinnacle had corners for all six Scottish matches played today but for none of those on 2 January. Asking bet365 a day ahead would have been wasted.
+- bet365's number for Super Lig is not known, since the league rests until 15 January. The app finds it in bet365's list for the day of the match and keeps it.
+- Checked on real answers: all eight SofaScore numbers, Pinnacle's numbers and seven of bet365's. Every team name was paired between the sources after four were corrected (Hearts, Laval, Kifisia, Kasimpasa). Tonight's six Scottish matches went through SofaScore and Pinnacle, 6 of 6. bet365 had removed them, since they had begun.
+- Tested: 1,443 backend tests pass. The site is unchanged. Nothing was written to the live collections except raw answers of the kind "look", which no model reads by kind but which count against the day's calls.
+- Next justified test: after publishing, that a match in one of these leagues has odds from both bookmakers at the same moment. The first are on 2 January. Then how many of the matches the calls are enough for.
+
 ### 2026-12-30 - Paper model on every ordinary corner line at bet365, with Pinnacle as the judge
 
 Status: `PARTIAL`. Built, tested and published as `1388114` with the owner's yes 2026-12-30 17:46 UTC. First live run 52806033034 (started by hand) succeeded: 12 decisions, 2 bets, both on the whole match about two hours before kickoff (Coventry City - Brentford under 9.5 at 2.20, Fulham - Arsenal under 8.5 at 2.625). They are on the live page. Grading and last odds of a live bet are `UNPROVEN`. That the bets make money is `UNPROVEN`.

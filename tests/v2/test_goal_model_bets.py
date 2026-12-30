@@ -331,6 +331,26 @@ def test_the_best_line_is_bet_on_and_graded_apart_from_the_other_models():
     assert next(m for m in read_leaderboard(db, now=NOW)["models"] if m["model"] == "cornerLines")["settled"] == 1 and _cache_policy("/api/v1/bets/corner-lines") is not None
 
 
+@pytest.mark.parametrize(("league", "kinds"), [("league-one", {"goals", "asian_corners", "corner_lines"}), ("ligue-2", {"corner_lines"})])
+def test_the_leagues_added_for_the_corner_lines_get_no_other_bets(league, kinds):
+    answers = dict(goals=lambda: world(league=CORNER_LEAGUES[league].pinnacle[0]), asian_corners=asian_world, corner_lines=line_world)
+    placed = set()
+    for name, build in answers.items():
+        db = build()
+        for r in db[c.RAW_OTHER_BOOKS].rows:
+            if r["source"] == "pinnacle":
+                data = json.loads(zlib.decompress(r["payload"]))
+                for e in data["events"]:
+                    if e.get("parent_id") is None:
+                        e["league_id"] = CORNER_LEAGUES[league].pinnacle[0]
+                r["payload"] = zlib.compress(json.dumps(data).encode())
+        db[c.OTHER_BOOK_LINKS].rows, db[c.FIXTURES_CANONICAL].rows = [], []
+        db[c.CORNER_MATCHES] = Table([dict(fixture(), match_key="sofascore:9", league_key=league, bet365_id="77")])
+        if any(t["bet"] for t in goal_bets.place(db, NOW, write=True, kind=goal_bets.KINDS[name], clock=lambda: NOW)):
+            placed.add(name)
+    assert placed == kinds
+
+
 def test_the_leagues_followed_for_corners_keep_the_first_half_too():
     statistics = [dict(period=p, groups=[dict(statisticsItems=[dict(key="cornerKicks", homeValue=h, awayValue=a)])]) for p, h, a in (("ALL", 7, 5), ("1ST", 1, 3))]
     assert corner_leagues.corner_counts(statistics) == (7, 5) and corner_leagues.corner_counts(statistics, "1ST") == (1, 3) and corner_leagues.corner_counts(statistics[:1], "1ST") is None

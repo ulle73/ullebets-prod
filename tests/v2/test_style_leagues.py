@@ -106,12 +106,12 @@ def test_the_matches_live_apart_and_the_corner_leagues_never_see_them(monkeypatc
     asked = days(monkeypatch, [event(), event(8, 238, "FC Porto", "Benfica")])
     rows, report = sl.read_matches(db, NOW, None)
     assert report == dict(seen=2, failed=0) and {country for country, _ in asked} == {22, 44} and {m["league_key"] for m in db[c.STYLE_MATCHES].rows} == set(STYLE_LEAGUES)
-    assert {name for name, table in db.items() if table.rows} == {c.STYLE_MATCHES, c.RAW_OTHER_BOOKS} and cl.coming(db, NOW) == []
+    assert {name for name, table in db.items() if table.rows} == {c.STYLE_MATCHES, c.RAW_OTHER_BOOKS} and cl.coming(db, NOW) == []  # though both leagues are followed for corners too
     # Their own list of Portugal must still be asked for, so the raw answers go by another name.
     assert {r["kind"] for r in db[c.RAW_OTHER_BOOKS].rows} == {"style_matches"}
     asked.clear()
     assert sl.read_matches(db, NOW + timedelta(hours=1), None)[1]["seen"] == 0 and not asked
-    assert "scottish-premiership" not in CORNER_LEAGUES and set(support_documents()) and NEW <= set(c.CANONICAL_COLLECTION_NAMES) & {r["collection"] for r in build_core_index_plan()}
+    assert set(STYLE_LEAGUES) <= set(CORNER_LEAGUES) and set(support_documents()) and NEW <= set(c.CANONICAL_COLLECTION_NAMES) & {r["collection"] for r in build_core_index_plan()}
 
 
 # --- The season's file and the forecast ----------------------------------------------------------------------------------

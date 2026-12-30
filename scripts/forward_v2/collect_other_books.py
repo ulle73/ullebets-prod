@@ -23,7 +23,8 @@ bet365 is read once more when Unibet has been read some hours before kickoff: od
 bet365 is also read when Unibet's goal odds have moved since its last answer: odds/goal_watch.py. No price row is stored.
 For that, every match gets a first answer from bet365 up to three days ahead, in the same file. The models that read every raw answer see both.
 Last, a few matches are followed from up to eight days ahead, to see when bet365 puts up its lines: odds/bet365_opening.py. No price of it is stored.
-Last, the leagues followed for corners only: support/corner_leagues.py. Only the two models that compare bookmakers bet on them.
+Last, the leagues followed for corners only: support/corner_leagues.py. The models that compare bookmakers bet on three of
+them, and corner_lines_model.py on all.
 """
 from __future__ import annotations
 
@@ -369,6 +370,7 @@ def corners_aside(db, now: datetime, env: dict, keys: list[str], *, read=read_un
     fixtures = FixtureSourceConfig.from_env(env)
     report = dict(matches=corner_leagues.read_matches(db, now, fixtures),
                   pinnacle=corner_leagues.read_pinnacle(db, now), bet365=corner_leagues.read_bet365(db, now, open_accounts(db, BET365, keys, now, clock=clock)))
+    report["lines"] = corner_leagues.read_lines(db, clock(), open_accounts(db, BET365, keys, clock(), clock=clock))
     report["unibet"] = corner_leagues.read_unibet(db, clock(), read)
     for name, place_there in (("disagreement", place_disagreement), ("pinnacle_judge", place_pinnacle)):
         tips = place_there(Aside(db), clock(), write=True, clock=clock)
