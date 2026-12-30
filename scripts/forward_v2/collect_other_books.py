@@ -16,6 +16,7 @@ The test of the variant, written on 26 December 2026 before the first decision:
 Beside it, paper bets at bet365's own odds, over and under: the rule is in bet365_model.py and the test in report_other_books.py.
 And paper bets where the two bookmakers disagree, without a forecast of ours: rule and test are in disagreement_model.py.
 The same on corners with Pinnacle as the judge: pinnacle_model.py.
+And goals at bet365 with Pinnacle as the judge, on the answers stored here: goals_model.py, placed by place_goal_bets.py.
 And 218 at the bookmaker that pays most: best_price_model.py.
 Two leagues 218 does not know, Scottish Premiership and Primeira Liga, have a model of their own for shots on target at Unibet: style_model.py.
 bet365 is read once more when Unibet has been read some hours before kickoff: odds/bet365_track.py. No model reads those prices.

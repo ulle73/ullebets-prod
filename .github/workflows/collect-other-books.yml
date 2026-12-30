@@ -52,4 +52,6 @@ jobs:
           --dry-run || failed=1
         python scripts/forward_v2/place_standing_lines.py \
           --dry-run || failed=1
+        python scripts/forward_v2/place_goal_bets.py \
+          --dry-run || failed=1
         exit $failed

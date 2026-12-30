@@ -61,6 +61,8 @@ LOCK_TIPS = "lock_tips"
 GOAL_WATCH = "goal_watch"
 STANDING_TIPS = "standing_line_tips"
 STANDING_RESULTS = "standing_line_results"
+GOAL_TIPS = "goal_tips"
+GOAL_RESULTS = "goal_results"
 LOCK_FINDS = "lock_finds"
 LOCK_RESULTS = "lock_results"
 LINEUP_TIPS = "lineup_tips"
@@ -153,6 +155,8 @@ CANONICAL_COLLECTION_NAMES = (
     GOAL_WATCH,
     STANDING_TIPS,
     STANDING_RESULTS,
+    GOAL_TIPS,
+    GOAL_RESULTS,
     LOCK_FINDS,
     LOCK_RESULTS,
     LINEUP_TIPS,

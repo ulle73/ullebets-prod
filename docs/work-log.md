@@ -19,6 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - A model of its own for goals at bet365, with Pinnacle as the judge
+
+Status: `PARTIAL`. Built and tested, committed locally, not published. No bet has been placed by it yet.
+
+Objective: the owner wants to follow such a model although research test 386 pointed to no (odds about 7 percent too low on average, 15 bets in 64 matches, and one bet in ten held against Pinnacle both before and after).
+
+- Rule, `ev_model/goals_model.py`, fixed before the first decision: total goals, one team's goals, handicap and 1X2 for the whole match. Odds 1.5 to 4 worth at least 2 percent more than they cost by Pinnacle's odds without the margin, the two read at most 20 minutes apart. One bet a match, the first time there is one. The limit of 386 on time is kept. New is that the odds may be at most 60 minutes old when the bet is stored.
+- `odds/goal_bets.py` finds, stores and grades the bets on stored answers and makes no calls. It runs after the job for other bookmakers (`place_goal_bets.py`) and in the watch before kickoff after each answer from bet365. The leagues followed for corners take part. Matches with such a bet are now among those whose last odds, and in the corner leagues whose score, are fetched, so some of bet365's late calls go to them.
+- Grading: a quarter line is two half bets, and the money comes back on the line itself. Such a bet is shown as money back and counts as graded with profit 0. Topplistan uses bet365's own last odds with the margin taken out of every side. Pinnacle's last odds are stored beside it.
+- Topplistan has 13 models, so the limit went from 2.87 to 2.89. No model had been read. The goals are not part of "Två håller med".
+- Page: Spel, "Mål på bet365". It says that the test pointed to no and that nothing is proven.
+- Replayed on everything stored, 312 answers, in memory only: 61 matches compared and exactly the 15 bets of 386. Ten could be graded: 3 won, 4 lost, 3 money back, +4.75 u. Luck at this size, inspected before, and NOT stored as bets. The model starts empty from its first run.
+- Dry run on the real database 2026-12-30 00:45 UTC: 0 decisions, nothing to grade.
+- Tests: 1,408 Python tests and 316 page tests pass, and types, lint and build pass. Fifteen page tests ran out of time when five programs ran at once, and all passed when run again in two parts. Seen on desktop and 375 px with the replayed bets in memory.
+- FAILED and corrected before the commit: the new read module was first written over the existing `read_api/goal_bets.py`, which gives the goal odds of a match page. It was restored from git unchanged, and the new one is `bet365_goals.py`.
+- Research test 387 the same night (Asian corners at bet365 by Pinnacle) is in the private repository: 33 percent of the matches give a bet and they are worth +4.9 percent by Pinnacle's last odds, on 18 bets where 20 were asked for. Too little data, points to yes. No model built.
+- `UNPROVEN`: the first stored bet, its last odds and its grading in the real jobs.
+- Next: look at the first decisions a day after publishing, and run 386 and part A of 387 again when each has 20 bets with last odds.
+
 ### 2026-12-30 - The first runs of the goal watch, the standing lines and Scotland and Portugal
 
 Status: `PARTIAL`. All three ran by themselves and succeeded, but none has placed a bet yet. This replaces "UNPROVEN until its first run" in the entries below.

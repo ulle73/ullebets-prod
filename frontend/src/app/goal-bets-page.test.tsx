@@ -1,0 +1,49 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { goalPick, type CountSummary, type GoalBet, type GoalBetsResponse } from '../domain/count-bets';
+import { renderApp } from '../test/render-app';
+
+const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
+const bet: GoalBet = {
+  id: 'goals_v1:m1', matchKey: 'm1', homeTeamKey: null, awayTeamKey: null, homeTeamName: 'Arsenal', awayTeamName: 'Chelsea', leagueName: 'Premier League', startTime: '2026-12-30T20:00:00Z',
+  stat: 'goals', stage: '2h', window: '2h', scope: 'all', side: 'over', line: 2.75, odds: 2.1, probability: 0.5, ev: 0.05, placedAt: '2026-12-30T19:00:00Z', minutesBefore: 60,
+  status: 'open', profit: null, actual: null, closingOdds: null, book: 'bet365', against: 'pinnacle', fairOdds: 2, otherOdds: 1.95, score: null, worth: null, cornerLeague: false,
+};
+const data = (more: Partial<GoalBetsResponse> = {}): GoalBetsResponse => ({
+  generatedAt: '2026-12-30T19:05:00Z', needed: 300, judged: 61, summary: { ...none, bets: 1 }, returned: 0, worth: { bets: 0, average: null },
+  markets: { total: { ...none, bets: 1 }, team: none, handicap: none, result: none }, curve: [], counts: { pending: 1, settled: 0 }, bets: [bet], hasMore: false, ...more,
+});
+
+describe('bets on goals at bet365', () => {
+  it('says every kind of bet in words', () => {
+    expect(goalPick(bet)).toBe('Över 2,75 mål');
+    expect(goalPick({ ...bet, scope: 'away', side: 'under', line: 1.5 })).toBe('Under 1,5 mål av Chelsea');
+    expect(goalPick({ ...bet, scope: 'handicap', side: 'home', line: -0.5 })).toBe('Arsenal −0,5');
+    expect(goalPick({ ...bet, scope: 'handicap', side: 'away', line: -0.5 })).toBe('Chelsea +0,5');
+    expect(goalPick({ ...bet, scope: 'handicap', side: 'away', line: 0 })).toBe('Chelsea 0');
+    expect(goalPick({ ...bet, scope: 'result', side: 'home', line: 0 })).toBe('Arsenal vinner');
+    expect(goalPick({ ...bet, scope: 'result', side: 'draw', line: 0 })).toBe('Oavgjort');
+  });
+
+  it('shows the bet, what Pinnacle thinks and that the test pointed to no', async () => {
+    renderApp('/spel?visa=mal', { '/api/v1/bets/goals': data() });
+    const row = await screen.findByRole('article', { name: 'Över 2,75 mål' });
+    expect(row).toHaveTextContent('Pappersspel hos bet365');
+    expect(row).toHaveTextContent('Rätt odds enligt Pinnacle2,00');
+    expect(row).toHaveTextContent('Halva insatsen ligger på gränsen under och halva på gränsen över.');
+    expect(screen.getByText(/0 av 300 spel rättade\. Modellen är inte bevisad.*61 matcher är jämförda/)).toBeInTheDocument();
+    expect(screen.getByText(/pekade mot nej/)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Typ av spel' })).not.toBeInTheDocument();
+  });
+
+  it('shows money back as neither won nor lost', async () => {
+    const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
+    renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });
+    const row = await screen.findByRole('article', { name: 'Chelsea 0' });
+    expect(row).toHaveTextContent('Pengarna tillbaka');
+    expect(row).toHaveTextContent('Det blev1–1');
+    expect(row).toHaveTextContent('Vid oavgjort får man pengarna tillbaka.');
+    expect(row).toHaveTextContent('Enligt Pinnacles sista odds var spelet värt +1,0 %.');
+    expect(screen.getByText(/1 av dem gav pengarna tillbaka/)).toBeInTheDocument();
+  });
+});

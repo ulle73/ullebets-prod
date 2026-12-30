@@ -15,6 +15,7 @@ from ullebets_v2.ev_model.bet365_model import on_our_line
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, LAST, closing_odds, final_decisions, grade
 from ullebets_v2.ev_model.standing_line_model import unibet_says
 from ullebets_v2.ev_model.lock_model import find_lock, profit as profit_of, worth
+from ullebets_v2.odds import goal_bets
 from ullebets_v2.odds.book_comparison import STATS as COMPARED, utc
 from ullebets_v2.odds.lock_readings import load_readings
 from ullebets_v2.odds.market_evidence import excluded_market
@@ -216,6 +217,7 @@ def main() -> None:
                       "corner_leagues": {name: settle_bet365(Aside(db), now, dry_run=args.dry_run, source=source, target=target, last_minutes=LAST_ASIDE) for name, source, target in (
                           ("disagreement", DISAGREEMENT_TIPS, DISAGREEMENT_RESULTS), ("pinnacle", PINNACLE_TIPS, PINNACLE_RESULTS))},
                       "style_leagues": settle_bet365(style_leagues.Aside(db), now, dry_run=args.dry_run, source=STYLE_TIPS, target=STYLE_RESULTS, last_minutes=LAST_ASIDE),
+                      "goals": goal_bets.settle(db, now, dry_run=args.dry_run),
                       "comparison": settle_comparison(db, now, dry_run=args.dry_run)}))
 
 
