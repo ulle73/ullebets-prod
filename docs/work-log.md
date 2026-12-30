@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-31 - Topplistan shows how far each model beat the last odds
 
-Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not published. No model, rule, verdict or place is changed.
+Status: `VERIFIED` by tests and live. Published as `8ad209c` with the owner's yes 2026-12-30 23:40 UTC. No model, rule, verdict or place is changed.
 
 - Objective: the owner asked for how much each model has beaten the last odds in all, in one place. The pages of the models already had it, Topplistan did not.
 - `/api/v1/bets/leaderboard` has a new field `close` for each model: bets with last odds, how many beat them, the average and the sum. It is worked out as on the pages of the models. The fee is still in the last odds, and a bet on a moved line is left out. Bets added afterwards are left out as in the rest of Topplistan, so Bästa pris and Väder och tränare show fewer bets there than on their own pages.
@@ -29,7 +29,8 @@ Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not p
 - Insight, live figures 2026-12-30 23:33 UTC from the pages of the models: Modell 218 beat the last odds in 13 of 21 bets, by 9.2 percent on average, and Dagens modell in 16 of 25, by 6.5. Without the fee the bets were still worth -9.6 and -9.5 percent. Few bets, nothing proven.
 - FAILED and corrected before publishing: the new column pushed the bet365 column out of sight at 850 pixels. The table is now narrower below 1,000 pixels.
 - Tests: 1,491 backend tests (1 new) and 326 page tests (2 new) pass. Types, lint and build pass. Looked at in 1280, 1020, 850, 768 and 375 pixels, with the column filled from the pages of the models since the new API is not live.
-- Next justified test: after publishing, that the live answer has `close` and that it agrees with the page of 218.
+- Seen live 2026-12-30 23:41 UTC: `close` agrees with the pages of Modell 218 (13 of 21), Dagens modell (16 of 25), 218 at bet365 (8 of 15), Pinnacle som domare (14 of 20) and Med startelvor (3 of 8). Bästa pris (1 bet, not 9), Väder och tränare (0, not 7) and Oense bolag (20, not 21) have fewer, since bets added afterwards are left out.
+- Next justified test: none for the column. The models are judged at 100 and 300 graded bets as before.
 
 ### 2026-12-31 - Lås vinsten renamed to Lås om oddset rör sig, locked and unlocked bets apart
 
