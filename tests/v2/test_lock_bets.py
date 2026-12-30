@@ -202,8 +202,17 @@ def test_the_page_shows_all_bets_beside_the_same_without_locks():
     settle_locks(db, AFTER, dry_run=False)
     body = page(db, AFTER, status="settled")
     assert body["summary"]["profit"] > 0 > body["alone"]["profit"] == -1 and body["summary"]["won"] == 1 and body["alone"]["won"] == 0
+    assert body["split"]["locked"] == body["summary"] and body["split"]["unlocked"]["bets"] == 0
     assert body["bets"][0]["status"] == "won" and body["bets"][0]["alone"] == -1 and body["worth"]["locked"] == pytest.approx(body["locked"]["profit"])
     assert page(db, AFTER, status="pending")["bets"] == [] and page(db, AFTER, stat="cornerKicks")["summary"]["bets"] == 0
+
+
+def test_a_bet_that_was_never_locked_is_summed_apart_from_the_locked():
+    db = played(world([tip()]), home=3)
+    job.place(db, NOW, write=True)
+    settle_locks(db, AFTER, dry_run=False)
+    body = page(db, AFTER)
+    assert body["split"]["unlocked"] == body["summary"] and body["summary"]["profit"] == -1 and body["split"]["locked"]["bets"] == 0 and body["split"]["locked"]["profit"] is None
 
 
 def test_the_collections_the_job_and_the_cache():

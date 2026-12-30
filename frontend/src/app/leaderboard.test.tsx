@@ -23,16 +23,16 @@ describe('the leaderboard', () => {
     expect(row).toHaveTextContent('+9,50 u70 av 120 vunna');
     expect(within(row).getByText('−1,25 u')).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: 'Bästa pris' })).toHaveAttribute('href', '/spel?visa=pris');
-    expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('För tidigtkommer efter 100 nya spel');
+    expect(screen.getByRole('row', { name: /^Lås om oddset rör sig/ })).toHaveTextContent('För tidigtkommer efter 100 nya spel');
     // Bets graded before the common start show in the figures and count for nothing.
-    expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('−2,00 u5 av 12 vunna');
+    expect(screen.getByRole('row', { name: /^Lås om oddset rör sig/ })).toHaveTextContent('−2,00 u5 av 12 vunna');
     expect(screen.queryByText(/Inget spel är rättat än/)).not.toBeInTheDocument();
   });
 
   it('says that nothing is graded yet, and that luck makes someone look good', async () => {
     show([early]);
     expect(await screen.findByText(/Inget spel är rättat än/)).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('4 väntar');
+    expect(screen.getByRole('row', { name: /^Lås om oddset rör sig/ })).toHaveTextContent('4 väntar');
     expect(screen.getByText(/ser någon nästan alltid bra ut av ren tur/)).toBeInTheDocument();
     expect(screen.getByText(/från tis 29 dec\.? 13:00/)).toBeInTheDocument();
   });
@@ -55,7 +55,7 @@ describe('the leaderboard', () => {
 
   it('counts towards the verdict once new bets are graded', async () => {
     show([{ ...early, settled: 29, bets: 29, since: { settled: 12, bets: 12, average: 0, spread: 0.1 } }]);
-    expect(await screen.findByRole('row', { name: /^Lås vinsten/ })).toHaveTextContent('För tidigt12 av 100 nya spel');
+    expect(await screen.findByRole('row', { name: /^Lås om oddset rör sig/ })).toHaveTextContent('För tidigt12 av 100 nya spel');
   });
 
   it('shows stakes by value beside flat stakes on the same bets', async () => {
@@ -64,7 +64,7 @@ describe('the leaderboard', () => {
     const row = within(table).getByRole('row', { name: /^Bästa pris/ });
     expect(row).toHaveTextContent('Bästa pris120 rättade spel+7,9 %+10,0 %bättre+3,1 %+1,2 %sämre');
     // A model without graded bets has nothing to compare.
-    expect(within(table).queryByRole('row', { name: /^Lås vinsten/ })).not.toBeInTheDocument();
+    expect(within(table).queryByRole('row', { name: /^Lås om oddset rör sig/ })).not.toBeInTheDocument();
     expect(within(table).getByRole('row', { name: /^Alla ihop/ })).toBeInTheDocument();
     expect(screen.getByText(/1 enhet för varje 10 % som modellen säger att spelet är värt, högst 3 enheter/)).toBeInTheDocument();
     expect(screen.getByText(/42 av 300 spel är räknade, från matcher efter ons 30 dec\.? 16:00/)).toHaveTextContent('För tidigt att säga.');

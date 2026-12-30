@@ -13,7 +13,7 @@ Written on 29 December 2026 before the first match it counts had started. The ol
            Linor som står still is measured by Unibet's last odds, since bet365's last odds are the line it says is wrong (standing_line_model.py)
            Mål på bet365, Asiatiska hörnor, Alla hörnlinor and Flera hörnspel are measured by bet365's last odds on every side of the same line, so its margin is taken out and not estimated (goals_model.py)
            Mål med färska odds is measured by Pinnacle's last odds, since bet365 is not read again near kickoff (fresh_goals_model.py)
-           Lås vinsten is measured as in lock_model.py: a locked bet by its safe profit
+           Lås om oddset rör sig is measured as in lock_model.py: a locked bet by its safe profit
   verdict  read twice, on the first 100 and the first 300 graded bets, and never in between. Matches are the unit, since bets on one match win together
              promising  worth is surely above zero, and the profit is above zero too
              drop       worth is surely below zero and the profit is not above it, or the profit is surely below zero

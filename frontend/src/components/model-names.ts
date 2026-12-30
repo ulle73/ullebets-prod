@@ -10,7 +10,7 @@ export const modelNames: Record<LeaderboardModel['model'], [string, string, stri
   pinnacle: ['Pinnacle som domare', 'Hörnor som Pinnacle värderar högre', 'visa=oense&domare=pinnacle'],
   lineups: ['Med startelvor', '218 när laguttagningen är klar', 'visa=elvor'],
   conditions: ['Väder och tränare', '218 med vind, regn och ny tränare', 'visa=vader'],
-  locks: ['Lås vinsten', 'Spelar båda sidor när oddsen rört sig', 'visa=las'],
+  locks: ['Lås om oddset rör sig', 'Vanligt spel som låses om andra sidans odds stiger', 'visa=las'],
   standing: ['Linor som står still', 'bet365 när måloddsen rört sig men inte linan', 'visa=still'],
   goals: ['Mål på bet365', 'Målodds som Pinnacle värderar högre', 'visa=mal'],
   cornerLines: ['Alla hörnlinor', 'Alla bet365:s vanliga hörnlinor mot Pinnacles', 'visa=hornlinor'],

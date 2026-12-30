@@ -45,7 +45,7 @@ export function StakesByValue({ data }: { data: LeaderboardResponse }) {
           </tbody>
         </table>
       </div>
-      <p className="bets-explain">”Bättre” betyder att insats efter värde gick bättre än fast insats, inte att spelen gick plus. På 605 gamla spel blev minuset mot sista oddset lite mindre, men insatsen gör inte ett dåligt spel bra. ”Lås vinsten”, ”Två håller med” och ”Självjusterande” har mest samma spel som andra modeller, så de räknas inte i ”Alla ihop”.</p>
+      <p className="bets-explain">”Bättre” betyder att insats efter värde gick bättre än fast insats, inte att spelen gick plus. På 605 gamla spel blev minuset mot sista oddset lite mindre, men insatsen gör inte ett dåligt spel bra. ”Lås om oddset rör sig”, ”Två håller med” och ”Självjusterande” har mest samma spel som andra modeller, så de räknas inte i ”Alla ihop”.</p>
     </>
   );
 }

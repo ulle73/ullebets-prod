@@ -134,9 +134,9 @@ export interface LockBet extends CountBet {
   /** What the other side must pay on the same line. null once it is locked or graded. */ needs: { side: CountBet['side']; odds: number } | null;
   lock: { book: Bookmaker; side: CountBet['side']; line: number; odds: number; stake: number; profit: number; minutesBefore: number } | null;
 }
-/** summary: every bet, locked or not. alone: the same bets without locks. worth: by the last odds before kickoff, without the margin. */
+/** summary: every bet, locked or not. split: the locked ones and the others by themselves. alone: the same bets without locks. worth: by the last odds before kickoff, without the margin. */
 export interface LockResponse {
-  generatedAt: string; needed: number; summary: CountSummary; alone: CountSummary; locked: { bets: number; settled: number; profit: number | null }; late: { bets: number; settled: number };
+  generatedAt: string; needed: number; summary: CountSummary; alone: CountSummary; /** Missing in answers cached before it was added. */ split?: Record<'locked' | 'unlocked', CountSummary>; locked: { bets: number; settled: number; profit: number | null }; late: { bets: number; settled: number };
   worth: { bets: number; locked: number | null; alone: number | null }; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: LockBet[]; hasMore: boolean;
 }
 
@@ -227,7 +227,7 @@ export interface PlusResponse {
   generatedAt: string; all: PlusGroup; main: PlusGroup; spans: Record<OddsSpan, PlusGroup>; counts: { pending: number; settled: number }; lines: PlusLine[]; hasMore: boolean;
 }
 
-export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris', conditions_v1: 'Väder och tränare', lock_v1: 'Lås vinsten', style_leagues_v1: 'Skottland och Portugal' };
+export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris', conditions_v1: 'Väder och tränare', lock_v1: 'Lås om oddset rör sig', style_leagues_v1: 'Skottland och Portugal' };
 /** 218 is the standard model, so it always comes first. */
 export const modelOrder: CountModel[] = ['average_218', 'count_model_v1'];
 export const modelOptions = modelOrder.map((model): [CountModel, string] => [model, modelNames[model]]);

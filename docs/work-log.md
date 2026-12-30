@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -18,6 +18,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 - `NOT STARTED`: a required product area has no completed implementation yet.
 
 Valid empty source responses are not failures when no matches or markets exist.
+
+### 2026-12-31 - Lås vinsten renamed to Lås om oddset rör sig, locked and unlocked bets apart
+
+Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not published. The model, its rule and its stored bets are untouched.
+
+- Objective: the owner asked how a model that locks the profit can show a loss, and said yes to a new name, separate figures and fixed buttons.
+- Answer, from the live API at 2026-12-30 23:24 UTC: 24 graded bets gave -1.53 units. The one locked bet gave +0.03, the 23 that were never locked -1.56 (12 won). Without the lock the 24 bets had given -0.79, since the locked bet would have won 0.77. 21 of the 24 were added afterwards, so 3 of 300 count when the model is judged. Nothing is proven either way.
+- `/api/v1/bets/locks` has a new field `split` with a summary of the locked bets and one of the others. The page shows both as tiles and in a table, and says that a bet is an ordinary one until it is locked. An older cached answer without `split` still opens.
+- Fixed: the buttons Ej spelade and Rättade no longer stretch to the height of the list beside them, noted as not corrected on 2026-12-28.
+- Older entries below keep the name Lås vinsten.
+- Tests: 1,490 backend tests (`pytest -n 6 tests`, Python 3.13 in a temporary environment, 1 new) and 324 page tests (1 new) pass. Types, lint and build pass.
+- Looked at in 1280, 850 and 375 pixels with the live answers, where the split was worked out by the new summary code. No sideways scroll at 375. Matcher and Statistik use the same row of buttons and were looked at in 850.
+- `UNPROVEN`: whether the model wins.
+- Next justified test: after publishing, that the live answer has `split`. Then the share locked and the worth by the last odds at 100 graded bets, as before.
 
 ### 2026-12-30 - Paper model with up to three corner bets a match
 

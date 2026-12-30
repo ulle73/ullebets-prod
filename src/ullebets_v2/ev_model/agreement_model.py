@@ -3,7 +3,7 @@
 Written on 29 December 2026 before the first pair was looked for and before any result of one was seen. Nothing here is proven.
   ours     218 and those built on it: at bet365, at the best price, with line-ups, with weather and coach. They read the goal odds and how the teams play
   books    Unibet against bet365, and both against Pinnacle. No forecast of ours decides anything there
-           The older count model is in neither: it knows about the same as 218, so the two agree without that meaning much. Nor is Lås vinsten, which waits for the odds to move
+           The older count model is in neither: it knows about the same as 218, so the two agree without that meaning much. Nor is Lås om oddset rör sig, which waits for the odds to move
   agree    the same match, statistic, side, and home, away or whole match. The line and the bookmaker may differ
   bet      the one that came last, at its own bookmaker, line and odds, since that is when both were known. Read at the same time: the one of the bookmakers
            At most one per match and statistic, the first. None once either of them has bet on the other side of the same thing

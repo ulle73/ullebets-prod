@@ -40,6 +40,7 @@ def read_lock_bets(database: Any, *, stat: str | None = None, status: str | None
     known = [r for t in tips if (r := results.get(t["_id"])) and r["worth"] is not None]
     locked = [b for b in bets if b["lock"]]
     return {"generatedAt": _iso(now), "needed": NEEDED, "summary": _summary(bets), "alone": _summary([_alone(b) for b in bets]),
+            "split": {"locked": _summary(locked), "unlocked": _summary([b for b in bets if not b["lock"]])},
             "locked": {"bets": len(locked), "settled": sum(b["profit"] is not None for b in locked), "profit": mean(b["lock"]["profit"] for b in locked) if locked else None},
             "late": {"bets": sum(b["placedLate"] for b in bets), "settled": sum(b["placedLate"] for b in settled)},
             "worth": {"bets": len(known), "locked": mean(r["lock"]["profit"] if r["lock"] else r["worth"] for r in known) if known else None, "alone": mean(r["worth"] for r in known) if known else None},

@@ -23,29 +23,32 @@ function Lock({ bet }: { bet: LockBet }) {
   );
 }
 
+const tone = (value?: number | null) => (value == null ? 'neutral' : value >= 0 ? 'good' : 'bad');
+
 /** One side early and the other when the price has moved, a model of its own. */
 export function LockBets({ stat, settled }: { stat: CountStat | null; settled: boolean }) {
   const query = useLocks({ stat, status: settled ? 'settled' : 'pending', limit: 200 });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;
-  const { summary, alone, locked, worth } = data;
+  const { summary, alone, split, locked, worth } = data;
   const judged = summary.settled - data.late.settled;
   return (
     <>
       <section className="bet-day">
-        <h2>Lås vinsten</h2>
-        <p className="bets-trained">Ett experiment på papper. Modellen spelar 1 enhet på ena sidan tidigt. Rör sig oddset åt rätt håll tar den andra sidan hos Unibet eller bet365, så att den går plus vad som än händer.</p>
+        <h2>Lås om oddset rör sig</h2>
+        <p className="bets-trained">Ett experiment på papper. Modellen spelar 1 enhet på ena sidan tidigt. Det är ett vanligt spel som kan förlora. Stiger oddset på andra sidan tillräckligt hos Unibet eller bet365 spelar den även den sidan. Först då är vinsten låst.</p>
         <p className="bets-trained"><strong>Idén är inte bevisad.</strong> På gamla matcher gick ungefär vart sjätte spel på skott på mål att låsa, men alla spel tillsammans gick inte plus.</p>
         <section className="metric-tile-grid metric-tile-grid--4" aria-label="Resultat för valda spel">
-          <MetricTile label="Låsta spel" value={`${locked.bets} av ${summary.bets}`} detail={`${data.counts.pending} väntar på rättning eller avspark`} />
-          <MetricTile label="Säker vinst per lås" value={units(locked.profit)} detail={locked.profit === null ? 'Visas efter första låset' : 'Bara de låsta. Säger inget om helheten'} />
-          <MetricTile label="Alla spel tillsammans" value={units(summary.profit)} tone={summary.profit === null ? 'neutral' : summary.profit >= 0 ? 'good' : 'bad'} detail={summary.settled ? `${summary.settled} rättade, med och utan lås` : 'Kommer efter första rättningen'} />
-          <MetricTile label="Värde enligt sista oddset" value={percent(worth.locked)} tone={worth.locked === null ? 'neutral' : worth.locked >= 0 ? 'good' : 'bad'} detail={worth.locked === null ? 'Visas när spel har rättats' : `${worth.bets} spel. ${percent(worth.alone)} utan lås`} />
+          <MetricTile label="Låsta spel" value={split ? units(split.locked.profit) : `${locked.bets} av ${summary.bets}`} tone={tone(split?.locked.profit)} detail={`${locked.bets} av ${summary.bets} spel är låsta, ${locked.settled} av dem rättade`} />
+          <MetricTile label="Olåsta spel" value={units(split?.unlocked.profit ?? null)} tone={tone(split?.unlocked.profit)} detail={split?.unlocked.settled ? `${split.unlocked.won} av ${split.unlocked.settled} vunna. Vanliga spel som kan förlora` : 'Vanliga spel som kan förlora'} />
+          <MetricTile label="Alla spel tillsammans" value={units(summary.profit)} tone={tone(summary.profit)} detail={summary.settled ? `${summary.settled} rättade, med och utan lås` : 'Kommer efter första rättningen'} />
+          <MetricTile label="Värde enligt sista oddset" value={percent(worth.locked)} tone={tone(worth.locked)} detail={worth.locked === null ? 'Visas när spel har rättats' : `${worth.bets} spel. ${percent(worth.alone)} utan lås`} />
         </section>
         <p className="bets-trained">{`${judged} av ${data.needed} spel rättade innan vi dömer modellen.`}</p>
         {data.late.bets > 0 && <p className="bets-trained">{`${data.late.bets} av spelen är tillagda i efterhand på sparade odds. De syns i siffrorna men räknas inte när modellen bedöms.`}</p>}
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}
+        {summary.bets > 0 && split && <ComparedBets label="Låsta och olåsta spel" first="Spel" rows={[['Låsta', split.locked], ['Olåsta', split.unlocked], ['Alla', summary]]} />}
         {summary.bets > 0 && <ComparedBets label="Med och utan lås" first="Samma spel" rows={[['Med lås när det går', summary], ['Utan lås', alone]]} />}
       </section>
       {!data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : 'Ett spel dyker upp när modell 218 tycker att ett odds är för högt på en lina som båda bolagen brukar sälja.'} />
@@ -57,7 +60,7 @@ export function LockBets({ stat, settled }: { stat: CountStat | null; settled: b
             ))}</div>
           </section>
         ))}
-      <p className="bets-explain">De låsta spelen går alltid plus, för det är de som gick bra. Därför räknar vi alla spel, även de som aldrig gick att låsa. Resultatet räknas per enhet på det första spelet. Vi säljer aldrig med förlust. Skott är inte med, eftersom nästan inget gick att låsa där på gamla matcher.</p>
+      <p className="bets-explain">De låsta spelen går alltid plus, för det är de som gick bra. Därför bedömer vi modellen på alla spel, även de som aldrig gick att låsa. Resultatet räknas per enhet på det första spelet. Vi säljer aldrig med förlust. Skott är inte med, eftersom nästan inget gick att låsa där på gamla matcher.</p>
     </>
   );
 }
