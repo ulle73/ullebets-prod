@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-30 - Stakes by value beside flat stakes in Topplistan
 
-Status: `PARTIAL`. Built and tested, committed locally, not published. Nothing is judged yet.
+Status: `PARTIAL`. Published as `759f6a6` with the owner's yes 2026-12-30 13:43 UTC. Live 13:45 UTC: the leaderboard answers with both ways to stake and the data alarm is ok. Nothing is judged yet.
 
 Objective: the owner asked for money management on the models there are. Research test 388 rejected a ladder of lines and doubling after a loss, and found stakes by value better than flat ones on 605 old bets.
 
