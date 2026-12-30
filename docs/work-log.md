@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-30 - How our odds stood against the last ones, in colour and added up
 
-Status: `PARTIAL`. Built, tested and looked at with real bets on this computer. Not published.
+Status: `VERIFIED`. Published as `a644719` with the owner's yes 2026-12-30 00:00 UTC. Live 00:02 UTC: the answers hold the new counts and the curve for bet365, and the data alarm is ok.
 
 Objective: the owner asked for a running sum of how much we beat the last odds, how many went the wrong way, red when we did not beat them, white when equal and yellow for about the same.
 
@@ -32,7 +32,7 @@ Objective: the owner asked for a running sum of how much we beat the last odds, 
 - Seen on real bets 2026-12-30 00:00 UTC, model 218, one bet a row: Unibet 9 better, 2 about the same, 3 equal, 2 worse, together +1.08 u over 16. bet365 6 better, 4 equal, 0 worse, together +0.62 u over 10. Far too few to say anything, and the fee is still in it.
 - Tests: 1,378 Python tests and 313 page tests pass, and types, lint and build pass. FAILED first and corrected: two page tests that looked for the old text.
 - The weekly copy: the corrected version was run once by the task scheduler. Whole, 67 collections, 1,006,967 documents, 591 MB, 8 minutes. It replaced the one from earlier the same day only when it had been checked.
-- Next: publish with the owner's yes.
+- Next: nothing here. The figures need about 100 graded bets before they say anything.
 
 ### 2026-12-30 - bet365 is read when the goal odds move, and a copy of the database every week
 
