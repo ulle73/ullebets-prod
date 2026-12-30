@@ -200,7 +200,10 @@ export interface LeaderWorth { bets: number; average: number | null; spread: num
 /** bets: how many graded bets the verdict was read on, null before the first reading. */
 export interface LeaderVerdict { status: 'early' | 'promising' | 'even' | 'drop'; bets: number | null; }
 /** worth: what the bets were worth by the last odds without the fee, and how uncertain that is. since: the same from the common start on, which alone decides verdict and place. place: null with too few bets. Both are null when only the safer bets are shown. */
+/** Our odds against the last ones, the bookmaker's fee still in them. total: all the bets added up, in units. */
+export interface LeaderClose { bets: number; beat: number; total: number | null; average: number | null; }
 export interface LeaderboardModel extends LeaderResult {
+  /** Missing in answers cached before it was added. */ close?: LeaderClose;
   model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners' | 'cornerLines' | 'freshGoals' | 'freshCorners' | 'adaptive'; place: number | null;
   worth: LeaderWorth; since: LeaderWorth & { settled: number }; verdict: LeaderVerdict | null; books: Record<Bookmaker, LeaderResult>;
   stakes: Record<'profit' | 'worth', StakeComparison>;

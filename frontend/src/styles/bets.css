@@ -117,6 +117,8 @@ a.bet-match__head:hover { background:#1a2b3d; }
 .leaderboard th a { color:var(--color-text); text-decoration:underline; text-underline-offset:3px; }
 .bet-table.leaderboard :is(th,td) { padding-inline:10px; }
 .bet-table.leaderboard th:first-child { min-width:160px; }
+.leaderboard td small.is-toned { color:inherit; }
+@media (max-width:1000px) { .bet-table.leaderboard :is(th,td) { padding-inline:6px; } .bet-table.leaderboard thead th { white-space:normal; } .bet-table.leaderboard th:first-child { min-width:140px; } }
 .stakes-table thead th { white-space:normal; }
 .stakes-table td.stakes-value { font-weight:700; }
 .stakes-table td small.is-better { color:var(--color-over); }

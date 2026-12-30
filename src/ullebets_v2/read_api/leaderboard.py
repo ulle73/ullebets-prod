@@ -56,7 +56,8 @@ def _row(tip: dict, result: dict | None, book: str | None) -> dict:
         value = bet["odds"] * result["closing_moved"]["chance"] - 1
     elif result:
         value = worth(book, tip["stat_key"], bet["odds"], result.get("closing_odds"))
-    return dict(id=tip["_id"], match=tip["match_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value, stake=value_stakes.stake(bet.get("ev")))
+    last = (result or {}).get("closing_odds")
+    return dict(id=tip["_id"], match=tip["match_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value, gain=bet["odds"] / last - 1 if last else None, stake=value_stakes.stake(bet.get("ev")))
 
 
 def _result(rows: list[dict]) -> dict:
@@ -69,6 +70,12 @@ def _worth(rows: list[dict]) -> dict:
     return {"bets": known, "average": average, "spread": None if error is None else 1.96 * error}
 
 
+def _close(settled: list[dict]) -> dict:
+    """How our odds stood against the last ones, with the fee still in them. The same sum as on the pages of the models. Bets on a moved line have no last odds of their own."""
+    gains = [r["gain"] for r in settled if r["gain"] is not None]
+    return {"bets": len(gains), "beat": sum(g > 0 for g in gains), "total": sum(gains) if gains else None, "average": sum(gains) / len(gains) if gains else None}
+
+
 def _stakes(settled: list[dict]) -> dict:
     """Flat stakes and stakes by value on the same graded bets."""
     return {field: value_stakes.per_unit(settled, field) for field in ("profit", "worth")}
@@ -77,7 +84,7 @@ def _stakes(settled: list[dict]) -> dict:
 def _model(name: str, rows: list[dict]) -> dict:
     settled = [r for r in rows if r["profit"] is not None]
     since = [r for r in settled if r["start"] >= BEGIN]
-    return {"model": name, **_result(rows), "worth": _worth(settled), "since": {"settled": len(since), **_worth(since)}, "stakes": _stakes(settled),
+    return {"model": name, **_result(rows), "worth": _worth(settled), "close": _close(settled), "since": {"settled": len(since), **_worth(since)}, "stakes": _stakes(settled),
             "verdict": verdict(since), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}}
 
 

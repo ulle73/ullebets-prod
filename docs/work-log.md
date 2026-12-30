@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-31 - Topplistan shows how far each model beat the last odds
+
+Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not published. No model, rule, verdict or place is changed.
+
+- Objective: the owner asked for how much each model has beaten the last odds in all, in one place. The pages of the models already had it, Topplistan did not.
+- `/api/v1/bets/leaderboard` has a new field `close` for each model: bets with last odds, how many beat them, the average and the sum. It is worked out as on the pages of the models. The fee is still in the last odds, and a bet on a moved line is left out. Bets added afterwards are left out as in the rest of Topplistan, so Bästa pris and Väder och tränare show fewer bets there than on their own pages.
+- New column Slog sista oddset, green when the average is above zero, red below and neither at exactly zero, as the owner asked. The column beside it is now called Värde utan avgift. The text below says that green in the first is not a profit.
+- Insight, live figures 2026-12-30 23:33 UTC from the pages of the models: Modell 218 beat the last odds in 13 of 21 bets, by 9.2 percent on average, and Dagens modell in 16 of 25, by 6.5. Without the fee the bets were still worth -9.6 and -9.5 percent. Few bets, nothing proven.
+- FAILED and corrected before publishing: the new column pushed the bet365 column out of sight at 850 pixels. The table is now narrower below 1,000 pixels.
+- Tests: 1,491 backend tests (1 new) and 326 page tests (2 new) pass. Types, lint and build pass. Looked at in 1280, 1020, 850, 768 and 375 pixels, with the column filled from the pages of the models since the new API is not live.
+- Next justified test: after publishing, that the live answer has `close` and that it agrees with the page of 218.
+
 ### 2026-12-31 - Lås vinsten renamed to Lås om oddset rör sig, locked and unlocked bets apart
 
 Status: `VERIFIED` by tests and live. Published as `62cc485` with the owner's yes 2026-12-30 23:30 UTC. The model, its rule and its stored bets are untouched. Whether it wins is `UNPROVEN`.

@@ -82,6 +82,17 @@ def test_every_graded_bet_shows_but_only_those_from_the_common_start_are_judged(
     assert found["bet365"]["bets"] == 0 and set(found) == {*SOURCES, AGREEMENT}
 
 
+def test_how_far_our_odds_beat_the_last_ones_with_the_fee_still_in_them():
+    tips = [tip(k, "best_price_v1") for k in "abcde"]
+    last = dict(a=dict(closing_odds=1.6), b=dict(closing_odds=2.5), c=dict(closing_odds=2.), d=dict(closing_odds=None, closing_moved=dict(line=9.5, chance=.6, odds=1.56)))
+    db = Database({BEST_PRICE_TIPS: Table(tips), BEST_PRICE_RESULTS: Table([dict(_id=t["_id"], profit=1., **last[t["match_key"]]) for t in tips[:4]])})
+    found = {m["model"]: m for m in read_leaderboard(db)["models"]}
+    close = found["bestPrice"]["close"]
+    # The same odds are not beaten, a moved line has no odds to compare with, and the bet not graded yet is left out.
+    assert (close["bets"], close["beat"]) == (3, 1) and close["total"] == pytest.approx(.25 - .2) and close["average"] == pytest.approx(.05 / 3)
+    assert found["locks"]["close"] == dict(bets=0, beat=0, total=None, average=None)
+
+
 def test_a_moved_line_counts_by_the_chance_it_leaves_ours():
     tips = [tip(k, "best_price_v1") for k in "ab"]
     db = Database({BEST_PRICE_TIPS: Table(tips), BEST_PRICE_RESULTS: Table([dict(_id=tips[0]["_id"], profit=1., closing_odds=None, closing_moved=dict(line=9.5, chance=.6, odds=1.56)),

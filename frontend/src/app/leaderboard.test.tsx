@@ -8,7 +8,7 @@ const unstaked: StakeComparison = { bets: 0, staked: 0, flat: null, value: null,
 const stakes = { profit: { bets: 120, staked: 150, flat: 0.079, value: 0.1, z: 0.8 }, worth: { bets: 90, staked: 110, flat: 0.031, value: 0.012, z: -1.1 } };
 const early: LeaderboardModel = { ...none, model: 'locks', place: null, worth: { bets: 0, average: null, spread: null }, since: { settled: 0, bets: 0, average: null, spread: null }, verdict: { status: 'early', bets: null }, books: { unibet: none, bet365: { ...none, bets: 4 } }, stakes: { profit: unstaked, worth: unstaked } };
 const first: LeaderboardModel = {
-  model: 'bestPrice', place: 1, bets: 130, settled: 120, won: 70, profit: 9.5, roi: 0.079, worth: { bets: 90, average: 0.031, spread: 0.02 }, since: { settled: 110, bets: 85, average: 0.03, spread: 0.02 }, verdict: { status: 'promising', bets: 100 },
+  model: 'bestPrice', place: 1, bets: 130, settled: 120, won: 70, profit: 9.5, roi: 0.079, close: { bets: 80, beat: 52, total: 4.4, average: 0.055 }, worth: { bets: 90, average: 0.031, spread: 0.02 }, since: { settled: 110, bets: 85, average: 0.03, spread: 0.02 }, verdict: { status: 'promising', bets: 100 },
   books: { unibet: { bets: 30, settled: 28, won: 15, profit: -1.25, roi: -0.04 }, bet365: { bets: 100, settled: 92, won: 55, profit: 10.75, roi: 0.12 } }, stakes,
 };
 const data = (models: LeaderboardModel[]): LeaderboardResponse => ({ generatedAt: '2027-01-20T10:00:00Z', begin: '2026-12-29T12:00:00Z', looks: [100, 300], placed: 30, models, stakes: { from: '2026-12-30T15:00:00Z', needed: 300, per: 0.1, most: 3, all: stakes, verdict: { status: 'early', bets: 42 } } });
@@ -20,6 +20,7 @@ describe('the leaderboard', () => {
     const row = await screen.findByRole('row', { name: /1\. Bästa pris/ });
     expect(row).toHaveTextContent('Lovandeefter 100 spel');
     expect(row).toHaveTextContent('+3,1 %± 2,0 %, 90 spel');
+    expect(row).toHaveTextContent('+5,5 %52 av 80 spelihop +4,40 u');
     expect(row).toHaveTextContent('+9,50 u70 av 120 vunna');
     expect(within(row).getByText('−1,25 u')).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: 'Bästa pris' })).toHaveAttribute('href', '/spel?visa=pris');
@@ -51,6 +52,24 @@ describe('the leaderboard', () => {
     expect(screen.queryByRole('columnheader', { name: 'Dom' })).not.toBeInTheDocument();
     expect(screen.queryByText(/ren tur/)).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/leaderboard\?safe=1$/), expect.anything());
+  });
+
+  it('shows no comparison where there are no last odds, or the answer is an older one', async () => {
+    const old = { ...first };
+    delete old.close;
+    show([{ ...early, close: { bets: 0, beat: 0, total: null, average: null } }, old]);
+    expect(await screen.findByRole('row', { name: /^Lås om oddset rör sig/ })).not.toHaveTextContent('ihop');
+    expect(screen.getByRole('row', { name: /1\. Bästa pris/ })).not.toHaveTextContent('ihop');
+  });
+
+  it('is green when our odds beat the last ones, red when they were worse and neither when they were the same', async () => {
+    const close = (average: number) => ({ bets: 10, beat: 5, total: average * 10, average });
+    show([{ ...first, close: close(0.02) }, { ...first, model: 'lineups', close: close(-0.02) }, { ...first, model: 'goals', close: close(0) }]);
+    const cell = (name: string) => within(screen.getByRole('table', { name: 'Topplistan' })).getByRole('link', { name }).closest('tr')!.querySelector('[data-label="Slog sista oddset"]');
+    await screen.findByRole('table', { name: 'Topplistan' });
+    expect(cell('Bästa pris')).toHaveClass('is-won');
+    expect(cell('Med startelvor')).toHaveClass('is-lost');
+    expect(cell('Mål på bet365')).not.toHaveAttribute('class');
   });
 
   it('counts towards the verdict once new bets are graded', async () => {
