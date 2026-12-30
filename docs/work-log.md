@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-31 - Lås vinsten renamed to Lås om oddset rör sig, locked and unlocked bets apart
 
-Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not published. The model, its rule and its stored bets are untouched.
+Status: `VERIFIED` by tests and live. Published as `62cc485` with the owner's yes 2026-12-30 23:30 UTC. The model, its rule and its stored bets are untouched. Whether it wins is `UNPROVEN`.
 
 - Objective: the owner asked how a model that locks the profit can show a loss, and said yes to a new name, separate figures and fixed buttons.
 - Answer, from the live API at 2026-12-30 23:24 UTC: 24 graded bets gave -1.53 units. The one locked bet gave +0.03, the 23 that were never locked -1.56 (12 won). Without the lock the 24 bets had given -0.79, since the locked bet would have won 0.77. 21 of the 24 were added afterwards, so 3 of 300 count when the model is judged. Nothing is proven either way.
@@ -30,8 +30,8 @@ Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not p
 - Older entries below keep the name Lås vinsten.
 - Tests: 1,490 backend tests (`pytest -n 6 tests`, Python 3.13 in a temporary environment, 1 new) and 324 page tests (1 new) pass. Types, lint and build pass.
 - Looked at in 1280, 850 and 375 pixels with the live answers, where the split was worked out by the new summary code. No sideways scroll at 375. Matcher and Statistik use the same row of buttons and were looked at in 850.
-- `UNPROVEN`: whether the model wins.
-- Next justified test: after publishing, that the live answer has `split`. Then the share locked and the worth by the last odds at 100 graded bets, as before.
+- Seen live 2026-12-30 23:32 UTC: `split` gives +0.03 units on 1 graded locked bet and -1.56 on the 23 others, the same as before publishing. The new name stands in the view and in Topplistan, the buttons keep their height at 850 pixels, no console errors.
+- Next justified test: the share locked and the worth by the last odds at 100 graded bets, as before.
 
 ### 2026-12-30 - Paper model with up to three corner bets a match
 
