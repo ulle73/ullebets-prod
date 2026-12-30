@@ -1,4 +1,4 @@
-"""Paper bets on goals and on Asian corners at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py and asian_corners_model.py. Never added to the bets of 218."""
+"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py and corner_lines_model.py. Never added to the bets of 218."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -6,11 +6,12 @@ from typing import Any
 
 from ullebets_v2.ev_model.goals_model import NEEDED
 from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary
-from ullebets_v2.storage.collections import ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, GOAL_RESULTS, GOAL_TIPS
+from ullebets_v2.storage.collections import ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, GOAL_RESULTS, GOAL_TIPS
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
 MARKETS = {"total": ("all",), "team": ("home", "away"), "handicap": ("handicap",), "result": ("result",)}
 CORNER_MARKETS = {"total": ("all",), "half": ("half",), "handicap": ("handicap",)}
+LINE_MARKETS = {"total": ("all",), "team": ("home", "away")}
 UNUSED = ("model", "expected", "marketExpected", "safeEv", "closingMoved")
 
 
@@ -47,3 +48,7 @@ def read_goal_bets(database: Any, *, stat: str | None = None, status: str | None
 
 def read_asian_corners(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
     return _read(database, ASIAN_CORNER_TIPS, ASIAN_CORNER_RESULTS, CORNER_MARKETS, status, limit, now)
+
+
+def read_corner_lines(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+    return _read(database, CORNER_LINE_TIPS, CORNER_LINE_RESULTS, LINE_MARKETS, status, limit, now)

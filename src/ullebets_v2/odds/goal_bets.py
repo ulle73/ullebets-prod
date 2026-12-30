@@ -1,4 +1,4 @@
-"""Finds, stores and grades the bets of ev_model/goals_model.py and ev_model/asian_corners_model.py on the stored answers of bet365 and Pinnacle. Makes no calls of its own."""
+"""Finds, stores and grades the bets of ev_model/goals_model.py, asian_corners_model.py and corner_lines_model.py on the stored answers of bet365 and Pinnacle. Makes no calls of its own."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,14 +9,14 @@ import zlib
 
 from pymongo.errors import BulkWriteError
 
-from ullebets_v2.ev_model import asian_corners_model, goals_model as gm
+from ullebets_v2.ev_model import asian_corners_model, corner_lines_model, goals_model as gm
 from ullebets_v2.ev_model.count_bet_rules import window
 from ullebets_v2.odds import corner_leagues, other_books
 from ullebets_v2.odds.book_comparison import utc
 from ullebets_v2.odds.other_books import BET365, LATE, LEAGUES, NOT_PLAYED, PINNACLE
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.collections import (
-    ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_MATCHES, FIXTURES_CANONICAL, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
+    ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
     RAW_OTHER_BOOKS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
@@ -38,7 +38,8 @@ class Kind:
 
 GOALS = Kind(gm, GOAL_TIPS, GOAL_RESULTS)
 CORNERS = Kind(asian_corners_model, ASIAN_CORNER_TIPS, ASIAN_CORNER_RESULTS)
-KINDS = {"goals": GOALS, "asian_corners": CORNERS}
+LINES = Kind(corner_lines_model, CORNER_LINE_TIPS, CORNER_LINE_RESULTS)
+KINDS = {"goals": GOALS, "asian_corners": CORNERS, "corner_lines": LINES}
 
 
 def _payload(row: dict):
@@ -125,7 +126,7 @@ def place(db, now: datetime, *, write: bool, kind: Kind = GOALS, clock=lambda: d
 def _score(db, tips: list[dict], kind: Kind) -> dict:
     """match_key, and whether it is the first half only -> what the home team and the away team got. Missing until it is known."""
     where = {"match_key": {"$in": [t["match_key"] for t in tips]}}
-    if kind is CORNERS:
+    if kind is not GOALS:
         counts: dict = {}
         for name in (CORNER_COUNTS, MATCH_STATS_CANONICAL):
             for r in db[name].find({**where, "stat_key": kind.rules.STAT, "period": {"$in": ["ALL", "1ST"]}}):

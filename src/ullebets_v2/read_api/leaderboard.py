@@ -11,7 +11,7 @@ from ullebets_v2.read_api.agreement_bets import find_agreement
 from ullebets_v2.read_api.count_bets import _iso, _safe_ev, _utc
 from ullebets_v2.storage.collections import (
     BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS,
-    ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, GOAL_RESULTS, GOAL_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS, STANDING_RESULTS, STANDING_TIPS, STYLE_RESULTS, STYLE_TIPS,
+    ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, GOAL_RESULTS, GOAL_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS, STANDING_RESULTS, STANDING_TIPS, STYLE_RESULTS, STYLE_TIPS,
 )
 
 BOOKS = ("unibet", "bet365")
@@ -22,7 +22,7 @@ SOURCES = {
     "pinnacle": (PINNACLE_TIPS, PINNACLE_RESULTS, None), "lineups": (LINEUP_TIPS, LINEUP_RESULTS, "unibet"),
     "conditions": (CONDITIONS_TIPS, CONDITIONS_RESULTS, None), "locks": (LOCK_TIPS, LOCK_RESULTS, None), "standing": (STANDING_TIPS, STANDING_RESULTS, "bet365"),
     "style": (STYLE_TIPS, STYLE_RESULTS, "unibet"), "goals": (GOAL_TIPS, GOAL_RESULTS, "bet365"),
-    "asianCorners": (ASIAN_CORNER_TIPS, ASIAN_CORNER_RESULTS, "bet365"),
+    "asianCorners": (ASIAN_CORNER_TIPS, ASIAN_CORNER_RESULTS, "bet365"), "cornerLines": (CORNER_LINE_TIPS, CORNER_LINE_RESULTS, "bet365"),
 }
 AGREEMENT = "agreement"  # has no decisions of its own, see ev_model/agreement_model.py
 # The models that say which of their bets are safer. The others have no such label.
@@ -46,7 +46,7 @@ def _row(tip: dict, result: dict | None, book: str | None) -> dict:
         value = result["lock"]["profit"] if result["lock"] else result["worth"]
     elif result and "unibet_says" in result:
         value = bet["odds"] * result["unibet_says"]["chance"] - 1 if result["unibet_says"] else None
-    elif result and "closing_chance" in result:  # on goals and Asian corners bet365 sells every side, so its margin is known and not estimated
+    elif result and "closing_chance" in result:  # on goals and corner lines bet365 sells every side, so its margin is known and not estimated
         value = bet["odds"] * result["closing_chance"] - 1 if result["closing_chance"] else None
     elif result and result.get("closing_moved"):
         value = bet["odds"] * result["closing_moved"]["chance"] - 1

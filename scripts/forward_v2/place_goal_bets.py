@@ -1,9 +1,9 @@
-"""Paper bets on goals and Asian corners at bet365 with Pinnacle as the judge. Makes no calls. Safe to repeat.
+"""Paper bets on goals, Asian corners and every corner line at bet365 with Pinnacle as the judge. Makes no calls. Safe to repeat.
 
     python scripts/forward_v2/place_goal_bets.py --dry-run    show, store nothing
 
-Runs after collect_other_books.py, and in the watch before kickoff after each answer from bet365. The rules are in goals_model.py and
-asian_corners_model.py. One that fails does not stop the other, but the step fails.
+Runs after collect_other_books.py, and in the watch before kickoff after each answer from bet365. The rules are in goals_model.py,
+asian_corners_model.py and corner_lines_model.py. One that fails does not stop the others, but the step fails.
 """
 from __future__ import annotations
 

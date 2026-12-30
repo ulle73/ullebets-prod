@@ -7,8 +7,8 @@ import { MatchHead } from './MatchHead';
 import { ResultCurve } from './ResultCurve';
 import { StateNotice } from './StateNotice';
 
-const kinds = { all: 'Hela matchen', half: 'Första halvlek', home: 'Ett lags mål', away: 'Ett lags mål', handicap: 'Handikapp', result: 'Vem som vinner' };
-const marketNames = { half: 'Första halvlek', team: 'Ett lags mål', handicap: 'Handikapp', result: 'Vem som vinner' };
+const kinds = { all: 'Hela matchen', half: 'Första halvlek', home: 'Ett lag', away: 'Ett lag', handicap: 'Handikapp', result: 'Vem som vinner' };
+const marketNames = { half: 'Första halvlek', handicap: 'Handikapp', result: 'Vem som vinner' };
 const results = { won: 'Vinst', lost: 'Förlust', returned: 'Pengarna tillbaka' };
 /** A quarter line is two half bets, and on a whole line the money can come back. */
 function lineNote(bet: GoalBet): string | null {
@@ -42,19 +42,23 @@ function GoalRow({ bet }: { bet: GoalBet }) {
 
 const texts = {
   goals: {
-    title: 'Mål på bet365', sold: 'mål, handikapp och vinnare', table: 'Resultat för varje typ av målspel', total: 'Båda lagens mål',
+    title: 'Mål på bet365', sold: 'mål, handikapp och vinnare', table: 'Resultat för varje typ av målspel', total: 'Båda lagens mål', team: 'Ett lags mål',
     test: 'Testet innan vi byggde modellen pekade mot nej: bet365:s målodds var ungefär 7 % för låga i snitt, och bara ett av tio spel höll när Pinnacle lästes både före och efter. Vi följer den ändå för att se vad den ger.',
   },
-  corners: {
-    title: 'Asiatiska hörnor', sold: 'asiatiska hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen',
+  asian: {
+    title: 'Asiatiska hörnor', sold: 'asiatiska hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
     test: 'Testet innan vi byggde modellen pekade mot ja, men på bara 18 spel. Pinnacle ändrar sällan sina hörnodds, så deras sista odds säger inte så mycket. Det är resultaten som avgör.',
+  },
+  lines: {
+    title: 'Alla hörnlinor', sold: 'alla vanliga hörnlinor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
+    test: 'I testet innan vi byggde modellen gav 630 spel på bet365:s gamla linor +4,6 %, men felmarginalen var lika stor. Pinnacle visste mer om hörnor än bet365. Att spelen ger vinst är inte bevisat.',
   },
 };
 
-/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, or on Asian corners. */
-export function GoalBets({ corners, settled }: { corners: boolean; settled: boolean }) {
-  const text = texts[corners ? 'corners' : 'goals'];
-  const query = useGoalBets(corners, { stat: null, status: settled ? 'settled' : 'pending', limit: 200 });
+/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. */
+export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled: boolean }) {
+  const text = texts[kind];
+  const query = useGoalBets(kind, { stat: null, status: settled ? 'settled' : 'pending', limit: 200 });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;
@@ -66,7 +70,7 @@ export function GoalBets({ corners, settled }: { corners: boolean; settled: bool
         <BetTiles data={data} stage={null} />
         <p className="bets-trained">{`${data.summary.settled} av ${data.needed} spel rättade. ${data.summary.settled < data.needed ? 'Modellen är inte bevisad, och det är för få spel för att lita på siffrorna.' : ''}`}{data.returned > 0 && ` ${data.returned} av dem gav pengarna tillbaka.`}{data.worth.average !== null && ` Enligt Pinnacles sista odds var ${data.worth.bets} av spelen värda ${percent(data.worth.average)} i snitt.`}{` ${data.judged} matcher är jämförda.`}</p>
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}
-        {data.summary.bets > 0 && <ComparedBets label={text.table} first="Typ" rows={(['total', 'team', 'half', 'handicap', 'result'] as const).flatMap((name) => (data.markets[name] ? [[name === 'total' ? text.total : marketNames[name], data.markets[name]]] : []))} />}
+        {data.summary.bets > 0 && <ComparedBets label={text.table} first="Typ" rows={(['total', 'team', 'half', 'handicap', 'result'] as const).flatMap((name) => (data.markets[name] ? [[name === 'total' || name === 'team' ? text[name] : marketNames[name], data.markets[name]]] : []))} />}
       </section>
       {!data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : 'Ett spel kommer när bet365 betalar mer än Pinnacle tycker är rätt.'} />
         : groupBy(data.bets, (bet) => dayName(bet.startTime)).map(([day, rows]) => (

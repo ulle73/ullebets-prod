@@ -45,6 +45,7 @@ from ullebets_v2.odds.other_books_format import from_bet365, from_betfair, from_
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
     ASIAN_CORNER_TIPS,
+    CORNER_LINE_TIPS,
     BEST_PRICE_TIPS, BET365_TIPS, CONDITIONS_TIPS, COUNT_TIPS, DISAGREEMENT_TIPS, FIXTURES_CANONICAL, GOAL_TIPS, LOCK_TIPS, OTHER_BOOK_LINKS, OTHER_BOOK_PRICES, OTHER_BOOK_TIPS, RAW_OTHER_BOOKS,
 )
 
@@ -378,7 +379,7 @@ def _late(db, bet365: Source | Accounts, links: list[dict], now: datetime) -> li
     read = {(r["match_key"], r["moment"]) for r in db[OTHER_BOOK_PRICES].find({**where, "book": BET365, "moment": {"$in": ["now", "late"]}}, {"match_key": 1, "moment": 1})}
     bets = {r["match_key"] for name in (COUNT_TIPS, OTHER_BOOK_TIPS, BET365_TIPS, DISAGREEMENT_TIPS, BEST_PRICE_TIPS, CONDITIONS_TIPS)
             for r in db[name].find({**where, "bet": {"$ne": None}, "stat_key": {"$in": ["shotsOnGoal", "totalShots"]}}, {"match_key": 1})}
-    bets |= {r["match_key"] for name in (LOCK_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS) for r in db[name].find({**where, "bet": {"$ne": None}}, {"match_key": 1})}  # corners and goals as well
+    bets |= {r["match_key"] for name in (LOCK_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS) for r in db[name].find({**where, "bet": {"$ne": None}}, {"match_key": 1})}  # corners and goals as well
     due = [r for k, r in soon.items() if r["start_time"] - now <= LATE[1] and (k, "late") not in read]
     later, rows = sum(soon[k]["start_time"] - now > LATE[1] for k in bets), []
     for link in sorted(due, key=lambda r: (r["match_key"] not in bets, (r["match_key"], "now") not in read, sha256(r["match_key"].encode()).hexdigest())):

@@ -49,6 +49,15 @@ describe('bets on goals at bet365', () => {
     expect(screen.getByText(/pekade mot ja, men på bara 18 spel/)).toBeInTheDocument();
   });
 
+  it('shows every corner line the same way', async () => {
+    const corner: GoalBet = { ...bet, stat: 'cornerKicks', scope: 'home', side: 'over', line: 5.5 };
+    renderApp('/spel?visa=hornlinor', { '/api/v1/bets/corner-lines': data({ markets: { total: none, team: { ...none, bets: 1 } }, bets: [corner] }) });
+    expect(await screen.findByRole('article', { name: 'Över 5,5 hörnor av Arsenal' })).toHaveTextContent('Ett lag');
+    expect(screen.getByRole('heading', { name: 'Alla hörnlinor' })).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Resultat för varje typ av hörnspel' })).toHaveTextContent('Ett lags hörnor');
+    expect(screen.getByText(/felmarginalen var lika stor/)).toBeInTheDocument();
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });

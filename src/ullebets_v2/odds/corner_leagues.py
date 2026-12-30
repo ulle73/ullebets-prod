@@ -26,7 +26,7 @@ from ullebets_v2.odds.other_books import BEFORE, BET365, LATE, NOT_PLAYED, NUMBE
 from ullebets_v2.odds.other_books_format import from_bet365, from_pinnacle, team_words
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
-    ASIAN_CORNER_TIPS,
+    ASIAN_CORNER_TIPS, CORNER_LINE_TIPS,
     CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, DISAGREEMENT_TIPS, GOAL_TIPS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
 )
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, support_documents
@@ -140,7 +140,7 @@ def read_pinnacle(db, now: datetime) -> int:
 
 def _bets(db, matches: list[dict]) -> list[dict]:
     where = {"match_key": {"$in": [m["match_key"] for m in matches]}, "bet": {"$ne": None}}
-    return [t for name in (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS) for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
+    return [t for name in (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS) for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
 
 
 def with_bets(db, matches: list[dict], book: str) -> set[str]:

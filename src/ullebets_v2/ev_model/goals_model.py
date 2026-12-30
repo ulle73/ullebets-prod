@@ -83,6 +83,17 @@ def ladder(rows: list[tuple]) -> dict:
     return out
 
 
+def team_totals(whole: dict) -> list[tuple]:
+    """The rows of one team's total, from Pinnacle's period of the whole match."""
+    rows, totals = [], whole.get("team_total") or {}
+    for team in ("home", "away"):
+        more = totals.get(f"{team}_alt") or []
+        for t in [totals.get(team), *(more.values() if isinstance(more, dict) else more)]:
+            if t and t.get("points") is not None:
+                rows += [(team, float(t["points"]), side, t.get(side)) for side in SIDES[team]]
+    return rows
+
+
 def pinnacle_prices(event: dict) -> dict:
     """(scope, line) -> side -> odds, from Pinnacle's event of the match."""
     whole, rows = (event.get("periods") or {}).get("num_0") or {}, []
@@ -91,13 +102,7 @@ def pinnacle_prices(event: dict) -> dict:
     rows += [("result", 0., side, (whole.get("money_line") or {}).get(side)) for side in SIDES["result"]]
     rows += [("all", float(t["points"]), side, t.get(side)) for t in (whole.get("totals") or {}).values() for side in SIDES["all"]]
     rows += [("handicap", float(t["hdp"]) + 0., side, t.get(side)) for t in (whole.get("spreads") or {}).values() for side in SIDES["handicap"]]
-    for team in ("home", "away"):
-        goals = whole.get("team_total") or {}
-        more = goals.get(f"{team}_alt") or []
-        for t in [goals.get(team), *(more.values() if isinstance(more, dict) else more)]:
-            if t and t.get("points") is not None:
-                rows += [(team, float(t["points"]), side, t.get(side)) for side in SIDES[team]]
-    return ladder(rows)
+    return ladder(rows + team_totals(whole))
 
 
 def chances(scope: str, prices: dict) -> dict | None:

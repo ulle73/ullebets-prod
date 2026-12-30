@@ -10,7 +10,7 @@ pytest.importorskip("pandas")
 from scripts.forward_v2 import watch_closing_window as watch
 from tests.v2.test_bet365_bets import Table
 from tests.v2.test_other_books import KEY, NOW, START, Database, fixture
-from ullebets_v2.ev_model import asian_corners_model as am, goals_model as gm
+from ullebets_v2.ev_model import asian_corners_model as am, corner_lines_model as lm, goals_model as gm
 from ullebets_v2.odds import corner_leagues, goal_bets
 from ullebets_v2.odds.other_books import LEAGUES
 from ullebets_v2.read_api.http import _cache_policy, dispatch_get
@@ -196,14 +196,14 @@ def test_the_watch_places_goals_even_when_the_other_model_fails(monkeypatch):
     monkeypatch.setattr(watch.bet365_track, "track", lambda *a: dict(calls=1, read=1, problem=None))
     monkeypatch.setattr(watch.standing_lines, "place", lambda *a, **k: 1 / 0)
     monkeypatch.setattr(watch.goal_bets, "place", lambda *a, **k: 1 / 0 if "kind" in k else [dict(bet={}), dict(bet=None), dict(bet=dict(odds=2.))])
-    assert watch.follow_bet365({}, [], NOW) == dict(calls=1, read=1, problem=None, standing_errors=1, goal_bets=1, asian_errors=1)
+    assert watch.follow_bet365({}, [], NOW) == dict(calls=1, read=1, problem=None, standing_errors=1, goal_bets=1, asian_errors=1, lines_errors=1)
 
 
 def test_the_job_is_wired():
-    assert {c.GOAL_TIPS, c.GOAL_RESULTS, c.ASIAN_CORNER_TIPS, c.ASIAN_CORNER_RESULTS} <= {row["collection"] for row in build_core_index_plan()}
+    assert {c.GOAL_TIPS, c.GOAL_RESULTS, c.ASIAN_CORNER_TIPS, c.ASIAN_CORNER_RESULTS, c.CORNER_LINE_TIPS, c.CORNER_LINE_RESULTS} <= {row["collection"] for row in build_core_index_plan()}
     text = open(".github/workflows/collect-other-books.yml", encoding="utf-8").read()
     assert text.index("collect_other_books.py") < text.index("place_goal_bets.py \\\n          --dry-run") and text.count("place_goal_bets.py") >= 1
-    assert set(goal_bets.KINDS) == {"goals", "asian_corners"} and "goal_bets.KINDS.items()" in open("scripts/forward_v2/settle_count_bets.py", encoding="utf-8").read()
+    assert set(goal_bets.KINDS) == {"goals", "asian_corners", "corner_lines"} and "goal_bets.KINDS.items()" in open("scripts/forward_v2/settle_count_bets.py", encoding="utf-8").read()
 
 
 def corner_answer(at, over=2.2, under=1.7):
@@ -275,6 +275,62 @@ def test_the_first_half_is_graded_on_the_first_half(aside):
     assert next(m for m in read_leaderboard(db, now=NOW)["models"] if m["model"] == "asianCorners")["settled"] == 1 and _cache_policy("/api/v1/bets/asian-corners") is not None
 
 
+def line_answer(at, over=2.2, under=1.7):
+    """Corners as bet365 sells them: one plain line, a whole number with Exactly, more such numbers, and one line per team."""
+    market = lambda *odds: dict(odds=list(odds))  # noqa: E731
+    row = lambda side, line, odds: dict(header=side, name=line, odds=str(odds))  # noqa: E731
+    return dict(results=[dict(FI="77", main=dict(updated_at=str(at.timestamp()), sp=dict(
+        corners=market(row("Over", "9", 2.0), row("Exactly", "9", 7.5), row("Under", "9", 2.25)), corners_2_way=market(row("Over", "9.5", 1.95), row("Under", "9.5", 1.8)),
+        alternative_corners=market(row("Over", "11", over), row("Exactly", "11", 9), row("Under", "11", 1.4), row("Over", "12", 3.4), row("Under", "12", under), row("Over", "10.5", 9.)),
+        team_corners=market(dict(header="1", handicap="Over 5.5", odds="1.85"), dict(header="1", handicap="Under 5.5", odds="1.85")),
+        asian_total_corners=market(row("Over", "10.0,10.5", 9.)), multicorners=market(row("Over", "9.5", 9.)), corners_race=market(dict(header="1", name="3", odds="9")))))])
+
+
+def line_event(over=1.95, under=1.95):
+    event = corner_event()
+    event["periods"]["num_0"].update(totals={str(line): dict(points=line, over=a, under=b) for line, a, b in ((9.5, 1.9, 1.95), (10., 1.9, 1.9), (11.5, over, under))},
+                                     team_total=dict(home=dict(points=5.5, over=1.9, under=1.9), away=None))
+    return event
+
+
+def line_world():
+    db = asian_world()
+    at = NOW - timedelta(minutes=3)
+    db[c.RAW_OTHER_BOOKS].rows[0] = raw("b1", "bet365", at, line_answer(at), FI="77")
+    old = db[c.RAW_OTHER_BOOKS].rows[-1]
+    db[c.RAW_OTHER_BOOKS].rows[-1] = raw("p1", "pinnacle", old["fetched_at"], dict(events=[event(), line_event()]), sport_id=1)
+    return db
+
+
+def test_a_whole_number_sold_with_exactly_is_the_half_line_beside_it():
+    # Over 9 wins from ten corners and under 9 up to eight. The best odds stand where a line has two names.
+    assert gm.by_line(lm.bet365_prices(line_answer(NOW))) == {("all", 9.5): dict(over=2.0, under=1.8), ("all", 8.5): dict(under=2.25), ("all", 11.5): dict(over=2.2, under=1.7), ("all", 10.5): dict(under=1.4),
+                                                              ("all", 12.5): dict(over=3.4), ("home", 5.5): dict(over=1.85, under=1.85)}
+    assert lm.pinnacle_prices(line_event()) == {("all", 9.5): dict(over=1.9, under=1.95), ("all", 10.): dict(over=1.9, under=1.9), ("all", 11.5): dict(over=1.95, under=1.95), ("home", 5.5): dict(over=1.9, under=1.9)}
+    assert lm.pinnacle_prices(dict(periods=dict(num_0=dict(period_status=2)))) == {}
+
+
+def test_the_best_line_is_bet_on_and_graded_apart_from_the_other_models():
+    db = line_world()
+    place = lambda: goal_bets.place(db, NOW, write=True, kind=goal_bets.LINES, clock=lambda: NOW)  # noqa: E731
+    (tip,) = place()
+    bet = tip["bet"]
+    assert (tip["_id"], tip["stat_key"], bet["scope"], bet["side"], bet["line"], bet["odds"], round(bet["ev"], 4)) == (f"{lm.VERSION}:{KEY}", "cornerKicks", "all", "over", 11.5, 2.2, .1)
+    assert place() == [] and len(db[c.CORNER_LINE_TIPS].rows) == 1 and not db[c.ASIAN_CORNER_TIPS].rows and not db[c.GOAL_TIPS].rows
+    start = NOW - timedelta(hours=5)
+    db[c.CORNER_LINE_TIPS].rows[0].update(match_start_time=start, observed_at=start - timedelta(hours=5))
+    last = start - timedelta(minutes=30)
+    db[c.RAW_OTHER_BOOKS].rows += [raw("b3", "bet365", last, line_answer(last, 2., 1.8), FI="77"), raw("p2", "pinnacle", start - timedelta(hours=1), dict(events=[event(), line_event(2., 1.9)]))]
+    db[c.MATCH_STATS_CANONICAL] = Table([dict(match_key=KEY, stat_key="cornerKicks", period="ALL", scope=s, actual_value=v) for s, v in (("home", 7), ("away", 5), ("all", 12))])
+    db[c.CORNER_LINE_RESULTS] = Table()
+    assert goal_bets.settle(db, NOW, dry_run=False, kind=goal_bets.LINES) == dict(waiting=1, graded=1, dry_run=False)
+    (row,) = db[c.CORNER_LINE_RESULTS].rows
+    assert (row["profit"], row["actual"], row["closing_odds"]) == (pytest.approx(1.2), 12, 2.) and row["judge_says"]["chance"] == pytest.approx(1 / 2. - (1 / 2. + 1 / 1.9 - 1) / 2)
+    body = dispatch_get(db, "/api/v1/bets/corner-lines", {"status": ["settled"]})[1]
+    assert set(body["markets"]) == {"total", "team"} and body["markets"]["total"]["settled"] == 1 and body["bets"][0]["status"] == "won"
+    assert next(m for m in read_leaderboard(db, now=NOW)["models"] if m["model"] == "cornerLines")["settled"] == 1 and _cache_policy("/api/v1/bets/corner-lines") is not None
+
+
 def test_the_leagues_followed_for_corners_keep_the_first_half_too():
     statistics = [dict(period=p, groups=[dict(statisticsItems=[dict(key="cornerKicks", homeValue=h, awayValue=a)])]) for p, h, a in (("ALL", 7, 5), ("1ST", 1, 3))]
     assert corner_leagues.corner_counts(statistics) == (7, 5) and corner_leagues.corner_counts(statistics, "1ST") == (1, 3) and corner_leagues.corner_counts(statistics[:1], "1ST") is None
@@ -290,4 +346,4 @@ def test_the_step_goes_on_with_the_other_kind_and_fails_afterwards(monkeypatch, 
     monkeypatch.setattr(step.sys, "argv", ["place_goal_bets.py", "--dry-run"])
     with pytest.raises(SystemExit, match="goals"):
         step.main()
-    assert json.loads(capsys.readouterr().out.splitlines()[0]) == dict(goals=dict(failed="ZeroDivisionError"), asian_corners=dict(decisions=0, bets=0, by_market={}))
+    assert json.loads(capsys.readouterr().out.splitlines()[0]) == dict(goals=dict(failed="ZeroDivisionError"), asian_corners=dict(decisions=0, bets=0, by_market={}), corner_lines=dict(decisions=0, bets=0, by_market={}))

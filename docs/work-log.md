@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - Paper model on every ordinary corner line at bet365, with Pinnacle as the judge
+
+Status: `PARTIAL`. Built, tested and published with the owner's yes 2026-12-30 17:46 UTC. That the bets make money is `UNPROVEN`.
+
+- Objective: the owner said yes to a model of its own beside `pinnacle_v1` after research test 390. There Pinnacle knew more about corners than bet365 on 1,267 played matches (1.17 +- 0.37 of the difference came true), 630 bets gave +4.6 percent +- 4.6, and most were on lines the app does not read.
+- Rule, `ev_model/corner_lines_model.py`, `corner_lines_v1`, fixed before the first decision: `corners`, `corners_2_way` and `alternative_corners` for the match, `team_corners` for one team. Time, worth, odds and one bet a match are those of `goals_model.py`, and so is the code that places and grades (`KINDS` in `odds/goal_bets.py`). `pinnacle_v1` and `asian_corners_v1` are unchanged. No extra calls for finding bets: the lines are in the answers already stored. A match with a bet is read once more before kickoff within the same caps, as for the other models.
+- Insight: in a market with Exactly, bet365's over 9 is the line 9.5 and under 9 the line 8.5. Set against OddsPapi's prices at the same moments: `alternative_corners` the same odds in 6,027 of 6,666, `corners` in 462 of 512, the plain line in 201 of 255.
+- Limit: bet365 answers with one line per team. Without the other team lines 535 of the 630 bets in 390 are left, at +4.3 percent +- 5.0. With only the middle lines 351, at +1.9 +- 5.3.
+- Replay on the stored answers, reading only: 62 matches compared, 6.5 prices a time, 22 bets, 17 graded, +3.3 units. Too few to say anything, and none of them is stored.
+- Topplistan now allows for 15 models read twice, so the limit is 2.94 standard errors instead of 2.91. Changed before any model had 100 graded bets (most has 28).
+- Site: "Alla hörnlinor" under Spel and in Topplistan, `/api/v1/bets/corner-lines`. The alarm for bets without a result follows it.
+- Tested: 1,432 backend tests, 320 site tests, typecheck, lint and build. Dry run of the live step against the database: 1 match compared, no bet. Looked at on 1009 and 375 px with made-up bets, no sideways scrolling and no errors.
+- Next justified test: after publishing, that the first scheduled run stores a decision. Then nothing before 300 graded bets, and 100 in Topplistan.
+
 ### 2026-12-30 - A first answer from bet365 for every match, so that a line that stands still can be found
 
 Status: `PARTIAL`. Published as `4660cc7` 2026-12-30 14:14 UTC with the owner's yes. The first live run with it, 14:22 UTC, read as intended.

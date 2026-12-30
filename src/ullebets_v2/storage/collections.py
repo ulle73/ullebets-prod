@@ -65,6 +65,8 @@ GOAL_TIPS = "goal_tips"
 GOAL_RESULTS = "goal_results"
 ASIAN_CORNER_TIPS = "asian_corner_tips"
 ASIAN_CORNER_RESULTS = "asian_corner_results"
+CORNER_LINE_TIPS = "corner_line_tips"
+CORNER_LINE_RESULTS = "corner_line_results"
 LOCK_FINDS = "lock_finds"
 LOCK_RESULTS = "lock_results"
 LINEUP_TIPS = "lineup_tips"
@@ -161,6 +163,8 @@ CANONICAL_COLLECTION_NAMES = (
     GOAL_RESULTS,
     ASIAN_CORNER_TIPS,
     ASIAN_CORNER_RESULTS,
+    CORNER_LINE_TIPS,
+    CORNER_LINE_RESULTS,
     LOCK_FINDS,
     LOCK_RESULTS,
     LINEUP_TIPS,
