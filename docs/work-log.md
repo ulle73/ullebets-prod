@@ -30,6 +30,7 @@ Objective: the owner asked for money management on the models there are. Researc
 - Judged once, on the first 300 graded bets with last odds in matches from 2026-12-30 15:00 UTC on, all models together. Lås vinsten and Två håller med borrow their bets and are left out of the sum.
 - Graded bets so far, 123 without the borrowed ones: worth by the last odds -4.2 against -5.3 percent, results -4.2 against -13.3. These were seen before the rule was fixed and count for nothing.
 - Tests: 1,422 Python tests and 319 page tests pass, and types, lint and build pass. Seen with the real bets on desktop and 375 px, and with only the safer bets.
+- `VERIFIED` in passing, 13:45 UTC: the real jobs have placed and graded the first bet of both the goals model and the Asian corners model, on Brisbane Roar - Perth Glory. Both lost. The one on goals has no last odds from bet365.
 - `UNPROVEN`: that stakes by value are better on new bets. It makes a minus smaller and not a plus.
 
 ### 2026-12-30 - A model of its own for bet365's Asian corners, with Pinnacle as the judge
