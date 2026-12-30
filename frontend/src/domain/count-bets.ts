@@ -197,8 +197,16 @@ export interface LeaderVerdict { status: 'early' | 'promising' | 'even' | 'drop'
 export interface LeaderboardModel extends LeaderResult {
   model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners'; place: number | null;
   worth: LeaderWorth; since: LeaderWorth & { settled: number }; verdict: LeaderVerdict | null; books: Record<Bookmaker, LeaderResult>;
+  stakes: Record<'profit' | 'worth', StakeComparison>;
 }
-export interface LeaderboardResponse { generatedAt: string; begin: string; looks: number[]; placed: number; models: LeaderboardModel[]; }
+/** The same graded bets with one unit on each and with more on those worth more. flat and value are per unit staked. */
+export interface StakeComparison { bets: number; staked: number; flat: number | null; value: number | null; z: number | null; }
+export interface LeaderboardResponse {
+  generatedAt: string; begin: string; looks: number[]; placed: number;
+  /** One unit for every per of value, at most most. all: every model but those that borrow their bets. verdict: all models together, on matches from from on. */
+  stakes: { from: string; needed: number; per: number; most: number; all: Record<'profit' | 'worth', StakeComparison>; verdict: { status: 'early' | 'better' | 'even' | 'worse'; bets: number } | null };
+  models: LeaderboardModel[];
+}
 
 /** Odds from the first number up to, but not including, the second. The last one includes 4. */
 export type OddsSpan = 'low' | 'middle' | 'high';

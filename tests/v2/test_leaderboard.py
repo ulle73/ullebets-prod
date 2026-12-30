@@ -77,6 +77,7 @@ def test_every_graded_bet_shows_but_only_those_from_the_common_start_are_judged(
     assert price["books"]["unibet"]["bets"] == 1 and price["books"]["unibet"]["profit"] is None and price["books"]["bet365"]["profit"] == 1.9
     # The bet made 60 hours before is the first one.
     assert (found["average_218"]["bets"], found["average_218"]["profit"], found["average_218"]["worth"]["bets"]) == (1, -1., 0) and found["count_model_v1"]["settled"] == 0
+    assert price["stakes"]["profit"]["bets"] == 0  # a bet without a value has no stake
     assert found["locks"]["worth"]["average"] == pytest.approx(.005) and found["locks"]["won"] == 1
     assert found["bet365"]["bets"] == 0 and set(found) == {*SOURCES, AGREEMENT}
 

@@ -117,6 +117,12 @@ a.bet-match__head:hover { background:#1a2b3d; }
 .leaderboard th a { color:var(--color-text); text-decoration:underline; text-underline-offset:3px; }
 .bet-table.leaderboard :is(th,td) { padding-inline:10px; }
 .bet-table.leaderboard th:first-child { min-width:160px; }
+.stakes-table thead th { white-space:normal; }
+.stakes-table td.stakes-value { font-weight:700; }
+.stakes-table td small.is-better { color:var(--color-over); }
+.stakes-table td small.is-worse { color:#ff8a93; }
+.stakes-title { margin:28px 0 8px; font-size:16px; }
+.stakes-table .stakes-all :is(th,td) { border-top:1px solid var(--color-border); font-weight:700; }
 .leaderboard td small { display:block; margin-top:3px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
 .leader-verdict { display:inline-block; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.07); color:var(--color-text-secondary); font-size:12px; font-style:normal; font-weight:700; }
 .leader-verdict.is-promising { background:rgba(50,199,138,.16); color:var(--color-over); }
@@ -244,6 +250,7 @@ a.bet-match__head:hover { background:#1a2b3d; }
   .bet-table--stack tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:14px; }
   .bet-table--stack th:first-child { grid-column:1/-1; padding:0; }
   .bet-table--stack td { padding:0; text-align:left; font-weight:600; }
+  .bet-table--stack.stakes-table tr { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .bet-table--stack.leaderboard :is(th:first-child,td) { padding:0; white-space:normal; }
   .bet-table--stack td::before { content:attr(data-label); display:block; margin-bottom:2px; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
   .bet-row dl.is-graded { grid-template-columns:repeat(2,minmax(0,1fr)); }

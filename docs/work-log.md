@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - Stakes by value beside flat stakes in Topplistan
+
+Status: `PARTIAL`. Built and tested, committed locally, not published. Nothing is judged yet.
+
+Objective: the owner asked for money management on the models there are. Research test 388 rejected a ladder of lines and doubling after a loss, and found stakes by value better than flat ones on 605 old bets.
+
+- Rule, `ev_model/value_stakes.py`, fixed 09:56 UTC before the first match it is judged on: 1 unit for every 10 percent of value, at most 3 units. The bets and the models are unchanged, and nothing new is stored.
+- The limit of 3 units was not in the test. Tried on the same old bets afterwards: -15.1 against -16.7 percent by Unibet's last price, results +29.0 against +19.6 percent per unit staked, and 12 percent of the bets at the limit.
+- Judged once, on the first 300 graded bets with last odds in matches from 2026-12-30 15:00 UTC on, all models together. Lås vinsten and Två håller med borrow their bets and are left out of the sum.
+- Graded bets so far, 123 without the borrowed ones: worth by the last odds -4.2 against -5.3 percent, results -4.2 against -13.3. These were seen before the rule was fixed and count for nothing.
+- Tests: 1,422 Python tests and 319 page tests pass, and types, lint and build pass. Seen with the real bets on desktop and 375 px, and with only the safer bets.
+- `UNPROVEN`: that stakes by value are better on new bets. It makes a minus smaller and not a plus.
+
 ### 2026-12-30 - A model of its own for bet365's Asian corners, with Pinnacle as the judge
 
 Status: `PARTIAL`. Published as `1ad04a5` 2026-12-30 00:58 UTC at the owner's request to start it so that it takes bets. Live 01:00 UTC: the address for the bets answers, Topplistan has 14 models and the data alarm is ok. The job has not run with it yet, the next one is due 02:37 UTC. No bet has been placed by it yet.

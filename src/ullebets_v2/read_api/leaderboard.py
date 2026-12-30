@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from ullebets_v2.ev_model import value_stakes
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, VERSION
 from ullebets_v2.ev_model.leaderboard_rules import BEGIN, LOOKS, PLACED, measured, order, verdict, worth
 from ullebets_v2.read_api.agreement_bets import find_agreement
@@ -51,7 +52,7 @@ def _row(tip: dict, result: dict | None, book: str | None) -> dict:
         value = bet["odds"] * result["closing_moved"]["chance"] - 1
     elif result:
         value = worth(book, tip["stat_key"], bet["odds"], result.get("closing_odds"))
-    return dict(id=tip["_id"], match=tip["match_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value)
+    return dict(id=tip["_id"], match=tip["match_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value, stake=value_stakes.stake(bet.get("ev")))
 
 
 def _result(rows: list[dict]) -> dict:
@@ -64,16 +65,21 @@ def _worth(rows: list[dict]) -> dict:
     return {"bets": known, "average": average, "spread": None if error is None else 1.96 * error}
 
 
+def _stakes(settled: list[dict]) -> dict:
+    """Flat stakes and stakes by value on the same graded bets."""
+    return {field: value_stakes.per_unit(settled, field) for field in ("profit", "worth")}
+
+
 def _model(name: str, rows: list[dict]) -> dict:
     settled = [r for r in rows if r["profit"] is not None]
     since = [r for r in settled if r["start"] >= BEGIN]
-    return {"model": name, **_result(rows), "worth": _worth(settled), "since": {"settled": len(since), **_worth(since)},
+    return {"model": name, **_result(rows), "worth": _worth(settled), "since": {"settled": len(since), **_worth(since)}, "stakes": _stakes(settled),
             "verdict": verdict(since), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}}
 
 
 def read_leaderboard(database: Any, *, safe: bool = False, now: datetime | None = None) -> dict[str, Any]:
     """safe: only the safer bets of the models that label them. Verdict and place are about all bets, so they are left out then."""
-    now, tables, models = now or datetime.now(UTC), {}, []
+    now, tables, models, pool = now or datetime.now(UTC), {}, [], []
     for name, (source, target, book) in SOURCES.items():
         if safe and name not in LABELLED:
             continue
@@ -81,7 +87,12 @@ def read_leaderboard(database: Any, *, safe: bool = False, now: datetime | None 
             tables[source] = list(database[source].find({}, TIP)), {r["_id"]: r for r in database[target].find({}, RESULT)}
         found, results = tables[source]
         tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name) and (not safe or (_safe_ev(t) or 0) > 0)]
-        models.append(_model(name, [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]))
+        rows = [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]
+        models.append(_model(name, rows))
+        if name != "locks":  # its bets are those of 218
+            pool += [r for r in rows if r["profit"] is not None]
     if not safe:
         models.append(_model(AGREEMENT, [_row(tip, result, None) for tip, _, result in find_agreement(database)]))
-    return {"generatedAt": _iso(now), "begin": _iso(BEGIN), "looks": list(LOOKS), "placed": PLACED, "models": [{**m, "place": None, "verdict": None} for m in models] if safe else order(models)}
+    return {"generatedAt": _iso(now), "begin": _iso(BEGIN), "looks": list(LOOKS), "placed": PLACED,
+            "stakes": {"from": _iso(value_stakes.FROM), "needed": value_stakes.NEEDED, "per": value_stakes.PER, "most": value_stakes.MOST, "all": _stakes(pool), "verdict": None if safe else value_stakes.judged(pool)},
+            "models": [{**m, "place": None, "verdict": None} for m in models] if safe else order(models)}
