@@ -7,7 +7,7 @@
   unibet   each time one of the others has been read, so that the odds are from the same moment, and at every run the last 150 minutes when a bet was made there
   last     half an hour before kickoff the closing watch reads the bookmakers where a bet was made once more, for the last odds of the bet. bet365's
            answer is stored as "track", which no decision reads. Added on 29 December 2026, when no bet in these leagues had been graded
-  lines    the leagues followed for ev_model/corner_lines_model.py alone. bet365 is asked once for a match, and only when Pinnacle had corner odds on it less
+  lines    the leagues followed for ev_model/corner_lines_model.py and adaptive_corners_model.py alone. bet365 is asked once for a match, and only when Pinnacle had corner odds on it less
            than APART ago, since the two are compared at the same moment. The first to begin goes first, whatever the league. At most LINES_RUN calls a run and
            LINES_CALLS a day, and only while more than LINES_KEEP are left, so every other league goes first. Stored as "lines", which no other model reads
   counts   once a match with a bet has been over for some hours, asked for again every sixth hour until it is there, COUNTS matches a run
@@ -31,7 +31,7 @@ from ullebets_v2.odds.other_books import BEFORE, BET365, LATE, NOT_PLAYED, NUMBE
 from ullebets_v2.odds.other_books_format import from_bet365, from_pinnacle, team_words
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
-    ASIAN_CORNER_TIPS, CORNER_LINE_TIPS,
+    ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS,
     CORNER_COUNTS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, DISAGREEMENT_TIPS, GOAL_TIPS, PINNACLE_TIPS, RAW_OTHER_BOOKS,
 )
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, LINES_ONLY, support_documents
@@ -157,7 +157,7 @@ def read_pinnacle(db, now: datetime) -> int:
 
 def _bets(db, matches: list[dict]) -> list[dict]:
     where = {"match_key": {"$in": [m["match_key"] for m in matches]}, "bet": {"$ne": None}}
-    return [t for name in (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS) for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
+    return [t for name in (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS, ADAPTIVE_CORNER_TIPS) for t in db[name].find(where, {"match_key": 1, "bet": 1, "match_start_time": 1})] if matches else []
 
 
 def with_bets(db, matches: list[dict], book: str) -> set[str]:

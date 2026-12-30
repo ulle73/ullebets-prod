@@ -196,14 +196,14 @@ def test_the_watch_places_goals_even_when_the_other_model_fails(monkeypatch):
     monkeypatch.setattr(watch.bet365_track, "track", lambda *a: dict(calls=1, read=1, problem=None))
     monkeypatch.setattr(watch.standing_lines, "place", lambda *a, **k: 1 / 0)
     monkeypatch.setattr(watch.goal_bets, "place", lambda *a, **k: 1 / 0 if "kind" in k else [dict(bet={}), dict(bet=None), dict(bet=dict(odds=2.))])
-    assert watch.follow_bet365({}, [], NOW) == dict(calls=1, read=1, problem=None, standing_errors=1, goal_bets=1, asian_errors=1, lines_errors=1)
+    assert watch.follow_bet365({}, [], NOW) == dict(calls=1, read=1, problem=None, standing_errors=1, goal_bets=1, asian_errors=1, lines_errors=1, adaptive_errors=1)
 
 
 def test_the_job_is_wired():
     assert {c.GOAL_TIPS, c.GOAL_RESULTS, c.ASIAN_CORNER_TIPS, c.ASIAN_CORNER_RESULTS, c.CORNER_LINE_TIPS, c.CORNER_LINE_RESULTS} <= {row["collection"] for row in build_core_index_plan()}
     text = open(".github/workflows/collect-other-books.yml", encoding="utf-8").read()
     assert text.index("collect_other_books.py") < text.index("place_goal_bets.py \\\n          --dry-run") and text.count("place_goal_bets.py") >= 1
-    assert set(goal_bets.KINDS) == {"goals", "asian_corners", "corner_lines"} and "goal_bets.KINDS.items()" in open("scripts/forward_v2/settle_count_bets.py", encoding="utf-8").read()
+    assert set(goal_bets.KINDS) == {"goals", "asian_corners", "corner_lines", "adaptive_corners"} and "goal_bets.KINDS.items()" in open("scripts/forward_v2/settle_count_bets.py", encoding="utf-8").read()
 
 
 def corner_answer(at, over=2.2, under=1.7):
@@ -331,9 +331,9 @@ def test_the_best_line_is_bet_on_and_graded_apart_from_the_other_models():
     assert next(m for m in read_leaderboard(db, now=NOW)["models"] if m["model"] == "cornerLines")["settled"] == 1 and _cache_policy("/api/v1/bets/corner-lines") is not None
 
 
-@pytest.mark.parametrize(("league", "kinds"), [("league-one", {"goals", "asian_corners", "corner_lines"}), ("ligue-2", {"corner_lines"})])
+@pytest.mark.parametrize(("league", "kinds"), [("league-one", {"goals", "asian_corners", "corner_lines", "adaptive_corners"}), ("ligue-2", {"corner_lines", "adaptive_corners"})])
 def test_the_leagues_added_for_the_corner_lines_get_no_other_bets(league, kinds):
-    answers = dict(goals=lambda: world(league=CORNER_LEAGUES[league].pinnacle[0]), asian_corners=asian_world, corner_lines=line_world)
+    answers = dict(goals=lambda: world(league=CORNER_LEAGUES[league].pinnacle[0]), asian_corners=asian_world, corner_lines=line_world, adaptive_corners=line_world)
     placed = set()
     for name, build in answers.items():
         db = build()
@@ -366,4 +366,4 @@ def test_the_step_goes_on_with_the_other_kind_and_fails_afterwards(monkeypatch, 
     monkeypatch.setattr(step.sys, "argv", ["place_goal_bets.py", "--dry-run"])
     with pytest.raises(SystemExit, match="goals"):
         step.main()
-    assert json.loads(capsys.readouterr().out.splitlines()[0]) == dict(goals=dict(failed="ZeroDivisionError"), asian_corners=dict(decisions=0, bets=0, by_market={}), corner_lines=dict(decisions=0, bets=0, by_market={}))
+    assert json.loads(capsys.readouterr().out.splitlines()[0]) == dict(goals=dict(failed="ZeroDivisionError"), asian_corners=dict(decisions=0, bets=0, by_market={}), corner_lines=dict(decisions=0, bets=0, by_market={}), adaptive_corners=dict(decisions=0, bets=0, by_market={}), lessons=dict(matches=0, lessons=0))

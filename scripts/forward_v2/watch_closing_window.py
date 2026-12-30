@@ -245,7 +245,7 @@ class Bet365Track:
         found = self.run(now)
         if not found["problem"]:
             self.rest_until = None
-        return {"calls": found["calls"], "read": found["read"], "problems": int(bool(found["problem"])), **{k: v for k, v in found.items() if k.startswith(("standing_", "goal_", "asian_", "lines_"))}}
+        return {"calls": found["calls"], "read": found["read"], "problems": int(bool(found["problem"])), **{k: v for k, v in found.items() if k.startswith(("standing_", "goal_", "asian_", "lines_", "adaptive_"))}}
 
 
 def follow_bet365(database: Any, keys: list[str], now: datetime) -> dict[str, Any]:
@@ -254,7 +254,7 @@ def follow_bet365(database: Any, keys: list[str], now: datetime) -> dict[str, An
     if not found["read"]:
         return found
     for name, place in (("standing", standing_lines.place), ("goal", goal_bets.place), ("asian", partial(goal_bets.place, kind=goal_bets.CORNERS)),
-                        ("lines", partial(goal_bets.place, kind=goal_bets.LINES))):
+                        ("lines", partial(goal_bets.place, kind=goal_bets.LINES)), ("adaptive", partial(goal_bets.place, kind=goal_bets.ADAPTIVE))):
         try:
             found[f"{name}_bets"] = sum(bool(r["bet"]) for r in place(database, utc_now(), write=True))
         except Exception:

@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAuto,
-  fetchAgreement, fetchAsianCorners, fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchCornerLines, fetchDisagreement, fetchGoalBets, fetchLeaderboard, fetchLineupBets, fetchLocks, fetchStanding, fetchStyle,
+  fetchAgreement, fetchAsianCorners, fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchAdaptiveCorners, fetchCornerLines, fetchDisagreement, fetchGoalBets, fetchLeaderboard, fetchLineupBets, fetchLocks, fetchStanding, fetchStyle,
   fetchCountBets,
   fetchPlusLines,
   fetchDashboard,
@@ -196,7 +196,7 @@ export function useAgreement(query: Bet365Query) {
 }
 
 /** The models at bet365 with Pinnacle as the judge give the same kind of answer. */
-const judged = { goals: fetchGoalBets, asian: fetchAsianCorners, lines: fetchCornerLines };
+const judged = { goals: fetchGoalBets, asian: fetchAsianCorners, lines: fetchCornerLines, adaptive: fetchAdaptiveCorners };
 export function useGoalBets(kind: keyof typeof judged, query: Bet365Query) {
   return useQuery({ queryKey: ['goal-bets', kind, query], queryFn: ({ signal }) => judged[kind](query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }

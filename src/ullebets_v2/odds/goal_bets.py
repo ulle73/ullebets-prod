@@ -1,4 +1,4 @@
-"""Finds, stores and grades the bets of ev_model/goals_model.py, asian_corners_model.py and corner_lines_model.py on the stored answers of bet365 and Pinnacle. Makes no calls of its own."""
+"""Finds, stores and grades the bets of ev_model/goals_model.py, asian_corners_model.py, corner_lines_model.py and adaptive_corners_model.py on the stored answers of bet365 and Pinnacle. Makes no calls of its own."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -9,14 +9,14 @@ import zlib
 
 from pymongo.errors import BulkWriteError
 
-from ullebets_v2.ev_model import asian_corners_model, corner_lines_model, goals_model as gm
+from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_lines_model, goals_model as gm
 from ullebets_v2.ev_model.count_bet_rules import window
 from ullebets_v2.odds import corner_leagues, other_books
 from ullebets_v2.odds.book_comparison import utc
 from ullebets_v2.odds.other_books import BET365, LATE, LEAGUES, NOT_PLAYED, PINNACLE
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.collections import (
-    ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
+    ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
     RAW_OTHER_BOOKS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
@@ -39,25 +39,26 @@ class Kind:
 GOALS = Kind(gm, GOAL_TIPS, GOAL_RESULTS)
 CORNERS = Kind(asian_corners_model, ASIAN_CORNER_TIPS, ASIAN_CORNER_RESULTS)
 LINES = Kind(corner_lines_model, CORNER_LINE_TIPS, CORNER_LINE_RESULTS)
-KINDS = {"goals": GOALS, "asian_corners": CORNERS, "corner_lines": LINES}
+ADAPTIVE = Kind(adaptive_corners_model, ADAPTIVE_CORNER_TIPS, ADAPTIVE_CORNER_RESULTS)
+KINDS = {"goals": GOALS, "asian_corners": CORNERS, "corner_lines": LINES, "adaptive_corners": ADAPTIVE}
 
 
-def _payload(row: dict):
+def payload(row: dict):
     return json.loads(zlib.decompress(row["payload"]))
 
 
-def _calls(db, low: datetime, high: datetime, kind: Kind) -> list[tuple[datetime, dict, dict]]:
+def calls(db, low: datetime, high: datetime, kind: Kind) -> list[tuple[datetime, dict, dict]]:
     """Pinnacle's stored answers in between: event id -> event, and event id -> the event that holds the odds. Corners are an event of their own under the match."""
     rows = db[RAW_OTHER_BOOKS].find({"source": PINNACLE, "kind": "goals", "fetched_at": {"$gte": low, "$lte": high}}, {"payload": 1, "fetched_at": 1})
     out = []
     for r in rows:
-        events = [e for e in _payload(r).get("events") or [] if e.get("starts")]
+        events = [e for e in payload(r).get("events") or [] if e.get("starts")]
         matches = {e["event_id"]: e for e in events if e.get("parent_id") is None}
         out.append((utc(r["fetched_at"]), matches, matches if kind.rules is gm else {e["parent_id"]: e for e in events if e.get("parent_id") in matches and "Corners" in (e.get("league_name") or "")}))
     return out
 
 
-def _events(call: dict, matches: dict, numbers: dict) -> dict:
+def events(call: dict, matches: dict, numbers: dict) -> dict:
     """match_key -> Pinnacle's event id in one answer. numbers: ids we already have, which are safer than names."""
     out, there = {}, {}
     for number, e in call.items():
@@ -72,10 +73,15 @@ def _events(call: dict, matches: dict, numbers: dict) -> dict:
     return out
 
 
-def _numbered(db, where: dict) -> tuple[dict, dict]:
+def numbered(db, where: dict) -> tuple[dict, dict]:
     """bet365's number -> match_key, and match_key -> Pinnacle's id. The leagues followed for corners keep their numbers with the match."""
     links = list(db[OTHER_BOOK_LINKS].find(where, {"match_key": 1, "bet365_id": 1, "pinnacle_id": 1})) + list(db[CORNER_MATCHES].find(where, {"match_key": 1, "bet365_id": 1}))
     return {r["bet365_id"]: r["match_key"] for r in links if r.get("bet365_id")}, {r["match_key"]: r["pinnacle_id"] for r in links if r.get("pinnacle_id")}
+
+
+def lessons(db, now: datetime) -> list[dict]:
+    """What adaptive_corners_model.py knows: the matches that were over by the last midnight. Stored by corner_lessons.py."""
+    return [r for r in db[ADAPTIVE_CORNER_LESSONS].find({}) if utc(r["known_from"]) <= now]
 
 
 def place(db, now: datetime, *, write: bool, kind: Kind = GOALS, clock=lambda: datetime.now(UTC)) -> list[dict]:
@@ -84,27 +90,31 @@ def place(db, now: datetime, *, write: bool, kind: Kind = GOALS, clock=lambda: d
     recent = [r for r in db[RAW_OTHER_BOOKS].find({"source": BET365, "fetched_at": {"$gte": now - gm.FRESH}}, {"raw_key": 1, "query": 1, "fetched_at": 1}) if (r.get("query") or {}).get("FI")]
     if not recent:
         return []
-    links, numbers = _numbered(db, {"bet365_id": {"$in": sorted({r["query"]["FI"] for r in recent})}})
+    links, numbers = numbered(db, {"bet365_id": {"$in": sorted({r["query"]["FI"] for r in recent})}})
     where = {"match_key": {"$in": sorted(set(links.values()))}}
     matches = {f["match_key"]: {**f, "start_time": utc(f["start_time"])} for name in (CORNER_MATCHES, FIXTURES_CANONICAL) for f in db[name].find(where)
-               if f.get("status_type") not in NOT_PLAYED and utc(f["start_time"]) - now > gm.EDGE and (kind is LINES or f.get("league_key") not in LINES_ONLY)} if links else {}
+               if f.get("status_type") not in NOT_PLAYED and utc(f["start_time"]) - now > gm.EDGE and (kind in (LINES, ADAPTIVE) or f.get("league_key") not in LINES_ONLY)} if links else {}
     done = {r["_id"] for r in db[kind.tips].find(where, {"_id": 1})} if matches else set()
     matches = {k: m for k, m in matches.items() if f"{rules.VERSION}:{k}" not in done}
     wanted = [r for r in recent if links.get(r["query"]["FI"]) in matches]
     if not wanted:
         return []
-    calls = [(at, odds, _events(call, matches, numbers)) for at, call, odds in _calls(db, now - gm.FRESH - gm.APART, now, kind)]
-    if not calls:
+    read = [(at, odds, events(call, matches, numbers)) for at, call, odds in calls(db, now - gm.FRESH - gm.APART, now, kind)]
+    if not read:
         return []
     payloads = {r["raw_key"]: r["payload"] for r in db[RAW_OTHER_BOOKS].find({"raw_key": {"$in": [r["raw_key"] for r in wanted]}}, {"raw_key": 1, "payload": 1})}
     placed, rows = clock(), {}
+    said = rules.learned(lessons(db, now)) if kind is ADAPTIVE else None
     for r in sorted(wanted, key=lambda r: utc(r["fetched_at"])):
         key, fetched = links[r["query"]["FI"]], utc(r["fetched_at"])
         m, name = matches[key], f"{rules.VERSION}:{key}"
         if name in rows or m["start_time"] - fetched <= gm.EDGE or m["start_time"] <= placed:
             continue
-        sharp = [(at, rules.pinnacle_prices(odds[ids[key]])) for at, odds, ids in calls if ids.get(key) in odds]
-        found = gm.compared(rules.bet365_prices(_payload(dict(payload=payloads[r["raw_key"]]))), fetched, sharp, placed)
+        sharp = [(at, rules.pinnacle_prices(odds[ids[key]])) for at, odds, ids in read if ids.get(key) in odds]
+        prices = rules.bet365_prices(payload(dict(payload=payloads[r["raw_key"]])))
+        found = gm.compared(prices, fetched, sharp, placed)
+        if said:
+            found = rules.adjust(found, prices, said)
         if not found:
             continue
         bets = gm.options(found)
@@ -112,8 +122,8 @@ def place(db, now: datetime, *, write: bool, kind: Kind = GOALS, clock=lambda: d
         if name in done or name in rows:
             continue
         rows[name] = dict(_id=name, version=version, match_key=key, stat_key=rules.STAT, stage=window((m["start_time"] - fetched).total_seconds() / 60), observed_at=fetched, created_at=placed,
-                          match_start_time=m["start_time"], bet365_id=r["query"]["FI"], pinnacle_id=next(ids[key] for _, _, ids in reversed(calls) if key in ids),
-                          **{field: m.get(field) for field in MATCH}, compared=len(found), options=bets, bet=bets[0] if bets else None)
+                          match_start_time=m["start_time"], bet365_id=r["query"]["FI"], pinnacle_id=next(ids[key] for _, _, ids in reversed(read) if key in ids),
+                          **{field: m.get(field) for field in MATCH}, compared=len(found), options=bets, bet=bets[0] if bets else None, **(dict(learned=said) if said else {}))
     if write and rows:
         try:
             db[kind.tips].insert_many(list(rows.values()), ordered=False)
@@ -143,7 +153,7 @@ def _last_at_bet365(db, tip: dict, kind: Kind) -> dict:
             if (r.get("query") or {}).get("FI") == tip["bet365_id"]]
     for r in sorted(rows, key=lambda r: utc(r["fetched_at"]), reverse=True):
         (raw,) = db[RAW_OTHER_BOOKS].find({"raw_key": r["raw_key"]}, {"payload": 1})
-        if prices := kind.rules.bet365_prices(_payload(raw)):
+        if prices := kind.rules.bet365_prices(payload(raw)):
             odds, chance = gm.last(tip["bet"], gm.by_line(prices))
             return dict(closing_odds=odds, closing_chance=chance)
     return dict(closing_odds=None, closing_chance=None)
@@ -153,15 +163,15 @@ def settle(db, now: datetime, *, dry_run: bool, kind: Kind = GOALS) -> dict:
     tips = [t for t in db[kind.tips].find({"match_start_time": {"$gte": now - GRADED[1], "$lte": now - GRADED[0]}}, {"options": 0}) if t.get("bet")]
     done = {r["_id"] for r in db[kind.results].find({"_id": {"$in": [t["_id"] for t in tips]}}, {"_id": 1})} if tips else set()
     waiting = [t for t in tips if t["_id"] not in done]
-    scores, rows, calls = _score(db, waiting, kind) if waiting else {}, [], {}
+    scores, rows, read = _score(db, waiting, kind) if waiting else {}, [], {}
     for tip in waiting:
         bet, start = tip["bet"], utc(tip["match_start_time"])
         if (part := (tip["match_key"], bet["scope"] == "half")) not in scores:
             continue
         home, away = scores[part]
-        if start not in calls:
-            calls[start] = sorted(_calls(db, start - JUDGED_LAST[0], start, kind), key=lambda c: c[0])
-        judge = next(((at, chance) for at, _, odds in reversed(calls[start]) if at >= utc(tip["observed_at"]) + JUDGED_LAST[1] and tip["pinnacle_id"] in odds
+        if start not in read:
+            read[start] = sorted(calls(db, start - JUDGED_LAST[0], start, kind), key=lambda c: c[0])
+        judge = next(((at, chance) for at, _, odds in reversed(read[start]) if at >= utc(tip["observed_at"]) + JUDGED_LAST[1] and tip["pinnacle_id"] in odds
                       and (chance := gm.last(bet, kind.rules.pinnacle_prices(odds[tip["pinnacle_id"]]))[1])), None)
         gain = round(gm.profit(bet, home, away), 4)
         rows.append(dict(_id=tip["_id"], version=tip["version"], match_key=tip["match_key"], stat_key=kind.rules.STAT, stage=tip["stage"], score=dict(home=home, away=away), settled_at=now,
@@ -174,4 +184,4 @@ def settle(db, now: datetime, *, dry_run: bool, kind: Kind = GOALS) -> dict:
 
 
 def bootstrap(db) -> None:
-    bootstrap_indexes(db, plan=[row for row in build_core_index_plan() if row["collection"] in {name for kind in KINDS.values() for name in (kind.tips, kind.results)}])
+    bootstrap_indexes(db, plan=[row for row in build_core_index_plan() if row["collection"] in {name for kind in KINDS.values() for name in (kind.tips, kind.results)} | {ADAPTIVE_CORNER_LESSONS}])

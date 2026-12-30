@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - A model on every corner line that adjusts itself
+
+Status: `PARTIAL`. Built and tested. The owner asked for it to be started ("sätt igång den som var bäst ändå"), although research test 392 said that none of the five self-adjusting copies was surely better than the locked rule.
+
+- Objective: `ev_model/adaptive_corners_model.py`, `adaptive_corners_v1`, "Självjusterande" on the site. The copy that came closest in test 392 (2,579 old matches): it guessed as well as `corner_lines_v1` (z -0.2), and its 1,095 bets gave +5.2 percent +- 3.6 with one unit each against +4.3 +- 3.2. A profit is not proven.
+- Rule: Pinnacle's chance, moved by a level and a trust that are learned. It learns from how Pinnacle's own odds moved from the first price both bookmakers had to the last one within an hour of kickoff, never from who won. A match counts once. It starts with the 2,535 matches of the test as five sums, so it moves slowly: 91 percent Pinnacle and 9 percent bet365 today. A match is used from the midnight (UTC) after it ended.
+- Bets: as `corner_lines_v1`, worth at least 2 percent, odds 1.5 to 4, one a match, the same leagues. A line that bet365 does not sell both sides of is left out, as in the test. `corner_lines_v1` is unchanged.
+- Stake: 1 unit for every 10 percent of value, at most 3, the best of the ways in test 388. The page shows the result per unit staked. Topplistan counts one unit a bet for every model, this one too, and leaves its bets out of "Alla ihop" since most of them are those of `corner_lines_v1`.
+- Data: `odds/corner_lessons.py` stores one lesson a match in `adaptive_corner_lessons`, from stored answers and without new calls, in the step that places the bets. The bets are in `adaptive_corner_tips` and `adaptive_corner_results`. Every bet holds what the model had learned when it was placed.
+- Topplistan now has 16 models, so its limit went from 2.94 to 2.96 standard errors.
+- Tests: backend 1,452 and 26 passed, frontend 321 passed, types, lint and build clean. Page looked at in 1280 and 375 pixels with two invented bets, no sideways scroll, no console errors.
+- Real data, nothing stored: of 68 matches since 26 December 46 would have given a lesson. The others had no price from Pinnacle within an hour of kickoff or no shared line. Trust would have gone from -0.0886 to -0.0881, so weeks of matches are needed before it differs much.
+- `UNPROVEN`: a real bet, a stored lesson and a graded bet. Judged at 300 bets.
+
 ### 2026-12-30 - Eight more leagues for the model on every corner line
 
 Status: `PARTIAL`. Built, tested and published as `3207e58` with the owner's yes 2026-12-30 20:24 UTC. First live run 52833057977 (started by hand) succeeded: all lists of matches were read, none failed, and no match in the new leagues was within 36 hours, so nothing was asked at bet365. The page and its API answer. bet365's answer for a match in these leagues has not been seen live, so that step is `UNPROVEN`.

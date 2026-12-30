@@ -17,6 +17,9 @@ function lineNote(bet: GoalBet): string | null {
   return bet.line % 0.5 === 0 ? null : 'Halva insatsen ligger på gränsen under och halva på gränsen över.';
 }
 
+const stake = (value: number) => `${value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} u`;
+const whole = (share: number) => `${Math.round(share * 100)} %`;
+
 function GoalRow({ bet }: { bet: GoalBet }) {
   const note = lineNote(bet);
   return (
@@ -29,8 +32,9 @@ function GoalRow({ bet }: { bet: GoalBet }) {
       </div>
       <dl className={bet.score ? 'is-graded' : undefined}>
         <div className="is-ours"><dt>bet365 betalar</dt><dd>{odds(bet.odds)}</dd></div>
-        <div className="is-market"><dt>Rätt odds enligt Pinnacle</dt><dd>{odds(bet.fairOdds)}</dd></div>
+        <div className="is-market"><dt>Rätt odds enligt {bet.stake ? 'modellen' : 'Pinnacle'}</dt><dd>{odds(bet.fairOdds)}</dd></div>
         <div><dt>Betalar för mycket</dt><dd>{percent(bet.ev)}</dd></div>
+        {bet.stake && <div><dt>Insats</dt><dd>{stake(bet.stake)}</dd></div>}
         {bet.score && <div><dt>{bet.stat === 'cornerKicks' ? 'Hörnor' : 'Det blev'}</dt><dd>{goalOutcome(bet.score)}</dd></div>}
       </dl>
       {note && <p className="bets-trained">{note}</p>}
@@ -40,7 +44,7 @@ function GoalRow({ bet }: { bet: GoalBet }) {
   );
 }
 
-const texts = {
+const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive', { title: string; sold: string; table: string; total: string; team: string; test: string; rule?: string }> = {
   goals: {
     title: 'Mål på bet365', sold: 'mål, handikapp och vinnare', table: 'Resultat för varje typ av målspel', total: 'Båda lagens mål', team: 'Ett lags mål',
     test: 'Testet innan vi byggde modellen pekade mot nej: bet365:s målodds var ungefär 7 % för låga i snitt, och bara ett av tio spel höll när Pinnacle lästes både före och efter. Vi följer den ändå för att se vad den ger.',
@@ -53,9 +57,14 @@ const texts = {
     title: 'Alla hörnlinor', sold: 'alla vanliga hörnlinor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
     test: 'I testet innan vi byggde modellen gav 630 spel på bet365:s gamla linor +4,6 %, men felmarginalen var lika stor. Pinnacle visste mer om hörnor än bet365. Att spelen ger vinst är inte bevisat.',
   },
+  adaptive: {
+    title: 'Självjusterande', sold: 'alla vanliga hörnlinor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
+    rule: 'Modellen lär sig av varje match hur mycket den ska lita på Pinnacle och hur mycket på bet365. Den tittar på åt vilket håll Pinnacles odds rör sig före avspark, inte på vem som vann. Betalar bet365 minst 2 % mer än modellen tycker är rätt spelar den på papper, högst ett spel per match. Insatsen är 1 enhet för varje 10 % spelet är värt, högst 3.',
+    test: 'I testet på 2 579 gamla matcher gissade modellen lika bra som ”Alla hörnlinor”, inte bättre. Dess 1 095 spel gav +5,2 % med 1 enhet på varje, men felmarginalen var 3,6 procentenheter åt varje håll. De flesta spelen är desamma som i ”Alla hörnlinor”, så två plusresultat är inte två bevis. Insats efter värde gör inte ett dåligt spel bra. Att modellen ger vinst är inte bevisat.',
+  },
 };
 
-/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. */
+/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. The last one again with a judge that learns. */
 export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled: boolean }) {
   const text = texts[kind];
   const query = useGoalBets(kind, { stat: null, status: settled ? 'settled' : 'pending', limit: 200 });
@@ -66,7 +75,8 @@ export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled:
     <>
       <section className="bet-day">
         <h2>{text.title}</h2>
-        <p className="bets-trained">Vi jämför bet365:s odds på {text.sold} med Pinnacles. Betalar bet365 minst 2 % mer än spelet är värt enligt Pinnacle spelar modellen 1 enhet på papper. Det blir högst ett spel per match.</p>
+        <p className="bets-trained">{text.rule ?? `Vi jämför bet365:s odds på ${text.sold} med Pinnacles. Betalar bet365 minst 2 % mer än spelet är värt enligt Pinnacle spelar modellen 1 enhet på papper. Det blir högst ett spel per match.`}</p>
+        {data.learned && <p className="bets-trained">{`Just nu litar den till ${whole(data.learned.pinnacle)} på Pinnacle och ${whole(1 - data.learned.pinnacle)} på bet365. Det har den lärt sig av ${data.learned.matches.toLocaleString('sv-SE')} matcher, ${data.learned.new === 1 ? '1 av dem är ny' : `${data.learned.new.toLocaleString('sv-SE')} av dem är nya`} sedan starten. Den ändrar sig långsamt.`}</p>}
         <BetTiles data={data} stage={null} />
         <p className="bets-trained">{`${data.summary.settled} av ${data.needed} spel rättade. ${data.summary.settled < data.needed ? 'Modellen är inte bevisad, och det är för få spel för att lita på siffrorna.' : ''}`}{data.returned > 0 && ` ${data.returned} av dem gav pengarna tillbaka.`}{data.worth.average !== null && ` Enligt Pinnacles sista odds var ${data.worth.bets} av spelen värda ${percent(data.worth.average)} i snitt.`}{` ${data.judged} matcher är jämförda.`}</p>
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}

@@ -14,6 +14,7 @@ export const modelNames: Record<LeaderboardModel['model'], [string, string, stri
   standing: ['Linor som står still', 'bet365 när måloddsen rört sig men inte linan', 'visa=still'],
   goals: ['Mål på bet365', 'Målodds som Pinnacle värderar högre', 'visa=mal'],
   cornerLines: ['Alla hörnlinor', 'Alla bet365:s vanliga hörnlinor mot Pinnacles', 'visa=hornlinor'],
+  adaptive: ['Självjusterande', 'Hörnlinor med en domare som lär sig av varje match', 'visa=sjalvjusterande'],
   asianCorners: ['Asiatiska hörnor', 'bet365:s hörnor som Pinnacle värderar högre', 'visa=asiatiska'],
   style: ['Skottland och Portugal', 'Skott på mål i två ligor 218 inte kan', 'visa=ligor'],
   agreement: ['Två håller med', 'Vår prognos och bolagen säger samma sak', 'visa=ense'],

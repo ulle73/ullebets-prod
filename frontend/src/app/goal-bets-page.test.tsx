@@ -58,6 +58,19 @@ describe('bets on goals at bet365', () => {
     expect(screen.getByText(/felmarginalen var lika stor/)).toBeInTheDocument();
   });
 
+  it('shows the stake of the model that adjusts itself, and what it has learned', async () => {
+    const corner: GoalBet = { ...bet, stat: 'cornerKicks', scope: 'all', side: 'under', line: 9.5, status: 'won', stake: 0.5, profit: 0.55, flat: 1.1, pinnacleOdds: 1.95, score: { home: 4, away: 3 } };
+    renderApp('/spel?visa=sjalvjusterande&klart=ja', { '/api/v1/bets/adaptive': data({ markets: { total: { ...none, bets: 1 }, team: none }, bets: [corner], learned: { pinnacle: 0.911, level: 0, matches: 2536, new: 1 } }) });
+    const row = await screen.findByRole('article', { name: 'Under 9,5 hörnor' });
+    expect(row).toHaveTextContent('Vinst +0,55 u');
+    expect(row).toHaveTextContent('Rätt odds enligt modellen2,00');
+    expect(row).toHaveTextContent('Insats0,50 u');
+    expect(screen.getByRole('heading', { name: 'Självjusterande' })).toBeInTheDocument();
+    expect(screen.getByText(/litar den till 91 % på Pinnacle och 9 % på bet365.*2\s536 matcher, 1 av dem är ny/)).toBeInTheDocument();
+    expect(screen.getByText(/lika bra som ”Alla hörnlinor”, inte bättre/)).toBeInTheDocument();
+    expect(screen.queryByText(/spelar 1 enhet på papper/)).not.toBeInTheDocument();
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });

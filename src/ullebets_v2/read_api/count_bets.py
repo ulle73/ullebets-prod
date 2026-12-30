@@ -138,11 +138,13 @@ def _summary(bets):
 
 
 def _curve(settled):
-    """Running result, running expected value and how much more our odds paid than the last ones, in units, oldest bet first. A bet without last odds adds nothing to the third."""
+    """Running result, running expected value and how much more our odds paid than the last ones, in units, oldest bet first. A bet without last odds adds nothing to the third.
+    A bet with a stake of its own has it in the profit already."""
     points, profit, expected, closing = [], 0.0, 0.0, 0.0
     for bet in sorted(settled, key=lambda b: (b["startTime"], b["id"])):
-        profit, expected = profit + bet["profit"], expected + bet["ev"]
-        closing += bet["odds"] / bet["closingOdds"] - 1 if bet["closingOdds"] else 0
+        stake = bet.get("stake", 1)
+        profit, expected = profit + bet["profit"], expected + stake * bet["ev"]
+        closing += stake * (bet["odds"] / bet["closingOdds"] - 1) if bet["closingOdds"] else 0
         points.append({"at": bet["startTime"], "profit": round(profit, 2), "expected": round(expected, 2), "closing": round(closing, 2)})
     step = -(-len(points) // MAX_POINTS) or 1
     return points[::-step][::-1]

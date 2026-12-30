@@ -1,12 +1,14 @@
-"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py and corner_lines_model.py. Never added to the bets of 218."""
+"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py, corner_lines_model.py and adaptive_corners_model.py. Never added to the bets of 218."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from math import sqrt
 from typing import Any
 
+from ullebets_v2.ev_model import adaptive_corners_model
 from ullebets_v2.ev_model.goals_model import NEEDED
-from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary
-from ullebets_v2.storage.collections import ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, GOAL_RESULTS, GOAL_TIPS
+from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, _utc
+from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, GOAL_RESULTS, GOAL_TIPS
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
 MARKETS = {"total": ("all",), "team": ("home", "away"), "handicap": ("handicap",), "result": ("result",)}
@@ -20,11 +22,13 @@ def _row(tip: dict, result: dict | None, now: datetime) -> dict:
     row = {k: v for k, v in _bet({**tip, "bet": {**bet, "expected": None, "market_expected": None}}, result, now).items() if k not in UNUSED}
     says = (result or {}).get("judge_says")
     # The money can come back, and then the bet is neither won nor lost.
+    if stake := bet.get("stake"):
+        row.update(stake=stake, pinnacleOdds=1 / bet["pinnacle_chance"], flat=row["profit"], profit=None if row["profit"] is None else stake * row["profit"])
     return {**row, "status": "returned" if result and result["won"] is None else row["status"], "book": bet["book"], "against": bet["against"], "fairOdds": bet["fair_odds"], "otherOdds": bet["other_odds"],
             "score": (result or {}).get("score"), "worth": bet["odds"] * says["chance"] - 1 if says else None, "cornerLeague": tip.get("league_key") in CORNER_LEAGUES}
 
 
-def _read(database: Any, source: str, target: str, markets: dict, status: str | None, limit: int, now: datetime | None) -> dict[str, Any]:
+def _read(database: Any, source: str, target: str, markets: dict, status: str | None, limit: int, now: datetime | None, summary=_summary) -> dict[str, Any]:
     now = now or datetime.now(UTC)
     results = {r["_id"]: r for r in database[target].find({})}
     tips = list(database[source].find({}, {"options": 0}))
@@ -35,9 +39,9 @@ def _read(database: Any, source: str, target: str, markets: dict, status: str | 
     rows = settled if status == "settled" else pending if status == "pending" else pending + settled
     limit = max(1, min(limit, MAX_LIMIT))
     worth = [b["worth"] for b in bets if b["worth"] is not None]
-    return {"generatedAt": _iso(now), "needed": NEEDED, "judged": len({t["match_key"] for t in tips}), "summary": _summary(bets), "returned": sum(b["status"] == "returned" for b in bets),
+    return {"generatedAt": _iso(now), "needed": NEEDED, "judged": len({t["match_key"] for t in tips}), "summary": summary(bets), "returned": sum(b["status"] == "returned" for b in bets),
             "worth": {"bets": len(worth), "average": sum(worth) / len(worth) if worth else None},
-            "markets": {name: _summary([b for b in bets if b["scope"] in scopes]) for name, scopes in markets.items()}, "curve": _curve(settled),
+            "markets": {name: summary([b for b in bets if b["scope"] in scopes]) for name, scopes in markets.items()}, "curve": _curve(settled),
             "counts": {"pending": len(pending), "settled": len(settled)}, "bets": rows[:limit], "hasMore": len(rows) > limit}
 
 
@@ -52,3 +56,23 @@ def read_asian_corners(database: Any, *, stat: str | None = None, status: str | 
 
 def read_corner_lines(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
     return _read(database, CORNER_LINE_TIPS, CORNER_LINE_RESULTS, LINE_MARKETS, status, limit, now)
+
+
+def _by_stake(bets: list[dict]) -> dict:
+    """The summary per unit staked. profit holds the stake already. The match is the unit of the error, and a model has one bet a match."""
+    settled = [b for b in bets if b["profit"] is not None]
+    summary, staked = _summary(bets), sum(b["stake"] for b in settled)
+    if not staked:
+        return {**summary, "staked": 0.}
+    roi, n = sum(b["profit"] for b in settled) / staked, len(settled)
+    spread = 1.96 * sqrt(n / (n - 1) * sum((b["profit"] - roi * b["stake"]) ** 2 for b in settled)) / staked if summary["low"] is not None else None
+    return {**summary, "staked": staked, "roi": roi, "expectedEv": sum(b["stake"] * b["ev"] for b in settled) / staked,
+            "low": None if spread is None else roi - spread, "high": None if spread is None else roi + spread}
+
+
+def read_adaptive_corners(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+    """Staked by value, so the results are in the units staked. flat: the same bets with one unit each. learned: how far the model trusts Pinnacle now."""
+    now = now or datetime.now(UTC)
+    said = adaptive_corners_model.learned([r for r in database[ADAPTIVE_CORNER_LESSONS].find({}) if _utc(r["known_from"]) <= now])
+    return {**_read(database, ADAPTIVE_CORNER_TIPS, ADAPTIVE_CORNER_RESULTS, LINE_MARKETS, status, limit, now, _by_stake),
+            "learned": {"pinnacle": 1 + said["trust"], "level": said["level"], "matches": said["matches"], "new": said["matches"] - adaptive_corners_model.START["matches"]}}
