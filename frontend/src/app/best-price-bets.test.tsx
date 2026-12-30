@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { BestPriceBet, BestPriceResponse, CountSummary } from '../domain/count-bets';
+import { openFilters, shownView } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -20,7 +21,8 @@ describe('218 at the bookmaker that pays most', () => {
     renderApp('/spel?visa=pris', { '/api/v1/bets/best-price': data() });
     expect(await screen.findByRole('article', { name: 'Över 4,5 skott på mål · Arsenal, Arsenal – Chelsea' })).toHaveTextContent('Bolagen tror4,6');
     expect(screen.getByText(/betalar 2,10\. Unibet betalar 2,00, så vi får 5,0 % mer\./)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bästa pris' })).toHaveAttribute('aria-pressed', 'true');
+    expect(shownView()).toBe('Bästa pris');
+    await openFilters();
     expect(screen.queryByRole('group', { name: 'Spelbolag' })).not.toBeInTheDocument();
     expect(screen.queryByText('Hörnor')).not.toBeInTheDocument();
   });

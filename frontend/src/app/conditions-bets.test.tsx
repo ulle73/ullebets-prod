@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ConditionsBet, ConditionsResponse, CountSummary } from '../domain/count-bets';
+import { openFilters, shownView } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -23,7 +24,8 @@ describe('218 with the weather and new coaches', () => {
     expect(screen.getByText('Prognosen: 22 km/h vind och 3,4 mm regn. Vädret ändrade skott +2,4 % mot en vanlig dag där.')).toBeInTheDocument();
     expect(screen.getByText(/Modell 218 tog inte det här spelet\./)).toBeInTheDocument();
     expect(screen.queryByText(/Ny tränare i/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Väder och tränare' })).toHaveAttribute('aria-pressed', 'true');
+    expect(shownView()).toBe('Väder och tränare');
+    await openFilters();
     expect(screen.queryByRole('group', { name: 'Spelbolag' })).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CountSummary, DisagreementBet, DisagreementResponse } from '../domain/count-bets';
+import { openFilters } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -24,6 +25,7 @@ describe('the model of bookmakers who disagree', () => {
     expect(within(row).getByText('Modell 218 håller med')).toBeInTheDocument();
     expect(row).not.toHaveTextContent('Pinnacle');
     expect(screen.getByText(/6 matcher jämförda, 0 av 300 spel rättade\. Modellen är inte bevisad/)).toBeInTheDocument();
+    await openFilters();
     expect(screen.queryByRole('group', { name: 'Spelbolag' })).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CountSummary, LineupBet, LineupBetsResponse } from '../domain/count-bets';
+import { openFilters } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -28,8 +29,8 @@ describe('the model that knows the line-ups', () => {
     expect(await screen.findByText('Idén klarade inte testet på gamla matcher.')).toBeInTheDocument();
     expect(screen.getByText(/4 matcher bedömda, 0 av 300 spel rättade\. 1 matcher hoppades över/)).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Modell 218 på samma odds/ })).toHaveTextContent('+0,10 u (+5,0 %)');
+    await openFilters();
     expect(screen.queryByRole('group', { name: 'Spelbolag' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Modell' })).not.toBeInTheDocument();
     expect(screen.queryByText('Hörnor')).not.toBeInTheDocument();
   });
 

@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-31 - The bets page has one row of choices instead of seven
+
+Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not published. No model, figure or API is changed.
+
+- Objective: the owner found the top of Spel ugly and hard to use: up to seven rows of equal buttons for bookmaker, model, view, time, repeats, strength and type of bet.
+- Now one row: a model picker, Kommande or Rättade, and Filter. The picker (`BetToolbar.tsx`, `bet-views.ts`) holds all 21 models and overviews in four named groups, each with the line on what it does that Topplistan already had. The filters are in one panel, and those that are on show as chips that can be taken off. Topplistan has a link of its own beside the heading. On a phone both panels come up from the bottom.
+- Old addresses still work. Changing model keeps graded bets graded and keeps the filters.
+- Changed behaviour: Dagens modell now shows Unibet only. Before, its page also showed the bets of 218 at bet365 beside it, under the wrong model name.
+- FAILED and corrected before publishing: on a phone the panels were placed at the end of the page instead of the screen, so Filter seemed to do nothing. The blur on `.workspace-shell` made it the frame for fixed parts. It is turned off for this page on phones.
+- Tests: 330 page tests (4 new) pass, types, lint and build pass. Tests that a filter is missing now open the panel first, so that they do not pass only because it is closed. Looked at in 1280, 768 and 375 pixels with live figures, no errors in the console. The backend is untouched and its tests were not run again.
+- Next justified test: after publishing, open the picker and the filter on a real phone.
+
 ### 2026-12-31 - Topplistan shows how far each model beat the last odds
 
 Status: `VERIFIED` by tests and live. Published as `8ad209c` with the owner's yes 2026-12-30 23:40 UTC. No model, rule, verdict or place is changed.

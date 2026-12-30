@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { LeaderResult, LeaderboardModel, LeaderboardResponse, StakeComparison } from '../domain/count-bets';
+import { openFilters, shownView } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: LeaderResult = { bets: 0, settled: 0, won: 0, profit: null, roi: null };
@@ -44,7 +45,7 @@ describe('the leaderboard', () => {
     const { fetchMock } = renderApp('/spel?visa=topplista', answers);
     await screen.findByRole('row', { name: /1\. Bästa pris/ });
     answers['/api/v1/bets/leaderboard'] = data([safer]);
-    fireEvent.click(screen.getByRole('button', { name: 'Bara säkrare' }));
+    fireEvent.click((await openFilters()).getByRole('button', { name: 'Bara säkrare' }));
     await screen.findAllByRole('row', { name: /^Modell 218/ });
     const row = within(screen.getByRole('table', { name: 'Topplistan' })).getByRole('row', { name: /^Modell 218/ });
     expect(row).toHaveTextContent('+0,50 u3 av 6 vunna');
@@ -98,7 +99,8 @@ describe('the leaderboard', () => {
   it('has no choices that do nothing here', async () => {
     show([first]);
     expect(await screen.findByRole('table', { name: 'Topplistan' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Topplistan' })).toHaveAttribute('aria-pressed', 'true');
+    expect(shownView()).toBe('Topplistan');
+    await openFilters();
     for (const name of ['Spelbolag', 'Modell', 'Typ av spel', 'När vi spelade']) expect(screen.queryByRole('group', { name })).not.toBeInTheDocument();
   });
 });

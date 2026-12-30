@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CompareResponse } from '../domain/count-bets';
+import { openFilters } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const side = { lines: 0, matches: 0, unibet: 0, bet365: 0, ratio: null };
@@ -26,6 +27,7 @@ describe('the best odds', () => {
     expect(row).toHaveTextContent('Arsenal');
     expect(within(row).getAllByTitle('Högsta oddset').map((cell) => cell.textContent)).toEqual(['2,00']);
     expect(within(screen.getByRole('row', { name: /Hörnor 9,5/ })).getAllByTitle('Högsta oddset').map((cell) => cell.textContent)).toEqual(['1,90']);
+    await openFilters();
     expect(screen.queryByRole('group', { name: 'Spelbolag' })).not.toBeInTheDocument();
   });
 

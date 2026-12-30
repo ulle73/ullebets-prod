@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { upcoming, type Bet365Response, type CountBet, type CountBetsResponse } from '../domain/count-bets';
+import { openFilters } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const summary = { closed: 0, beatClose: 0, closeGain: null, bets: 1, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -38,9 +39,11 @@ describe('bets at bet365', () => {
   it('can be shown alone, without the choices that are only about Unibet', async () => {
     renderApp('/spel', both(unibet([bet]), bet365([under])));
     await screen.findByRole('region', { name: 'bet365' });
-    fireEvent.click(within(screen.getByRole('group', { name: 'Spelbolag' })).getByRole('button', { name: 'bet365' }));
+    const filters = await openFilters();
+    expect(filters.getByRole('group', { name: 'När vi spelade' })).toHaveTextContent('Gäller bara Unibet');
+    fireEvent.click(within(filters.getByRole('group', { name: 'Spelbolag' })).getByRole('button', { name: 'bet365' }));
     await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1));
-    expect(screen.queryByRole('group', { name: 'Modell' })).not.toBeInTheDocument();
+    expect(filters.getByRole('group', { name: 'Typ av spel' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'När vi spelade' })).not.toBeInTheDocument();
   });
 

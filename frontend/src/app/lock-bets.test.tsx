@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CountSummary, LockBet, LockResponse } from '../domain/count-bets';
+import { openFilters, shownView } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -21,7 +22,8 @@ describe('the model that locks when the odds move', () => {
     open();
     expect(await screen.findByRole('article', { name: 'Över 4,5 skott på mål · Arsenal, Arsenal – Chelsea' })).toBeInTheDocument();
     expect(screen.getByText('Inte låst än. Låses om under på samma lina ger minst 1,87.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Lås om oddset rör sig' })).toHaveAttribute('aria-pressed', 'true');
+    expect(shownView()).toBe('Lås om oddset rör sig');
+    await openFilters();
     expect(screen.queryByRole('button', { name: 'Skott' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Spelbolag' })).not.toBeInTheDocument();
   });

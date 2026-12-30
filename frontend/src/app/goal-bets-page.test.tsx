@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { goalPick, type CountSummary, type GoalBet, type GoalBetsResponse } from '../domain/count-bets';
+import { shownView } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -33,7 +34,7 @@ describe('bets on goals at bet365', () => {
     expect(row).toHaveTextContent('Halva insatsen ligger på gränsen under och halva på gränsen över.');
     expect(screen.getByText(/0 av 300 spel rättade\. Modellen är inte bevisad.*61 matcher är jämförda/)).toBeInTheDocument();
     expect(screen.getByText(/pekade mot nej/)).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Typ av spel' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
   });
 
   it('shows the Asian corners the same way', async () => {
@@ -88,7 +89,7 @@ describe('bets on goals at bet365', () => {
     expect(bets).toHaveLength(2);
     expect(bets[1]).toHaveTextContent('Arsenal');
     expect(screen.getByRole('heading', { name: 'Flera hörnspel' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Flera hörnspel' })).toHaveAttribute('aria-pressed', 'true');
+    expect(shownView()).toBe('Flera hörnspel');
     expect(screen.getByText(/högst tre per match/)).toBeInTheDocument();
     expect(screen.queryByText(/högst ett spel per match/)).not.toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Resultat för varje typ av hörnspel' })).toHaveTextContent('Ett lags hörnor');

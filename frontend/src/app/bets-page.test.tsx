@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ClosingTip, CountBet, CountBetsResponse, PlusGroup, PlusLine, PlusResponse } from '../domain/count-bets';
+import { openFilters, pickView } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const summary = { closed: 0, beatClose: 0, closeGain: null, bets: 1, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -90,10 +91,11 @@ describe('bets page', () => {
   it('opens on model 218 and can show one time and the other model', async () => {
     const { fetchMock } = renderApp('/spel', { '/api/v1/bets': body({ bets: [{ ...open, minutesBefore: 29 }] }) });
     expect(await screen.findByText(/^Spelet lagt /)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Sista oddset/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Hörnor' }));
+    const filters = await openFilters();
+    fireEvent.click(filters.getByRole('button', { name: /Sista oddset/ }));
+    fireEvent.click(filters.getByRole('button', { name: 'Hörnor' }));
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?stat=cornerKicks&stage=last&model=average_218&status=pending&limit=50'));
-    fireEvent.click(screen.getByRole('button', { name: 'Dagens modell' }));
+    await pickView('Dagens modell');
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?stat=cornerKicks&stage=last&model=count_model_v1&status=pending&limit=50'));
   });
 
@@ -101,12 +103,13 @@ describe('bets page', () => {
     const tip: ClosingTip = { ...open, id: 'c', stat: 'cornerKicks', scope: 'all', line: 9.5, odds: 1.9, closingOdds: 1.8, minutesBefore: 4980, profit: 0.9, status: 'beat' };
     const stats = closing.stats.map((row) => (row.stat === 'cornerKicks' ? { ...row, tips: 5, beat: 3, same: 1, worse: 1, gain: 0.02 } : row));
     renderApp('/spel', { '/api/v1/bets': body({ closing: { stats, tips: [tip, { ...tip, id: 'd', closingOdds: null, profit: null, status: 'open' }] } }) });
-    fireEvent.click(await screen.findByRole('button', { name: 'Mot stängningsoddset' }));
+    await pickView('Mot stängningsoddset');
     const corners = within(await screen.findByRole('region', { name: 'Hörnor mot stängningsoddset' }));
     for (const text of ['60 %', '3 av 5 tips slog stängningsoddset', 'För få tips för att dra slutsatser.', '68 %', '102 av 151 tips slog stängningsoddset']) expect(corners.getByText(text)).toBeInTheDocument();
     const table = within(screen.getByRole('table', { name: 'Tips mot stängningsoddset' }));
     expect(table.getByRole('row', { name: /Över 9,5 hörnor.*1,90.*1,80.*\+5,6 %.*Slog/ })).toBeInTheDocument();
     expect(table.getByRole('row', { name: /Väntar/ })).toBeInTheDocument();
+    await openFilters();
     expect(screen.queryByRole('group', { name: 'När vi spelade' })).not.toBeInTheDocument();
   });
 
@@ -183,14 +186,15 @@ describe('bets page', () => {
     const { fetchMock } = renderApp('/spel?visa=rattade&bolag=unibet', { '/api/v1/bets': body({ bets: [won], counts: { pending: 0, settled: 1 } }) });
     expect(await screen.findByText(/räknas en gång, med det första spelet/)).toBeInTheDocument();
     expect(requested(fetchMock)).toContain('/api/v1/bets?model=average_218&status=settled&once=1&limit=50');
-    fireEvent.click(screen.getByRole('button', { name: 'Bara säkrare' }));
+    fireEvent.click((await openFilters()).getByRole('button', { name: 'Bara säkrare' }));
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?model=average_218&status=settled&safe=1&once=1&limit=50'));
-    fireEvent.click(screen.getByRole('button', { name: 'Alla spel' }));
+    fireEvent.click((await openFilters()).getByRole('button', { name: 'Räkna varje gång' }));
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?model=average_218&status=settled&safe=1&limit=50'));
     expect(await screen.findByText(/Här räknas samma match flera gånger/)).toBeInTheDocument();
     // The other model has no label, so the choice goes away and stops working.
-    fireEvent.click(screen.getByRole('button', { name: 'Dagens modell' }));
+    await pickView('Dagens modell');
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/bets?model=count_model_v1&status=settled&limit=50'));
+    await openFilters();
     expect(screen.queryByRole('button', { name: 'Bara säkrare' })).not.toBeInTheDocument();
   });
 
@@ -199,9 +203,9 @@ describe('bets page', () => {
     await waitFor(() => expect(requested(fetchMock)).toEqual(expect.arrayContaining(['/api/v1/bets?model=average_218&status=pending&safe=1&once=1&limit=50', '/api/v1/bets/bet365?status=pending&safe=1&limit=50'])));
     unmount();
     const other = renderApp('/spel?bolag=bet365', { '/api/v1/bets': body({}) });
-    fireEvent.click(await screen.findByRole('button', { name: 'Bara säkrare' }));
+    fireEvent.click((await openFilters()).getByRole('button', { name: 'Bara säkrare' }));
     await waitFor(() => expect(requested(other.fetchMock)).toContain('/api/v1/bets/bet365?status=pending&safe=1&limit=50'));
-    expect(screen.queryByRole('button', { name: 'Ett spel per rad' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Räkna en gång' })).not.toBeInTheDocument();
   });
 
   it('shows how the two kinds of bets have done', async () => {
@@ -220,17 +224,17 @@ describe('bets page', () => {
       lines: [line, { ...line, id: 'p2', line: 14.5, odds: 3.2, main: false, span: 'high', status: 'lost', profit: -1 }],
     };
     const { fetchMock } = renderApp('/spel', { '/api/v1/bets': body({}), '/api/v1/plus': plus });
-    fireEvent.click(await screen.findByRole('button', { name: 'Alla plus\u2011spel' }));
+    await pickView('Alla plus\u2011spel');
     const table = within(await screen.findByRole('table', { name: 'Resultat per odds' }));
     expect(table.getByRole('row', { name: /Alla plus-spel 2 2 1 55 % 50 % \+20,0 % −7,0 %/ })).toBeInTheDocument();
     expect(table.getByRole('row', { name: /Bara huvudspelen 1 1 1 68 % 100 % \+27,3 % \+86,0 %/ })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Över 10,5 skott ?Huvudspel.*14 · vinst/ })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Över 14,5 skott ?Arsenal.*14 · förlust/ })).toBeInTheDocument();
     // 218 has no corners and there is no other model here.
-    expect(screen.queryByRole('button', { name: 'Hörnor' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Dagens modell' })).not.toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Odds' })).getByRole('button', { name: '3–4' }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Kommande eller rättade plus-spel' })).getByRole('button', { name: 'Rättade' }));
+    const filters = await openFilters();
+    expect(filters.queryByRole('button', { name: 'Hörnor' })).not.toBeInTheDocument();
+    fireEvent.click(within(filters.getByRole('group', { name: 'Odds' })).getByRole('button', { name: '3–4' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Kommande eller rättade spel' })).getByRole('button', { name: 'Rättade' }));
     await waitFor(() => expect(requested(fetchMock)).toContain('/api/v1/plus?odds=high&status=settled&limit=200'));
   });
 });

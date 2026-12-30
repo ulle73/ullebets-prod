@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { AgreementBet, AgreementResponse, CountSummary } from '../domain/count-bets';
+import { openFilters } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -21,6 +22,7 @@ describe('the bets two ways of counting agree on', () => {
     expect(row).toHaveTextContent('Modell 218 tog det först2,00');
     expect(row).toHaveTextContent('Första spelet: över 4,5 hos Unibet.');
     expect(screen.getByText(/0 av 100 spel rättade\. Modellen är inte bevisad/)).toBeInTheDocument();
+    await openFilters();
     expect(screen.queryByRole('group', { name: 'Spelbolag' })).not.toBeInTheDocument();
   });
 

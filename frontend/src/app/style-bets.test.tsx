@@ -21,7 +21,7 @@ describe('the model for Scotland and Portugal', () => {
     expect(screen.getByText('Ingen vinst är bevisad.')).toBeInTheDocument();
     expect(screen.getByText('7 matcher bedömda, 0 av 100 spel rättade.')).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Resultat per liga' })).toHaveTextContent('Primeira Liga');
-    expect(screen.queryByRole('group', { name: 'Typ av spel' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
   });
 
   it('says why there is often no bet', async () => {
