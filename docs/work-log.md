@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-30 - A model on every corner line that adjusts itself
 
-Status: `PARTIAL`. Built and tested. The owner asked for it to be started ("sätt igång den som var bäst ändå"), although research test 392 said that none of the five self-adjusting copies was surely better than the locked rule.
+Status: `PARTIAL`. Built, tested and published as `f4d1fc8`. First live run 52838730580 (started by hand) succeeded with the new code: no match to learn from yet and no new bet for any corner model. The page and `/api/v1/bets/adaptive` answer. The owner asked for it to be started ("sätt igång den som var bäst ändå"), although research test 392 said that none of the five self-adjusting copies was surely better than the locked rule.
 
 - Objective: `ev_model/adaptive_corners_model.py`, `adaptive_corners_v1`, "Självjusterande" on the site. The copy that came closest in test 392 (2,579 old matches): it guessed as well as `corner_lines_v1` (z -0.2), and its 1,095 bets gave +5.2 percent +- 3.6 with one unit each against +4.3 +- 3.2. A profit is not proven.
 - Rule: Pinnacle's chance, moved by a level and a trust that are learned. It learns from how Pinnacle's own odds moved from the first price both bookmakers had to the last one within an hour of kickoff, never from who won. A match counts once. It starts with the 2,535 matches of the test as five sums, so it moves slowly: 91 percent Pinnacle and 9 percent bet365 today. A match is used from the midnight (UTC) after it ended.
