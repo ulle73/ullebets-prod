@@ -4,14 +4,14 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from ullebets_v2.ev_model import value_stakes
+from ullebets_v2.ev_model import fresh_goals_model, value_stakes
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, VERSION
 from ullebets_v2.ev_model.leaderboard_rules import BEGIN, LOOKS, PLACED, measured, order, verdict, worth
 from ullebets_v2.read_api.agreement_bets import find_agreement
 from ullebets_v2.read_api.count_bets import _iso, _safe_ev, _utc
 from ullebets_v2.storage.collections import (
     BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS,
-    ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, GOAL_RESULTS, GOAL_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS, STANDING_RESULTS, STANDING_TIPS, STYLE_RESULTS, STYLE_TIPS,
+    FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, GOAL_RESULTS, GOAL_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS, STANDING_RESULTS, STANDING_TIPS, STYLE_RESULTS, STYLE_TIPS,
 )
 
 BOOKS = ("unibet", "bet365")
@@ -23,13 +23,14 @@ SOURCES = {
     "conditions": (CONDITIONS_TIPS, CONDITIONS_RESULTS, None), "locks": (LOCK_TIPS, LOCK_RESULTS, None), "standing": (STANDING_TIPS, STANDING_RESULTS, "bet365"),
     "style": (STYLE_TIPS, STYLE_RESULTS, "unibet"), "goals": (GOAL_TIPS, GOAL_RESULTS, "bet365"),
     "asianCorners": (ASIAN_CORNER_TIPS, ASIAN_CORNER_RESULTS, "bet365"), "cornerLines": (CORNER_LINE_TIPS, CORNER_LINE_RESULTS, "bet365"),
+    "freshGoals": (FRESH_GOAL_TIPS, FRESH_GOAL_RESULTS, "bet365"),
     "adaptive": (ADAPTIVE_CORNER_TIPS, ADAPTIVE_CORNER_RESULTS, "bet365"),
 }
 AGREEMENT = "agreement"  # has no decisions of its own, see ev_model/agreement_model.py
 # The models that say which of their bets are safer. The others have no such label.
 LABELLED = (AVERAGE, "bet365", "bestPrice", "lineups", "conditions")
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "match_start_time", "observed_at", "placed_late", "bet"), 1)
-RESULT = dict.fromkeys(("profit", "closing_odds", "closing_moved", "worth", "lock", "unibet_says", "closing_chance"), 1)
+RESULT = dict.fromkeys(("profit", "closing_odds", "closing_moved", "worth", "lock", "unibet_says", "closing_chance", "judge_says"), 1)
 
 
 def _first(tips: list[dict]) -> list[dict]:
@@ -47,6 +48,8 @@ def _row(tip: dict, result: dict | None, book: str | None) -> dict:
         value = result["lock"]["profit"] if result["lock"] else result["worth"]
     elif result and "unibet_says" in result:
         value = bet["odds"] * result["unibet_says"]["chance"] - 1 if result["unibet_says"] else None
+    elif result and tip["version"] == fresh_goals_model.VERSION:
+        value = bet["odds"] * result["judge_says"]["chance"] - 1 if result["judge_says"] else None
     elif result and "closing_chance" in result:  # on goals and corner lines bet365 sells every side, so its margin is known and not estimated
         value = bet["odds"] * result["closing_chance"] - 1 if result["closing_chance"] else None
     elif result and result.get("closing_moved"):

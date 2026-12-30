@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - Paper model on goals with both bookmakers read at once
+
+Status: `PARTIAL`. Built, tested and published with the owner's yes 2026-12-30. `ODDSPAPI_KEY` was put in GitHub Actions as a secret first: without it the job fails as soon as there is something to read.
+
+- Objective: the owner said yes to a goal model that reads bet365 and Pinnacle from OddsPapi's own address, after research test 393. There 216 bets on over and under in goals were worth 4.0 percent +- 0.5 (one standard error) by Pinnacle's last odds. The value fell from 7.8 percent in August to 1.7 in December, the choice of goals alone was made after the test was read, and a profit is not proven (+5.3 percent +- 9.5).
+- Insight: BetsAPI's goal odds for bet365 grow old near kickoff without saying so. None of the bets `goals_v1` saw there in the check stood at OddsPapi. `goals_v1` is unchanged, and its page now says so.
+- Rule, `ev_model/fresh_goals_model.py`, `fresh_goals_v1`: over and under on the goals of the match, half lines, odds 1.5 to 4, worth at least 2 percent, one unit, one bet a match, one hour to three days before kickoff. Not as in 393: a bet does not have to have stood for 20 minutes, since one reading cannot tell. When each price last changed is stored instead.
+- Reading, `odds/fresh_goals.py`: two calls for five leagues. Only when at least 8 matches start within 1 to 10 hours, again after three hours, and rationed by `/account`, which costs nothing. In a replay of August to December that gave about 20 bets a month from twenty leagues. That the free plan's 250 calls are renewed each month is `UNPROVEN`. If they are not, the reading stops with 10 left.
+- Judged first at 50 bets with Pinnacle's last odds, then at 100 and 300. bet365 is not read again near kickoff, so Topplistan measures this model by Pinnacle's last odds. Topplistan now has 17 models and the limit is 2.98 standard errors.
+- Real odds, nothing stored: 39 matches had numbers, a reading of five leagues compared 34 of them and gave no bet. Expected, since about 2 percent of matches give one. The first try failed: two calls in a row are refused with 429. It now waits 5 seconds and tries again after 15 and 30. Pinnacle had been read within three hours of kickoff for 52 of 52 matches in the last days.
+- Tests: 1,503 backend tests pass, 322 frontend tests, types and lint clean. Page looked at in 1280 and 375 pixels with two invented bets, no sideways scroll, no console errors.
+- `UNPROVEN`: a real bet, a stored reading, a graded bet, and the eight leagues added on 30 December, which get their Pinnacle numbers from the ordinary answers when a match is near.
+- Next justified test: after publishing, the first reading by the job itself. Then nothing until 50 bets.
+
 ### 2026-12-30 - A model on every corner line that adjusts itself
 
 Status: `PARTIAL`. Built, tested and published as `f4d1fc8`. First live run 52838730580 (started by hand) succeeded with the new code: no match to learn from yet and no new bet for any corner model. The page and `/api/v1/bets/adaptive` answer. The owner asked for it to be started ("sätt igång den som var bäst ändå"), although research test 392 said that none of the five self-adjusting copies was surely better than the locked rule.

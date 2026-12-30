@@ -71,6 +71,15 @@ describe('bets on goals at bet365', () => {
     expect(screen.queryByText(/spelar 1 enhet på papper/)).not.toBeInTheDocument();
   });
 
+  it('shows the goals with fresh odds, and how far it is to the first answer', async () => {
+    renderApp('/spel?visa=farska-mal', { '/api/v1/bets/fresh-goals': data({ markets: { total: { ...none, bets: 1 } }, bets: [{ ...bet, line: 2.5 }], worth: { bets: 12, average: 0.03 }, firstRead: 50 }) });
+    expect(await screen.findByRole('article', { name: 'Över 2,5 mål' })).toHaveTextContent('Pappersspel hos bet365');
+    expect(screen.getByRole('heading', { name: 'Mål med färska odds' })).toBeInTheDocument();
+    expect(screen.getByText(/när 50 spel har fått Pinnacles sista odds\. Hittills har 12 det\./)).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Resultat för målspelen' })).not.toHaveTextContent('Ett lags mål');
+    expect(screen.getByText(/att spelen ger vinst är inte bevisat/)).toBeInTheDocument();
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });

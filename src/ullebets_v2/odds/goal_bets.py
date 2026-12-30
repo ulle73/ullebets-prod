@@ -9,14 +9,14 @@ import zlib
 
 from pymongo.errors import BulkWriteError
 
-from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_lines_model, goals_model as gm
+from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_lines_model, fresh_goals_model, goals_model as gm
 from ullebets_v2.ev_model.count_bet_rules import window
 from ullebets_v2.odds import corner_leagues, other_books
 from ullebets_v2.odds.book_comparison import utc
 from ullebets_v2.odds.other_books import BET365, LATE, LEAGUES, NOT_PLAYED, PINNACLE
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.collections import (
-    ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
+    ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
     RAW_OTHER_BOOKS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
@@ -34,13 +34,16 @@ class Kind:
     rules: ModuleType
     tips: str
     results: str
+    last: bool = True  # bet365's last odds are looked for in BetsAPI's answers
 
 
 GOALS = Kind(gm, GOAL_TIPS, GOAL_RESULTS)
 CORNERS = Kind(asian_corners_model, ASIAN_CORNER_TIPS, ASIAN_CORNER_RESULTS)
 LINES = Kind(corner_lines_model, CORNER_LINE_TIPS, CORNER_LINE_RESULTS)
 ADAPTIVE = Kind(adaptive_corners_model, ADAPTIVE_CORNER_TIPS, ADAPTIVE_CORNER_RESULTS)
-KINDS = {"goals": GOALS, "asian_corners": CORNERS, "corner_lines": LINES, "adaptive_corners": ADAPTIVE}
+FRESH = Kind(fresh_goals_model, FRESH_GOAL_TIPS, FRESH_GOAL_RESULTS, last=False)  # those answers are too old for goals, see fresh_goals_model.py
+PLACED = {"goals": GOALS, "asian_corners": CORNERS, "corner_lines": LINES, "adaptive_corners": ADAPTIVE}  # by place, on the stored answers
+KINDS = {**PLACED, "fresh_goals": FRESH}  # graded here. fresh_goals.py places its own
 
 
 def payload(row: dict):
@@ -54,7 +57,7 @@ def calls(db, low: datetime, high: datetime, kind: Kind) -> list[tuple[datetime,
     for r in rows:
         events = [e for e in payload(r).get("events") or [] if e.get("starts")]
         matches = {e["event_id"]: e for e in events if e.get("parent_id") is None}
-        out.append((utc(r["fetched_at"]), matches, matches if kind.rules is gm else {e["parent_id"]: e for e in events if e.get("parent_id") in matches and "Corners" in (e.get("league_name") or "")}))
+        out.append((utc(r["fetched_at"]), matches, matches if kind.rules.STAT == gm.STAT else {e["parent_id"]: e for e in events if e.get("parent_id") in matches and "Corners" in (e.get("league_name") or "")}))
     return out
 
 
@@ -136,7 +139,7 @@ def place(db, now: datetime, *, write: bool, kind: Kind = GOALS, clock=lambda: d
 def _score(db, tips: list[dict], kind: Kind) -> dict:
     """match_key, and whether it is the first half only -> what the home team and the away team got. Missing until it is known."""
     where = {"match_key": {"$in": [t["match_key"] for t in tips]}}
-    if kind is not GOALS:
+    if kind.rules.STAT != gm.STAT:
         counts: dict = {}
         for name in (CORNER_COUNTS, MATCH_STATS_CANONICAL):
             for r in db[name].find({**where, "stat_key": kind.rules.STAT, "period": {"$in": ["ALL", "1ST"]}}):
@@ -148,6 +151,8 @@ def _score(db, tips: list[dict], kind: Kind) -> dict:
 
 def _last_at_bet365(db, tip: dict, kind: Kind) -> dict:
     """The newest answer after the bet decides alone, as in settle_count_bets.py. No odds when the line is gone from it."""
+    if not kind.last:
+        return dict(closing_odds=None, closing_chance=None)
     start = utc(tip["match_start_time"])
     rows = [r for r in db[RAW_OTHER_BOOKS].find({"source": BET365, "fetched_at": {"$gt": max(utc(tip["observed_at"]), start - LATE[1]), "$lte": start - gm.EDGE}}, {"raw_key": 1, "query": 1, "fetched_at": 1})
             if (r.get("query") or {}).get("FI") == tip["bet365_id"]]

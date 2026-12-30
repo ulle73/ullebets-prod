@@ -41,7 +41,7 @@ def main() -> None:
     except Exception as error:
         report["lessons"] = dict(failed=type(error).__name__)
         failed.append("lessons")
-    for name, kind in goal_bets.KINDS.items():
+    for name, kind in goal_bets.PLACED.items():
         try:
             rows = goal_bets.place(db, now, write=write, kind=kind)
         except Exception as error:

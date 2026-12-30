@@ -5,10 +5,10 @@ from datetime import UTC, datetime
 from math import sqrt
 from typing import Any
 
-from ullebets_v2.ev_model import adaptive_corners_model
+from ullebets_v2.ev_model import adaptive_corners_model, fresh_goals_model
 from ullebets_v2.ev_model.goals_model import NEEDED
 from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, _utc
-from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, GOAL_RESULTS, GOAL_TIPS
+from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
 MARKETS = {"total": ("all",), "team": ("home", "away"), "handicap": ("handicap",), "result": ("result",)}
@@ -48,6 +48,11 @@ def _read(database: Any, source: str, target: str, markets: dict, status: str | 
 def read_goal_bets(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
     """stat is there because the other pages have it. Here everything is goals."""
     return _read(database, GOAL_TIPS, GOAL_RESULTS, MARKETS, status, limit, now)
+
+
+def read_fresh_goals(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+    """The goals of the match with both bookmakers from OddsPapi. firstRead: the bets it takes before Pinnacle's last odds are read as an answer."""
+    return {**_read(database, FRESH_GOAL_TIPS, FRESH_GOAL_RESULTS, {"total": ("all",)}, status, limit, now), "firstRead": fresh_goals_model.FIRST_READ}
 
 
 def read_asian_corners(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
