@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - The first runs of the goal watch, the standing lines and Scotland and Portugal
+
+Status: `PARTIAL`. All three ran by themselves and succeeded, but none has placed a bet yet. This replaces "UNPROVEN until its first run" in the entries below.
+
+- Job for other bookmakers, 2026-12-30 00:02 to 00:04 UTC, read from the database afterwards:
+  - Goal watch: 63 matches stored, 6 lists without failure, no calls to bet365. Expected, since the first run has nothing to compare with.
+  - Scotland and Portugal: 7 matches read, paired and decided, 0 bets.
+  - Opening measurement: 17 matches followed, 1 call.
+- Standing lines, 00:04 UTC: succeeded, 0 bets.
+- The data alarm is ok and no part has failed.
+- `UNPROVEN`: that the watch reads bet365 when goal odds move, and the first stored bet, last odds and grading for both models.
+- Next: look at the goal watch again after a day.
+
 ### 2026-12-30 - How our odds stood against the last ones, in colour and added up
 
 Status: `VERIFIED`. Published as `a644719` with the owner's yes 2026-12-30 00:00 UTC. Live 00:02 UTC: the answers hold the new counts and the curve for bet365, and the data alarm is ok.
