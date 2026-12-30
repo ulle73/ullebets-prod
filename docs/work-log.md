@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-30 - A model of its own for bet365's Asian corners, with Pinnacle as the judge
 
-Status: `PARTIAL`. Built, tested and published at the owner's request to start it so that it takes bets. No bet has been placed by it yet.
+Status: `PARTIAL`. Published as `1ad04a5` 2026-12-30 00:58 UTC at the owner's request to start it so that it takes bets. Live 01:00 UTC: the address for the bets answers, Topplistan has 14 models and the data alarm is ok. The job has not run with it yet, the next one is due 02:37 UTC. No bet has been placed by it yet.
 
 Objective: the owner wants to follow the bets of research test 387 (19 of 57 matches gave a bet, worth +4.9 percent by Pinnacle's last odds on 18 bets where 20 were asked for: too little data, points to yes).
 
@@ -31,7 +31,7 @@ Objective: the owner wants to follow the bets of research test 387 (19 of 57 mat
 - The first half is graded on the corners of the first half. In the leagues followed for corners those are now stored as well, from the same answer as before.
 - Topplistan has 14 models, so the limit went from 2.89 to 2.91. No model had been read.
 - `place_goal_bets.py` places both. One that fails does not stop the other, but the step fails and says which.
-- Dry run on the real database 2026-12-30 01:00 UTC: one match compared by each model, no bet.
+- Dry run on the real database 2026-12-30 00:55 UTC: one match compared by each model, no bet.
 - Tests: 1,417 Python tests and 317 page tests pass, and types, lint and build pass. Seen on desktop and 375 px with the replayed bets in memory.
 - `VERIFIED` in passing: the goal watch read bet365 by itself for the first time, 00:48 UTC, stored as `goals_moved`.
 - `UNPROVEN`: the first stored bet, its last odds and its grading in the real jobs, for both this model and the one for goals.
