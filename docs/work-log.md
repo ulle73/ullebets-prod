@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-30 - Eight more leagues for the model on every corner line
 
-Status: `PARTIAL`. Built, tested and published with the owner's yes 2026-12-30. bet365's answer for a match in these leagues has not been seen live, so that step is `UNPROVEN`.
+Status: `PARTIAL`. Built, tested and published as `3207e58` with the owner's yes 2026-12-30 20:24 UTC. First live run 52833057977 (started by hand) succeeded: all lists of matches were read, none failed, and no match in the new leagues was within 36 hours, so nothing was asked at bet365. The page and its API answer. bet365's answer for a match in these leagues has not been seen live, so that step is `UNPROVEN`.
 
 - Objective: the owner said yes to following the eight leagues of research test 391 that the app did not have: LaLiga 2, Serie B in Italy, 2. Bundesliga, Ligue 2, Pro League in Belgium, Super Lig, Super League in Greece and Scottish Premiership. There Pinnacle knew more about corners than bet365 in leagues never used before (0.87 +- 0.31 of the difference came true). 732 bets gave +4.0 percent +- 4.3, so a profit is not proven. All eight or none, never those that did best.
 - Only `corner_lines_v1` bets on them. Its rule is unchanged and it is still judged at 300 bets. No other model has been tried there, so their odds are stored as "lines", which no other model reads, and `goal_bets.place` leaves them out for goals and Asian corners. Unibet is not read.
