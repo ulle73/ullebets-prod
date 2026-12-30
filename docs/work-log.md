@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-31 - The bets page has one row of choices instead of seven
 
-Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not published. No model, figure or API is changed.
+Status: `VERIFIED` by tests and live in a browser. `UNPROVEN` on a real phone. Published as `c3108da` with the owner's yes. No model, figure or API is changed.
 
 - Objective: the owner found the top of Spel ugly and hard to use: up to seven rows of equal buttons for bookmaker, model, view, time, repeats, strength and type of bet.
 - Now one row: a model picker, Kommande or Rättade, and Filter. The picker (`BetToolbar.tsx`, `bet-views.ts`) holds all 21 models and overviews in four named groups, each with the line on what it does that Topplistan already had. The filters are in one panel, and those that are on show as chips that can be taken off. Topplistan has a link of its own beside the heading. On a phone both panels come up from the bottom.
@@ -29,7 +29,8 @@ Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not p
 - Changed behaviour: Dagens modell now shows Unibet only. Before, its page also showed the bets of 218 at bet365 beside it, under the wrong model name.
 - FAILED and corrected before publishing: on a phone the panels were placed at the end of the page instead of the screen, so Filter seemed to do nothing. The blur on `.workspace-shell` made it the frame for fixed parts. It is turned off for this page on phones.
 - Tests: 330 page tests (4 new) pass, types, lint and build pass. Tests that a filter is missing now open the panel first, so that they do not pass only because it is closed. Looked at in 1280, 768 and 375 pixels with live figures, no errors in the console. The backend is untouched and its tests were not run again.
-- Next justified test: after publishing, open the picker and the filter on a real phone.
+- Seen live after publishing: five models picked one after another each opened at the right address, graded stayed graded between models, the bookmaker filter showed as a chip, and the phone panel ended at the bottom of a 375 pixel screen. No errors in the console. Going by way of an overview such as Topplistan starts again on upcoming bets.
+- Next justified test: open the picker and the filter on a real phone.
 
 ### 2026-12-31 - Topplistan shows how far each model beat the last odds
 
