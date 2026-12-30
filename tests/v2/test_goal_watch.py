@@ -16,6 +16,7 @@ from ullebets_v2.storage.indexes import build_core_index_plan
 from ullebets_v2.verification.bet_alarm import PARTS
 
 EVEN, HOME = (2.6, 3.4, 2.7), (1.6, 4., 5.5)
+EMPTY = dict(watched=0, failed_lists=0, moved=0, calls=0, read=0, waiting=0, first=0, first_complete=0, problem=None)
 hours = lambda n: timedelta(hours=n)  # noqa: E731
 
 
@@ -44,7 +45,7 @@ def world(n=1, start=48, left=200):
 
 def test_bet365_is_read_when_the_goal_odds_have_moved_since_its_last_answer():
     db, go, read, odds = world(2)
-    assert go(NOW - hours(10)) == dict(watched=2, failed_lists=0, moved=0, calls=0, read=0, problem=None)
+    assert go(NOW - hours(10)) == dict(EMPTY, watched=2)
     assert go(NOW - hours(4))["moved"] == 0
     odds["sofascore:1"] = HOME
     assert (first := go())["moved"] == first["read"] == first["calls"] == 1 and read == ["1"]
@@ -75,7 +76,7 @@ def test_only_a_raw_answer_is_stored_so_no_other_model_reads_it():
 
 def test_no_look_without_an_earlier_answer_or_close_to_kickoff():
     for change in (lambda db: db[c.RAW_OTHER_BOOKS].rows.clear(), lambda db: db[c.OTHER_BOOK_LINKS].rows.clear()):
-        db, go, read, odds = world()
+        db, go, read, odds = world(start=30)  # the ordinary reading has it from 36 hours on
         go(NOW - hours(10))
         odds["sofascore:0"] = HOME
         change(db)
@@ -101,10 +102,84 @@ def test_the_calls_have_limits_and_the_largest_move_goes_first():
     assert go()["read"] == 2
 
 
+def unread(n=1, **more):
+    """Matches bet365 has never been asked for, not even for their numbers."""
+    db, go, read, odds = world(n, **more)
+    db[c.RAW_OTHER_BOOKS].rows = [{**db[c.RAW_OTHER_BOOKS].rows[0], "query": dict(FI="old")}]  # an account that has never answered counts as having no calls
+    db[c.OTHER_BOOK_LINKS].rows.clear()
+    return db, go, read, odds
+
+
+def lines(monkeypatch, *stats):
+    monkeypatch.setattr(gw, "lines_in", lambda payload: dict(ladders=dict.fromkeys(stats)))
+
+
+def test_every_match_gets_a_first_answer_so_that_a_move_can_be_followed(monkeypatch):
+    lines(monkeypatch, *gw.STATS)
+    db, go, read, odds = unread(2)
+    first = go()
+    assert (first["waiting"], first["first"], first["first_complete"], first["calls"], first["moved"]) == (2, 2, 2, 3, 0) and sorted(read) == ["0", "1"]  # one call for the numbers
+    assert {r["match_key"]: r["bet365_id"] for r in db[c.OTHER_BOOK_LINKS].rows} == {"sofascore:0": "0", "sofascore:1": "1"}
+    assert [r["kind"] for r in db[c.RAW_OTHER_BOOKS].rows[1:]] == [gw.FIRST_LISTED, gw.FIRST_READ, gw.FIRST_READ] and db[c.OTHER_BOOK_PRICES].rows == []
+    assert go(NOW + hours(2)) == dict(EMPTY, watched=2)  # once is enough
+    odds["sofascore:1"] = HOME
+    assert (after := go(NOW + hours(4)))["read"] == after["moved"] == 1 and read[2:] == ["1"]
+
+
+def test_the_first_answer_waits_for_all_three_statistics(monkeypatch):
+    lines(monkeypatch, "totalShots", "shotsOnGoal")
+    monkeypatch.setattr(gw, "KEEP", 10)  # one account, renewed in between, counts as 20 calls
+    db, go, read, _ = unread(start=70)
+    assert (seen := go())["first"] == 1 and seen["first_complete"] == 0
+    assert go(NOW + hours(11))["waiting"] == 0
+    lines(monkeypatch, *gw.STATS)
+    assert go(NOW + hours(12))["first_complete"] == 1 and go(NOW + hours(30))["waiting"] == 0 and len(read) == 2
+
+
+def test_a_second_look_without_all_lines_is_no_complete_answer():
+    for ladders, waiting in ((list(gw.STATS), 0), (["totalShots"], 1)):
+        db, go, _, _ = world()
+        db[c.RAW_OTHER_BOOKS].rows[0] |= dict(kind=gw.READ, ladders=ladders, fetched_at=NOW - hours(13))
+        assert go()["waiting"] == waiting
+
+
+def test_first_answers_only_between_three_days_and_the_ordinary_reading():
+    for start, waiting in ((73, 0), (72, 1), (37, 1), (36, 0)):
+        assert unread(start=start)[1]()["waiting"] == waiting
+
+
+def test_the_search_for_opening_odds_counts_as_a_first_answer():
+    for ladders, waiting in ((dict.fromkeys(gw.STATS), 0), ({}, 1)):
+        db, go, _, _ = world()
+        db[c.RAW_OTHER_BOOKS].rows[0] |= dict(kind=gw.OPENING, ladders=ladders, fetched_at=NOW - hours(13))
+        assert go()["waiting"] == waiting
+
+
+def test_the_soonest_match_is_first_and_those_never_asked_for_before_those_asked_again():
+    start = {"a": 60, "b": 40, "c": 50, "d": 38}
+    matches = {k: dict(start_time=NOW + hours(n)) for k, n in start.items()}
+    assert gw.unanswered(matches, set(matches), {"d": NOW - hours(12)}, set(), NOW) == ["b", "c", "a", "d"]
+    assert gw.unanswered(matches, {"a", "b"}, {"b": NOW - hours(12)}, {"b"}, NOW) == ["a"]
+
+
+def test_first_answers_have_limits_of_their_own_and_come_after_the_moves(monkeypatch):
+    lines(monkeypatch, *gw.STATS)
+    db, go, read, _ = unread(20)
+    assert (seen := go())["calls"] == gw.FIRST_RUN and seen["first"] == len(read) == gw.FIRST_RUN - 1
+    assert unread(20, left=gw.KEEP + ob.RESERVE[ob.BET365] - 1)[1]()["first"] == 0
+    db[c.RAW_OTHER_BOOKS].rows += [dict(raw_key=str(i), source="bet365", kind=gw.FIRST_READ, query=dict(FI="old"), fetched_at=NOW, account="other", quota={}) for i in range(gw.FIRST_CALLS - gw.FIRST_RUN - 2)]
+    assert go(NOW + hours(2))["first"] == 2 and go(NOW + hours(4))["calls"] == 0
+    db, go, read, odds = world(3)
+    go(NOW - hours(10))
+    db[c.RAW_OTHER_BOOKS].rows = [r for r in db[c.RAW_OTHER_BOOKS].rows if r["query"]["FI"] != "0"]
+    odds["sofascore:2"] = HOME
+    assert (both := go())["read"] == both["first"] == 1 and read == ["2", "0"]
+
+
 def test_a_list_that_fails_stops_nothing():
     db, go, read, _ = world()
     down = lambda url, headers, timeout: SimpleNamespace(status=503, data=None)  # noqa: E731
-    assert go(unibet=down) == dict(watched=0, failed_lists=1, moved=0, calls=0, read=0, problem=None) and not db[c.GOAL_WATCH].rows
+    assert go(unibet=down) == dict(EMPTY, failed_lists=1) and not db[c.GOAL_WATCH].rows
     assert callable(default_transport)
 
 

@@ -19,6 +19,22 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-30 - A first answer from bet365 for every match, so that a line that stands still can be found
+
+Status: `PARTIAL`. Built and tested, NOT published. No answer has been read with it yet.
+
+Objective: the owner said yes to more of bet365's calls on lines that stand still, after research test 389 (old matches, imagined lines: +7.1 percent +- 0.8; nothing proven on real bets).
+
+- Found first: more calls on the moves would have changed nothing. `odds/goal_watch.py` had used 4 of its 40 calls that day. It can only follow a move in a match bet365 has answered for once, and of the 55 matches 1 to 3 January six had an answer.
+- Change, `odds/goal_watch.py`: every watched match gets a first answer from 72 hours before kickoff until the ordinary reading at 36, and another after 12 hours while shots, shots on target or corners had no lines. The soonest match first, never by odds. At most 8 calls a run and 30 a day with the lists for bet365's numbers, after the moves and before the search for opening odds, and only while more than 80 calls are left.
+- Why 72 hours: of the eight stored answers 36 to 72 hours before kickoff five had shots and seven had corners. Few, so `first_complete` in the job's report shows how it goes.
+- Calls: nine accounts with 22 usable each, 198 a day. The busiest day so far used 154.
+- The rule of `standing_line_v1` is unchanged, it gets more to look at. Its bets before and after this are placed on differently many answers.
+- Side effect: the models for goals and Asian corners read every raw answer "from the first one", by their own rule. With Pinnacle's odds beside it they can now place their one bet a match up to three days ahead. The models that read stored price rows see nothing of it.
+- Tests: all 1,429 Python tests pass (`pytest -n 6 tests`, 7 new). The page is untouched. Tried on the real database with writes stopped and a made-up bet365: 50 matches watched, 10 in the window, 3 had an answer, 7 waited.
+- CodeGraph is not set up here and was not used: one module and its callers were read in full.
+- `UNPROVEN`: how many more bets it gives, and that they win. Next: read the job's report a day after publishing, and research test 383 again at 30 matches (22 now).
+
 ### 2026-12-30 - Stakes by value beside flat stakes in Topplistan
 
 Status: `PARTIAL`. Published as `759f6a6` with the owner's yes 2026-12-30 13:43 UTC. Live 13:45 UTC: the leaderboard answers with both ways to stake and the data alarm is ok. Nothing is judged yet.

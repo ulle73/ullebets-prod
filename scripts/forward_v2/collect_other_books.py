@@ -20,7 +20,8 @@ And goals at bet365 with Pinnacle as the judge, on the answers stored here: goal
 And 218 at the bookmaker that pays most: best_price_model.py.
 Two leagues 218 does not know, Scottish Premiership and Primeira Liga, have a model of their own for shots on target at Unibet: style_model.py.
 bet365 is read once more when Unibet has been read some hours before kickoff: odds/bet365_track.py. No model reads those prices.
-bet365 is also read when Unibet's goal odds have moved since its last answer: odds/goal_watch.py. Only the model for lines that stand still sees it.
+bet365 is also read when Unibet's goal odds have moved since its last answer: odds/goal_watch.py. No price row is stored.
+For that, every match gets a first answer from bet365 up to three days ahead, in the same file. The models that read every raw answer see both.
 Last, a few matches are followed from up to eight days ahead, to see when bet365 puts up its lines: odds/bet365_opening.py. No price of it is stored.
 Last, the leagues followed for corners only: support/corner_leagues.py. Only the two models that compare bookmakers bet on them.
 """
