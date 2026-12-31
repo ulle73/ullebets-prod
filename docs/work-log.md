@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-31 - Paper model that weighs the form of the teams into Pinnacle's corners
 
-Status: `VERIFIED` by tests, against the research code and in a browser with made-up results. `UNPROVEN` live and as a profit. Published 2026-12-31 with the owner's yes.
+Status: `VERIFIED` by tests, against the research code and in a browser with made-up results. Published as `104f930` with the owner's yes 2026-12-31 10:35 UTC, and the page is seen live. `UNPROVEN` with a real reading and as a profit.
 
 - Objective: the owner asked where the corner model of research tests 397 to 400 could be seen, and said yes to building it on paper. `corners_blend_v1`, "Hörnor med lagform" on the site, its own page under Spel and a row in Alla modeller.
 - The rule is the locked one. Pinnacle's lines are turned into a number of corners for the match and for each team, our own team model gives another number, and both are weighed together with the weights of 397 and 400. bet365 must pay at least 2 percent more than that is worth, odds 1.5 to 4, at most one bet each on the match, the home team and the away team, 72 hours to 1 hour before kickoff. When a team plays once more before the match only Pinnacle's number is used. Matches from 1 January to 30 June 2027 in 18 leagues.
@@ -34,7 +34,8 @@ Status: `VERIFIED` by tests, against the research code and in a browser with mad
 - Seen in a browser at 1009 and 375 pixels, with one real answer from OddsPapi copied to eight matches and invented results: page, model menu, graded bets and the row in Alla modeller. No sideways scroll at 375, no console errors. The figures there say nothing about the model.
 - Limits: bet365 only, and about one reading a match, so it takes fewer bets than the test counts and not the same ones. Many bets are the same as in Flera hörnspel and Alla hörnlinor. Lines that Pinnacle does not sell get no last odds. The result files lag some days; the last day read is stored with each bet as `form_until`. A new season needs a new `team_form.json`.
 - The limit in Topplistan goes from 2.99 to 3.01, since there is one model more.
-- Next justified test: after publishing, that the first job with a match in 2027 reports `team_matches` above zero and no `problem`. Whether the model holds is judged by test 400 at the end of February, not by this page.
+- Seen live 2026-12-31 10:36 UTC: the page, the row in Alla modeller and `/api/v1/bets/team-corners` answer, with no bets and no console errors. `V2 Collect Other Bookmakers` was started once by hand on `104f930` (run 52949263979) and succeeded: 58 matches, no league due, `team_matches` 0, `problem` null. So the code loads there, but no odds and no result file have been read by it yet.
+- Next justified test: that the first job with a match in 2027 reports `team_matches` above zero and no `problem`. A league is read 1 to 10 hours before kickoff when at least eight matches wait, so 1 or 2 January. Whether the model holds is judged by test 400 at the end of February, not by this page.
 
 ### 2026-12-31 - All models can be sorted, and graded bets are one list
 
