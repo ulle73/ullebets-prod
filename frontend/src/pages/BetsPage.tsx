@@ -219,7 +219,8 @@ export function BetsPage() {
   const parts = view === 'flera-hornspel';
   const form = view === 'hornor-lagform';
   const halves = view === 'hornor-halvlek';
-  const goals = view === 'mal' || asian || lines || adaptive || fresh || parts || form || halves;
+  const shots = view === 'skott-lagform';
+  const goals = view === 'mal' || asian || lines || adaptive || fresh || parts || form || halves || shots;
   const tipster = view === 'tipsterkopian';
   const test = tipsterTests.find((name) => name === params.get('prov')) ?? null;
   const board = view === 'topplista';
@@ -298,7 +299,7 @@ export function BetsPage() {
         {filters.length > 0 && <FilterMenu filters={filters} onChange={change} onClear={clear} />}
       </div>
       {book !== 'unibet' && !compare && !apart && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. Spelen där är nya och än så länge inte bevisat bra.</p>}
-      {board ? <Leaderboard safe={safe} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : 'goals'} settled={done} /> : leagues ? <StyleBets settled={done} /> : tipster ? <TipsterBets test={test} settled={done} /> : still ? <StandingBets stat={stat} settled={done} /> : agreed ? <AgreementBets stat={stat} settled={done} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
+      {board ? <Leaderboard safe={safe} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : shots ? 'shots' : 'goals'} settled={done} /> : leagues ? <StyleBets settled={done} /> : tipster ? <TipsterBets test={test} settled={done} /> : still ? <StandingBets stat={stat} settled={done} /> : agreed ? <AgreementBets stat={stat} settled={done} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)
           : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} /> : (

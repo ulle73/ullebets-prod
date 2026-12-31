@@ -1,4 +1,4 @@
-"""What ev_model/team_corners_model.py and corner_halves_model.py need besides the odds of odds/fresh_goals.py: how the teams have played this season, and which team is which.
+"""What ev_model/team_corners_model.py, corner_halves_model.py and team_shots_model.py need besides the odds of odds/fresh_goals.py: how the teams have played this season, and which team is which.
 
   results  the season's files for eighteen leagues at football-data.co.uk, asked for when a reading is made, at most a few times a day. All of them each time, since
            the leagues share a part of their level. Kept raw when something in them is new. When a file cannot be read the newest stored one is used, for STALE at most
@@ -12,7 +12,7 @@ import json
 from typing import Callable
 import zlib
 
-from ullebets_v2.ev_model import team_corners_model as rules, team_form
+from ullebets_v2.ev_model import team_corners_model as rules, team_form, team_shots_model
 from ullebets_v2.ev_model.average_model import goals_from_odds
 from ullebets_v2.odds.book_comparison import utc
 from ullebets_v2.odds.corner_leagues import _raw
@@ -65,24 +65,25 @@ def around(db, league: str, now: datetime) -> list[dict]:
 
 
 def comparison(db, form: dict, now: datetime, rules=rules) -> Callable:
-    """How odds/fresh_goals.py compares one match: (match, bookmaker -> its row, bookmaker -> lines, when bet365 and Pinnacle were read) -> every price as a bet. rules: one of the two models."""
-    names, played = team_form.frozen()["names"], {}
+    """How odds/fresh_goals.py compares one match: (match, bookmaker -> its row, bookmaker -> lines, when bet365 and Pinnacle were read) -> every price as a bet. rules: one of the three models."""
+    names, played, shots = team_form.frozen()["names"], {}, rules is team_shots_model
 
     def compare(match: dict, teams: list, result: dict, totals: dict, ours: dict, sharp: dict, ours_at: datetime, sharp_at: datetime) -> list[dict]:
         file, start = FILES.get(match["league_key"]), match["start_time"]
-        if file is None or not rules.FIRST <= start < rules.LAST:
+        if file is None or not rules.FIRST <= start < rules.LAST or shots and match["league_key"] not in rules.LEAGUES:
             return []
         who = [names.get(str(n)) for n in teams]
         goals = goals_from_odds(dict(zip("1X2", (result.get(side) for side in ("home", "draw", "away")))), totals)
         if len(who) != 2 or None in who or goals is None:
             return []
-        said = team_form.corners(form, file, who[0][1], who[1][1], goals)
+        said = (team_form.shots if shots else team_form.corners)(form, file, who[0][1], who[1][1], goals)
         if said is None:
             return []
         if match["league_key"] not in played:
             played[match["league_key"]] = around(db, match["league_key"], now)
         twice = rules.busy(dict(match_key=match["match_key"], start=start, home=match["home_team_name"], away=match["away_team_name"]), played[match["league_key"]], ours_at)
-        expected = rules.expected({key: {side: p["odds"] for side, p in two.items()} for key, two in sharp.items()}, None if twice else said)
+        market = ours if shots else sharp  # Pinnacle sells no shots
+        expected = rules.expected({key: {side: p["odds"] for side, p in two.items()} for key, two in market.items()}, None if twice else said)
         if expected is None:
             return []
         until = form["until"][file]

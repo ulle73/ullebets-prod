@@ -1,4 +1,4 @@
-"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py, corner_lines_model.py, adaptive_corners_model.py, fresh_goals_model.py, fresh_corners_model.py, team_corners_model.py and corner_halves_model.py. Never added to the bets of 218."""
+"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py, corner_lines_model.py, adaptive_corners_model.py, fresh_goals_model.py, fresh_corners_model.py, team_corners_model.py and corner_halves_model.py. Also those on shots of team_shots_model.py. Never added to the bets of 218."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -8,7 +8,7 @@ from typing import Any
 from ullebets_v2.ev_model import adaptive_corners_model, fresh_goals_model
 from ullebets_v2.ev_model.goals_model import NEEDED
 from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, _utc
-from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_HALF_RESULTS, CORNER_HALF_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS
+from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_HALF_RESULTS, CORNER_HALF_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS, TEAM_SHOT_RESULTS, TEAM_SHOT_TIPS
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
 MARKETS = {"total": ("all",), "team": ("home", "away"), "handicap": ("handicap",), "result": ("result",)}
@@ -28,8 +28,13 @@ def _row(tip: dict, result: dict | None, now: datetime) -> dict:
         row["corners"] = corners
     if half := bet.get("half"):
         row["half"] = half
+    chance = says["chance"] if says else None
+    if shots := bet.get("shots"):  # Pinnacle sells none, so bet365's own last odds say what the bet was worth
+        moved = (result or {}).get("closing_moved")
+        row.update(shots=shots, closingMoved={k: moved[k] for k in ("line", "odds")} if moved else None)
+        chance = (result or {}).get("closing_chance")
     return {**row, "status": "returned" if result and result["won"] is None else row["status"], "book": bet["book"], "against": bet["against"], "fairOdds": bet["fair_odds"], "otherOdds": bet["other_odds"],
-            "score": (result or {}).get("score"), "worth": bet["odds"] * says["chance"] - 1 if says else None, "cornerLeague": tip.get("league_key") in CORNER_LEAGUES}
+            "score": (result or {}).get("score"), "worth": bet["odds"] * chance - 1 if chance else None, "cornerLeague": tip.get("league_key") in CORNER_LEAGUES}
 
 
 def _read(database: Any, source: str, target: str, markets: dict, status: str | None, limit: int, now: datetime | None, summary=_summary, by: str = "scope") -> dict[str, Any]:
@@ -81,6 +86,11 @@ def read_team_corners(database: Any, *, stat: str | None = None, status: str | N
 def read_corner_halves(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
     """Up to six bets a match, three in each half. corners: what is expected in the whole match, and in the half. No bet has last odds."""
     return _read(database, CORNER_HALF_TIPS, CORNER_HALF_RESULTS, {"half": ("first",), "second": ("second",)}, status, limit, now, by="half")
+
+
+def read_team_shots(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+    """Up to three bets a match, on shots. shots: how many bet365's own lines, our own model of the teams and both together expect. worth is by bet365's last odds without its margin."""
+    return _read(database, TEAM_SHOT_TIPS, TEAM_SHOT_RESULTS, LINE_MARKETS, status, limit, now)
 
 
 def _by_stake(bets: list[dict]) -> dict:

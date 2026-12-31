@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-31 - Paper model for shots with team form
+
+Status: `VERIFIED` by tests, against the research code, on stored real answers from bet365 and OddsPapi and in a browser with made-up results. Published with the owner's yes 2026-12-31. `UNPROVEN` with a real reading and as a profit.
+
+- Objective: the owner said yes to the shot model of research test 410 on paper. `shots_blend_v1`, "Skott med lagform" on the site: its own page under Spel (`/spel?visa=skott-lagform`) and a row in Alla modeller.
+- The rule is the one locked in 410. Pinnacle sells no shots, so bet365's own lines say what the market expects. Our own model of the teams, with Pinnacle's goal odds at that moment, says another number. The model takes the number halfway between them in logs. Odds 1.5 to 4, worth at least 2 percent more than they cost, one unit, at most one bet each on the match, the home team and the away team. Six leagues, matches from 1 January 2027, three days to one hour before kickoff. No bet when a team plays another match before.
+- New: `ev_model/team_shots_model.py`, `tests/v2/test_team_shots.py`, collections `team_shot_tips` and `team_shot_results`, address `/api/v1/bets/team-shots`.
+- Changed: `ev_model/team_form.py` also gives shots, with twelve weights of their own. The frozen `team_form.json` and the corner numbers are untouched. `odds/fresh_goals.py` also keeps bet365's shot lines from the same two answers, so no call is added, and the stored lines are what the verdict of 410 needs.
+- Changed for the corner models too: an error in one model with team form no longer skips the ones after it, and the season's results are asked for once also when they cannot be read. The first error is still reported and turns the job red.
+- Against the research code: 3,299 moments in 239 matches. With the season's results cut the day before the match, as 410 did, 440 of 440 bets are the same. With only what was known at the moment, as the site must do, our number differs by at most 0.5 percent, 426 of 440 bets are the same, there are 441, and they give +22.9 +- 7.9 percent where 410 gave +22.5 +- 7.9.
+- Last odds: 75 stored answers from bet365 near kickoff were read, and the shots are the same as with the reader that 218 uses in 75 of 75. There bet365 has one line for each part, often another than ours. Then the chance on our line is worked out from the line it has. Such a bet has no last odds of its own and is left out of "Slog sista oddset". "Worth" here is by bet365's own last odds without its margin, not by a sharper bookmaker.
+- Tests: 1,574 backend tests and 341 page tests pass. Types, lint and build pass. First runs said 2 failures in the new file, both faults in the tests, and 5 in older tests that count models, markets and report fields; those numbers were updated.
+- Seen in a browser at 846 and 375 pixels: page, coming and graded bets, table and the row in Alla modeller. No sideways scroll and no console errors. The figures there were invented.
+- How much to believe: 410 says our model knows more than bet365 about shots. It does not say the profit is +22.5 percent. The model promised +6.2, and unders gave nothing, so most of it looks like luck. The page says so.
+- Judged by 410's demands on new matches: after 100 matches at least half of the weight on our model, and bet365 moving at least 5 percent of the way to us, both at 2.5 standard errors. Under a weight of .25 it falls. Money decides nothing under 1,000 bets. That count is a research script on the stored lines and is not built into the site.
+- It is left out of the comparison of stakes, since it bets on the same shots at bet365 as 218. The limit in Alla modeller goes from 3.08 to 3.09 (`MODELS` 25). No model had been read when it was changed.
+- Next justified test: that the first job with a match in 2027 reports `shot_matches` above zero and no `problem`.
+
 ### 2026-12-31 - Paper model for corners in each half
 
 Status: `VERIFIED` by tests, against the research code, on one real stored answer from OddsPapi and in a browser with made-up results. Published as `e452d6f` with the owner's yes 2026-12-31 13:05 UTC, and the page is seen live. `UNPROVEN` with a real reading and as a profit.
@@ -36,7 +54,7 @@ Status: `VERIFIED` by tests, against the research code, on one real stored answe
 - Not a second proof: 927 of the 1,021 bets in 408 were on the same team and side as a bet of `corners_blend_v1`. Both going well counts as one, and it is left out of the comparison of stakes.
 - Limits: in 50 of 7,574 old matches the halves do not add up. Such bets are never graded, and the alarm names the match for three days. In 408 the away team's halves and October lost money.
 - The limit in Alla modeller goes from 3.07 to 3.08 (`MODELS` 24). No model had been read when it was changed.
-- Seen live 2026-12-31 13:07 UTC: the page, the row in Alla modeller (24 models) and `/api/v1/bets/corner-halves` answer, with no bets and no console errors. `V2 Collect Other Bookmakers` was not started by hand, so no run of the job has used this code yet.
+- Seen live 2026-12-31 13:07 UTC: the page, the row in Alla modeller (24 models) and `/api/v1/bets/corner-halves` answer, with no bets and no console errors. The job was then run by hand with the owner's yes: run 52970534744 on `841a937`, 13:10 UTC, succeeded with 0 markets and 0 bets, since no match was due. That proves that the job runs with this code, not that it bets.
 - Next justified test: that the first job with a match in 2027 reports `half_matches` above zero and no `problem`.
 
 ### 2026-12-31 - The copy of a tipster on the site, with its four locked tests

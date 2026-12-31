@@ -1,10 +1,10 @@
-"""How many corners two teams should get: the goal odds, the league's level and how the teams have played. Standard library only.
+"""How many corners and how many shots two teams should get: the goal odds, the league's level and how the teams have played. Standard library only.
 
 Model L of research tests 376 to 378, learned on 77,000 matches from 2005 on and frozen on 31 December 2026. Nothing is learned here but the form:
   shape    how shots, shots on target and corners follow the expected goals of both teams
   runs     for each of the three counts and two lengths of memory, the league's level and every team's attack and defence, one day of matches at a time.
            The matches of a day are all forecast before any of them is counted. A new season keeps the teams' form
-  corners  shape * level * the twelve signals of form, weighed as learned on the seasons before 2026
+  corners  shape * level * the twelve signals of form, weighed as learned on the seasons before 2026. Shots the same, with weights of their own
 team_form.json holds the numbers as they stood when season 2025 was over, made by scripts/research/e401_team_corners_in_the_app.py. The season after is played
 through again from its first day each time, so that the form depends on the results alone and not on when it was worked out.
 """
@@ -22,6 +22,10 @@ MEMORY = (10, 40)  # matches after which a result counts half
 # How long the league's level remembers, what it keeps over the summer, and how much of the other leagues' common movement it takes over at once
 LEVEL = {"totalShots": (240, .6, 0.), "shotsOnGoal": (480, 1., 1.), "cornerKicks": (480, 1., 0.)}
 PRIOR = 5.  # average matches that every team starts with
+# The weights of the twelve signals for shots, two for each count and memory in the order of STATS and MEMORY: the team's attack and the opponent's defence. Those for corners are in
+# team_form.json. Both are from the same model, by scripts/research/e410_shots_in_the_app.py
+SHOTS = (0.48659890624105934, 0.6585330109834627, 0.25439443962338704, 0.24676739122626104, -0.13708486564845707, -0.1307433416953404,
+         0.05152584461369314, -0.023900539080005757, 0.0010815314569061006, 0.020751508869115875, -0.031229257929433166, -0.018707828459414776)
 SAME = .39  # a league where a larger share of the shots is on target counts shots in another way
 
 
@@ -104,25 +108,37 @@ def ratios(sums, prior: float) -> tuple[float, float]:
 
 
 def form(matches: list[dict]) -> dict:
-    """What the season so far says: league -> level of corners, and (country, name) -> what the team's own form and its opponents' add, in logs."""
+    """What the season so far says: league -> level of corners, and (country, name) -> what the team's own form and its opponents' add, in logs. shots: the same for shots."""
     f, matches = frozen(), comparable(matches)
     runs = {(stat, memory): played(f["runs"][f"{stat}|{memory}"], stat, memory, matches, f["mean"][stat])[0] for stat in STATS for memory in MEMORY}
     names = {(land, name) for run in runs.values() for land, names in run["teams"].items() for name in names}
-    teams = {}
-    for land, name in names:
-        attack = defence = 0.
-        for n, (stat, memory) in enumerate((stat, memory) for stat in STATS for memory in MEMORY):
-            a, d = ratios(runs[stat, memory]["teams"].get(land, {}).get(name, (0., 0., 0., 0.)), PRIOR * f["mean"][stat])
-            attack, defence = attack + f["weights"][2 * n] * log(a), defence + f["weights"][2 * n + 1] * log(d)
-        teams[land, name] = attack, defence
     now = {m["league"] for m in matches}  # a league without a match this season, or that counts shots in another way, says nothing
-    return dict(level={league: v[0] / v[1] for league, v in runs["cornerKicks", MEMORY[-1]]["level"].items() if league in now}, teams=teams)
+
+    def weighed(counted: str, weights) -> dict:
+        teams = {}
+        for land, name in names:
+            attack = defence = 0.
+            for n, (stat, memory) in enumerate((stat, memory) for stat in STATS for memory in MEMORY):
+                a, d = ratios(runs[stat, memory]["teams"].get(land, {}).get(name, (0., 0., 0., 0.)), PRIOR * f["mean"][stat])
+                attack, defence = attack + weights[2 * n] * log(a), defence + weights[2 * n + 1] * log(d)
+            teams[land, name] = attack, defence
+        return dict(level={league: v[0] / v[1] for league, v in runs[counted, MEMORY[-1]]["level"].items() if league in now}, teams=teams)
+    return {**weighed("cornerKicks", f["weights"]), "shots": weighed("totalShots", SHOTS)}
+
+
+def _count(stat: str, said: dict, league: str, home: str, away: str, goals: tuple[float, float]) -> tuple[float, float] | None:
+    h, a = (said["teams"].get((country(league), name)) for name in (home, away))
+    if league not in said["level"] or h is None or a is None:
+        return None
+    plain, level = base(stat, goals), said["level"][league]
+    return plain[0] * level * exp(h[0] + a[1]), plain[1] * level * exp(a[0] + h[1])
 
 
 def corners(said: dict, league: str, home: str, away: str, goals: tuple[float, float]) -> tuple[float, float] | None:
     """Our own expected corners of both teams. said: from form. Nothing for a league or a team it has never seen."""
-    h, a = (said["teams"].get((country(league), name)) for name in (home, away))
-    if league not in said["level"] or h is None or a is None:
-        return None
-    plain, level = base("cornerKicks", goals), said["level"][league]
-    return plain[0] * level * exp(h[0] + a[1]), plain[1] * level * exp(a[0] + h[1])
+    return _count("cornerKicks", said, league, home, away, goals)
+
+
+def shots(said: dict, league: str, home: str, away: str, goals: tuple[float, float]) -> tuple[float, float] | None:
+    """The same for shots."""
+    return _count("totalShots", said["shots"], league, home, away, goals)

@@ -73,7 +73,7 @@ def go(db, source=None, at=NOW, key=SECRET, write=True, slept=None):
 def test_one_reading_is_two_calls_and_gives_one_bet_a_match():
     db, source = world(), Source()
     report, rows = go(db, source)
-    assert report == dict(matches=8, leagues=["premier-league"], calls=2, left_today=30, compared=8, bets=8, corner_matches=0, corner_bets=0, team_matches=0, team_bets=0, half_matches=0, half_bets=0, problem=None)
+    assert report == dict(matches=8, leagues=["premier-league"], calls=2, left_today=30, compared=8, bets=8, corner_matches=0, corner_bets=0, team_matches=0, team_bets=0, half_matches=0, half_bets=0, shot_matches=0, shot_bets=0, problem=None)
     assert [("/account" in u, "bookmaker=pinnacle" in u, "tournamentIds=17&" in u) for u in source.asked] == [(True, False, False), (False, True, True), (False, False, True)]
     tip = db[c.FRESH_GOAL_TIPS].find_one({"match_key": "sofascore:3"})
     assert (tip["_id"], tip["bet365_id"], tip["pinnacle_id"], tip["fixture_id"], tip["home_team_name"]) == ("fresh_goals_v1:sofascore:3", "1003", 1003, "id3", "Home 3")

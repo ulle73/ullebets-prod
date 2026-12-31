@@ -13,7 +13,7 @@ const model = (key: LeaderboardModel['model'], about?: string): BetView => {
 
 export const betViews: [string, BetView[]][] = [
   ['Våra prognoser', [
-    model('average_218', 'Våra egna siffror mot Unibets och bet365:s odds'), model('bestPrice'), model('lineups'), model('conditions'), model('style'), model('count_model_v1'),
+    model('average_218', 'Våra egna siffror mot Unibets och bet365:s odds'), model('bestPrice'), model('lineups'), model('conditions'), model('style'), model('count_model_v1'), model('teamShots'),
     { key: 'tipster', name: 'Tipsterkopian', about: 'Räknar skott ungefär som en tipster gör', search: 'visa=tipsterkopian' },
   ]],
   ['Bolagen mot varandra', [model('disagreement'), model('agreement'), model('standing'), model('locks')]],

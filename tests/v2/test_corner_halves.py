@@ -85,7 +85,7 @@ def tips(db, n=0):
 def test_the_numbers_of_the_markets():
     for part, first in NUMBERS.items():
         assert fg.OVERS[str(first)] == ("cornerKicks", part, .5) and fg.OVERS[str(first + 8)] == ("cornerKicks", part, 2.5)
-    assert len(fg.OVERS) == 9 + 39 + 30 + 30 + 33 + 2 * (30 + 20 + 20)  # no number means two things
+    assert len(fg.OVERS) == 9 + 39 + 30 + 30 + 33 + 2 * (30 + 20 + 20) + 101 + 2 * 91  # no number means two things
 
 
 def test_each_half_and_team_gets_its_own_bet_from_the_same_answers():

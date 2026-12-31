@@ -125,6 +125,21 @@ describe('bets on goals at bet365', () => {
     expect(screen.getByText(/Går båda bra är det ett bevis, inte två/)).toBeInTheDocument();
   });
 
+  it('shows shots, what bet365 and the form of the teams say and what the bet was worth in the end', async () => {
+    const shot: GoalBet = { ...bet, id: 'shots_blend_v1:m1:home', stat: 'totalShots', scope: 'home', line: 15.5, otherOdds: null, status: 'won', profit: 1.1, score: { home: 19, away: 8 }, shots: { bet365: 14.4, ours: 16.4, both: 15.37 }, closingMoved: { line: 16.5, odds: 1.8 }, worth: 0.052 };
+    renderApp('/spel?visa=skott-lagform&klart=ja', { '/api/v1/bets/team-shots': data({ markets: { team: { ...none, bets: 1 } }, worth: { bets: 1, average: 0.052 }, bets: [shot] }) });
+    const row = await screen.findByRole('article', { name: 'Över 15,5 skott av Arsenal' });
+    expect(row).toHaveTextContent('Rätt odds enligt modellen2,00');
+    expect(row).toHaveTextContent('Skott19–8');
+    expect(row).toHaveTextContent('bet365:s egna odds säger 14,4 skott och vår uträkning av lagen 16,4. Modellen räknar med 15,4.');
+    expect(row).toHaveTextContent('Enligt bet365:s sista odds, utan avgiften, var spelet värt +5,2 %.');
+    expect(row).not.toHaveTextContent('Pinnacle');
+    expect(shownView()).toBe('Skott med lagform');
+    expect(screen.getByRole('table', { name: 'Resultat för varje typ av skottspel' })).toHaveTextContent('Ett lags skott');
+    expect(screen.getByText(/Enligt bet365:s sista odds, utan avgiften, var 1 av spelen värda \+5,2 % i snitt/)).toBeVisible();
+    expect(screen.getByText(/det mesta ser ut som tur/)).toBeVisible();
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });
