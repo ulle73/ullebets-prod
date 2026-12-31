@@ -21,6 +21,7 @@ Written on 29 December 2026 before the first match it counts had started. The ol
            Surely: LIMIT standard errors. With MODELS models read twice, there is then at most a 5 percent risk that any one worth nothing is called promising.
            Worth counts only when at least half of the bets have last odds
   place    from 30 bets with last odds, by worth less its uncertainty, so that a few lucky bets do not lead
+Tipsterkopian has four rows, one for each of its tests, and a verdict of its own on its page (tipster_copy_model.py). Every bet in A is in B too.
 Promising is not proven. Each model's own rule, written in its own file, still stands.
 """
 from __future__ import annotations
@@ -32,7 +33,7 @@ from statistics import NormalDist, mean
 BEGIN = datetime(2026, 12, 29, 12, tzinfo=UTC)
 LOOKS = (100, 300)
 PLACED = 30
-MODELS = 19  # 9 until the evening of 29 December, 12 after that night, 13 to 18 on 30 December and 19 on 31 December, when no model had been read. More models mean a stricter limit
+MODELS = 23  # 9 until the evening of 29 December, 12 after that night, 13 to 18 on 30 December and 19 to 23 on 31 December, when no model had been read. The copy of a tipster has a row for each of its four tests. More models mean a stricter limit
 LIMIT = NormalDist().inv_cdf(1 - .05 / (MODELS * len(LOOKS)))
 FEE = {("unibet", "totalShots"): .12, ("unibet", "shotsOnGoal"): .07, ("unibet", "cornerKicks"): .045,
        **{("bet365", stat): .04 for stat in ("totalShots", "shotsOnGoal", "cornerKicks")}}

@@ -26,12 +26,13 @@ def weights(stage: str) -> str:
 
 def final_decisions(tips: list[dict]) -> list[dict]:
     """One decision per model, match, statistic and stage. Only the last window can have several captures.
+    A model that bets on several markets of the same statistic says which with market, and each is a decision of its own.
 
     A bet that has been placed stands, whatever the odds do afterwards. Without a bet the latest capture counts.
     """
     chosen = {}
     for tip in sorted(tips, key=lambda t: t["observed_at"]):
-        key = tip["version"], tip["match_key"], tip["stat_key"], tip["stage"]
+        key = tip["version"], tip["match_key"], tip["stat_key"], tip["stage"], tip.get("market")
         if key not in chosen or not chosen[key].get("bet"):
             chosen[key] = tip
     return list(chosen.values())

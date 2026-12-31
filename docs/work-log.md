@@ -19,6 +19,24 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-31 - The copy of a tipster on the site, with its four locked tests
+
+Status: `VERIFIED` by tests, against the research code and in a browser. `NOT STARTED` live: it is on the branch `lhd-kopian`, not published, and nothing has been written to the database. `UNPROVEN` as a profit.
+
+- Objective: the owner asked for the paper bets of research test 403 on the site. `tipster_copy_v1`, "Tipsterkopian" on the site: its own page under Spel (`/spel?visa=tipsterkopian`, one test at a time with `prov`) and four rows in Alla modeller. The rule is `lhd_copy_v1`, locked before the first match it counts, and nothing in it is changed.
+- The rule: a team's count is the level of the league at home or away, times how much more the team makes, times how much more the other team lets through. The first stored odds within 24 hours before kickoff, once per market. A: shots at bet365 worth at least 1.1666. B: the same at 1.09, so every bet in A is in B too. C: shots on target at bet365, 1.1666. D: over on shots on target at Unibet, 1.1666. Each is read at 100 bets (B at 200) and once more at double if it was open. Matches from 1 January to 30 June 2027 in the six leagues.
+- New: `ev_model/tipster_copy_model.py` (the rule and the verdicts), `ev_model/tipster_counts.json` (72 kB: the two last seasons summed for 120 teams and this season's 1,052 matches to 30 December), `odds/tipster_copy.py`, `scripts/forward_v2/place_tipster_copy.py`, `read_api/tipster_bets.py`, `TipsterBets.tsx`. New collections `tipster_copy_tips` and `tipster_copy_results`, new address `/api/v1/bets/tipster-copy`. The job is a step in `collect-other-books.yml` and makes no calls to anyone.
+- Every market it looks at is stored, also when it is no bet, so that a test can be read against all lines the copy counted on.
+- Changed: `final_decisions` also separates bets by `market`, for models that bet on several markets of the same statistic. No stored bet has that field, so nothing old is graded differently (all 18 collections of bets checked).
+- Against the research code: 269 of 269 markets from 26 to 30 December have the same side, line, odds, time and tests. Placed and graded in memory they give the same results as 403: A 9 bets +19.8 %, B 18 -9.0 %, C 14 -0.7 %, D 5 -28.2 %, all 156 lines at bet365 -13.4 %. Those matches are before the start and do not count. A second run adds nothing.
+- Our own results for the 239 December matches against the file: 238 have the same counts, one differs by one shot on target (Championship, 8 against 7).
+- Tests: 1,531 backend tests (20 new) and 339 page tests (5 new) pass. Types, lint and build pass. The API loads with pymongo and tzdata only (Windows has no time zones of its own).
+- Seen in a browser at 1009 and 375 pixels with the December bets, some moved to 2027: page, filter, model menu, graded bets and the four rows. No sideways scroll and no console errors. One fault found and corrected: result and answer overlapped in the table of tests at 375.
+- A test run that said "no tests ran" (started in `frontend/`) was not counted. The suite was run again from the right folder.
+- The limit in Alla modeller goes from 3.01 to 3.07, since there are four rows more (`MODELS` 23). The four are left out of the comparison of stakes, because they hold some of each other's bets and are about flat stakes.
+- Limits: it is not the tipster's exact bets (34 of 71 the same in 402 and 403). Its old results come from the matches it was fitted to. It uses the shots that are in the database when the job runs; they have come in the same evening since 19 December. A run that is missed is made up for three days on stored odds and those bets are marked; they count in the tests but not in Alla modeller. A new season needs a new file.
+- Next justified test: after the owner's yes and publishing, that `place_tipster_copy` reports `markets` above zero for the first match in 2027, and that its bets are the same as those of `lhd_paper.py`, which still runs on the owner's computer.
+
 ### 2026-12-31 - Paper model that weighs the form of the teams into Pinnacle's corners
 
 Status: `VERIFIED` by tests, against the research code and in a browser with made-up results. Published as `104f930` with the owner's yes 2026-12-31 10:35 UTC, and the page is seen live. `UNPROVEN` with a real reading and as a profit.

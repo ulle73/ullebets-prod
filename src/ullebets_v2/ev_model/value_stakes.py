@@ -10,7 +10,8 @@ Several lines on the same count with falling stakes, and doubling after a loss, 
              better   the worth per unit staked is surely higher (z at least 2) and the profit per unit staked is not lower
              worse    the worth per unit staked is surely lower (z at most -2)
              even     neither
-           Lås om oddset rör sig, Två håller med and Självjusterande are shown and not judged on, since their bets are mostly those of other models and would count twice
+           Lås om oddset rör sig, Två håller med and Självjusterande are shown and not judged on, since their bets are mostly those of other models and would count twice.
+           Nor is Tipsterkopian, whose tests hold some of each other's bets and are about flat stakes
 """
 from __future__ import annotations
 

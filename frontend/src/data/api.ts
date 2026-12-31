@@ -1,6 +1,6 @@
 import type { HabitsResponse } from '../domain/habits';
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
-import type { AgreementResponse, Bet365Response, BestPriceResponse, CompareResponse, ConditionsResponse, CountBetsResponse, CountModel, CountStage, CountStat, DisagreementResponse, GoalBetsResponse, Judge, LeaderboardResponse, LineupBetsResponse, LockResponse, OddsSpan, PlusResponse, StandingResponse, StyleResponse } from '../domain/count-bets';
+import type { AgreementResponse, Bet365Response, BestPriceResponse, CompareResponse, ConditionsResponse, CountBetsResponse, CountModel, CountStage, CountStat, DisagreementResponse, GoalBetsResponse, Judge, LeaderboardResponse, LineupBetsResponse, LockResponse, OddsSpan, PlusResponse, StandingResponse, StyleResponse, TipsterResponse, TipsterTestName } from '../domain/count-bets';
 import type { RefereeRow } from '../domain/lineup';
 import type { MatchPrices } from '../domain/prices';
 import type { AutoResponse, DashboardResponse, ForecastPoint, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
@@ -34,6 +34,8 @@ export function fetchBestPrice(query:Bet365Query,signal?:AbortSignal):Promise<Be
 export function fetchConditions(query:Bet365Query,signal?:AbortSignal):Promise<ConditionsResponse>{return getJson(buildApiUrl('/bets/conditions',query),signal);}
 export function fetchAgreement(query:Bet365Query,signal?:AbortSignal):Promise<AgreementResponse>{return getJson(buildApiUrl('/bets/agreement',query),signal);}
 export function fetchStanding(query:Bet365Query,signal?:AbortSignal):Promise<StandingResponse>{return getJson(buildApiUrl('/bets/standing',query),signal);}
+export interface TipsterQuery extends ApiQuery { test:TipsterTestName|null;status:'pending'|'settled';limit:number; }
+export function fetchTipster(query:TipsterQuery,signal?:AbortSignal):Promise<TipsterResponse>{return getJson(buildApiUrl('/bets/tipster-copy',query),signal);}
 export function fetchGoalBets(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/goals',query),signal);}
 export function fetchAsianCorners(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/asian-corners',query),signal);}
 export function fetchCornerLines(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/corner-lines',query),signal);}

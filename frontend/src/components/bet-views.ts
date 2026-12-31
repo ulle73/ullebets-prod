@@ -14,6 +14,7 @@ const model = (key: LeaderboardModel['model'], about?: string): BetView => {
 export const betViews: [string, BetView[]][] = [
   ['Våra prognoser', [
     model('average_218', 'Våra egna siffror mot Unibets och bet365:s odds'), model('bestPrice'), model('lineups'), model('conditions'), model('style'), model('count_model_v1'),
+    { key: 'tipster', name: 'Tipsterkopian', about: 'Räknar skott ungefär som en tipster gör', search: 'visa=tipsterkopian' },
   ]],
   ['Bolagen mot varandra', [model('disagreement'), model('agreement'), model('standing'), model('locks')]],
   ['Mål och hörnor mot Pinnacle', [model('goals'), model('freshGoals'), model('pinnacle'), model('asianCorners'), model('cornerLines'), model('freshCorners'), model('teamCorners'), model('adaptive')]],
@@ -43,7 +44,7 @@ export function viewOf(params: URLSearchParams): BetView {
 export function searchFor(view: BetView, params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(params);
   const settled = params.get('visa') === 'rattade' || params.get('klart') === 'ja';
-  for (const key of [...parts, 'klart', 'odds', 'sortera', 'ordning']) next.delete(key);
+  for (const key of [...parts, 'klart', 'odds', 'prov', 'sortera', 'ordning']) next.delete(key);
   new URLSearchParams(view.search).forEach((value, key) => next.set(key, value));
   if (view.key === 'count_model_v1') next.delete('bolag');
   if (settled && !next.has('visa')) next.set('visa', 'rattade');

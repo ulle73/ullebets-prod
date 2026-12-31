@@ -71,6 +71,8 @@ FRESH_CORNER_TIPS = "fresh_corner_tips"
 FRESH_CORNER_RESULTS = "fresh_corner_results"
 TEAM_CORNER_TIPS = "team_corner_tips"
 TEAM_CORNER_RESULTS = "team_corner_results"
+TIPSTER_TIPS = "tipster_copy_tips"
+TIPSTER_RESULTS = "tipster_copy_results"
 ADAPTIVE_CORNER_TIPS = "adaptive_corner_tips"
 ADAPTIVE_CORNER_RESULTS = "adaptive_corner_results"
 ADAPTIVE_CORNER_LESSONS = "adaptive_corner_lessons"
@@ -178,6 +180,8 @@ CANONICAL_COLLECTION_NAMES = (
     FRESH_CORNER_RESULTS,
     TEAM_CORNER_TIPS,
     TEAM_CORNER_RESULTS,
+    TIPSTER_TIPS,
+    TIPSTER_RESULTS,
     ADAPTIVE_CORNER_TIPS,
     ADAPTIVE_CORNER_RESULTS,
     ADAPTIVE_CORNER_LESSONS,

@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAuto,
-  fetchAgreement, fetchAsianCorners, fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchAdaptiveCorners, fetchCornerLines, fetchDisagreement, fetchFreshCorners, fetchFreshGoals, fetchGoalBets, fetchLeaderboard, fetchLineupBets, fetchLocks, fetchStanding, fetchStyle, fetchTeamCorners,
+  fetchAgreement, fetchAsianCorners, fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchAdaptiveCorners, fetchCornerLines, fetchDisagreement, fetchFreshCorners, fetchFreshGoals, fetchGoalBets, fetchLeaderboard, fetchLineupBets, fetchLocks, fetchStanding, fetchStyle, fetchTipster, fetchTeamCorners,
   fetchCountBets,
   fetchPlusLines,
   fetchDashboard,
@@ -23,6 +23,7 @@ import {
   type CountBetsQuery,
   type PlusQuery,
   type FormulaPerformanceQuery,
+  type TipsterQuery,
   type MatchupEvaluationQuery,
   type ResultsQuery,
 } from './api';
@@ -189,6 +190,10 @@ export function useLeaderboard(safe: boolean) {
 
 export function useStanding(query: Bet365Query) {
   return useQuery({ queryKey: ['standing-bets', query], queryFn: ({ signal }) => fetchStanding(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
+}
+
+export function useTipster(query: TipsterQuery) {
+  return useQuery({ queryKey: ['tipster-bets', query], queryFn: ({ signal }) => fetchTipster(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function useAgreement(query: Bet365Query) {

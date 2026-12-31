@@ -10,10 +10,11 @@ const view = (key: string) => views.find((row) => row.key === key)!;
 
 describe('the row above the bets', () => {
   it('has every model that Topplistan links to, each at an address of its own', () => {
-    // 218 at bet365 is Modell 218 with bet365 chosen in the filter.
-    expect(Object.keys(modelNames).filter((key) => !views.some((row) => row.key === key))).toEqual(['bet365']);
+    // 218 at bet365 is Modell 218 with bet365 chosen in the filter, and the four tests of the copy share a page.
+    const shared = (key: string) => (key === 'bet365' ? 'average_218' : key.replace(/^tipster[A-D]$/, 'tipster'));
+    expect(Object.keys(modelNames).filter((key) => !views.some((row) => row.key === key))).toEqual(['bet365', 'tipsterA', 'tipsterB', 'tipsterC', 'tipsterD']);
     for (const row of views) expect(viewOf(new URLSearchParams(row.search)).key).toBe(row.key);
-    for (const [key, [, , search]] of Object.entries(modelNames)) expect(viewOf(new URLSearchParams(search)).key).toBe(key === 'bet365' ? 'average_218' : key);
+    for (const [key, [, , search]] of Object.entries(modelNames)) expect(viewOf(new URLSearchParams(search)).key).toBe(shared(key));
   });
 
   it('keeps graded bets and the filters when the model changes', () => {
@@ -23,6 +24,7 @@ describe('the row above the bets', () => {
     expect(from('visa=oense&domare=pinnacle', 'disagreement')).toBe('visa=oense');
     expect(from('visa=rattade&bolag=bet365', 'count_model_v1')).toBe('modell=dagens&visa=rattade');
     expect(from('visa=rattade', 'board')).toBe('visa=topplista');
+    expect(from('visa=tipsterkopian&prov=A&klart=ja', 'standing')).toBe('visa=still&klart=ja');
   });
 
   it('shows one model at a time and says what each of them does', async () => {

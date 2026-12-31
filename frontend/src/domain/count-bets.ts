@@ -171,6 +171,21 @@ export interface StandingResponse {
   counts: { pending: number; settled: number }; bets: StandingBet[]; hasMore: boolean;
 }
 
+/** The four tests of the copy of a tipster. A bet can be in A and B at once. */
+export const tipsterTests = ['A', 'B', 'C', 'D'] as const;
+export type TipsterTestName = (typeof tipsterTests)[number];
+export interface TipsterBet extends Omit<CountBet, 'model'> { book: Bookmaker; tests: TipsterTestName[]; placedLate: boolean; }
+/** value: odds times chance, the least it takes. next: how many graded bets the next answer needs, null when there is no more to come. */
+export interface TipsterTest {
+  test: TipsterTestName; book: Bookmaker; stat: CountStat; value: number; needed: number; summary: CountSummary;
+  verdict: { status: 'early' | 'yes' | 'no' | 'open'; bets: number | null; roi: number | null; error: number | null; next: number | null };
+}
+/** all: every line at bet365 the copy counted on, as if it had played them all. */
+export interface TipsterResponse {
+  generatedAt: string; begin: string; until: string; sure: number; summary: CountSummary; tests: TipsterTest[]; all: CountSummary; curve: CountBetsResponse['curve'];
+  counts: { pending: number; settled: number }; bets: TipsterBet[]; hasMore: boolean;
+}
+
 /** A bet on goals or Asian corners at bet365 with Pinnacle as the judge. half: both teams in the first half, corners only. score: what was counted, corners for a corner bet. line: for a handicap always the home team's. status returned: the money came back. worth: by Pinnacle's last odds, null when they are not known. */
 export interface GoalBet extends Omit<CountBet, 'model' | 'stat' | 'scope' | 'side' | 'status' | 'expected' | 'marketExpected' | 'safeEv' | 'closingMoved'> {
   stat: 'goals' | 'cornerKicks'; book: 'bet365'; against: 'pinnacle'; scope: 'all' | 'half' | 'home' | 'away' | 'handicap' | 'result'; side: 'over' | 'under' | 'home' | 'away' | 'draw';
@@ -206,7 +221,7 @@ export interface LeaderVerdict { status: 'early' | 'promising' | 'even' | 'drop'
 export interface LeaderClose { bets: number; beat: number; total: number | null; average: number | null; }
 export interface LeaderboardModel extends LeaderResult {
   /** Missing in answers cached before it was added. */ close?: LeaderClose;
-  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners' | 'cornerLines' | 'freshGoals' | 'freshCorners' | 'teamCorners' | 'adaptive'; place: number | null;
+  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners' | 'cornerLines' | 'freshGoals' | 'freshCorners' | 'teamCorners' | 'adaptive' | 'tipsterA' | 'tipsterB' | 'tipsterC' | 'tipsterD'; place: number | null;
   worth: LeaderWorth; since: LeaderWorth & { settled: number }; verdict: LeaderVerdict | null; books: Record<Bookmaker, LeaderResult>;
   stakes: Record<'profit' | 'worth', StakeComparison>;
 }

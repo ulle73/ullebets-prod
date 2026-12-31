@@ -6,13 +6,14 @@ from typing import Any
 
 from ullebets_v2.ev_model import fresh_goals_model, value_stakes
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, VERSION
+from ullebets_v2.ev_model.tipster_copy_model import TESTS as TIPSTER_TESTS
 from ullebets_v2.ev_model.leaderboard_rules import BEGIN, LOOKS, PLACED, measured, order, verdict, worth
 from ullebets_v2.read_api.agreement_bets import find_agreement
 from ullebets_v2.read_api.count_bets import _iso, _safe_ev, _utc
 from ullebets_v2.storage.collections import (
     BEST_PRICE_RESULTS, BEST_PRICE_TIPS, BET365_RESULTS, BET365_TIPS, CONDITIONS_RESULTS, CONDITIONS_TIPS, COUNT_RESULTS, COUNT_TIPS,
     FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, DISAGREEMENT_RESULTS, DISAGREEMENT_TIPS, GOAL_RESULTS, GOAL_TIPS, LINEUP_RESULTS, LINEUP_TIPS, LOCK_RESULTS, LOCK_TIPS, PINNACLE_RESULTS, PINNACLE_TIPS, STANDING_RESULTS, STANDING_TIPS, STYLE_RESULTS, STYLE_TIPS,
-    TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS,
+    TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS, TIPSTER_RESULTS, TIPSTER_TIPS,
 )
 
 BOOKS = ("unibet", "bet365")
@@ -27,11 +28,12 @@ SOURCES = {
     "freshGoals": (FRESH_GOAL_TIPS, FRESH_GOAL_RESULTS, "bet365"), "freshCorners": (FRESH_CORNER_TIPS, FRESH_CORNER_RESULTS, "bet365"),
     "teamCorners": (TEAM_CORNER_TIPS, TEAM_CORNER_RESULTS, "bet365"),
     "adaptive": (ADAPTIVE_CORNER_TIPS, ADAPTIVE_CORNER_RESULTS, "bet365"),
+    **{f"tipster{test}": (TIPSTER_TIPS, TIPSTER_RESULTS, None) for test in TIPSTER_TESTS},
 }
 AGREEMENT = "agreement"  # has no decisions of its own, see ev_model/agreement_model.py
 # The models that say which of their bets are safer. The others have no such label.
 LABELLED = (AVERAGE, "bet365", "bestPrice", "lineups", "conditions")
-TIP = dict.fromkeys(("version", "match_key", "stat_key", "match_start_time", "observed_at", "placed_late", "bet"), 1)
+TIP = dict.fromkeys(("version", "match_key", "stat_key", "match_start_time", "observed_at", "placed_late", "tests", "bet"), 1)
 RESULT = dict.fromkeys(("profit", "closing_odds", "closing_moved", "worth", "lock", "unibet_says", "closing_chance", "judge_says"), 1)
 
 
@@ -99,10 +101,11 @@ def read_leaderboard(database: Any, *, safe: bool = False, now: datetime | None 
         if source not in tables:
             tables[source] = list(database[source].find({}, TIP)), {r["_id"]: r for r in database[target].find({}, RESULT)}
         found, results = tables[source]
-        tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name) and (not safe or (_safe_ev(t) or 0) > 0)]
+        tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name) and (not name.startswith("tipster") or name[-1] in t["tests"]) and (not safe or (_safe_ev(t) or 0) > 0)]
         rows = [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]
         models.append(_model(name, rows))
-        if name not in ("locks", "adaptive", "freshCorners", "teamCorners"):  # their bets are mostly those of 218 and of the locked corner lines
+        # The bets of the first four are mostly those of 218 and of the locked corner lines. The tests of the copy hold some of each other's, and are about flat stakes.
+        if name not in ("locks", "adaptive", "freshCorners", "teamCorners") and not name.startswith("tipster"):
             pool += [r for r in rows if r["profit"] is not None]
     if not safe:
         models.append(_model(AGREEMENT, [_row(tip, result, None) for tip, _, result in find_agreement(database)]))

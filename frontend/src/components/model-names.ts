@@ -19,6 +19,10 @@ export const modelNames: Record<LeaderboardModel['model'], [string, string, stri
   teamCorners: ['Hörnor med lagform', 'Pinnacles hörnor vägda ihop med hur lagen spelar', 'visa=hornor-lagform'],
   adaptive: ['Självjusterande', 'Hörnlinor med en domare som lär sig av varje match', 'visa=sjalvjusterande'],
   asianCorners: ['Asiatiska hörnor', 'bet365:s hörnor som Pinnacle värderar högre', 'visa=asiatiska'],
+  tipsterA: ['Tipsterkopian A', 'Skott på bet365, minst 16,7 % värde', 'visa=tipsterkopian&prov=A'],
+  tipsterB: ['Tipsterkopian B', 'Skott på bet365, minst 9 % värde', 'visa=tipsterkopian&prov=B'],
+  tipsterC: ['Tipsterkopian C', 'Skott på mål på bet365, minst 16,7 % värde', 'visa=tipsterkopian&prov=C'],
+  tipsterD: ['Tipsterkopian D', 'Över på skott på mål hos Unibet, minst 16,7 % värde', 'visa=tipsterkopian&prov=D'],
   style: ['Skottland och Portugal', 'Skott på mål i två ligor 218 inte kan', 'visa=ligor'],
   agreement: ['Två håller med', 'Vår prognos och bolagen säger samma sak', 'visa=ense'],
 };
