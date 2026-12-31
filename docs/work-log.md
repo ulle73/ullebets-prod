@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-31 - Paper model for shots with team form
 
-Status: `VERIFIED` by tests, against the research code, on stored real answers from bet365 and OddsPapi and in a browser with made-up results. Published with the owner's yes 2026-12-31. `UNPROVEN` with a real reading and as a profit.
+Status: `VERIFIED` by tests, against the research code, on stored real answers from bet365 and OddsPapi and in a browser with made-up results. Published as `1a4990b` with the owner's yes 2026-12-31 13:42 UTC, and the page is seen live. `UNPROVEN` with a real reading and as a profit.
 
 - Objective: the owner said yes to the shot model of research test 410 on paper. `shots_blend_v1`, "Skott med lagform" on the site: its own page under Spel (`/spel?visa=skott-lagform`) and a row in Alla modeller.
 - The rule is the one locked in 410. Pinnacle sells no shots, so bet365's own lines say what the market expects. Our own model of the teams, with Pinnacle's goal odds at that moment, says another number. The model takes the number halfway between them in logs. Odds 1.5 to 4, worth at least 2 percent more than they cost, one unit, at most one bet each on the match, the home team and the away team. Six leagues, matches from 1 January 2027, three days to one hour before kickoff. No bet when a team plays another match before.
@@ -35,6 +35,7 @@ Status: `VERIFIED` by tests, against the research code, on stored real answers f
 - How much to believe: 410 says our model knows more than bet365 about shots. It does not say the profit is +22.5 percent. The model promised +6.2, and unders gave nothing, so most of it looks like luck. The page says so.
 - Judged by 410's demands on new matches: after 100 matches at least half of the weight on our model, and bet365 moving at least 5 percent of the way to us, both at 2.5 standard errors. Under a weight of .25 it falls. Money decides nothing under 1,000 bets. That count is a research script on the stored lines and is not built into the site.
 - It is left out of the comparison of stakes, since it bets on the same shots at bet365 as 218. The limit in Alla modeller goes from 3.08 to 3.09 (`MODELS` 25). No model had been read when it was changed.
+- Live check 13:44 UTC: `/api/v1/bets/team-shots` answers 200 with 0 bets, the leaderboard has 25 models with `teamShots` among them, and `/spel?visa=skott-lagform` shows the page without console errors.
 - Next justified test: that the first job with a match in 2027 reports `shot_matches` above zero and no `problem`.
 
 ### 2026-12-31 - Paper model for corners in each half
