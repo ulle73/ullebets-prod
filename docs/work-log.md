@@ -21,7 +21,7 @@ Valid empty source responses are not failures when no matches or markets exist.
 
 ### 2026-12-31 - Paper model for corners in each half
 
-Status: `VERIFIED` by tests, against the research code, on one real stored answer from OddsPapi and in a browser with made-up results. Published with the owner's yes 2026-12-31. `UNPROVEN` with a real reading and as a profit.
+Status: `VERIFIED` by tests, against the research code, on one real stored answer from OddsPapi and in a browser with made-up results. Published as `e452d6f` with the owner's yes 2026-12-31 13:05 UTC, and the page is seen live. `UNPROVEN` with a real reading and as a profit.
 
 - Objective: the owner said yes to the half-time corners of research test 408 on paper. `corner_halves_v1`, "Hörnor per halvlek" on the site: its own page under Spel (`/spel?visa=hornor-halvlek`) and a row in Alla modeller.
 - The rule is the one of 408. The corners of the match and of each team are those of `corners_blend_v1`. 46.98 percent of the home team's and 46.32 percent of the away team's come before half time (7,450 matches before 1 August 2026). When Pinnacle sells the match's first half, that line sets the level there and the rest is the second half. bet365 must pay at least 2 percent more than that is worth, odds 1.5 to 4, at most one bet each on the match, the home team and the away team in each half. The same matches, leagues and window as `corners_blend_v1`.
@@ -36,7 +36,8 @@ Status: `VERIFIED` by tests, against the research code, on one real stored answe
 - Not a second proof: 927 of the 1,021 bets in 408 were on the same team and side as a bet of `corners_blend_v1`. Both going well counts as one, and it is left out of the comparison of stakes.
 - Limits: in 50 of 7,574 old matches the halves do not add up. Such bets are never graded, and the alarm names the match for three days. In 408 the away team's halves and October lost money.
 - The limit in Alla modeller goes from 3.07 to 3.08 (`MODELS` 24). No model had been read when it was changed.
-- Next justified test: after the owner's yes and publishing, that the first job with a match in 2027 reports `half_matches` above zero and no `problem`.
+- Seen live 2026-12-31 13:07 UTC: the page, the row in Alla modeller (24 models) and `/api/v1/bets/corner-halves` answer, with no bets and no console errors. `V2 Collect Other Bookmakers` was not started by hand, so no run of the job has used this code yet.
+- Next justified test: that the first job with a match in 2027 reports `half_matches` above zero and no `problem`.
 
 ### 2026-12-31 - The copy of a tipster on the site, with its four locked tests
 
