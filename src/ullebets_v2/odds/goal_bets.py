@@ -9,7 +9,7 @@ import zlib
 
 from pymongo.errors import BulkWriteError
 
-from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_lines_model, fresh_corners_model, fresh_goals_model, goals_model as gm
+from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_lines_model, fresh_corners_model, fresh_goals_model, goals_model as gm, team_corners_model
 from ullebets_v2.ev_model.count_bet_rules import window
 from ullebets_v2.odds import corner_leagues, other_books
 from ullebets_v2.odds.book_comparison import utc
@@ -17,7 +17,7 @@ from ullebets_v2.odds.other_books import BET365, LATE, LEAGUES, NOT_PLAYED, PINN
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.collections import (
     ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
-    RAW_OTHER_BOOKS,
+    RAW_OTHER_BOOKS, TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, LINES_ONLY
@@ -43,8 +43,9 @@ LINES = Kind(corner_lines_model, CORNER_LINE_TIPS, CORNER_LINE_RESULTS)
 ADAPTIVE = Kind(adaptive_corners_model, ADAPTIVE_CORNER_TIPS, ADAPTIVE_CORNER_RESULTS)
 FRESH = Kind(fresh_goals_model, FRESH_GOAL_TIPS, FRESH_GOAL_RESULTS, last=False)  # those answers are too old for goals, see fresh_goals_model.py
 FRESH_CORNERS = Kind(fresh_corners_model, FRESH_CORNER_TIPS, FRESH_CORNER_RESULTS)
+TEAM_CORNERS = Kind(team_corners_model, TEAM_CORNER_TIPS, TEAM_CORNER_RESULTS)
 PLACED = {"goals": GOALS, "asian_corners": CORNERS, "corner_lines": LINES, "adaptive_corners": ADAPTIVE}  # by place, on the stored answers
-KINDS = {**PLACED, "fresh_goals": FRESH, "fresh_corners": FRESH_CORNERS}  # graded here. fresh_goals.py places the last two
+KINDS = {**PLACED, "fresh_goals": FRESH, "fresh_corners": FRESH_CORNERS, "team_corners": TEAM_CORNERS}  # graded here. fresh_goals.py places the last three
 
 
 def payload(row: dict):

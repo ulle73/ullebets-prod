@@ -11,7 +11,7 @@ Written on 29 December 2026 before the first match it counts had started. The ol
            When bet365 has moved its line there are no last odds on ours. Then the chance comes from the line it moved to (on_our_line in bet365_model.py).
            Added later on 29 December, when no bet at bet365 had been graded, since those bets are the ones where the price moved most
            Linor som står still is measured by Unibet's last odds, since bet365's last odds are the line it says is wrong (standing_line_model.py)
-           Mål på bet365, Asiatiska hörnor, Alla hörnlinor and Flera hörnspel are measured by bet365's last odds on every side of the same line, so its margin is taken out and not estimated (goals_model.py)
+           Mål på bet365, Asiatiska hörnor, Alla hörnlinor, Flera hörnspel and Hörnor med lagform are measured by bet365's last odds on every side of the same line, so its margin is taken out and not estimated (goals_model.py)
            Mål med färska odds is measured by Pinnacle's last odds, since bet365 is not read again near kickoff (fresh_goals_model.py)
            Lås om oddset rör sig is measured as in lock_model.py: a locked bet by its safe profit
   verdict  read twice, on the first 100 and the first 300 graded bets, and never in between. Matches are the unit, since bets on one match win together
@@ -32,7 +32,7 @@ from statistics import NormalDist, mean
 BEGIN = datetime(2026, 12, 29, 12, tzinfo=UTC)
 LOOKS = (100, 300)
 PLACED = 30
-MODELS = 18  # 9 until the evening of 29 December, 12 after that night and 13 to 18 on 30 December, when no model had been read. More models mean a stricter limit
+MODELS = 19  # 9 until the evening of 29 December, 12 after that night, 13 to 18 on 30 December and 19 on 31 December, when no model had been read. More models mean a stricter limit
 LIMIT = NormalDist().inv_cdf(1 - .05 / (MODELS * len(LOOKS)))
 FEE = {("unibet", "totalShots"): .12, ("unibet", "shotsOnGoal"): .07, ("unibet", "cornerKicks"): .045,
        **{("bet365", stat): .04 for stat in ("totalShots", "shotsOnGoal", "cornerKicks")}}

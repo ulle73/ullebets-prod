@@ -1,5 +1,5 @@
 import { useGoalBets } from '../data/queries';
-import { before, dayName, goalOutcome, goalPick, groupBy, odds, percent, units, type GoalBet } from '../domain/count-bets';
+import { before, count, dayName, goalOutcome, goalPick, groupBy, odds, percent, units, type GoalBet } from '../domain/count-bets';
 import { BetTiles } from './BetTiles';
 import { ComparedBets } from './ComparedBets';
 import { LastOddsNote } from './LastOddsNote';
@@ -20,8 +20,15 @@ function lineNote(bet: GoalBet): string | null {
 const stake = (value: number) => `${value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} u`;
 const whole = (share: number) => `${Math.round(share * 100)} %`;
 
+/** What the two sources say, and what the model makes of them. */
+function cornersNote({ corners }: GoalBet): string | null {
+  if (!corners) return null;
+  if (corners.ours === null) return `Pinnacles odds säger ${count(corners.pinnacle)} hörnor. Ett av lagen spelar en match till innan, så lagens form räknas inte med här.`;
+  return `Pinnacles odds säger ${count(corners.pinnacle)} hörnor och lagens form ${count(corners.ours)}. Modellen räknar med ${count(corners.both)}.`;
+}
+
 function GoalRow({ bet }: { bet: GoalBet }) {
-  const note = lineNote(bet);
+  const note = lineNote(bet), corners = cornersNote(bet);
   return (
     <article className="bet-row" aria-label={goalPick(bet)}>
       <div className="bet-row__head">
@@ -32,19 +39,20 @@ function GoalRow({ bet }: { bet: GoalBet }) {
       </div>
       <dl className={bet.score ? 'is-graded' : undefined}>
         <div className="is-ours"><dt>bet365 betalar</dt><dd>{odds(bet.odds)}</dd></div>
-        <div className="is-market"><dt>Rätt odds enligt {bet.stake ? 'modellen' : 'Pinnacle'}</dt><dd>{odds(bet.fairOdds)}</dd></div>
+        <div className="is-market"><dt>Rätt odds enligt {bet.stake || bet.corners ? 'modellen' : 'Pinnacle'}</dt><dd>{odds(bet.fairOdds)}</dd></div>
         <div><dt>Betalar för mycket</dt><dd>{percent(bet.ev)}</dd></div>
         {bet.stake && <div><dt>Insats</dt><dd>{stake(bet.stake)}</dd></div>}
         {bet.score && <div><dt>{bet.stat === 'cornerKicks' ? 'Hörnor' : 'Det blev'}</dt><dd>{goalOutcome(bet.score)}</dd></div>}
       </dl>
       {note && <p className="bets-trained">{note}</p>}
+      {corners && <p className="bets-trained">{corners}</p>}
       <LastOddsNote bet={bet} />
       {bet.worth !== null && <p className="bet-row__note">Enligt Pinnacles sista odds var spelet värt {percent(bet.worth)}.</p>}
     </article>
   );
 }
 
-const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts', { title: string; sold: string; table: string; total: string; team: string; test: string; rule?: string }> = {
+const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts' | 'form', { title: string; sold: string; table: string; total: string; team: string; test: string; rule?: string }> = {
   goals: {
     title: 'Mål på bet365', sold: 'mål, handikapp och vinnare', table: 'Resultat för varje typ av målspel', total: 'Båda lagens mål', team: 'Ett lags mål',
     test: 'Testet innan vi byggde modellen pekade mot nej: bet365:s målodds var ungefär 7 % för låga i snitt, och bara ett av tio spel höll när Pinnacle lästes både före och efter. Oddsen vi läser från bet365 är dessutom ofta gamla nära avspark, så spelen ser bättre ut än de är. ”Mål med färska odds” läser dem från ett annat håll.',
@@ -67,6 +75,11 @@ const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts'
     rule: 'Betalar bet365 minst 2 % mer än spelet är värt enligt Pinnacle spelar modellen 1 enhet på papper. Den kan ta ett spel på matchens hörnor, ett på hemmalagets och ett på bortalagets, alltså högst tre per match. Båda bolagen läses samtidigt, från tre dygn till en timme före avspark. Vi har bara ett visst antal läsningar i månaden, så alla matcher kommer inte med. ”Slog sista oddset” saknas för många spel på ett lags hörnor.',
     test: 'I testet på 2 579 gamla matcher gav de extra spelen +3,4 %, men felmarginalen var 4,5 procentenheter åt varje håll. Resultatet svängde mer mellan månaderna än slumpen brukar ge, och vi vet inte varför. Spel i samma match vinner och förlorar ofta ihop. Många av spelen är desamma som i ”Alla hörnlinor”, så två plusresultat är inte två bevis. Att spelen ger vinst är inte bevisat.',
   },
+  form: {
+    title: 'Hörnor med lagform', sold: 'hörnor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
+    rule: 'Modellen väger ihop två saker: hur många hörnor Pinnacles odds säger, och vår egen uträkning av hur lagen har spelat. Betalar bet365 minst 2 % mer än spelet då är värt spelar den 1 enhet på papper. Den kan ta ett spel på matchens hörnor, ett på hemmalagets och ett på bortalagets, alltså högst tre per match, från tre dygn till en timme före avspark. Den räknar bara matcher från 1 januari 2027, i 18 ligor. Vi har bara ett visst antal läsningar i månaden, så alla matcher kommer inte med.',
+    test: 'I testet på gamla matcher gav 3 764 spel +6,9 %, med en felmarginal på 2,8 procentenheter åt varje håll. Vår egen uträkning hjälpte mindre i november och december än i augusti till oktober. Många av spelen är desamma som i ”Flera hörnspel” och ”Alla hörnlinor”, så flera plusresultat är inte flera bevis. Ett eget test på nya matcher visar i slutet av februari om modellen håller. Att spelen ger vinst är inte bevisat.',
+  },
   adaptive: {
     title: 'Självjusterande', sold: 'alla vanliga hörnlinor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
     rule: 'Modellen lär sig av varje match hur mycket den ska lita på Pinnacle och hur mycket på bet365. Den tittar på åt vilket håll Pinnacles odds rör sig före avspark, inte på vem som vann. Betalar bet365 minst 2 % mer än modellen tycker är rätt spelar den på papper, högst ett spel per match. Insatsen är 1 enhet för varje 10 % spelet är värt, högst 3.',
@@ -74,7 +87,7 @@ const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts'
   },
 };
 
-/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. The last one again with a judge that learns, and goals again with both bookmakers read at once. parts: several corner bets a match from the same answers. */
+/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. The last one again with a judge that learns, and goals again with both bookmakers read at once. parts: several corner bets a match from the same answers. form: the same with our own number for the teams weighed in. */
 export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled: boolean }) {
   const text = texts[kind];
   const query = useGoalBets(kind, { stat: null, status: settled ? 'settled' : 'pending', limit: 200 });
@@ -93,7 +106,7 @@ export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled:
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}
         {data.summary.bets > 0 && <ComparedBets label={text.table} first="Typ" rows={(['total', 'team', 'half', 'handicap', 'result'] as const).flatMap((name) => (data.markets[name] ? [[name === 'total' || name === 'team' ? text[name] : marketNames[name], data.markets[name]]] : []))} />}
       </section>
-      {!data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : 'Ett spel kommer när bet365 betalar mer än Pinnacle tycker är rätt.'} />
+      {!data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : `Ett spel kommer när bet365 betalar mer än ${kind === 'form' ? 'modellen' : 'Pinnacle'} tycker är rätt.`} />
         : groupBy(data.bets, (bet) => dayName(bet.startTime)).map(([day, rows]) => (
           <section className="bet-day" key={day}>
             <h2>{day}</h2>

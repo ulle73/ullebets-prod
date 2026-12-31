@@ -24,13 +24,14 @@ TABLES = {
     c.STYLE_TIPS: (c.STYLE_RESULTS, "unibet"), c.GOAL_TIPS: (c.GOAL_RESULTS, "bet365"),
     c.ASIAN_CORNER_TIPS: (c.ASIAN_CORNER_RESULTS, "bet365"), c.CORNER_LINE_TIPS: (c.CORNER_LINE_RESULTS, "bet365"),
     c.FRESH_GOAL_TIPS: (c.FRESH_GOAL_RESULTS, "bet365"), c.FRESH_CORNER_TIPS: (c.FRESH_CORNER_RESULTS, "bet365"),
+    c.TEAM_CORNER_TIPS: (c.TEAM_CORNER_RESULTS, "bet365"),
     c.ADAPTIVE_CORNER_TIPS: (c.ADAPTIVE_CORNER_RESULTS, "bet365"),
 }
 WINDOW = timedelta(days=3)
 GRACE, GRACE_CORNERS = timedelta(hours=12), timedelta(hours=18)
 ENOUGH = 10
 # Not judged by the last odds of the bookmaker they bet at, or on lines that the source of the last odds often lacks (fresh_corners_model.py)
-NO_LAST = (c.LOCK_TIPS, c.STANDING_TIPS, c.FRESH_GOAL_TIPS, c.FRESH_CORNER_TIPS)
+NO_LAST = (c.LOCK_TIPS, c.STANDING_TIPS, c.FRESH_GOAL_TIPS, c.FRESH_CORNER_TIPS, c.TEAM_CORNER_TIPS)
 PARTS, RUNS = ("corner_leagues", "bet365_track", "style_leagues", "goal_watch"), 3
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "stage", "observed_at", "match_start_time", "bet"), 1)
 

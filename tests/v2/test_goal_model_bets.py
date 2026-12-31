@@ -203,7 +203,7 @@ def test_the_job_is_wired():
     assert {c.GOAL_TIPS, c.GOAL_RESULTS, c.ASIAN_CORNER_TIPS, c.ASIAN_CORNER_RESULTS, c.CORNER_LINE_TIPS, c.CORNER_LINE_RESULTS} <= {row["collection"] for row in build_core_index_plan()}
     text = open(".github/workflows/collect-other-books.yml", encoding="utf-8").read()
     assert text.index("collect_other_books.py") < text.index("place_goal_bets.py \\\n          --dry-run") and text.count("place_goal_bets.py") >= 1
-    assert set(goal_bets.KINDS) == {*goal_bets.PLACED, "fresh_goals", "fresh_corners"} == {"goals", "asian_corners", "corner_lines", "adaptive_corners", "fresh_goals", "fresh_corners"} and "goal_bets.KINDS.items()" in open("scripts/forward_v2/settle_count_bets.py", encoding="utf-8").read()
+    assert set(goal_bets.KINDS) == {*goal_bets.PLACED, "fresh_goals", "fresh_corners", "team_corners"} == {"goals", "asian_corners", "corner_lines", "adaptive_corners", "fresh_goals", "fresh_corners", "team_corners"} and "goal_bets.KINDS.items()" in open("scripts/forward_v2/settle_count_bets.py", encoding="utf-8").read()
 
 
 def corner_answer(at, over=2.2, under=1.7):

@@ -95,6 +95,18 @@ describe('bets on goals at bet365', () => {
     expect(screen.getByRole('table', { name: 'Resultat för varje typ av hörnspel' })).toHaveTextContent('Ett lags hörnor');
   });
 
+  it('shows what Pinnacle and the form of the teams say about the corners', async () => {
+    const corner: GoalBet = { ...bet, id: 'corners_blend_v1:m1:home', stat: 'cornerKicks', scope: 'home', line: 5.5, otherOdds: null, corners: { pinnacle: 5.04, ours: 6.2, both: 5.71 } };
+    renderApp('/spel?visa=hornor-lagform', { '/api/v1/bets/team-corners': data({ markets: { total: none, team: { ...none, bets: 1 } }, bets: [corner, { ...corner, id: 'corners_blend_v1:m1:all', scope: 'all', line: 9.5, corners: { pinnacle: 9.8, ours: null, both: 9.7 } }] }) });
+    const row = await screen.findByRole('article', { name: 'Över 5,5 hörnor av Arsenal' });
+    expect(row).toHaveTextContent('Pinnacles odds säger 5,0 hörnor och lagens form 6,2. Modellen räknar med 5,7.');
+    expect(row).toHaveTextContent('Rätt odds enligt modellen');
+    expect(screen.getByRole('article', { name: 'Över 9,5 hörnor' })).toHaveTextContent('Ett av lagen spelar en match till innan');
+    expect(screen.getByRole('heading', { name: 'Hörnor med lagform' })).toBeInTheDocument();
+    expect(shownView()).toBe('Hörnor med lagform');
+    expect(screen.getByText(/Att spelen ger vinst är inte bevisat/)).toBeInTheDocument();
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });

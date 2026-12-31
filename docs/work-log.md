@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-31 - Paper model that weighs the form of the teams into Pinnacle's corners
+
+Status: `VERIFIED` by tests, against the research code and in a browser with made-up results. `UNPROVEN` live and as a profit. Published 2026-12-31 with the owner's yes.
+
+- Objective: the owner asked where the corner model of research tests 397 to 400 could be seen, and said yes to building it on paper. `corners_blend_v1`, "Hörnor med lagform" on the site, its own page under Spel and a row in Alla modeller.
+- The rule is the locked one. Pinnacle's lines are turned into a number of corners for the match and for each team, our own team model gives another number, and both are weighed together with the weights of 397 and 400. bet365 must pay at least 2 percent more than that is worth, odds 1.5 to 4, at most one bet each on the match, the home team and the away team, 72 hours to 1 hour before kickoff. When a team plays once more before the match only Pinnacle's number is used. Matches from 1 January to 30 June 2027 in 18 leagues.
+- New: `ev_model/team_corners_model.py` (the rule), `ev_model/team_form.py` and `team_form.json` (the team model without pandas, with its state after season 2025 and the numbers of 344 teams), `odds/team_corners.py` (this season's results and which team is which), `tests/v2/test_team_corners.py`. New collections `team_corner_tips` and `team_corner_results`, new address `/api/v1/bets/team-corners`.
+- Changed: `odds/fresh_goals.py` also keeps 1X2, whole corner lines, the corner handicap and the numbers of the teams from the same two answers. No call to OddsPapi is added, and the older models see the same lines as before. The new model comes last, and an error there stops nothing else but turns the job red.
+- One more source for this job: the season's 18 result files at football-data.co.uk, 1.4 MB in all, which `style_leagues.py` already reads for two leagues. They are read only when a match can get a bet, and stored packed only when something in them is new. When one is down the stored one is used for up to 14 days.
+- FAILED and corrected: the first version gave the away team the home advantage too, so its corners came out about 4.9 percent too high. Found by comparing with the research code. A test now holds it.
+- Against the research code (test 401 in the research log): corner numbers differ by 0.006 percent on average and 0.13 at most in 120 December matches. In 200 December matches the app and test 400 took 298 bets each, 294 exactly the same. The other four lie at the limit of 2 percent (1.87 to 2.12), where the last decimals of the goal numbers decide.
+- Tests: 1,511 backend tests and 334 page tests pass. Types, lint and build pass. The API loads with pymongo as the only package, as on Vercel.
+- Seen in a browser at 1009 and 375 pixels, with one real answer from OddsPapi copied to eight matches and invented results: page, model menu, graded bets and the row in Alla modeller. No sideways scroll at 375, no console errors. The figures there say nothing about the model.
+- Limits: bet365 only, and about one reading a match, so it takes fewer bets than the test counts and not the same ones. Many bets are the same as in Flera hörnspel and Alla hörnlinor. Lines that Pinnacle does not sell get no last odds. The result files lag some days; the last day read is stored with each bet as `form_until`. A new season needs a new `team_form.json`.
+- The limit in Topplistan goes from 2.99 to 3.01, since there is one model more.
+- Next justified test: after publishing, that the first job with a match in 2027 reports `team_matches` above zero and no `problem`. Whether the model holds is judged by test 400 at the end of February, not by this page.
+
 ### 2026-12-31 - All models can be sorted, and graded bets are one list
 
 Status: `VERIFIED` by tests and live in a browser. `UNPROVEN` on a real phone. Published as `98ad471` with the owner's yes. No model, figure or API is changed.

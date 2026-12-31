@@ -16,7 +16,7 @@ export const betViews: [string, BetView[]][] = [
     model('average_218', 'Våra egna siffror mot Unibets och bet365:s odds'), model('bestPrice'), model('lineups'), model('conditions'), model('style'), model('count_model_v1'),
   ]],
   ['Bolagen mot varandra', [model('disagreement'), model('agreement'), model('standing'), model('locks')]],
-  ['Mål och hörnor mot Pinnacle', [model('goals'), model('freshGoals'), model('pinnacle'), model('asianCorners'), model('cornerLines'), model('freshCorners'), model('adaptive')]],
+  ['Mål och hörnor mot Pinnacle', [model('goals'), model('freshGoals'), model('pinnacle'), model('asianCorners'), model('cornerLines'), model('freshCorners'), model('teamCorners'), model('adaptive')]],
   ['Översikter', [
     { key: 'board', name: 'Alla modeller', about: 'Topplistan: jämför och sortera', search: 'visa=topplista' },
     { key: 'compare', name: 'Jämför odds', about: 'Vilket bolag betalar mest?', search: 'visa=jamfor' },

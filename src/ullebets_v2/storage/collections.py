@@ -69,6 +69,8 @@ FRESH_GOAL_TIPS = "fresh_goal_tips"
 FRESH_GOAL_RESULTS = "fresh_goal_results"
 FRESH_CORNER_TIPS = "fresh_corner_tips"
 FRESH_CORNER_RESULTS = "fresh_corner_results"
+TEAM_CORNER_TIPS = "team_corner_tips"
+TEAM_CORNER_RESULTS = "team_corner_results"
 ADAPTIVE_CORNER_TIPS = "adaptive_corner_tips"
 ADAPTIVE_CORNER_RESULTS = "adaptive_corner_results"
 ADAPTIVE_CORNER_LESSONS = "adaptive_corner_lessons"
@@ -174,6 +176,8 @@ CANONICAL_COLLECTION_NAMES = (
     FRESH_GOAL_RESULTS,
     FRESH_CORNER_TIPS,
     FRESH_CORNER_RESULTS,
+    TEAM_CORNER_TIPS,
+    TEAM_CORNER_RESULTS,
     ADAPTIVE_CORNER_TIPS,
     ADAPTIVE_CORNER_RESULTS,
     ADAPTIVE_CORNER_LESSONS,

@@ -28,7 +28,7 @@ from ullebets_v2.read_api.service import (
 from ullebets_v2.read_api.bet365_bets import read_bet365_bets
 from ullebets_v2.read_api.book_comparison import read_book_comparison
 from ullebets_v2.read_api.disagreement_bets import read_disagreement_bets, read_pinnacle_bets
-from ullebets_v2.read_api.bet365_goals import read_adaptive_corners, read_asian_corners, read_corner_lines, read_fresh_corners, read_fresh_goals, read_goal_bets
+from ullebets_v2.read_api.bet365_goals import read_adaptive_corners, read_asian_corners, read_corner_lines, read_fresh_corners, read_fresh_goals, read_goal_bets, read_team_corners
 from ullebets_v2.read_api.standing_bets import read_standing_bets
 from ullebets_v2.read_api.count_bets import read_count_bets
 from ullebets_v2.read_api.agreement_bets import read_agreement_bets
@@ -167,7 +167,7 @@ def _cache_policy(path_with_query: str) -> _CachePolicy | None:
         return _CachePolicy(max_age=30, stale_while_revalidate=3600)
     if path.startswith(("/api/v1/matches/", "/api/v1/prices/", "/api/v1/forecasts/")):
         return _CachePolicy(max_age=30, stale_while_revalidate=3600)
-    if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/bets/bet365", "/api/v1/bets/compare", "/api/v1/bets/lineups", "/api/v1/bets/standing", "/api/v1/bets/best-price", "/api/v1/bets/conditions", "/api/v1/bets/locks", "/api/v1/bets/leaderboard", "/api/v1/bets/agreement", "/api/v1/bets/style", "/api/v1/bets/goals", "/api/v1/bets/asian-corners", "/api/v1/bets/corner-lines", "/api/v1/bets/adaptive", "/api/v1/bets/fresh-goals", "/api/v1/bets/fresh-corners", "/api/v1/plus"}:
+    if path in {"/api/v1/schedule", "/api/v1/bets", "/api/v1/bets/bet365", "/api/v1/bets/compare", "/api/v1/bets/lineups", "/api/v1/bets/standing", "/api/v1/bets/best-price", "/api/v1/bets/conditions", "/api/v1/bets/locks", "/api/v1/bets/leaderboard", "/api/v1/bets/agreement", "/api/v1/bets/style", "/api/v1/bets/goals", "/api/v1/bets/asian-corners", "/api/v1/bets/corner-lines", "/api/v1/bets/adaptive", "/api/v1/bets/fresh-goals", "/api/v1/bets/fresh-corners", "/api/v1/bets/team-corners", "/api/v1/plus"}:
         return _CachePolicy(max_age=30, stale_while_revalidate=900)
     return None
 
@@ -242,7 +242,7 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
         )
     paper = {"/api/v1/bets/lineups": read_lineup_bets, "/api/v1/bets/best-price": read_best_price_bets, "/api/v1/bets/conditions": read_conditions_bets, "/api/v1/bets/locks": read_lock_bets,
              "/api/v1/bets/agreement": read_agreement_bets, "/api/v1/bets/standing": read_standing_bets, "/api/v1/bets/style": read_style_bets, "/api/v1/bets/goals": read_goal_bets,
-             "/api/v1/bets/asian-corners": read_asian_corners, "/api/v1/bets/corner-lines": read_corner_lines, "/api/v1/bets/adaptive": read_adaptive_corners, "/api/v1/bets/fresh-goals": read_fresh_goals, "/api/v1/bets/fresh-corners": read_fresh_corners}
+             "/api/v1/bets/asian-corners": read_asian_corners, "/api/v1/bets/corner-lines": read_corner_lines, "/api/v1/bets/adaptive": read_adaptive_corners, "/api/v1/bets/fresh-goals": read_fresh_goals, "/api/v1/bets/fresh-corners": read_fresh_corners, "/api/v1/bets/team-corners": read_team_corners}
     if read := paper.get(normalized_path):
         return HTTPStatus.OK, read(
             database,
