@@ -11,7 +11,7 @@ from pymongo.errors import BulkWriteError
 
 from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_halves_model, corner_lines_model, fresh_corners_model, fresh_goals_model, goals_model as gm, team_corners_model, team_shots_model
 from ullebets_v2.ev_model.count_bet_rules import window
-from ullebets_v2.odds import corner_leagues, other_books
+from ullebets_v2.odds import bet365_builder, corner_leagues, other_books
 from ullebets_v2.odds.book_comparison import utc
 from ullebets_v2.odds.other_books import BET365, LATE, LEAGUES, NOT_PLAYED, PINNACLE
 from ullebets_v2.settlement.common import result_is_finished
@@ -164,7 +164,12 @@ def _last_at_bet365(db, tip: dict, kind: Kind) -> dict:
     if not kind.last:
         return dict(closing_odds=None, closing_chance=None)
     start = utc(tip["match_start_time"])
-    rows = [r for r in db[RAW_OTHER_BOOKS].find({"source": BET365, "fetched_at": {"$gt": max(utc(tip["observed_at"]), start - LATE[1]), "$lte": start - gm.EDGE}}, {"raw_key": 1, "query": 1, "fetched_at": 1})
+    low, high = max(utc(tip["observed_at"]), start - LATE[1]), start - gm.EDGE
+    if kind is TEAM_SHOTS and (ladder := bet365_builder.last(db, tip["match_key"], low, high, kind.rules.STAT)):  # every line, where the answers below have one for each part
+        said = team_shots_model.closing(tip["bet"], gm.by_line(ladder))
+        if said["closing_chance"]:
+            return said
+    rows = [r for r in db[RAW_OTHER_BOOKS].find({"source": BET365, "fetched_at": {"$gt": low, "$lte": high}}, {"raw_key": 1, "query": 1, "fetched_at": 1})
             if (r.get("query") or {}).get("FI") == tip["bet365_id"]]
     for r in sorted(rows, key=lambda r: utc(r["fetched_at"]), reverse=True):
         (raw,) = db[RAW_OTHER_BOOKS].find({"raw_key": r["raw_key"]}, {"payload": 1})

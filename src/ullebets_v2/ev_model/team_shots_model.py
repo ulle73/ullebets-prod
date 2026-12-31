@@ -11,7 +11,8 @@ Written on 31 December 2026 before the first decision. The rule is the one locke
   both     halfway between the two, in logs
   market   the match, the home team and the away team, whole match, six leagues, from the answers odds/fresh_goals.py reads anyway and without a call more
   bets     odds 1.5 to 4 and worth at least 2 percent more than they cost, one unit. One bet on each part: the first time there is one, the one worth most there
-  last     near kickoff bet365 is read with one line for each part, often another than ours. Then its chance on our line is worked out from the one it has, see closing
+  last     near kickoff bet365 is read with all its lines when odds/bet365_builder.py has calls for the match, since 31 December before the first decision. Else with one line for
+           each part, often another than ours. Then its chance on our line is worked out from the one it has, see closing
   judged   by 410's own demands on new matches, not by the bets here: after 100 matches our model has at least half of the weight at 2.5 standard errors (no under .25), and
            bet365 moves at least 5 percent of the way to us at 2.5 standard errors. The stored answers hold every line that takes. Money decides nothing under 1,000 bets.
            Here: Topplistan at 100 and 300, and the profit is shown

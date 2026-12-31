@@ -54,13 +54,14 @@ from ullebets_v2.storage.collections import (
 )
 
 ODDSPAPI, PINNACLE, BET365, BETFAIR = "oddspapi", "pinnacle", "bet365", "betfair"
+BET365DATA = "bet365data"  # another provider of bet365, read by bet365_builder.py only
 GOALS_ONLY = (PINNACLE, BETFAIR)  # a reading of these alone is no reason to make a decision about shots
 HOSTS = {ODDSPAPI: "odds-api1.p.rapidapi.com", PINNACLE: "pinnacle-betting-odds.p.rapidapi.com", BET365: "betsapi2.p.rapidapi.com",
-         BETFAIR: "betfair-exchange.p.rapidapi.com"}
+         BETFAIR: "betfair-exchange.p.rapidapi.com", BET365DATA: "bet365data.p.rapidapi.com"}
 REFUSED = "refused"  # kind of the row that remembers an account without a subscription
-RESERVE = {ODDSPAPI: 10, PINNACLE: 20, BET365: 2, BETFAIR: 20}  # calls that are always left
+RESERVE = {ODDSPAPI: 10, PINNACLE: 20, BET365: 2, BETFAIR: 20, BET365DATA: 10}  # calls that are always left
 HOURLY = {BET365: 9}  # BetsAPI takes ten calls an hour, counted as hour_load does. One is left as a margin
-BURST = {BETFAIR: 2}  # may use this many times its even share in a day: matches come at weekends, a month needs less than the plan gives
+BURST = {BETFAIR: 2, BET365DATA: 3}  # may use this many times its even share in a day: matches come at weekends, a month needs less than the plan gives
 # League key -> SofaScore's id, which OddsPapi shares, and Pinnacle's league and corner league.
 LEAGUES = {
     "premier-league": (17, 1980, 5487), "la-liga": (8, 2196, 5490), "serie-a": (23, 2436, 5488), "bundesliga": (35, 1842, 5874),
@@ -196,6 +197,7 @@ class Accounts:
     clock: Callable[[], datetime]
     problem: str | None = None
     refused: list = field(default_factory=list)
+    new_first: bool = False  # an account that has not told what it has left is asked before the others, not after them
 
     def _open(self) -> list[Source]:
         return [s for s in self.each if not s.problem and (s.budget is None or s.budget > 0)]
@@ -217,7 +219,7 @@ class Accounts:
     def get(self, path: str, kind: str, **query) -> tuple[Any, datetime] | None:
         if self.problem:
             return None
-        for source in sorted(self._open(), key=lambda s: s.budget is None):  # those known to have calls left come first
+        for source in sorted(self._open(), key=lambda s: (s.budget is None) != self.new_first):  # those known to have calls left come first
             if source.hour >= HOURLY.get(self.name, 1000):
                 continue
             found = source.get(path, kind, **query)

@@ -22,6 +22,7 @@ Two leagues 218 does not know, Scottish Premiership and Primeira Liga, have a mo
 bet365 is read once more when Unibet has been read some hours before kickoff: odds/bet365_track.py. No model reads those prices.
 bet365 is also read when Unibet's goal odds have moved since its last answer: odds/goal_watch.py. No price row is stored.
 For that, every match gets a first answer from bet365 up to three days ahead, in the same file. The models that read every raw answer see both.
+bet365's bet builder, with every line on shots in each half, comes from a source of its own: odds/bet365_builder.py. Only team_shots_model.py reads it.
 Last, a few matches are followed from up to eight days ahead, to see when bet365 puts up its lines: odds/bet365_opening.py. No price of it is stored.
 Last, the leagues followed for corners only: support/corner_leagues.py. The models that compare bookmakers bet on three of
 them, and corner_lines_model.py on all.
@@ -52,7 +53,7 @@ from ullebets_v2.ev_model.count_bet_rules import AVERAGE, window
 from ullebets_v2.ev_model.count_bets import quotes
 from ullebets_v2.jobs.job_runs import build_job_run_finished_update, build_job_run_started_doc
 from ullebets_v2.fixtures.live import FixtureSourceConfig
-from ullebets_v2.odds import bet365_opening, bet365_track, corner_leagues, goal_watch, style_leagues
+from ullebets_v2.odds import bet365_builder, bet365_opening, bet365_track, corner_leagues, goal_watch, style_leagues
 from ullebets_v2.odds.book_comparison import unibet_readings
 from ullebets_v2.odds.market_evidence import excluded_market
 from ullebets_v2.odds.other_books import BET365, GOALS_ONLY, NOT_PLAYED, collect, open_accounts
@@ -470,6 +471,10 @@ def main() -> None:
     report["best_price"] = dict(decisions=len(highest), bets=dict(Counter(f"{t['stat_key']} {t['bet']['book']} {t['bet']['side']}" for t in highest if t["bet"])))
     problem = None
     if write:
+        try:
+            report["bet365_builder"] = bet365_builder.follow(db, keys, datetime.now(UTC))
+        except Exception as error:  # a source of its own that no bet waits for. The run still ends in red below
+            problem, report["bet365_builder"] = error, dict(failed=type(error).__name__)
         try:
             report["bet365_track"] = bet365_track.track(db, keys, datetime.now(UTC), bet365_track.FURTHER)
         except Exception as error:  # nothing else depends on it. The run still ends in red below

@@ -33,7 +33,7 @@ GRACE, GRACE_CORNERS = timedelta(hours=12), timedelta(hours=18)
 ENOUGH = 10
 # Not judged by the last odds of the bookmaker they bet at, or on lines that the source of the last odds often lacks (fresh_corners_model.py)
 NO_LAST = (c.LOCK_TIPS, c.STANDING_TIPS, c.FRESH_GOAL_TIPS, c.FRESH_CORNER_TIPS, c.TEAM_CORNER_TIPS, c.CORNER_HALF_TIPS)
-PARTS, RUNS = ("corner_leagues", "bet365_track", "style_leagues", "goal_watch"), 3
+PARTS, RUNS = ("corner_leagues", "bet365_track", "style_leagues", "goal_watch", "bet365_builder"), 3
 TIP = dict.fromkeys(("version", "match_key", "stat_key", "market", "stage", "observed_at", "match_start_time", "bet"), 1)
 
 

@@ -19,6 +19,23 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-31 - bet365's bet builder lines on shots are read and stored
+
+Status: `VERIFIED` by tests and on ten real answers. Not published. `UNPROVEN` in the job, and as a gain: nothing here bets.
+
+- Objective: the owner asked for Bet365Data at RapidAPI to be built in, so that bet365's lines on shots and shots on target in each half start to be saved (no source sells old ones), and so that the shot model is compared with the right line near kickoff.
+- New: `odds/bet365_builder.py` and `tests/v2/test_bet365_builder.py` (28 tests). It is a step in the ordinary job `collect_other_books`, and stores in `raw_other_books` with source `bet365data`. No new collection, address or page.
+- Read twice for each match: 12 to 36 hours before kickoff, and 10 to 150 minutes before. The first reading is only made when a call is left for the second. Premier League first, then the six leagues of the shot model, then the others, within each by a hash of the match. Neither odds nor results play a part. A match with a bet on shots or on corners in a half goes first near kickoff.
+- Stored: the whole answer, about 95 kB packed, with the match, the number of lines and the names of all markets beside it. So throw-ins, goal kicks and free kicks can be looked for later without reading anything again.
+- Changed: `goal_bets.py` takes the last odds of `shots_blend_v1` from the late reading, where bet365's every line is found. When that reading is missing or lacks the team, the answer from BetsAPI is used as before. The rule for the bets is untouched and no bet had been placed.
+- Changed: the alarm reports the step after three failures in a row. No account with the plan, or shots on sale that cannot be read, counts as a failure. The text on the page of the shot model says that all lines are read as long as there are calls.
+- Real answers: 135 to 146 lines on shots in each of ten answers from eight matches, all with both over and under, in the match and in both halves. The means of the two teams add up to that of the match: 17.1 + 10.4 against 27.5 in Leeds - Everton. A first version found none, since the names are parted by another sign than the screen showed. That is why unreadable shots now raise the alarm.
+- A dry run with real matches and accounts, nothing written: 15 matches due, 4 read as intended before the limit of the test, none without shots.
+- Calls: three accounts have the free plan of 300 a month. The leagues had 312 matches in November and 297 in December, so two readings of each need about 600 a month and three accounts give about 870. More accounts are not needed.
+- Tests: 1,576 backend tests and 341 page tests pass, and types, lint and build. First runs failed on faults in the new tests and on one in the code: a reading without the team's lines hid the older source.
+- Not included: corners in each half have whole-number lines only in the bet builder, so `corner_halves_v1` still has no last odds. Fouls, cards, offsides and tackles are in the stored answers but nothing reads them.
+- Next justified test: that the first job after publishing reports `bet365_builder` with readings and no `failed`, and that Leeds - Everton (1 January 20:00 UTC) shows on the day whether throw-ins, goal kicks and free kicks are sold.
+
 ### 2026-12-31 - Paper model for shots with team form
 
 Status: `VERIFIED` by tests, against the research code, on stored real answers from bet365 and OddsPapi and in a browser with made-up results. Published as `1a4990b` with the owner's yes 2026-12-31 13:42 UTC, and the page is seen live. `UNPROVEN` with a real reading and as a profit.
