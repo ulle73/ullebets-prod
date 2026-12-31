@@ -43,7 +43,7 @@ describe('bets page', () => {
   });
 
   it('shows the outcome, what we expected and the result after grading', async () => {
-    renderApp('/spel?visa=rattade&tid=last', { '/api/v1/bets': body({ bets: [won], counts: { pending: 0, settled: 1 }, summary: { ...summary, settled: 1, won: 1, expectedEv: 0.273, roi: 0.86, profit: 0.86 } }) });
+    renderApp('/spel?visa=rattade&bolag=unibet&tid=last', { '/api/v1/bets': body({ bets: [won], counts: { pending: 0, settled: 1 }, summary: { ...summary, settled: 1, won: 1, expectedEv: 0.273, roi: 0.86, profit: 0.86 } }) });
     const card = await screen.findByRole('article', { name: /Över 10,5 skott/ });
     for (const text of ['Vi trodde', 'Unibet trodde', '14 skott', 'Vinst +0,86 u']) expect(within(card).getByText(text)).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getByText('+0,86 u')).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe('bets page', () => {
 
   it('shows whether a bet on the first price beat the last one', async () => {
     const bet: CountBet = { ...won, stage: 'first', window: '3d', minutesBefore: 5000, closingOdds: 1.72 };
-    renderApp('/spel?visa=rattade', { '/api/v1/bets': body({ bets: [bet], counts: { pending: 0, settled: 1 }, summary: { ...summary, settled: 1, won: 1, closed: 1, beatClose: 1, closeGain: 0.081 } }) });
+    renderApp('/spel?visa=rattade&bolag=unibet', { '/api/v1/bets': body({ bets: [bet], counts: { pending: 0, settled: 1 }, summary: { ...summary, settled: 1, won: 1, closed: 1, beatClose: 1, closeGain: 0.081 } }) });
     expect((await screen.findByText('Vi slog sista oddset')).parentElement).toHaveTextContent('Vi slog sista oddset: 1,86 mot 1,72.');
     expect(screen.getByText('Vårt odds var +8,1 % mot det sista')).toBeInTheDocument();
   });

@@ -18,7 +18,7 @@ export const betViews: [string, BetView[]][] = [
   ['Bolagen mot varandra', [model('disagreement'), model('agreement'), model('standing'), model('locks')]],
   ['Mål och hörnor mot Pinnacle', [model('goals'), model('freshGoals'), model('pinnacle'), model('asianCorners'), model('cornerLines'), model('freshCorners'), model('adaptive')]],
   ['Översikter', [
-    { key: 'board', name: 'Topplistan', about: 'Alla modeller jämförda på samma sätt', search: 'visa=topplista' },
+    { key: 'board', name: 'Alla modeller', about: 'Topplistan: jämför och sortera', search: 'visa=topplista' },
     { key: 'compare', name: 'Jämför odds', about: 'Vilket bolag betalar mest?', search: 'visa=jamfor' },
     { key: 'plus', name: 'Alla plus\u2011spel', about: 'Varje lina som 218 tycker är plus', search: 'visa=plus' },
     { key: 'closing', name: 'Mot stängningsoddset', about: 'Odds som CLV-modellen tror sjunker', search: 'visa=stangning' },
@@ -43,7 +43,7 @@ export function viewOf(params: URLSearchParams): BetView {
 export function searchFor(view: BetView, params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(params);
   const settled = params.get('visa') === 'rattade' || params.get('klart') === 'ja';
-  for (const key of [...parts, 'klart', 'odds']) next.delete(key);
+  for (const key of [...parts, 'klart', 'odds', 'sortera', 'ordning']) next.delete(key);
   new URLSearchParams(view.search).forEach((value, key) => next.set(key, value));
   if (view.key === 'count_model_v1') next.delete('bolag');
   if (settled && !next.has('visa')) next.set('visa', 'rattade');

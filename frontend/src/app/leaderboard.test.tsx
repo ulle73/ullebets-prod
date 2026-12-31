@@ -47,7 +47,7 @@ describe('the leaderboard', () => {
     answers['/api/v1/bets/leaderboard'] = data([safer]);
     fireEvent.click((await openFilters()).getByRole('button', { name: 'Bara säkrare' }));
     await screen.findAllByRole('row', { name: /^Modell 218/ });
-    const row = within(screen.getByRole('table', { name: 'Topplistan' })).getByRole('row', { name: /^Modell 218/ });
+    const row = within(screen.getByRole('table', { name: 'Alla modeller' })).getByRole('row', { name: /^Modell 218/ });
     expect(row).toHaveTextContent('+0,50 u3 av 6 vunna');
     expect(within(row).getByRole('link')).toHaveAttribute('href', '/spel?bolag=unibet&styrka=sakrare');
     expect(screen.queryByRole('columnheader', { name: 'Dom' })).not.toBeInTheDocument();
@@ -66,11 +66,44 @@ describe('the leaderboard', () => {
   it('is green when our odds beat the last ones, red when they were worse and neither when they were the same', async () => {
     const close = (average: number) => ({ bets: 10, beat: 5, total: average * 10, average });
     show([{ ...first, close: close(0.02) }, { ...first, model: 'lineups', close: close(-0.02) }, { ...first, model: 'goals', close: close(0) }]);
-    const cell = (name: string) => within(screen.getByRole('table', { name: 'Topplistan' })).getByRole('link', { name }).closest('tr')!.querySelector('[data-label="Slog sista oddset"]');
-    await screen.findByRole('table', { name: 'Topplistan' });
+    const cell = (name: string) => within(screen.getByRole('table', { name: 'Alla modeller' })).getByRole('link', { name }).closest('tr')!.querySelector('[data-label="Slog sista oddset"]');
+    await screen.findByRole('table', { name: 'Alla modeller' });
     expect(cell('Bästa pris')).toHaveClass('is-won');
     expect(cell('Med startelvor')).toHaveClass('is-lost');
     expect(cell('Mål på bet365')).not.toHaveAttribute('class');
+  });
+
+  it('sorts all models by any figure, in both directions, and keeps those with few bets apart', async () => {
+    const row = (model: LeaderboardModel['model'], bets: number, average: number, profit: number): LeaderboardModel => ({ ...first, model, place: null, profit, settled: bets, close: { bets, beat: 1, total: bets * average, average } });
+    show([{ ...row('average_218', 21, 0.09, -0.9), place: 1 }, row('pinnacle', 20, 0.03, -3.5), row('agreement', 1, 0.246, -1), row('lineups', 12, 0.05, 2), { ...early, close: { bets: 0, beat: 0, total: null, average: null } }]);
+    const table = await screen.findByRole('table', { name: 'Alla modeller' });
+    const names = () => within(table).getAllByRole('link').map((link) => link.textContent);
+    expect(names()).toEqual(['Modell 218', 'Pinnacle som domare', 'Två håller med', 'Med startelvor', 'Lås om oddset rör sig']);
+    expect(within(table).getByRole('row', { name: /^1\. Modell 218/ })).toBeInTheDocument();
+    const head = () => within(table).getByRole('columnheader', { name: 'Slog sista oddset' });
+    fireEvent.click(within(head()).getByRole('button'));
+    // A place belongs to the usual order only.
+    expect(within(table).queryByText(/^1\./)).not.toBeInTheDocument();
+    // One lucky bet is not the best model.
+    expect(names()).toEqual(['Modell 218', 'Med startelvor', 'Pinnacle som domare', 'Två håller med', 'Lås om oddset rör sig']);
+    expect(head()).toHaveAttribute('aria-sort', 'descending');
+    expect(within(table).getByText(/Färre än 10 spel/)).toBeInTheDocument();
+    fireEvent.click(within(head()).getByRole('button'));
+    expect(names()).toEqual(['Pinnacle som domare', 'Med startelvor', 'Modell 218', 'Två håller med', 'Lås om oddset rör sig']);
+    // A sum is what it is, however few the bets. A model without one is last.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sortera på' }), { target: { value: 'profit' } });
+    expect(names()).toEqual(['Med startelvor', 'Modell 218', 'Två håller med', 'Pinnacle som domare', 'Lås om oddset rör sig']);
+    expect(within(table).queryByText(/Färre än 10 spel/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Högst först' }));
+    expect(names().at(-1)).toBe('Lås om oddset rör sig');
+    expect(names()[0]).toBe('Pinnacle som domare');
+  });
+
+  it('opens sorted from a link', async () => {
+    renderApp('/spel?visa=topplista&sortera=roi&ordning=stigande', { '/api/v1/bets/leaderboard': data([{ ...first, roi: 0.1 }, { ...first, model: 'lineups', roi: -0.1 }]) });
+    const table = await screen.findByRole('table', { name: 'Alla modeller' });
+    expect(within(table).getAllByRole('link').map((link) => link.textContent)).toEqual(['Med startelvor', 'Bästa pris']);
+    expect(screen.getByRole('combobox', { name: 'Sortera på' })).toHaveValue('roi');
   });
 
   it('counts towards the verdict once new bets are graded', async () => {
@@ -98,8 +131,8 @@ describe('the leaderboard', () => {
 
   it('has no choices that do nothing here', async () => {
     show([first]);
-    expect(await screen.findByRole('table', { name: 'Topplistan' })).toBeInTheDocument();
-    expect(shownView()).toBe('Topplistan');
+    expect(await screen.findByRole('table', { name: 'Alla modeller' })).toBeInTheDocument();
+    expect(shownView()).toBe('Alla modeller');
     await openFilters();
     for (const name of ['Spelbolag', 'Modell', 'Typ av spel', 'När vi spelade']) expect(screen.queryByRole('group', { name })).not.toBeInTheDocument();
   });

@@ -5,7 +5,7 @@ const WIDTH = 1000;
 const HEIGHT = 190;
 
 /** Running result next to what our estimates promised and how much better our odds were than the last ones. The table below holds the same bets. */
-export function ResultCurve({ points }: { points: CountBetsResponse['curve'] }) {
+export function ResultCurve({ points, noted = true }: { points: CountBetsResponse['curve']; /** False where the page explains the lines itself. */ noted?: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const rows = [{ at: '', profit: 0, expected: 0, closing: 0 }, ...points.map((p) => ({ ...p, closing: p.closing ?? 0 }))];
   // Bets at the last odds have nothing to be compared with, and then there is no line.
@@ -41,7 +41,7 @@ export function ResultCurve({ points }: { points: CountBetsResponse['curve'] }) 
         </svg>
         <span className="result-curve__label" style={{ top: `${(y(0) / HEIGHT) * 100}%` }}>0 u</span>
       </div>
-      {compared && <p className="result-curve__note">”Mot sista oddset” är hur mycket mer våra odds gav än de sista, ihopräknat. Bolagets avgift är inte borträknad, så linjen är inte vår vinst.</p>}
+      {noted && compared && <p className="result-curve__note">”Mot sista oddset” är hur mycket mer våra odds gav än de sista, ihopräknat. Bolagets avgift är inte borträknad, så linjen är inte vår vinst.</p>}
     </figure>
   );
 }

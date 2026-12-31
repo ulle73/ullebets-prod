@@ -289,6 +289,13 @@ export function upcoming(answers: { bets: CountBet[]; hasMore: boolean }[]): Cou
     .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.matchKey.localeCompare(b.matchKey));
 }
 
+/** Graded bets of several bookmakers as one list, latest kickoff first. A list that was cut short sets the end here as well. */
+export function graded(answers: { bets: CountBet[]; hasMore: boolean }[]): CountBet[] {
+  const end = answers.filter((answer) => answer.hasMore).map((answer) => answer.bets.at(-1)?.startTime ?? '').sort().at(-1);
+  return answers.flatMap((answer) => answer.bets).filter((bet) => end === undefined || bet.startTime >= end)
+    .sort((a, b) => b.startTime.localeCompare(a.startTime) || a.matchKey.localeCompare(b.matchKey));
+}
+
 /** Keeps the order the bets arrive in. */
 export function groupBy<T>(rows: T[], key: (row: T) => string): [string, T[]][] {
   const groups = new Map<string, T[]>();

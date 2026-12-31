@@ -26,12 +26,14 @@ import { StyleBets } from '../components/StyleBets';
 import { useNewSince } from '../data/last-visit';
 import { useBet365Bets, useCountBets } from '../data/queries';
 import {
-  before, betTitle, bookNames, books, byBook, closeSide, count, dayName, groupBy, matchName, odds, percent, spanNames, spans, stageNames, stages, statNames, units, upcoming, when,
+  before, betTitle, bookNames, bookOf, books, byBook, closeSide, count, dayName, graded, groupBy, matchName, odds, percent, spanNames, spans, stageNames, stages, statNames, units, upcoming, when,
   type Bet365Response, type Bookmaker, type CountBet, type CountBetsResponse, type CountModel, type CountStage, type CountStat, type OddsSpan,
 } from '../domain/count-bets';
 import { matchDetailPath } from '../domain/match-route';
 
 const PAGE = 50;
+/** How many graded bets of both bookmakers are listed before more are asked for. */
+const SHORT = 15;
 
 function MatchCard({ bets, since = null }: { bets: CountBet[]; since?: number | null }) {
   return (
@@ -83,18 +85,19 @@ function LastOdds({ bet }: { bet: CountBet }) {
   return <span className={`close-${closeSide(gain)}`}>{odds(last)} <small>{percent(gain)}{bet.closingMoved && ' omräknat'}</small></span>;
 }
 
-function BetTable({ bets }: { bets: CountBet[] }) {
+function BetTable({ bets, both = false }: { bets: CountBet[]; /** Bets of both bookmakers, so each row says whose it is. */ both?: boolean }) {
   const early = bets.some((bet) => bet.stage !== 'last');
   return (
     <>
     {early && <p className="bets-trained">Sista oddset: <span className="close-better">grönt</span> = vi fick bättre odds, <span className="close-worse">rött</span> = vi fick sämre, <span className="close-near">gult</span> = typ samma (högst 3 % skillnad), <span className="close-same">vitt</span> = exakt lika.{bets.some((bet) => bet.closingMoved) && ' Omräknade odds räknas inte med i summan.'}</p>}
-    <div className="bet-table bet-table--stack">
+    <div className={`bet-table bet-table--stack${both ? ' bet-table--both' : ''}`}>
       <table>
-        <thead><tr><th>Spel</th><th>När</th><th>Odds</th>{early && <th>Sista oddset</th>}<th>Vi trodde</th><th>Det blev</th><th>Vår EV</th><th>Resultat</th></tr></thead>
+        <thead><tr><th>Spel</th>{both && <th>Bolag</th>}<th>När</th><th>Odds</th>{early && <th>Sista oddset</th>}<th>Vi trodde</th><th>Det blev</th><th>Vår EV</th><th>Resultat</th></tr></thead>
         <tbody>
           {bets.map((bet) => (
             <tr key={bet.id}>
               <th scope="row"><Link to={matchDetailPath(bet.matchKey)}>{betTitle(bet)}</Link><span>{matchName(bet)} · {when(bet.startTime)}</span></th>
+              {both && <td data-label="Bolag"><BookMark book={bookOf(bet)} /></td>}
               <td data-label="När">{before(bet.minutesBefore)}</td>
               <td data-label="Odds"><BetOdds bet={bet} /></td>
               {early && <td data-label="Sista oddset"><LastOdds bet={bet} /></td>}
@@ -141,8 +144,11 @@ function SettledBets({ data }: { data: BookAnswer }) {
   );
 }
 
-/** Both results beside each other, and below them the bets of one bookmaker at a time. */
-function SettledBooks({ answers, stage, once, silent }: { answers: Record<Bookmaker, BookAnswer | undefined>; stage: CountStage | null; once: boolean; silent: Silent }) {
+/** Both results beside each other, and below them every graded bet in one list, the newest first. */
+function SettledBooks({ answers, stage, once, silent, onMore }: { answers: Record<Bookmaker, BookAnswer | undefined>; stage: CountStage | null; once: boolean; silent: Silent; /** Fetches more, when there are more than we have. */ onMore: (() => void) | null }) {
+  const [all, setAll] = useState(false);
+  const bets = graded(books.flatMap((name) => answers[name] ?? []));
+  const curves = books.some((name) => (answers[name]?.curve ?? []).length >= 5);
   return (
     <>
       <div className="book-columns book-columns--results">
@@ -150,15 +156,14 @@ function SettledBooks({ answers, stage, once, silent }: { answers: Record<Bookma
           <section className={`book-column book-column--${name}`} aria-label={`Resultat hos ${bookNames[name]}`} key={name}>
             <header><BookMark book={name} />{silent[name] && <span>{silent[name]}</span>}</header>
             {answers[name] && <BookFigures data={answers[name]} stage={name === 'unibet' ? stage : null} once={once} />}
+            {(answers[name]?.curve ?? []).length >= 5 && <ResultCurve points={answers[name]!.curve!} noted={false} />}
           </section>
         ))}
       </div>
-      {books.map((name) => answers[name] && (
-        <section className={`book-section book-section--${name}`} aria-label={`Rättade spel hos ${bookNames[name]}`} key={name}>
-          <header><BookMark book={name} /></header>
-          <SettledBets data={answers[name]} />
-        </section>
-      ))}
+      {curves && <p className="bets-trained">”Mot sista oddset” är hur mycket mer våra odds gav än de sista, ihopräknat. Bolagets avgift är inte borträknad, så linjen är inte vår vinst.</p>}
+      <h2>Alla rättade spel</h2>
+      {bets.length ? <BetTable bets={all ? bets : bets.slice(0, SHORT)} both /> : <StateNotice state="empty" title="Inga rättade spel än" detail="Spelen rättas några timmar efter matchen." />}
+      {((!all && bets.length > SHORT) || onMore) && <button type="button" className="bet-more" onClick={() => { setAll(true); onMore?.(); }}>{!all && !onMore ? `Visa alla ${bets.length}` : 'Visa fler'}</button>}
     </>
   );
 }
@@ -248,6 +253,7 @@ export function BetsPage() {
   const total = (name: CountStage) => unibet.data?.cells.filter((c) => c.stage === name && (!stat || c.stat === stat)).reduce((sum, c) => sum + c.bets, 0) ?? 0;
   const counted = (key: 'pending' | 'settled') => (read.length ? ` (${read.reduce((sum, answer) => sum + answer.counts[key], 0)})` : '');
   const bets = settled ? [] : upcoming(read);
+  const more = read.some((answer) => answer.hasMore) && limit < 200;
   const show = (view: BetView) => { setLimit(PAGE); setParams(searchFor(view, params), { replace: true }); };
   const corners = !(plus || eleven || price || conditions);
   const filters: BetFilter[] = [
@@ -277,7 +283,7 @@ export function BetsPage() {
       <header className="bets-header">
         <PageTitle name="Spel" />
         <div><h1>Spel</h1><p>{listed ? 'Modellen spelar 1 enhet på papper när den tycker att oddset är för högt.' : 'Allt spelas på papper.'} Inga riktiga pengar.</p></div>
-        {!board && <Link to="/spel?visa=topplista">Topplistan</Link>}
+        {!board && <Link to="/spel?visa=topplista">Alla modeller</Link>}
       </header>
       <div className="bet-toolbar">
         <ViewPicker value={shown} onChange={show} />
@@ -292,7 +298,7 @@ export function BetsPage() {
           : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} /> : (
             <>
               {settled ? (book === null
-                ? <SettledBooks answers={{ unibet: unibet.data, bet365: bet365.data }} stage={stage} once={once} silent={silent} />
+                ? <SettledBooks answers={{ unibet: unibet.data, bet365: bet365.data }} stage={stage} once={once} silent={silent} onMore={more ? () => setLimit(200) : null} />
                 : read[0] && <><BookFigures data={read[0]} stage={book === 'unibet' ? stage : null} once={once} /><SettledBets data={read[0]} /></>
               ) : !bets.length ? (
                 <StateNotice state="empty" title={safe ? 'Inga säkrare spel just nu' : 'Inga kommande spel just nu'}
@@ -300,7 +306,7 @@ export function BetsPage() {
                     : model === 'average_218' ? 'Modell 218 spelar sällan. Hos Unibet tar den bara över på skott och skott på mål, till odds mellan 1,50 och 4. Spelen från Dagens modell finns kvar, byt modell här ovanför.'
                       : 'Ett spel dyker upp här när vi har hämtat nya odds och modellen tycker att något är för högt.'} />
               ) : <MatchDays bets={bets} since={since} both={book === null} silent={silent} />}
-              {read.some((answer) => answer.hasMore) && limit < 200 && <button type="button" className="bet-more" onClick={() => setLimit(200)}>Visa fler</button>}
+              {more && !(settled && book === null) && <button type="button" className="bet-more" onClick={() => setLimit(200)}>Visa fler</button>}
             </>
           )}
     </div>

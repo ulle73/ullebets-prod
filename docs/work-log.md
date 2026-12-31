@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-31 - All models can be sorted, and graded bets are one list
+
+Status: `PARTIAL`. Built and tested in the branch `las-om-oddset-ror-sig`. Not published. No model, figure or API is changed.
+
+- Objective: the owner asked for every model in one list that can be sorted by how much it beat the last odds, by result and so on, and for a shorter page of graded bets.
+- Topplistan is now called Alla modeller, with the same address. It is sorted by pressing a column or from a menu with nine choices: last odds on average, share of bets that beat them, value without the fee, result, result per bet, share won, number of graded bets, and the result at each bookmaker. The order is in the address (`sortera`, `ordning`). Result per bet is new in the table and was already in the answer.
+- Averages and shares on fewer than 10 bets are listed apart, below the others. The limit of 10 is a choice for reading and not a test: without it one single bet at +24.6 percent would have come first. Sums and counts are not split. The place shows only in the usual order. Verdict and place are worked out as before.
+- Rättade with both bookmakers: figures and curve for each side by side, then one list of all graded bets, newest first, 15 to begin with, with the bookmaker on every row. A list that was cut short sets the end, so that neither bookmaker looks empty by mistake. The large cards for each graded bet show only when one bookmaker is chosen.
+- Found when looking and corrected: at 768 pixels the result was outside the edge of the list, so bets are shown as cards up to 1000 pixels. The place stood in the middle of a list sorted by something else.
+- Tests: two tests of the large cards now open the page with Unibet chosen, where those cards are.
+- Next justified test: sort and scroll on a real phone after publishing.
+
 ### 2026-12-31 - The bets page has one row of choices instead of seven
 
 Status: `VERIFIED` by tests and live in a browser. `UNPROVEN` on a real phone. Published as `c3108da` with the owner's yes. No model, figure or API is changed.

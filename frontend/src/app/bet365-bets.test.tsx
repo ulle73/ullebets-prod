@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { upcoming, type Bet365Response, type CountBet, type CountBetsResponse } from '../domain/count-bets';
+import { graded, upcoming, type Bet365Response, type CountBet, type CountBetsResponse } from '../domain/count-bets';
 import { openFilters } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
@@ -56,22 +56,35 @@ describe('bets at bet365', () => {
   it('say what a moved line was worth on ours, and that it is worked out', async () => {
     const moved: CountBet = { ...under, status: 'won', actual: 10, profit: 0.83, closingMoved: { line: 11.5, odds: 1.52 } };
     renderApp('/spel?visa=rattade', both(unibet([]), bet365([moved], { counts: { pending: 0, settled: 1 } })));
-    expect(within(await screen.findByRole('region', { name: 'Rättade spel hos bet365' })).getByText('+20,4 % omräknat').parentElement).toHaveTextContent('1,52 +20,4 % omräknat');
+    expect((await screen.findByText('+20,4 % omräknat')).parentElement).toHaveTextContent('1,52 +20,4 % omräknat');
   });
 
   it('have results of their own, over and under apart', async () => {
     const done: CountBet = { ...under, status: 'won', actual: 10, profit: 0.83 };
     const total = { ...summary, settled: 1, won: 1, profit: 0.83, roi: 0.83 };
     renderApp('/spel?visa=rattade', both(unibet([]), bet365([done], { summary: total, sides: { over: { ...summary, profit: null }, under: total }, counts: { pending: 0, settled: 1 } })));
-    const right = await screen.findByRole('region', { name: 'Rättade spel hos bet365' });
+    const table = await screen.findByRole('table');
     expect(within(screen.getByRole('region', { name: 'Resultat hos bet365' })).getByText('Över: 0 av 0 vunna, — · Under: 1 av 1 vunna, +0,83 u')).toBeInTheDocument();
-    expect(within(right).getByRole('table')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Rättade spel hos Unibet' })).getByText('Inga rättade spel än')).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /Under 12,5 skott/ })).toHaveTextContent('bet365');
+  });
+
+  it('are graded in one list with those at Unibet, the newest first and the oldest on request', async () => {
+    const won = (id: string, day: number, more: Partial<CountBet> = {}): CountBet => ({ ...bet, id, matchKey: id, homeTeamName: id, startTime: `2026-12-${day}T20:00:00Z`, status: 'won', actual: 12, profit: 0.86, ...more });
+    const ours = Array.from({ length: 15 }, (_, i) => won(`u${i}`, 28 - i));
+    renderApp('/spel?visa=rattade', both(unibet(ours, { counts: { pending: 0, settled: 15 } }), bet365([won('newest', 29, { book: 'bet365' })], { counts: { pending: 0, settled: 1 } })));
+    const table = await screen.findByRole('table');
+    await waitFor(() => expect(within(table).getAllByRole('row')[1]).toHaveTextContent(/newest.*bet365/));
+    expect(within(table).getAllByRole('row')[2]).toHaveTextContent(/u0.*Unibet/);
+    expect(within(table).getAllByRole('row')).toHaveLength(16);
+    fireEvent.click(screen.getByRole('button', { name: 'Visa alla 16' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(17);
+    expect(screen.queryByRole('button', { name: /^Visa (alla|fler)/ })).not.toBeInTheDocument();
   });
 
   it('end where the shorter list was cut, so that no column looks empty by mistake', () => {
     const later = { ...under, matchKey: 'm9', startTime: '2026-12-31T20:00:00Z' };
     expect(upcoming([{ bets: [bet], hasMore: true }, { bets: [under, later], hasMore: false }]).map((row) => row.id + row.matchKey)).toEqual(['um1', 'bm1']);
     expect(upcoming([{ bets: [bet], hasMore: false }, { bets: [under, later], hasMore: false }])).toHaveLength(3);
+    expect(graded([{ bets: [later], hasMore: true }, { bets: [later, under], hasMore: false }]).map((row) => row.matchKey)).toEqual(['m9', 'm9']);
   });
 });
