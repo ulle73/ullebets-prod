@@ -107,6 +107,24 @@ describe('bets on goals at bet365', () => {
     expect(screen.getByText(/Att spelen ger vinst är inte bevisat/)).toBeInTheDocument();
   });
 
+  it('shows corners in each half, whose they are and what the model expects there', async () => {
+    const corner: GoalBet = { ...bet, id: 'corner_halves_v1:m1:second_home', stat: 'cornerKicks', scope: 'home', half: 'second', line: 2.5, otherOdds: null, status: 'won', profit: 1.1, score: { home: 4, away: 1 }, corners: { pinnacle: 5.04, ours: 6.2, both: 5.71, half: 3.03 } };
+    const first: GoalBet = { ...corner, id: 'corner_halves_v1:m1:first_all', scope: 'all', half: 'first', line: 4.5, status: 'lost', profit: -1, score: { home: 1, away: 1 }, corners: { pinnacle: 9.8, ours: null, both: 9.7, half: 4.52 } };
+    renderApp('/spel?visa=hornor-halvlek&klart=ja', { '/api/v1/bets/corner-halves': data({ markets: { half: { ...none, bets: 1 }, second: { ...none, bets: 1 } }, bets: [corner, first] }) });
+    const row = await screen.findByRole('article', { name: 'Över 2,5 hörnor av Arsenal i andra halvlek' });
+    expect(row).toHaveTextContent('Andra halvlek · ');
+    expect(row).toHaveTextContent('Hörnor i halvleken4–1');
+    expect(row).toHaveTextContent('Rätt odds enligt modellen');
+    expect(row).toHaveTextContent('För laget räknar modellen med 3,0 hörnor i andra halvlek av 5,7 i hela matchen. Pinnacles odds säger 5,0 i hela matchen och lagens form 6,2.');
+    expect(screen.getByRole('article', { name: 'Över 4,5 hörnor i första halvlek' })).toHaveTextContent('Modellen räknar med 4,5 hörnor i första halvlek av 9,7 i hela matchen. Ett av lagen spelar en match till innan');
+    expect(shownView()).toBe('Hörnor per halvlek');
+    const table = screen.getByRole('table', { name: 'Resultat för varje halvlek' });
+    expect(table).toHaveTextContent('Första halvlek');
+    expect(table).toHaveTextContent('Andra halvlek');
+    expect(screen.queryByText('Slog sista oddset')).not.toBeInTheDocument();
+    expect(screen.getByText(/Går båda bra är det ett bevis, inte två/)).toBeInTheDocument();
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });

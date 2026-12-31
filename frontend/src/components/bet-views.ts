@@ -17,7 +17,7 @@ export const betViews: [string, BetView[]][] = [
     { key: 'tipster', name: 'Tipsterkopian', about: 'Räknar skott ungefär som en tipster gör', search: 'visa=tipsterkopian' },
   ]],
   ['Bolagen mot varandra', [model('disagreement'), model('agreement'), model('standing'), model('locks')]],
-  ['Mål och hörnor mot Pinnacle', [model('goals'), model('freshGoals'), model('pinnacle'), model('asianCorners'), model('cornerLines'), model('freshCorners'), model('teamCorners'), model('adaptive')]],
+  ['Mål och hörnor mot Pinnacle', [model('goals'), model('freshGoals'), model('pinnacle'), model('asianCorners'), model('cornerLines'), model('freshCorners'), model('teamCorners'), model('cornerHalves'), model('adaptive')]],
   ['Översikter', [
     { key: 'board', name: 'Alla modeller', about: 'Topplistan: jämför och sortera', search: 'visa=topplista' },
     { key: 'compare', name: 'Jämför odds', about: 'Vilket bolag betalar mest?', search: 'visa=jamfor' },

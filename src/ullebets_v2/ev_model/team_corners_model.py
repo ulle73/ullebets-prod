@@ -26,6 +26,7 @@ from ullebets_v2.ev_model.fresh_goals_model import EARLIEST, LATEST  # noqa: F40
 
 VERSION, STAT, NEEDED = "corners_blend_v1", "cornerKicks", gm.NEEDED
 PARTS = ("all", "home", "away")
+SHARP = (*PARTS, "gap")  # what is read at Pinnacle
 FIRST, LAST = datetime(2027, 1, 1, tzinfo=UTC), datetime(2027, 7, 1, tzinfo=UTC)  # kickoff. The matches before taught the weights, and next season the teams must be frozen anew
 RESTED = timedelta(hours=27)  # after the midnight before a team's last match, its result is known
 bet365_prices, pinnacle_prices = corner_lines_model.bet365_prices, corner_lines_model.pinnacle_prices  # for the last odds, as the other models

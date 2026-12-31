@@ -19,9 +19,28 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2026-12-31 - Paper model for corners in each half
+
+Status: `VERIFIED` by tests, against the research code, on one real stored answer from OddsPapi and in a browser with made-up results. Published with the owner's yes 2026-12-31. `UNPROVEN` with a real reading and as a profit.
+
+- Objective: the owner said yes to the half-time corners of research test 408 on paper. `corner_halves_v1`, "Hörnor per halvlek" on the site: its own page under Spel (`/spel?visa=hornor-halvlek`) and a row in Alla modeller.
+- The rule is the one of 408. The corners of the match and of each team are those of `corners_blend_v1`. 46.98 percent of the home team's and 46.32 percent of the away team's come before half time (7,450 matches before 1 August 2026). When Pinnacle sells the match's first half, that line sets the level there and the rest is the second half. bet365 must pay at least 2 percent more than that is worth, odds 1.5 to 4, at most one bet each on the match, the home team and the away team in each half. The same matches, leagues and window as `corners_blend_v1`.
+- One difference: 408 also asked that the bet was worth taking 20 minutes earlier. The site has one reading, so it does not.
+- New: `ev_model/corner_halves_model.py`, `tests/v2/test_corner_halves.py`, collections `corner_half_tips` and `corner_half_results`, address `/api/v1/bets/corner-halves`.
+- Changed: `odds/fresh_goals.py` also keeps the corner lines of each half from the same two answers. No call is added and the older models see the same lines as before. The new model comes last, and an error there stops nothing else but turns the job red. `goal_bets.py` can grade a bet on one half. The second half is the match less the first, and only when the halves add up.
+- The lines are in the answers: a stored real answer (Premier League, kickoff 1 January) has 5 to 9 lines on each of the six at bet365, and at Pinnacle 3 lines on the match's first half and none on the others. Eight copies of it went through the whole job in memory: 8 matches compared, 84 prices each, no problem.
+- Against the research code: 350 matches at seven times, 79,193 lines, the same numbers to the last decimals, and 506 of 506 bets the same (the 20 minutes left out in both).
+- Tests: 1,554 backend tests (22 in the new file) and 340 page tests (1 new) pass. Types, lint and build pass. The API loads with pymongo and tzdata only. A first run said 2 failed and 3 errors, because `duckdb` was missing in the temporary environment. With it all pass.
+- Seen in a browser at 846 and 375 pixels: page, graded bets, the table of halves and the row in Alla modeller. No sideways scroll and no console errors. The figures there were invented.
+- No last odds: nobody we read near kickoff sells these lines. So the tile about them is left out, and Alla modeller can drop the model but never call it promising. It is judged by the three demands of 408 on new matches alone, written in the model's file: at least 300 bets, at least half of the truth where it and bet365 differ at 2 standard errors, and money above zero.
+- Not a second proof: 927 of the 1,021 bets in 408 were on the same team and side as a bet of `corners_blend_v1`. Both going well counts as one, and it is left out of the comparison of stakes.
+- Limits: in 50 of 7,574 old matches the halves do not add up. Such bets are never graded, and the alarm names the match for three days. In 408 the away team's halves and October lost money.
+- The limit in Alla modeller goes from 3.07 to 3.08 (`MODELS` 24). No model had been read when it was changed.
+- Next justified test: after the owner's yes and publishing, that the first job with a match in 2027 reports `half_matches` above zero and no `problem`.
+
 ### 2026-12-31 - The copy of a tipster on the site, with its four locked tests
 
-Status: `VERIFIED` by tests, against the research code and in a browser. `NOT STARTED` live: it is on the branch `lhd-kopian`, not published, and nothing has been written to the database. `UNPROVEN` as a profit.
+Status: `VERIFIED` by tests, against the research code and in a browser. Published as `fd4a98c` with the owner's yes 2026-12-31 12:05 UTC, and the page is seen live. `UNPROVEN` with a regular run of the job (none had been seen when this was written) and as a profit.
 
 - Objective: the owner asked for the paper bets of research test 403 on the site. `tipster_copy_v1`, "Tipsterkopian" on the site: its own page under Spel (`/spel?visa=tipsterkopian`, one test at a time with `prov`) and four rows in Alla modeller. The rule is `lhd_copy_v1`, locked before the first match it counts, and nothing in it is changed.
 - The rule: a team's count is the level of the league at home or away, times how much more the team makes, times how much more the other team lets through. The first stored odds within 24 hours before kickoff, once per market. A: shots at bet365 worth at least 1.1666. B: the same at 1.09, so every bet in A is in B too. C: shots on target at bet365, 1.1666. D: over on shots on target at Unibet, 1.1666. Each is read at 100 bets (B at 200) and once more at double if it was open. Matches from 1 January to 30 June 2027 in the six leagues.

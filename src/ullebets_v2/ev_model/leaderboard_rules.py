@@ -13,6 +13,7 @@ Written on 29 December 2026 before the first match it counts had started. The ol
            Linor som står still is measured by Unibet's last odds, since bet365's last odds are the line it says is wrong (standing_line_model.py)
            Mål på bet365, Asiatiska hörnor, Alla hörnlinor, Flera hörnspel and Hörnor med lagform are measured by bet365's last odds on every side of the same line, so its margin is taken out and not estimated (goals_model.py)
            Mål med färska odds is measured by Pinnacle's last odds, since bet365 is not read again near kickoff (fresh_goals_model.py)
+           Hörnor per halvlek has no last odds at all, so it can be dropped here but not be promising. Its own demands are in corner_halves_model.py
            Lås om oddset rör sig is measured as in lock_model.py: a locked bet by its safe profit
   verdict  read twice, on the first 100 and the first 300 graded bets, and never in between. Matches are the unit, since bets on one match win together
              promising  worth is surely above zero, and the profit is above zero too
@@ -33,7 +34,7 @@ from statistics import NormalDist, mean
 BEGIN = datetime(2026, 12, 29, 12, tzinfo=UTC)
 LOOKS = (100, 300)
 PLACED = 30
-MODELS = 23  # 9 until the evening of 29 December, 12 after that night, 13 to 18 on 30 December and 19 to 23 on 31 December, when no model had been read. The copy of a tipster has a row for each of its four tests. More models mean a stricter limit
+MODELS = 24  # 9 until the evening of 29 December, 12 after that night, 13 to 18 on 30 December and 19 to 24 on 31 December, when no model had been read. The copy of a tipster has a row for each of its four tests. More models mean a stricter limit
 LIMIT = NormalDist().inv_cdf(1 - .05 / (MODELS * len(LOOKS)))
 FEE = {("unibet", "totalShots"): .12, ("unibet", "shotsOnGoal"): .07, ("unibet", "cornerKicks"): .045,
        **{("bet365", stat): .04 for stat in ("totalShots", "shotsOnGoal", "cornerKicks")}}

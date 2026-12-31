@@ -193,12 +193,14 @@ export interface GoalBet extends Omit<CountBet, 'model' | 'stat' | 'scope' | 'si
   /** Only for the model that stakes by value. profit holds the stake, flat is the same bet with one unit. fairOdds is then the model's own. */
   stake?: number; flat?: number | null; pinnacleOdds?: number;
   /** Only for the model that weighs the form of the teams in: how many corners each expects in what the bet is about. ours is empty when a team plays once more before the match. fairOdds is then the model's own. */
-  corners?: { pinnacle: number; ours: number | null; both: number };
+  corners?: { pinnacle: number; ours: number | null; both: number; /** Of both, in the half the bet is about. */ half?: number };
+  /** Only for the model that bets on each half. scope then says whose corners, and score is that half's. */
+  half?: 'first' | 'second';
 }
 /** judged: compared matches, also those without a bet. returned: graded bets that gave the money back. */
 export interface GoalBetsResponse {
   generatedAt: string; needed: number; judged: number; summary: CountSummary; returned: number; worth: { bets: number; average: number | null };
-  markets: Partial<Record<'total' | 'team' | 'half' | 'handicap' | 'result', CountSummary>>; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: GoalBet[]; hasMore: boolean;
+  markets: Partial<Record<'total' | 'team' | 'half' | 'second' | 'handicap' | 'result', CountSummary>>; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: GoalBet[]; hasMore: boolean;
   /** Only for the goals read from OddsPapi: the bets it takes before Pinnacle's last odds are read as an answer. */
   firstRead?: number;
   /** How much of the chance is Pinnacle's, the rest being bet365's, and how many matches that is learned from. new: those since the start. */
@@ -221,7 +223,7 @@ export interface LeaderVerdict { status: 'early' | 'promising' | 'even' | 'drop'
 export interface LeaderClose { bets: number; beat: number; total: number | null; average: number | null; }
 export interface LeaderboardModel extends LeaderResult {
   /** Missing in answers cached before it was added. */ close?: LeaderClose;
-  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners' | 'cornerLines' | 'freshGoals' | 'freshCorners' | 'teamCorners' | 'adaptive' | 'tipsterA' | 'tipsterB' | 'tipsterC' | 'tipsterD'; place: number | null;
+  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners' | 'cornerLines' | 'freshGoals' | 'freshCorners' | 'teamCorners' | 'cornerHalves' | 'adaptive' | 'tipsterA' | 'tipsterB' | 'tipsterC' | 'tipsterD'; place: number | null;
   worth: LeaderWorth; since: LeaderWorth & { settled: number }; verdict: LeaderVerdict | null; books: Record<Bookmaker, LeaderResult>;
   stakes: Record<'profit' | 'worth', StakeComparison>;
 }
@@ -330,7 +332,8 @@ export function betTitle(bet: Picked): string {
 }
 
 /** The bet in words. A team that starts behind has a plus: "Arsenal +0,5". */
-export function goalPick(bet: Pick<GoalBet, 'stat' | 'scope' | 'side' | 'line' | 'homeTeamName' | 'awayTeamName'>): string {
+export const halfNames = { first: 'Första halvlek', second: 'Andra halvlek' };
+export function goalPick(bet: Pick<GoalBet, 'stat' | 'scope' | 'side' | 'line' | 'homeTeamName' | 'awayTeamName' | 'half'>): string {
   const team = (side: 'home' | 'away') => (side === 'home' ? bet.homeTeamName : bet.awayTeamName) ?? (side === 'home' ? 'Hemmalaget' : 'Bortalaget');
   if (bet.side === 'draw') return 'Oavgjort';
   if (bet.side === 'home' || bet.side === 'away') {
@@ -340,7 +343,7 @@ export function goalPick(bet: Pick<GoalBet, 'stat' | 'scope' | 'side' | 'line' |
   }
   const words = `${bet.side === 'over' ? 'Över' : 'Under'} ${bet.line.toLocaleString('sv-SE')} ${bet.stat === 'cornerKicks' ? 'hörnor' : 'mål'}`;
   if (bet.scope === 'half') return `${words} i första halvlek`;
-  return bet.scope === 'home' || bet.scope === 'away' ? `${words} av ${team(bet.scope)}` : words;
+  return `${words}${bet.scope === 'home' || bet.scope === 'away' ? ` av ${team(bet.scope)}` : ''}${bet.half ? ` i ${halfNames[bet.half].toLowerCase()}` : ''}`;
 }
 export const goalOutcome = (score: { home: number; away: number }) => `${score.home}–${score.away}`;
 

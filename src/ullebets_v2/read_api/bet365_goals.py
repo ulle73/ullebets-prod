@@ -1,4 +1,4 @@
-"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py, corner_lines_model.py, adaptive_corners_model.py, fresh_goals_model.py, fresh_corners_model.py and team_corners_model.py. Never added to the bets of 218."""
+"""Paper bets on goals, on Asian corners and on every corner line at bet365 with Pinnacle as the judge. The rules are in ev_model/goals_model.py, asian_corners_model.py, corner_lines_model.py, adaptive_corners_model.py, fresh_goals_model.py, fresh_corners_model.py, team_corners_model.py and corner_halves_model.py. Never added to the bets of 218."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -8,7 +8,7 @@ from typing import Any
 from ullebets_v2.ev_model import adaptive_corners_model, fresh_goals_model
 from ullebets_v2.ev_model.goals_model import NEEDED
 from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, _utc
-from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS
+from ullebets_v2.storage.collections import ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_HALF_RESULTS, CORNER_HALF_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
 MARKETS = {"total": ("all",), "team": ("home", "away"), "handicap": ("handicap",), "result": ("result",)}
@@ -26,11 +26,14 @@ def _row(tip: dict, result: dict | None, now: datetime) -> dict:
         row.update(stake=stake, pinnacleOdds=1 / bet["pinnacle_chance"], flat=row["profit"], profit=None if row["profit"] is None else stake * row["profit"])
     if corners := bet.get("corners"):
         row["corners"] = corners
+    if half := bet.get("half"):
+        row["half"] = half
     return {**row, "status": "returned" if result and result["won"] is None else row["status"], "book": bet["book"], "against": bet["against"], "fairOdds": bet["fair_odds"], "otherOdds": bet["other_odds"],
             "score": (result or {}).get("score"), "worth": bet["odds"] * says["chance"] - 1 if says else None, "cornerLeague": tip.get("league_key") in CORNER_LEAGUES}
 
 
-def _read(database: Any, source: str, target: str, markets: dict, status: str | None, limit: int, now: datetime | None, summary=_summary) -> dict[str, Any]:
+def _read(database: Any, source: str, target: str, markets: dict, status: str | None, limit: int, now: datetime | None, summary=_summary, by: str = "scope") -> dict[str, Any]:
+    """markets: name -> what a bet has in by when it belongs there."""
     now = now or datetime.now(UTC)
     results = {r["_id"]: r for r in database[target].find({})}
     tips = list(database[source].find({}, {"options": 0}))
@@ -43,7 +46,7 @@ def _read(database: Any, source: str, target: str, markets: dict, status: str | 
     worth = [b["worth"] for b in bets if b["worth"] is not None]
     return {"generatedAt": _iso(now), "needed": NEEDED, "judged": len({t["match_key"] for t in tips}), "summary": summary(bets), "returned": sum(b["status"] == "returned" for b in bets),
             "worth": {"bets": len(worth), "average": sum(worth) / len(worth) if worth else None},
-            "markets": {name: summary([b for b in bets if b["scope"] in scopes]) for name, scopes in markets.items()}, "curve": _curve(settled),
+            "markets": {name: summary([b for b in bets if b[by] in scopes]) for name, scopes in markets.items()}, "curve": _curve(settled),
             "counts": {"pending": len(pending), "settled": len(settled)}, "bets": rows[:limit], "hasMore": len(rows) > limit}
 
 
@@ -73,6 +76,11 @@ def read_fresh_corners(database: Any, *, stat: str | None = None, status: str | 
 def read_team_corners(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
     """Up to three bets a match, as fresh corners. corners: how many Pinnacle, our own model of the teams and both together expect."""
     return _read(database, TEAM_CORNER_TIPS, TEAM_CORNER_RESULTS, LINE_MARKETS, status, limit, now)
+
+
+def read_corner_halves(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+    """Up to six bets a match, three in each half. corners: what is expected in the whole match, and in the half. No bet has last odds."""
+    return _read(database, CORNER_HALF_TIPS, CORNER_HALF_RESULTS, {"half": ("first",), "second": ("second",)}, status, limit, now, by="half")
 
 
 def _by_stake(bets: list[dict]) -> dict:

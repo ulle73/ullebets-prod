@@ -17,6 +17,7 @@ export const modelNames: Record<LeaderboardModel['model'], [string, string, stri
   freshGoals: ['Mål med färska odds', 'Över och under på mål, båda bolagen lästa samtidigt', 'visa=farska-mal'],
   freshCorners: ['Flera hörnspel', 'Upp till tre hörnspel per match hos bet365', 'visa=flera-hornspel'],
   teamCorners: ['Hörnor med lagform', 'Pinnacles hörnor vägda ihop med hur lagen spelar', 'visa=hornor-lagform'],
+  cornerHalves: ['Hörnor per halvlek', 'Som Hörnor med lagform, men på varje halvlek', 'visa=hornor-halvlek'],
   adaptive: ['Självjusterande', 'Hörnlinor med en domare som lär sig av varje match', 'visa=sjalvjusterande'],
   asianCorners: ['Asiatiska hörnor', 'bet365:s hörnor som Pinnacle värderar högre', 'visa=asiatiska'],
   tipsterA: ['Tipsterkopian A', 'Skott på bet365, minst 16,7 % värde', 'visa=tipsterkopian&prov=A'],

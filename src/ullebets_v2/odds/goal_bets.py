@@ -9,14 +9,14 @@ import zlib
 
 from pymongo.errors import BulkWriteError
 
-from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_lines_model, fresh_corners_model, fresh_goals_model, goals_model as gm, team_corners_model
+from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_halves_model, corner_lines_model, fresh_corners_model, fresh_goals_model, goals_model as gm, team_corners_model
 from ullebets_v2.ev_model.count_bet_rules import window
 from ullebets_v2.odds import corner_leagues, other_books
 from ullebets_v2.odds.book_comparison import utc
 from ullebets_v2.odds.other_books import BET365, LATE, LEAGUES, NOT_PLAYED, PINNACLE
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.collections import (
-    ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
+    ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_HALF_RESULTS, CORNER_HALF_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
     RAW_OTHER_BOOKS, TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
@@ -24,6 +24,7 @@ from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, LINES_ONLY
 
 GRADED = timedelta(hours=3), timedelta(days=45)  # after kickoff
 JUDGED_LAST = timedelta(hours=3), timedelta(hours=1)  # Pinnacle's last odds: at most this long before kickoff, and at least this long after the bet
+PERIODS = {"first": "1ST", "second": "2ND"}
 MATCH = ("league_key", "league_name", "home_team_key", "away_team_key", "home_team_name", "away_team_name")
 
 
@@ -44,8 +45,9 @@ ADAPTIVE = Kind(adaptive_corners_model, ADAPTIVE_CORNER_TIPS, ADAPTIVE_CORNER_RE
 FRESH = Kind(fresh_goals_model, FRESH_GOAL_TIPS, FRESH_GOAL_RESULTS, last=False)  # those answers are too old for goals, see fresh_goals_model.py
 FRESH_CORNERS = Kind(fresh_corners_model, FRESH_CORNER_TIPS, FRESH_CORNER_RESULTS)
 TEAM_CORNERS = Kind(team_corners_model, TEAM_CORNER_TIPS, TEAM_CORNER_RESULTS)
+CORNER_HALVES = Kind(corner_halves_model, CORNER_HALF_TIPS, CORNER_HALF_RESULTS, last=False)  # nobody we read near kickoff has those lines
 PLACED = {"goals": GOALS, "asian_corners": CORNERS, "corner_lines": LINES, "adaptive_corners": ADAPTIVE}  # by place, on the stored answers
-KINDS = {**PLACED, "fresh_goals": FRESH, "fresh_corners": FRESH_CORNERS, "team_corners": TEAM_CORNERS}  # graded here. fresh_goals.py places the last three
+KINDS = {**PLACED, "fresh_goals": FRESH, "fresh_corners": FRESH_CORNERS, "team_corners": TEAM_CORNERS, "corner_halves": CORNER_HALVES}  # graded here. fresh_goals.py places the last four
 
 
 def payload(row: dict):
@@ -139,15 +141,20 @@ def place(db, now: datetime, *, write: bool, kind: Kind = GOALS, clock=lambda: d
 
 
 def _score(db, tips: list[dict], kind: Kind) -> dict:
-    """match_key, and whether it is the first half only -> what the home team and the away team got. Missing until it is known."""
+    """match_key and period -> what the home team and the away team got. Missing until it is known. The second half (2ND) is there only when both halves are known and add up."""
     where = {"match_key": {"$in": [t["match_key"] for t in tips]}}
     if kind.rules.STAT != gm.STAT:
         counts: dict = {}
         for name in (CORNER_COUNTS, MATCH_STATS_CANONICAL):
-            for r in db[name].find({**where, "stat_key": kind.rules.STAT, "period": {"$in": ["ALL", "1ST"]}}):
-                counts.setdefault((r["match_key"], r["period"] == "1ST"), {})[r["scope"]] = r["actual_value"]
-        return {key: (int(c["home"]), int(c["away"])) for key, c in counts.items() if None not in (c.get("home"), c.get("away")) and c["home"] + c["away"] == c.get("all")}
-    return {(r["match_key"], False): (int(r["home_score"]), int(r["away_score"])) for name in (CORNER_MATCHES, MATCH_RESULTS_CANONICAL) for r in db[name].find(where)
+            for r in db[name].find({**where, "stat_key": kind.rules.STAT, "period": {"$in": ["ALL", "1ST", "2ND"]}}):
+                counts.setdefault((r["match_key"], r["period"]), {})[r["scope"]] = r["actual_value"]
+        known = {key: (int(c["home"]), int(c["away"])) for key, c in counts.items() if None not in (c.get("home"), c.get("away")) and c["home"] + c["away"] == c.get("all")}
+        for match in {match for match, _ in known}:
+            whole, first, second = known.get((match, "ALL")), known.get((match, "1ST")), known.pop((match, "2ND"), None)
+            if whole and first and min(left := (whole[0] - first[0], whole[1] - first[1])) >= 0 and second in (None, left):
+                known[match, "2ND"] = left
+        return known
+    return {(r["match_key"], "ALL"): (int(r["home_score"]), int(r["away_score"])) for name in (CORNER_MATCHES, MATCH_RESULTS_CANONICAL) for r in db[name].find(where)
             if result_is_finished(r) and None not in (r.get("home_score"), r.get("away_score"))}
 
 
@@ -173,7 +180,9 @@ def settle(db, now: datetime, *, dry_run: bool, kind: Kind = GOALS) -> dict:
     scores, rows, read = _score(db, waiting, kind) if waiting else {}, [], {}
     for tip in waiting:
         bet, start = tip["bet"], utc(tip["match_start_time"])
-        if (part := (tip["match_key"], bet["scope"] == "half")) not in scores:
+        half = "1ST" if bet["scope"] == "half" else PERIODS.get(bet.get("half"), "ALL")
+        part = tip["match_key"], half
+        if part not in scores or bet.get("half") and (tip["match_key"], "2ND") not in scores:
             continue
         home, away = scores[part]
         if start not in read:

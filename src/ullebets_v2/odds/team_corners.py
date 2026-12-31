@@ -1,4 +1,4 @@
-"""What ev_model/team_corners_model.py needs besides the odds of odds/fresh_goals.py: how the teams have played this season, and which team is which.
+"""What ev_model/team_corners_model.py and corner_halves_model.py need besides the odds of odds/fresh_goals.py: how the teams have played this season, and which team is which.
 
   results  the season's files for eighteen leagues at football-data.co.uk, asked for when a reading is made, at most a few times a day. All of them each time, since
            the leagues share a part of their level. Kept raw when something in them is new. When a file cannot be read the newest stored one is used, for STALE at most
@@ -64,8 +64,8 @@ def around(db, league: str, now: datetime) -> list[dict]:
             for m in db[name].find(when) if m.get("status_type") not in NOT_PLAYED]
 
 
-def comparison(db, form: dict, now: datetime) -> Callable:
-    """How odds/fresh_goals.py compares one match: (match, bookmaker -> its row, bookmaker -> lines, when bet365 and Pinnacle were read) -> every price as a bet."""
+def comparison(db, form: dict, now: datetime, rules=rules) -> Callable:
+    """How odds/fresh_goals.py compares one match: (match, bookmaker -> its row, bookmaker -> lines, when bet365 and Pinnacle were read) -> every price as a bet. rules: one of the two models."""
     names, played = team_form.frozen()["names"], {}
 
     def compare(match: dict, teams: list, result: dict, totals: dict, ours: dict, sharp: dict, ours_at: datetime, sharp_at: datetime) -> list[dict]:

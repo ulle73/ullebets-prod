@@ -1,5 +1,5 @@
 """Reads bet365 and Pinnacle from OddsPapi's own address for the coming matches of five leagues at a time, and places the bets of ev_model/fresh_goals_model.py,
-fresh_corners_model.py and team_corners_model.py.
+fresh_corners_model.py, team_corners_model.py and corner_halves_model.py.
 
 One call holds one bookmaker and at most TOGETHER leagues, so a reading is two calls. The free plan has 250. Written on 30 December 2026:
   which    the leagues with most matches SOON before kickoff that have not been read for AGAIN, and only when they have ENOUGH such matches together. Chosen for the
@@ -8,8 +8,8 @@ One call holds one bookmaker and at most TOGETHER leagues, so a reading is two c
   calls    /account says how many are spent and costs none. What is left is spread over the days until the plan's next month, at most BURST times an even share in
            a day since matches come at weekends. Whether the plan really is renewed each month is not known: if not, the reading stops with KEPT calls left
   stored   the goals, the corner lines and, since 31 December, 1X2, the corner handicap and the teams' numbers, not the rest of the answer, which is 14 MB. The corners
-           never decide what is read
-  teams    team_corners_model.py also needs the season's results, see odds/team_corners.py. It comes last, and what goes wrong there stops nothing else
+           never decide what is read. The corner lines of each half came later the same day
+  teams    team_corners_model.py and corner_halves_model.py also need the season's results, see odds/team_corners.py. They come last, and what goes wrong there stops nothing else
 The key goes in the address, so an address is never stored or shown.
 """
 from __future__ import annotations
@@ -43,7 +43,10 @@ WAITS = (5, 15, 30)  # seconds before the second bookmaker, and after each refus
 MATCH = ("league_key", "league_name", "home_team_key", "away_team_key", "home_team_name", "away_team_name")
 # The number of an over, and the one after it is the under of the same line.
 OVERS = {"106": ("goals", "all", .5), "108": ("goals", "all", 1.5), **{str(1010 + 2 * n): ("goals", "all", 2.5 + n) for n in range(7)},
-         **{str(first + 2 * n): ("cornerKicks", scope, low + n / 2) for first, scope, low, many in ((10767, "all", .5, 39), (101412, "home", .5, 30), (101472, "away", .5, 30), (10845, "gap", -8., 33)) for n in range(many)}}
+         **{str(first + 2 * n): ("cornerKicks", scope, low + n / 2) for first, scope, low, many in ((10767, "all", .5, 39), (101412, "home", .5, 30), (101472, "away", .5, 30), (10845, "gap", -8., 33),
+                                                                                                  (101535, "first_all", .5, 30), (101637, "first_home", .5, 20), (101677, "first_away", .5, 20),
+                                                                                                  (101720, "second_all", .5, 30), (101822, "second_home", .5, 20), (101862, "second_away", .5, 20)) for n in range(many)}}
+BY_FORM = {goal_bets.TEAM_CORNERS: "team corners", goal_bets.CORNER_HALVES: "corner halves"}  # how the teams have played counts there
 RESULT = "101"  # 1X2: home, draw and away are three numbers in a row. In the corner handicap, gap, over is the home side
 
 
@@ -164,8 +167,13 @@ def read(db, key: str, leagues: list[str], *, transport, clock, sleep=time.sleep
     return stored, found, None
 
 
+def _part(bet: dict) -> str:
+    """What a match can have one bet on: the match or a team, for corner_halves_model.py in one half."""
+    return f"{bet['half']}_{bet['scope']}" if bet.get("half") else bet["scope"]
+
+
 def place(db, matches: dict, found: dict, now: datetime, kind: goal_bets.Kind = goal_bets.FRESH, compare: Callable | None = None) -> list[dict]:
-    """The first bet on each part of each match, and once that a match was compared without one. The goals have one part. compare: for team_corners_model.py, which looks at more than the two prices."""
+    """The first bet on each part of each match, and once that a match was compared without one. The goals have one part. compare: for the models that look at more than the two prices."""
     rules, pairs, done = kind.rules, paired({book: rows for book, (_, rows) in found.items()}, matches), {}
     if pairs:
         for r in db[kind.tips].find({"match_key": {"$in": sorted(pairs)}}, {"_id": 1, "match_key": 1}):
@@ -179,12 +187,12 @@ def place(db, matches: dict, found: dict, now: datetime, kind: goal_bets.Kind = 
             sharp = books[gm.JUDGE]
             result = {side: p["odds"] for side, p in lines(sharp, "result", ("all",)).get(("all", 0.), {}).items()}
             totals = [(line, *(two.get(side, {}).get("odds") for side in gm.SIDES["all"])) for (_, line), two in lines(sharp, gm.STAT, ("all",)).items()]
-            options = compare(m, sharp.get("teams") or [], result, totals, lines(books[gm.BOOK], rules.STAT, rules.PARTS), lines(sharp, rules.STAT, (*rules.PARTS, "gap")), at, found[gm.JUDGE][0])
+            options = compare(m, sharp.get("teams") or [], result, totals, lines(books[gm.BOOK], rules.STAT, rules.PARTS), lines(sharp, rules.STAT, rules.SHARP), at, found[gm.JUDGE][0])
         else:
             options = rules.compared(*(lines(books[book], rules.STAT, rules.PARTS) for book in (gm.BOOK, gm.JUDGE)), at, found[gm.JUDGE][0])
         if not options:
             continue
-        parts = {part: [o for o in gm.options(options) if o["scope"] == part] for part in rules.PARTS}
+        parts = {part: [o for o in gm.options(options) if _part(o) == part] for part in rules.PARTS}
         bets = {name if len(rules.PARTS) == 1 else f"{name}:{part}": chosen for part, chosen in parts.items() if chosen}
         if not bets and key not in done:
             bets = {f"{name}:seen": []}
@@ -204,13 +212,12 @@ def _insert(db, table: str, rows: list[dict]) -> None:
                 raise
 
 
-def _by_form(db, matches: dict, found: dict, now: datetime, write: bool, get) -> list[dict]:
-    """The bets of team_corners_model.py. The result files are read only when a match in the answers can have one."""
+def _form(db, matches: dict, now: datetime, write: bool, get) -> dict | None:
+    """How the teams have played. The result files are read only when a match in the answers can have a bet."""
     rules = goal_bets.TEAM_CORNERS.rules
     if not any(m["league_key"] in team_corners.FILES and rules.FIRST <= m["start_time"] < rules.LAST for m in matches.values()):
-        return []
-    form = team_corners.form_of(team_corners.read_files(db, now, store=write, get=get))
-    return place(db, matches, found, now, goal_bets.TEAM_CORNERS, team_corners.comparison(db, form, now))
+        return None
+    return team_corners.form_of(team_corners.read_files(db, now, store=write, get=get))
 
 
 def run(db, key: str | None, now: datetime, *, write: bool, transport=fetch, clock=lambda: datetime.now(UTC), sleep=time.sleep, get=team_corners.download) -> tuple[dict, list[dict]]:
@@ -221,7 +228,7 @@ def run(db, key: str | None, now: datetime, *, write: bool, transport=fetch, clo
         last |= {k: utc(r["fetched_at"]) for k in r.get("matches") or []}
     matches = linked(db, now)
     leagues = due(matches, last, now)
-    report = dict(matches=len(matches), leagues=leagues, calls=0, left_today=None, compared=0, bets=0, corner_matches=0, corner_bets=0, team_matches=0, team_bets=0, problem=None)
+    report = dict(matches=len(matches), leagues=leagues, calls=0, left_today=None, compared=0, bets=0, corner_matches=0, corner_bets=0, team_matches=0, team_bets=0, half_matches=0, half_bets=0, problem=None)
     if not leagues:
         return report, []
     if not key:
@@ -238,15 +245,18 @@ def run(db, key: str | None, now: datetime, *, write: bool, transport=fetch, clo
     report |= dict(calls=len(stored), problem=problem)
     if write:
         db[RAW_OTHER_BOOKS].insert_many([{**r, "matches": asked} for r in stored])
-    placed, out = clock(), []
-    for kind, matches_compared, bets in ((goal_bets.FRESH, "compared", "bets"), (goal_bets.FRESH_CORNERS, "corner_matches", "corner_bets"), (goal_bets.TEAM_CORNERS, "team_matches", "team_bets")):  # goals are stored before the corners are looked at
+    placed, out, form = clock(), [], None
+    for kind, matches_compared, bets in ((goal_bets.FRESH, "compared", "bets"), (goal_bets.FRESH_CORNERS, "corner_matches", "corner_bets"), (goal_bets.TEAM_CORNERS, "team_matches", "team_bets"),
+                                         (goal_bets.CORNER_HALVES, "half_matches", "half_bets")):  # each is stored before the next is looked at
         if not found:
             break
-        if kind is goal_bets.TEAM_CORNERS:
+        if kind in BY_FORM:
             try:
-                rows = _by_form(db, {k: m for k, m in matches.items() if m["league_key"] in leagues}, found, placed, write, get)
+                there = {k: m for k, m in matches.items() if m["league_key"] in leagues}
+                form = form or _form(db, there, placed, write, get)
+                rows = place(db, there, found, placed, kind, team_corners.comparison(db, form, placed, kind.rules)) if form else []
             except Exception as error:  # noqa: BLE001  the others are stored already, and the job says what failed
-                report["problem"] = f"team corners: {type(error).__name__}"
+                report["problem"] = f"{BY_FORM[kind]}: {type(error).__name__}"
                 break
         else:
             rows = place(db, matches, found, placed, kind)
