@@ -19,6 +19,7 @@ from ullebets_v2.matchups.service import build_matchups_score_docs, select_lates
 from ullebets_v2.matchup_evaluation.metrics import build_matchup_evaluation_summary
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.odds.market_evidence import excluded_market
+from ullebets_v2.read_api.backtest import read_backtest
 from ullebets_v2.read_api.bet_builder import line_values
 from ullebets_v2.storage.collections import (
     AUDIT_REPORTS,
@@ -865,7 +866,12 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
     market_rows = [row for row in read["offers"]
                    if (row.get("offer_key"), row.get("raw_payload_hash")) not in excluded_offers]
     market_rows = _current_offers(market_rows)
-    values = line_values(database, fixture, market_rows, now, _as_utc(fixture.get("start_time")))
+    kickoff = _as_utc(fixture.get("start_time"))
+    priced = _together(
+        values=lambda: line_values(database, fixture, market_rows, now, kickoff),
+        backtest=lambda: read_backtest(database, match_key, market_rows, now, kickoff),
+    )
+    values = priced["values"]
 
     by_side = {row["match_type"]: row for row in profiles}
     home_profile = by_side.get("home")
@@ -924,6 +930,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
         "result": _result_summary(result),
         "actualStats": [_actual_stat_summary(row) for row in actual_rows],
         "marketOffers": [{**_market_offer_summary(row), **values.get(row.get("offer_key"), {})} for row in market_rows],
+        "backtest": priced["backtest"],
         "teamProfiles": profile_summaries,
         "forwardSelections": forward_selections,
         "forwardResults": [

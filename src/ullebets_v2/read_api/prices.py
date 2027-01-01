@@ -13,6 +13,8 @@ from ullebets_v2.read_api.other_books import read_other_books
 from ullebets_v2.storage.collections import FIXTURES_CANONICAL, MARKET_OFFERS, MARKET_SNAPSHOTS, RAW_ODDS_KAMBI, TEAMPROFILES
 
 SIDES = ("over", "under")
+# bet365 has lines on these also where Unibet has none.
+ALWAYS = ("cornerKicks", "shotsOnGoal", "totalShots", "yellowCards")
 NOT_LINES = [*GOAL_LABELS, *CORNER_LABELS]
 # Only what the mapper and the goal and corner bets read. A whole payload is close to a megabyte.
 OFFER = {
@@ -116,6 +118,6 @@ def read_prices(database: Any, match_key: str, *, now: datetime | None = None) -
             # The address opens the match with the line in the bet slip, without a stake. Nothing is placed.
             links = {key: {side: f"{event}?coupon=single%7C{outcome}%7C%7Cappend%7C" for side, outcome in sides.items()}
                      for key, sides in _outcomes(lined, fixture, stored).items()}
-    stats = sorted({key.split("|")[1] for key in history})
+    stats = sorted({*ALWAYS, *(key.split("|")[1] for key in history)})
     return {"matchKey": match_key, "eventUrl": event, "goalBets": goals, "cornerBets": corners, "otherLines": read_other_books(database, match_key, kickoff)["lines"], "earlier": _earlier(database, fixture, stats, now, kickoff),
             "lines": {key: {"history": history.get(key, []), "links": links.get(key, {})} for key in sorted({*history, *links})}}

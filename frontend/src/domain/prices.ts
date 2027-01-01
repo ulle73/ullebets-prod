@@ -36,25 +36,27 @@ export function moves(history: PricePoint[] | undefined, side: PriceSide): Move[
 export const betOfferKey = (bet: { matchKey: string; stat: string; scope: string; line: number }) =>
   `${bet.matchKey}|${bet.stat}|${bet.scope === 'all' ? 'total' : bet.scope}|ALL|${bet.line}`;
 
-export interface Earlier { id: string; date: string; at: number; team: 'home' | 'away'; venue: 'home' | 'away'; opponent: string | null; value: number; }
+export interface Earlier { id: string; at: number; team: 'home' | 'away'; opponent: string | null; value: number; }
+/** whose: the team's own count, what it lets its opponents have, or both together. */
+export interface EarlierGroup { team: 'home' | 'away'; whose: 'own' | 'against' | 'both'; rows: Earlier[]; }
 
-/** The count in every earlier match that says something about the line, newest first. For the match total both teams' matches count, each match once. */
-export function earlierCounts(earlier: MatchPrices['earlier'] | undefined, statKey: string, period: string, scope: string): Earlier[] {
+/** The earlier matches that are like this one: the home team at home and the away team away, newest first and at most limit of each.
+ *  One team: its own count there, and what the opponent lets its opponents have there. Both teams: the count of both together. */
+export function earlierGroups(earlier: MatchPrices['earlier'] | undefined, statKey: string, period: string, scope: string, limit = Infinity): EarlierGroup[] {
   if (!earlier) return [];
-  const teams = scope === 'home' || scope === 'away' ? [scope] as const : ['home', 'away'] as const;
   const seen = new Set<string>();
-  const rows: Earlier[] = [];
-  for (const team of teams) {
-    for (const match of earlier[team]) {
-      const counts = match.counts[statKey]?.[period];
-      if (!counts || seen.has(match.id)) continue;
-      const [own, other] = counts;
-      if (teams.length > 1 && other === null) continue;
-      seen.add(match.id);
-      rows.push({ id: match.id, date: match.date, at: match.at, team, venue: match.venue, opponent: match.opponent, value: teams.length > 1 ? own + (other ?? 0) : own });
-    }
-  }
-  return rows.sort((a, b) => b.at - a.at);
+  return (scope === 'away' ? ['away', 'home'] as const : ['home', 'away'] as const).flatMap((team): EarlierGroup[] => {
+    const whose = scope !== 'home' && scope !== 'away' ? 'both' : scope === team ? 'own' : 'against';
+    const rows = earlier[team].filter((match) => match.venue === team && !seen.has(match.id)).sort((a, b) => b.at - a.at).flatMap((match): Earlier[] => {
+      const [own, other] = match.counts[statKey]?.[period] ?? [null, null];
+      const value = whose === 'own' ? own : whose === 'against' ? other : own === null || other === null ? null : own + other;
+      return value === null ? [] : [{ id: match.id, at: match.at, team, opponent: match.opponent, value }];
+    }).slice(0, limit);
+    // When the two have met here before, that match counts once.
+    for (const row of rows) seen.add(row.id);
+    return rows.length ? [{ team, whose, rows }] : [];
+  });
 }
 
-export const wentOver = (rows: { value: number }[], line: number) => rows.filter((row) => row.value > line).length;
+/** How many of the matches the side would have won. */
+export const hitsOf = (rows: { value: number }[], line: number, side: PriceSide) => rows.filter((row) => (side === 'over' ? row.value > line : row.value < line)).length;

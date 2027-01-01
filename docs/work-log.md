@@ -19,6 +19,30 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - The Backtest tab looks like bet365's bet builder, with both bookmakers and value beside the odds
+
+Status: `VERIFIED` by tests, on the real database without writing, and in the browser at 1280 and 375 pixels. `UNPROVEN` in the job until the first run with it is read. Published with the owner's yes 2027-01-01. Value shown is what a model says, not a proven gain.
+
+- Objective: the owner asked for bet365's shot lines in the Backtest, for the look of bet365's bet builder with the value beside the odds, for hits on hover as in the old app, for the best model on each statistic, and for bet365 and Unibet beside each other in the same column.
+- Page: one box for each statistic with team and period to choose, lines nearest even odds first, over and under, bet365 and Unibet beside each other, and a frame around the higher odds. Hover, or a tap on a phone, shows how often that line happened in the chosen team and period, and every match behind it. One team counts its own matches at the same venue and what the opponent lets its opponents have there. Both teams count the home team at home and the away team away. All, the last ten or the last five matches.
+- Models: shots `shots_blend_v1` in its six leagues and 218 elsewhere, shots on target 218, corners `corners_blend_v1`, corners by half `corner_halves_v1`, shots and shots on target by half the new `shot_halves_v1` (test 412). Cards, offsides and fouls have no value, since no model has beaten the odds there. The same chance is used for both bookmakers.
+- The list of best bets keeps each model's own rule: odds 1.50 to 4.00, at least 2 percent for the form models, and only over at Unibet for 218. Shots by half are not in the list, since they are not tried against odds. The choice of model is gone from the tab.
+- New: `odds/backtest_lines.py` and `scripts/forward_v2/build_backtest_lines.py`, the last step of `collect-other-books.yml`. It puts together answers already stored into one small document a match in the new collection `backtest_lines`, which can be built again at any time. No new call to a bookmaker. The result files of football-data.co.uk are read again after 10 hours. A started match is never rewritten.
+- New: `ev_model/backtest_models.py`, `ev_model/shot_halves_model.py`, `read_api/backtest.py`. The detail answer of a match has the new key `backtest`, about 24 kB. Locked models, rules and bets are untouched.
+- Real database, nothing written: 56 coming matches, 55 with bet365's lines, 55 with Pinnacle's corners, 50 with form, 10 seconds. At first none had bet365's halves, since no answer of Bet365Data was stored yet. After the run of 00:45 UTC below, 16 matches have them, with 84 to 96 lines on shots and 50 to 61 on shots on target each, all 12 parts by half in every one.
+- Tests: 1,596 backend tests and 350 page tests pass, and types, lint and build. First runs failed on faults in three new tests, and on the missing row for the collection in the index plan.
+- Insight: 218's locked rule for bet365 keeps about 95 percent of its own number (half of the gap, then the learned .45 of it again). So its value grows when bet365 moves away from it. Leeds - Everton, under 7.5 shots on target: odds 2.50 to 2.75 overnight, our number still 8.2, value 5.1 to 15.6 percent. The rule is not changed. The box says that the model is not proven at bet365 and hardly follows the odds.
+- Limits: we count yellow cards only, the bookmakers count red too, and the page says so. In each of shots by half the outcome has been 1 to 2 percent above what is expected, so under looks slightly too good there.
+- Next justified test: that the first job after publishing ends in green with `build_backtest_lines`, no `problem` and `with_halves` above zero.
+
+### 2027-01-01 - The first job with Bet365Data and the weather fix ended in green
+
+Status: `VERIFIED` by run 53064253758 of `collect-other-books.yml` on `565092c`, 00:45 UTC. The four runs before it, on `8e0f03e`, had ended in red.
+
+- `bet365_builder`: 16 early readings due, 16 read, none without shots, none unreadable, 16 calls, 380 left for the day, no problem. No late reading was due yet.
+- The step with the weather model no longer stops the job. `read_fresh_goals` had no match within its hours, so `shot_matches` and `half_matches` are still zero: `UNPROVEN`.
+- Next justified test: the first run with 2027 matches within 10 hours, for `shot_matches`, `half_matches` and the late readings, and throw-ins, goal kicks and free kicks in the late reading of Leeds - Everton.
+
 ### 2027-01-01 - One stadium in the wrong place stopped the weather model
 
 Status: `FAILED` in the live job from 2026-12-31 18:06 UTC. The fix is `VERIFIED` by tests and on the real matches without writing. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job until the first run with it is read.

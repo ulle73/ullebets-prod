@@ -1,50 +1,36 @@
 import { useState, type ReactNode } from 'react';
-import { Choice as Buttons } from '../../components/Choice';
-import { OddsMoves } from '../../components/OddsMoves';
+import { Choice } from '../../components/Choice';
+import { modelNames } from '../../components/model-names';
 import { Peek } from '../../components/Peek';
 import { StateNotice } from '../../components/StateNotice';
 import { useMatchPrices } from '../../data/queries';
-import { count, groupBy, modelOptions, percent, when, type CountModel } from '../../domain/count-bets';
-import { formatOdds } from '../../domain/formatters';
-import { earlierCounts, wentOver, type PriceSide } from '../../domain/prices';
-import type { MarketOffer, MatchDetailResponse } from '../../domain/types';
+import { bestBets, BOOKS, chanceOf, nearest, offered, payingMost, SIDES, type BacktestPart, type Book, type Offered } from '../../domain/backtest';
+import { count, groupBy, odds, percent, when } from '../../domain/count-bets';
+import { earlierGroups, moves, type PriceSide } from '../../domain/prices';
+import type { MatchDetailResponse } from '../../domain/types';
 import { HitHistory } from './HitHistory';
 
-type Choice = { offer: MarketOffer; side: PriceSide };
-
-const NAMES: Record<string, string> = {
-  cornerKicks: 'Hörnor', totalShots: 'Skott', totalShotsOnGoal: 'Skott', shotsOnGoal: 'Skott på mål', yellowCards: 'Kort', offsides: 'Offside', fouls: 'Frisparkar',
-};
+const STATS: Record<string, string> = { totalShots: 'Skott', shotsOnGoal: 'Skott på mål', cornerKicks: 'Hörnor', yellowCards: 'Kort', offsides: 'Offside', fouls: 'Frisparkar' };
 const PERIODS: Record<string, string> = { ALL: 'Hela matchen', '1ST': 'Första halvlek', '2ND': 'Andra halvlek' };
-// Same order as the odds sites: home team, the whole match, away team.
-const SCOPES = ['home', 'total', 'all', 'away'];
-const SHOWN = 10;
+const SCOPES = ['total', 'home', 'away'];
+const SHOWN = 6;
+const BEST = 5;
+type Latest = 'all' | '10' | '5';
 
-const place = (list: string[], value: string | null) => (value !== null && list.includes(value) ? list.indexOf(value) : list.length);
-const oddsOf = ({ offer, side }: Choice) => (side === 'over' ? offer.overOdds : offer.underOdds);
-/** The offer as the chosen model prices it. Lines 218 has no forecast for keep the old formula, which is marked as such. */
-const pricedBy = (offer: MarketOffer, model: CountModel): MarketOffer => {
-  if (model === 'count_model_v1') return offer;
-  if (offer.average) return { ...offer, ...offer.average, valueModel: 'count' };
-  if (offer.valueModel !== 'count') return offer;
-  const rest = { ...offer };
-  delete rest.valueModel;
-  return { ...rest, expected: null, overProbability: null, underProbability: null, overEv: null, underEv: null };
+/** The name of the model that counted, and what there is to know before its value is trusted. */
+const MODELS: Record<string, { name: string; note?: (part: BacktestPart) => string | null }> = {
+  shots_blend_v1: { name: modelNames.teamShots[0] },
+  corners_blend_v1: { name: modelNames.teamCorners[0] },
+  average_218: { name: modelNames.average_218[0], note: (part) => (part.statKey === 'cornerKicks' ? 'Vår hörnmodell saknar odds från Pinnacle här. Modell 218 räknar i stället, och den spelar inte hörnor.'
+    : part.lines.some((line) => line.bet365) ? 'Modellen är inte bevisad mot bet365 och följer knappt med när oddsen ändras. Lita mindre på höga EV här.' : null) },
+  corner_halves_v1: { name: modelNames.cornerHalves[0] },
+  shot_halves_v1: { name: 'Skott per halvlek', note: () => 'Modellen gissar antalet i halvleken bra, men den är inte testad mot bolagens odds än. Lita mindre på EV här.' },
 };
-/** 218 was tested with this rule only: over on shots, odds from 1.5 to 4. */
-const playable = ({ offer, side }: Choice, model: CountModel) => model === 'count_model_v1'
-  || (side === 'over' && offer.period === 'ALL' && (offer.statKey === 'totalShots' || offer.statKey === 'shotsOnGoal') && offer.overOdds !== null && offer.overOdds >= 1.5 && offer.overOdds <= 4);
 
-/** The old formula sometimes only turns Unibet's odds around: the value is then nothing but rounding, and no view of ours. */
-const echoes = (offer: MarketOffer) => offer.valueModel === 'formula' && [offer.overEv, offer.underEv].every((ev) => Math.abs(ev ?? 0) < 1e-9);
-const evOf = ({ offer, side }: Choice) => (echoes(offer) ? null : (side === 'over' ? offer.overEv : offer.underEv) ?? null);
-const chanceOf = ({ offer, side }: Choice) => (echoes(offer) ? null : (side === 'over' ? offer.overProbability : offer.underProbability) ?? null);
-const keyOf = ({ offer, side }: Choice) => `${offer.offerKey}:${side}`;
-const lineOf = (offer: MarketOffer) => offer.line?.toLocaleString('sv-SE') ?? '—';
-const nameOf = (stat: string | null) => NAMES[stat ?? ''] ?? stat ?? 'Okänt';
+const place = (list: string[], value: string) => (list.includes(value) ? list.indexOf(value) : list.length);
+const lineOf = (line: number) => line.toLocaleString('sv-SE');
+const nameOf = (statKey: string) => STATS[statKey] ?? statKey;
 const tone = (ev: number | null) => (ev === null ? '' : ev > 0 ? ' is-plus' : ' is-minus');
-
-const scopeOf = (offer: MarketOffer) => (offer.scope === 'all' ? 'total' : offer.scope ?? '');
 
 /** Reads as plain text with an arrow. Stays plain text when there is nothing to choose between. */
 function Picker({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
@@ -57,92 +43,59 @@ function Picker({ label, value, options, onChange }: { label: string; value: str
 }
 
 export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResponse; homeName: string; awayName: string }) {
-  const [chosen, setModel] = useState<CountModel | null>(null);
-  const counted = data.marketOffers.filter((offer) => offer.valueModel === 'count');
-  // 218 is the standard. Matches it has never priced open on today's model, so their values stay visible.
-  const missing = counted.length > 0 && !counted.some((offer) => offer.average);
-  const model = chosen ?? (missing ? 'count_model_v1' : 'average_218');
-  const onlyToday = new Set(model === 'average_218' ? counted.filter((offer) => !offer.average).map((offer) => offer.offerKey) : []);
-  const [showAll, setShowAll] = useState(false);
+  const [latest, setLatest] = useState<Latest>('all');
   const [picks, setPicks] = useState<Record<string, { scope: string; period: string }>>({});
-  const matchKey = data.match.matchKey;
-  const prices = useMatchPrices(matchKey).data;
+  const [wide, setWide] = useState<string[]>([]);
   const [started] = useState(() => Date.parse(data.match.startTime ?? '') <= Date.now());
+  const prices = useMatchPrices(data.match.matchKey).data;
   const touch = window.matchMedia?.('(hover: none)').matches ?? false;
-  const offers = data.marketOffers.map((offer) => pricedBy(offer, model)).sort((a, b) => place(Object.keys(NAMES), a.statKey) - place(Object.keys(NAMES), b.statKey)
-    || place(Object.keys(PERIODS), a.period) - place(Object.keys(PERIODS), b.period) || place(SCOPES, a.scope) - place(SCOPES, b.scope) || (a.line ?? 0) - (b.line ?? 0));
-  if (!offers.length) return <section className="analytics-panel analytics-panel--padded"><StateNotice state="empty" title="Inga odds än" detail="Unibet har inte släppt odds på den här matchen, eller så har vi inte hämtat dem än." /></section>;
+  const parts = [...data.backtest?.parts ?? []].sort((a, b) => place(Object.keys(STATS), a.statKey) - place(Object.keys(STATS), b.statKey)
+    || place(Object.keys(PERIODS), a.period) - place(Object.keys(PERIODS), b.period) || place(SCOPES, a.scope) - place(SCOPES, b.scope));
+  if (!parts.length) return <section className="analytics-panel analytics-panel--padded"><StateNotice state="empty" title="Inga odds än" detail="Varken bet365 eller Unibet har släppt odds på den här matchen, eller så har vi inte hämtat dem än." /></section>;
 
-  const target = (scope: string | null) => (scope === 'home' ? homeName : scope === 'away' ? awayName : 'Båda lagen');
-  const title = ({ offer, side }: Choice) => `${side === 'over' ? 'Över' : 'Under'} ${lineOf(offer)} ${nameOf(offer.statKey).toLowerCase()}`;
-  const plus = offers.filter((offer) => offer.valueModel === 'count')
-    .flatMap((offer): Choice[] => [{ offer, side: 'over' }, { offer, side: 'under' }])
-    .filter((row) => (evOf(row) ?? 0) > 0 && playable(row, model)).sort((a, b) => (evOf(b) ?? 0) - (evOf(a) ?? 0));
-  const updated = offers.map((offer) => offer.updatedAt ?? '').sort().at(-1);
-
-  // The exact line at Unibet, or the match when that line has no address of its own.
-  const unibet = ({ offer, side }: Choice) => (started ? null : prices?.lines[offer.offerKey ?? '']?.links[side] ?? (offer.eventId ? `https://www.unibet.se/betting/sports/event/${offer.eventId}` : null));
-  const earlier = (offer: MarketOffer) => earlierCounts(prices?.earlier, offer.statKey ?? '', offer.period ?? '', scopeOf(offer));
   const names = { home: homeName, away: awayName };
+  const target = (scope: string) => (scope === 'home' ? homeName : scope === 'away' ? awayName : 'Båda lagen');
+  const title = ({ part, line, side }: Offered) => `${SIDES[side]} ${lineOf(line.line)} ${nameOf(part.statKey).toLowerCase()}`;
+  const where = (part: BacktestPart) => `${target(part.scope)}${part.period === 'ALL' ? '' : `, ${(PERIODS[part.period] ?? part.period).toLowerCase()}`}`;
+  const best = bestBets(parts);
+  const unibetAt = data.marketOffers.map((offer) => offer.updatedAt ?? '').sort().at(-1);
 
-  const facts = (row: Choice) => {
-    const chance = chanceOf(row);
-    const rows: [string, string | null][] = [
-      ['Vår EV', evOf(row) === null ? null : percent(evOf(row))],
+  // The exact line at Unibet, or the match when that line has no address of its own. bet365 has no such addresses.
+  const address = ({ line, side, book }: Offered) => (started || book !== 'unibet' ? null
+    : prices?.lines[line.unibet?.offerKey ?? '']?.links[side] ?? (line.unibet?.eventId ? `https://www.unibet.se/betting/sports/event/${line.unibet.eventId}` : null));
+
+  const panel = (bet: Offered) => {
+    const { part, line, side } = bet;
+    const chance = chanceOf(line, side);
+    const path = bet.book === 'unibet' ? moves(prices?.lines[line.unibet?.offerKey ?? '']?.history, side) : [];
+    const href = address(bet);
+    const facts: [string, string | null][] = [
+      [`EV hos ${BOOKS[bet.book]}`, bet.ev === null ? null : percent(bet.ev)],
       ['Vår chans', chance === null ? null : `${Math.round(chance * 100)} %`],
-      ['Odds utan EV', chance ? formatOdds(1 / chance) : null],
-      ['Vi väntar oss', typeof row.offer.expected === 'number' ? count(row.offer.expected) : null],
+      ['Odds utan EV', chance === null ? null : odds(1 / chance)],
+      ['Vi väntar oss', part.expected === null ? null : count(part.expected)],
+      ['Oddset har gått', path.length > 1 ? `${odds(path[0]!.odds)} → ${odds(path[path.length - 1]!.odds)}` : null],
     ];
     return (
       <>
-        <h3>{title(row)} · {target(row.offer.scope)}</h3>
-        <OddsMoves matchKey={matchKey} offerKey={row.offer.offerKey ?? ''} side={row.side} />
-        <dl className="peek__facts">{rows.map(([label, value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <h3>{title(bet)} · {where(part)}</h3>
+        {prices ? <HitHistory groups={earlierGroups(prices.earlier, part.statKey, part.period, part.scope, latest === 'all' ? Infinity : Number(latest))} line={line.line} side={side} names={names} /> : <p className="peek__note">Hämtar tidigare matcher…</p>}
+        {part.statKey === 'yellowCards' && <p className="peek__note">Här räknas bara gula kort. Bolagen räknar även röda.</p>}
+        <dl className="peek__facts">{facts.map(([label, value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        {touch && href && <a className="peek__link" href={href} target="_blank" rel="noopener noreferrer">Öppna hos Unibet</a>}
       </>
     );
   };
 
-  /** Click goes to Unibet, pointing at it shows how the odds have moved. */
-  const priceLink = (row: Choice, className: string, children: ReactNode, name?: string) => (
-    <Peek label={`Så har oddset rört sig: ${title(row)}`} content={facts(row)}>
-      {({ open, ...trigger }) => {
-        const href = unibet(row);
-        return href
-          ? <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={name && `${name}. Öppna hos Unibet`} {...trigger}>{children}</a>
-          : <button type="button" className={className} aria-label={name} {...trigger} onClick={(event) => open(event.currentTarget)}>{children}</button>;
-      }}
-    </Peek>
-  );
-
-  const cell = (offer: MarketOffer, side: PriceSide) => {
-    const row = { offer, side };
-    const price = oddsOf(row);
-    const ev = evOf(row);
-    if (price === null) return <td><span className="builder-cell builder-cell--none">—</span></td>;
+  /** Pointing at odds shows the earlier matches. So does a tap. A click with a mouse goes to the line at Unibet. */
+  const price = (bet: Offered, className: string, children: ReactNode) => {
+    const href = touch ? null : address(bet);
+    const label = `${title(bet)}, ${where(bet.part)}, ${BOOKS[bet.book]}, odds ${odds(bet.odds)}, ${bet.ev === null ? 'EV saknas' : `EV ${percent(bet.ev)}`}`;
     return (
-      <td>{priceLink(row, `builder-cell${offer.valueModel === 'count' ? tone(ev) : ' is-old'}`, <><strong>{formatOdds(price)}</strong><span>{ev === null ? 'EV saknas' : percent(ev)}</span></>,
-        `${title(row)}, ${target(offer.scope)}, odds ${formatOdds(price)}, ${ev === null ? 'EV saknas' : `EV ${percent(ev)}`}`)}</td>
-    );
-  };
-
-  /** How often the line has been beaten in both teams' earlier matches. */
-  const hits = (offer: MarketOffer) => {
-    const rows = earlier(offer);
-    const line = offer.line;
-    if (!rows.length || line === null) return <span className="builder-hits builder-hits--none">{prices ? '—' : '…'}</span>;
-    const over = wentOver(rows, line);
-    const row: Choice = { offer, side: 'over' };
-    return (
-      <Peek label={`Tidigare matcher: ${title(row)}`} content={(
-        <>
-          <h3>{title(row)} · {target(offer.scope)}</h3>
-          <HitHistory rows={rows} line={line} names={names} {...(offer.statKey === 'yellowCards' ? { note: 'Här räknas bara gula kort. Unibet räknar även röda.' } : {})} />
-          {touch && offer.overOdds !== null && <OddsMoves matchKey={matchKey} offerKey={offer.offerKey ?? ''} side="over" />}
-        </>
-      )}>
-        {({ open, ...trigger }) => (
-          <button type="button" className="builder-hits" aria-label={`Gick över ${lineOf(offer)} i ${over} av ${rows.length} matcher. Visa matcherna`} {...trigger} onClick={(event) => open(event.currentTarget)}>{over}/{rows.length}</button>
-        )}
+      <Peek label={`Tidigare matcher: ${title(bet)}`} content={panel(bet)}>
+        {({ open, ...trigger }) => (href
+          ? <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label}. Öppna hos Unibet`} {...trigger}>{children}</a>
+          : <button type="button" className={className} aria-label={label} {...trigger} onClick={(event) => open(event.currentTarget)}>{children}</button>)}
       </Peek>
     );
   };
@@ -150,55 +103,72 @@ export function BetBuilder({ data, homeName, awayName }: { data: MatchDetailResp
   return (
     <div className="builder">
       <section className="analytics-panel builder-top" aria-label="Bästa spelen">
-        <Buttons<CountModel> label="Modell" value={model} onChange={setModel} options={modelOptions} />
-        {missing && <p className="builder-note">Modell 218 har inte räknat på den här matchen.{model === 'count_model_v1' && ' Därför visas dagens modell.'}</p>}
-        <header><h2>Bästa spelen</h2><p>Högst EV först. Oddsen är hämtade {updated ? when(updated) : 'vid okänd tid'}. EV är modellens uträkning, inte en bevisad vinst.{model === 'average_218' && ' Modell 218 spelar bara över på skott och skott på mål, till odds 1,50–4.'}</p></header>
-        {plus.length ? (
+        <header><h2>Bästa spelen</h2><p>Högst EV först, ett spel per marknad hos det bolag som betalar mest. EV är modellens uträkning, inte en bevisad vinst.</p></header>
+        {best.length ? (
           <ol>
-            {(showAll ? plus : plus.slice(0, SHOWN)).map((row, index) => (
-              <li key={keyOf(row)}>
-                {priceLink(row, 'builder-best', (
+            {(wide.includes('best') ? best : best.slice(0, BEST)).map((bet, index) => (
+              <li key={`${bet.part.statKey}${bet.part.period}${bet.part.scope}`}>
+                {price(bet, 'builder-best', (
                   <>
                     <i>{index + 1}</i>
-                    <span><strong>{title(row)}</strong><small>{target(row.offer.scope)} · {(PERIODS[row.offer.period ?? ''] ?? '').toLowerCase()}</small></span>
-                    <b>{formatOdds(oddsOf(row))}</b><em>{percent(evOf(row))}</em>
+                    <span><strong>{title(bet)}</strong><small>{where(bet.part)} · {BOOKS[bet.book]}</small></span>
+                    <b>{odds(bet.odds)}</b><em>{percent(bet.ev)}</em>
                   </>
                 ))}
               </li>
             ))}
           </ol>
-        ) : <p className="builder-empty">{model === 'average_218' && counted.length > 0 && !missing ? 'Modell 218 hittar inget spel med oddsen just nu.' : 'Ingen lina har +EV med oddsen just nu.'}</p>}
-        {plus.length > SHOWN && <button type="button" className="builder-more" onClick={() => setShowAll(!showAll)}>{showAll ? 'Visa färre' : `Visa alla ${plus.length}`}</button>}
+        ) : <p className="builder-empty">Modellerna hittar inget spel med oddsen just nu.</p>}
+        {best.length > BEST && <button type="button" className="builder-more" onClick={() => setWide(wide.includes('best') ? wide.filter((key) => key !== 'best') : [...wide, 'best'])}>{wide.includes('best') ? 'Visa färre' : `Visa alla ${best.length}`}</button>}
       </section>
 
-      {groupBy(offers, (offer) => offer.statKey ?? '').map(([statKey, all]) => {
-        const periods = groupBy(all, (offer) => offer.period ?? '').map(([key]) => key);
+      <div className="builder-latest"><span aria-hidden="true">Räkna träffar på</span><Choice<Latest> label="Räkna träffar på" value={latest} onChange={setLatest} options={[['all', 'Alla matcher'], ['10', '10 senaste'], ['5', '5 senaste']]} /></div>
+
+      {groupBy(parts, (part) => part.statKey).map(([statKey, all]) => {
+        const periods = groupBy(all, (part) => part.period).map(([key]) => key);
         const period = periods.find((key) => key === picks[statKey]?.period) ?? periods[0]!;
-        const inPeriod = all.filter((offer) => (offer.period ?? '') === period);
-        const scopes = groupBy(inPeriod, scopeOf).map(([key]) => key);
+        const scopes = all.filter((part) => part.period === period).map((part) => part.scope);
         const scope = scopes.find((key) => key === picks[statKey]?.scope) ?? scopes[0]!;
-        const rows = inPeriod.filter((offer) => scopeOf(offer) === scope);
-        // Unibet offers no under on some statistics, so that column only shows where it exists.
-        const under = rows.some((offer) => offer.underOdds !== null);
+        const part = all.find((row) => row.period === period && row.scope === scope)!;
+        const model = MODELS[part.model ?? ''];
+        const note = part.model === null ? 'Vi har ingen modell som slagit oddsen här, så vi visar inget EV.' : model?.note?.(part);
+        const open = wide.includes(statKey);
+        const lines = open ? part.lines : nearest(part.lines, SHOWN);
+        // A bookmaker only gets a column where it sells the side at all.
+        const columns = (['over', 'under'] as const).map((side): [PriceSide, Book[]] => [side, (['bet365', 'unibet'] as const).filter((book) => part.lines.some((line) => line[book]?.[side]))]).filter(([, books]) => books.length);
         const actual = data.actualStats?.find((row) => row.statKey === statKey && row.period === period && (row.scope === 'all' ? 'total' : row.scope) === scope)?.actualValue ?? null;
+        const read = [part.bet365At && `bet365 ${when(part.bet365At)}`, unibetAt && part.lines.some((line) => line.unibet) && `Unibet ${when(unibetAt)}`].filter(Boolean);
         const pick = (change: Partial<{ scope: string; period: string }>) => setPicks({ ...picks, [statKey]: { scope, period, ...change } });
         return (
           <details className="analytics-panel builder-group" open key={statKey}>
             <summary><h2>{nameOf(statKey)}</h2></summary>
-            {rows.some((offer) => offer.valueModel === 'formula' && !echoes(offer)) && <p className="builder-note">Räknat med en gammal formel som träffat sämre än Unibets odds. Vi har ingen tränad modell här, så lita inte på EV.</p>}
-            {rows.some((offer) => onlyToday.has(offer.offerKey)) ? <p className="builder-note">Modell 218 räknar inte på {period === 'ALL' ? 'alla linor här' : 'halvlekar'}. Välj Dagens modell för att se EV.</p>
-              : rows.every((offer) => !offer.valueModel || echoes(offer)) && <p className="builder-note">{rows.some(echoes) ? 'Vi har ingen egen siffra här, bara Unibets odds.' : 'Ingen modell har räknat på den här matchen.'}</p>}
             <div className="builder-picks">
               <Picker label={`Lag för ${nameOf(statKey).toLowerCase()}`} value={scope} options={scopes.map((key) => [key, target(key)])} onChange={(value) => pick({ scope: value })} />
-              {actual !== null && <span className="builder-actual">Blev {actual}{statKey === 'yellowCards' && ' gula'}</span>}
               <Picker label={`Period för ${nameOf(statKey).toLowerCase()}`} value={period} options={periods.map((key) => [key, PERIODS[key] ?? key])} onChange={(value) => pick({ period: value })} />
             </div>
+            {(model || actual !== null) && <p className="builder-model">{model && <span>Modell: <strong>{model.name}</strong>{part.expected !== null && ` · väntar ${count(part.expected)}`}</span>}{actual !== null && <strong>Blev {actual}{statKey === 'yellowCards' && ' gula'}</strong>}</p>}
+            {note && <p className="builder-note">{note}</p>}
             <table className="builder-lines" aria-label={`${nameOf(statKey)}, ${PERIODS[period] ?? period}, ${target(scope)}`}>
-              <thead><tr><th scope="col"><span className="sr-only">Lina</span></th><th scope="col">Över</th>{under && <th scope="col">Under</th>}<th scope="col">Gick över</th></tr></thead>
-              <tbody>{rows.map((offer) => (
-                <tr key={offer.offerKey}><th scope="row">{lineOf(offer)}</th>{cell(offer, 'over')}{under && cell(offer, 'under')}<td>{hits(offer)}</td></tr>
+              <thead>
+                <tr><th scope="col" rowSpan={2}>Lina</th>{columns.map(([side, books]) => <th scope="colgroup" colSpan={books.length} key={side}>{SIDES[side]}</th>)}</tr>
+                <tr>{columns.flatMap(([side, books]) => books.map((book, i) => <th scope="col" key={side + book} className={i ? undefined : 'is-first'}>{BOOKS[book]}</th>))}</tr>
+              </thead>
+              <tbody>{lines.map((line) => (
+                <tr key={line.line}>
+                  <th scope="row">{lineOf(line.line)}</th>
+                  {columns.flatMap(([side, books]) => books.map((book, i) => {
+                    const bet = offered(part, line, side, book);
+                    return (
+                      <td key={side + book} className={i ? undefined : 'is-first'}>{bet
+                        ? price(bet, `builder-cell${tone(bet.ev)}${payingMost(line, side) === book ? ' is-best' : ''}`, <><strong>{odds(bet.odds)}</strong>{bet.ev !== null && <span>{percent(bet.ev)}</span>}</>)
+                        : <span className="builder-cell builder-cell--none">–</span>}</td>
+                    );
+                  }))}
+                </tr>
               ))}</tbody>
             </table>
+            {part.lines.length > SHOWN && <button type="button" className="builder-more" aria-expanded={open} onClick={() => setWide(open ? wide.filter((key) => key !== statKey) : [...wide, statKey])}>{open ? 'Visa färre' : `Visa alla ${part.lines.length} linor`}</button>}
+            {read.length > 0 && <p className="builder-read">Oddsen lästes: {read.join(' · ')}</p>}
           </details>
         );
       })}

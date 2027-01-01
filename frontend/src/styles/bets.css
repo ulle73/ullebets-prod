@@ -394,7 +394,7 @@ a.bet-match__head:hover { background:#1a2b3d; }
 .peek th em { margin-left:8px; color:var(--color-text); font-style:normal; font-weight:600; }
 .peek td { padding:6px 0; font-weight:700; text-align:right; }
 .hits-graph rect { fill:#4a5b6e; }
-.hits-graph rect.is-over { fill:var(--color-over); }
+.hits-graph rect.is-hit { fill:var(--color-over); }
 .hits-graph line { stroke:var(--color-text); stroke-width:1; stroke-dasharray:3 3; }
 .hits__parts { display:grid; gap:4px; margin:0; padding:0; list-style:none; font-variant-numeric:tabular-nums; }
 .hits__parts li { display:flex; justify-content:space-between; gap:12px; }
@@ -402,7 +402,11 @@ a.bet-match__head:hover { background:#1a2b3d; }
 .hits__list { max-height:196px; overflow:auto; padding-right:10px; scrollbar-width:thin; scrollbar-color:var(--color-text-muted) transparent; border-top:1px solid var(--color-border); }
 .hits__list th span { display:block; color:var(--color-text); }
 .hits__list td { position:relative; color:var(--color-text-secondary); }
-.hits__list td.is-over { color:var(--color-over); }
+.hits__list td.is-hit { color:var(--color-over); }
+.hits__list td.is-miss { color:#ff8a93; }
+.hits__list table + table { margin-top:8px; }
+.hits__list caption { padding:8px 0 2px; color:var(--color-text); font-weight:600; text-align:left; }
+.peek__link { display:flex; align-items:center; justify-content:center; min-height:44px; border:1px solid var(--color-border-strong); border-radius:10px; color:var(--color-text); font-weight:600; text-decoration:none; }
 .odds-peek { min-height:24px; padding:0; border:0; background:transparent; color:inherit; font:inherit; font-variant-numeric:tabular-nums; text-decoration:underline dotted rgba(255,255,255,.35); text-underline-offset:4px; cursor:pointer; }
 @media (max-width: 767px) { .odds-peek { padding:8px 4px; margin:-8px -4px; } }
 .odds-peek:hover { text-decoration-color:currentColor; }

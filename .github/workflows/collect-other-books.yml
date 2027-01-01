@@ -58,4 +58,6 @@ jobs:
           --dry-run || failed=1
         python scripts/forward_v2/read_fresh_goals.py \
           --dry-run || failed=1
+        python scripts/forward_v2/build_backtest_lines.py \
+          --dry-run || failed=1
         exit $failed

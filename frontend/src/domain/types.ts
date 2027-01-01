@@ -1,3 +1,4 @@
+import type { Backtest } from './backtest';
 import type { MatchShots } from './match-shots';
 import type { OtherBooks } from './other-books';
 import type { Lineup, Referee } from './lineup';
@@ -290,6 +291,8 @@ export interface MatchDetailResponse {
   result: MatchResultSummary | null;
   actualStats: ActualStatRow[];
   marketOffers: MarketOffer[];
+  /** Every line at bet365 and Unibet with our chance. Null without odds. */
+  backtest?: Backtest | null;
   teamProfiles: {
     home: TeamProfileSummary | null;
     away: TeamProfileSummary | null;

@@ -75,6 +75,7 @@ CORNER_HALF_TIPS = "corner_half_tips"
 CORNER_HALF_RESULTS = "corner_half_results"
 TEAM_SHOT_TIPS = "team_shot_tips"
 TEAM_SHOT_RESULTS = "team_shot_results"
+BACKTEST_LINES = "backtest_lines"  # can be made again from the stored answers
 TIPSTER_TIPS = "tipster_copy_tips"
 TIPSTER_RESULTS = "tipster_copy_results"
 ADAPTIVE_CORNER_TIPS = "adaptive_corner_tips"
@@ -188,6 +189,7 @@ CANONICAL_COLLECTION_NAMES = (
     CORNER_HALF_RESULTS,
     TEAM_SHOT_TIPS,
     TEAM_SHOT_RESULTS,
+    BACKTEST_LINES,
     TIPSTER_TIPS,
     TIPSTER_RESULTS,
     ADAPTIVE_CORNER_TIPS,
