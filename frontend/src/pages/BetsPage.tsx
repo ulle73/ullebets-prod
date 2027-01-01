@@ -10,6 +10,7 @@ import { BookComparison } from '../components/BookComparison';
 import { FilterMenu, ViewPicker, type BetFilter } from '../components/BetToolbar';
 import { searchFor, viewOf, type BetView } from '../components/bet-views';
 import { Choice } from '../components/Choice';
+import { ClosingCurve } from '../components/ClosingCurve';
 import { ClosingCards, ClosingTable } from '../components/ClosingRecord';
 import { ConditionsBets } from '../components/ConditionsBets';
 import { DailyBets } from '../components/DailyBets';
@@ -182,6 +183,7 @@ function ClosingView({ data, stat, settled }: { data: CountBetsResponse; stat: C
       <section className="bet-day">
         <h2>Hur ofta slår CLV-modellen stängningsoddset?</h2>
         <p className="bets-trained">CLV-modellen gissar vilka odds som sjunker före avspark. Vi jämför första oddset med det sista, 5 till 30 minuter före matchen.</p>
+        {data.closing.curve && data.closing.curve.points.length > 1 && <ClosingCurve {...data.closing.curve} />}
         <ClosingCards stats={data.closing.stats} stat={stat} />
         <p className="bets-explain">Att slå stängningsoddset är inte samma sak som vinst. I testet var hörntipsen värda −4,7 % när Unibets marginal räknats bort. För skott klarade modellen inte vårt krav, så den siffran kan vara tur. På de 20 nyaste matcherna i testet, från december 2026, syntes ingen fördel alls. Spelen med positivt väntat värde ligger under Kommande och Rättade.</p>
       </section>

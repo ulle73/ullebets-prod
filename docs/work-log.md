@@ -19,6 +19,18 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - A rolling total in Mot stängningsoddset
+
+Status: `VERIFIED` by tests, on the real database (read only) and in the browser at 897 and 375 pixels. Published with the owner's yes 2027-01-01.
+
+- Objective: the owner wants to see, tip by tip, how much the closing odds have been beaten in total in percent, and for one kind of bet at a time.
+- New: `closing.curve` in `/api/v1/bets` adds up our odds / closing odds - 1 over every compared tip of the chosen kind, oldest first. It is not cut when the list is. `ClosingCurve.tsx` shows the total, the average per tip, and the numbers at the tip pointed at. It follows the filter Typ av spel that was there already.
+- Fault found by the new test and corrected before publishing: while a new choice was being read, the name was the new kind of bet and the number still the old one. The answer now says which kind its curve is about.
+- Tested: 1,671 of 1,671 backend tests (1 new), 368 of 368 site tests (1 new), types, lint and build.
+- Real data: all +277.5 percent on 96 tips (+2.9 per tip), corners +175.8 on 44, shots +86.9 on 10, shots on goal +14.8 on 42. The same as the averages in the cards times the number of tips. Two tips whose line was taken away have nothing to be compared with.
+- Limits: Unibet's fee is not taken out, so this is not profit, and the page says so. Each kind has fewer than 100 tips.
+- Next: nothing to test until a kind has 100 compared tips.
+
 ### 2027-01-01 - The graded tips are back in Mot stängningsoddset
 
 Status: `VERIFIED` by tests, on the real database (read only) and in the browser at 897 and 375 pixels. Published with the owner's yes 2027-01-01.

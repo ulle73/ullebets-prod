@@ -119,6 +119,20 @@ describe('bets page', () => {
     expect(screen.queryByRole('group', { name: 'När vi spelade' })).not.toBeInTheDocument();
   });
 
+  it('adds up how much the closing odds were beaten, for the chosen kind of bet', async () => {
+    const at = '2026-12-26T15:00:00Z';
+    const answers = { '/api/v1/bets': body({ closing: { ...closing, curve: { stat: null, points: [{ at, total: 0.05 }, { at, total: 0.03 }, { at, total: 0.12 }] } } }) };
+    const { fetchMock } = renderApp('/spel?visa=stangning', answers);
+    const curve = within(await screen.findByRole('figure', { name: 'Ihopräknat mot stängningsoddset' }));
+    expect(curve.getByText('Alla typer av spel, ihopräknat')).toHaveTextContent('+12,0 %');
+    expect(curve.getByText('I snitt per tips')).toHaveTextContent('+4,0 %');
+    expect(curve.getByText('3 rättade tips')).toBeInTheDocument();
+    answers['/api/v1/bets'] = body({ closing: { ...closing, curve: { stat: 'cornerKicks', points: [{ at, total: 0.05 }, { at, total: -0.02 }] } } });
+    fireEvent.click((await openFilters()).getByRole('button', { name: 'Hörnor' }));
+    expect(await screen.findByText('Hörnor, ihopräknat')).toHaveTextContent('−2,0 %');
+    expect(requested(fetchMock).some((url) => url.includes('stat=cornerKicks'))).toBe(true);
+  });
+
   it('explains an empty list and a failed request in plain words', async () => {
     renderApp('/spel', { '/api/v1/bets': body({ bets: [], counts: { pending: 0, settled: 0 } }) });
     expect(await screen.findByText('Inga kommande spel just nu')).toBeInTheDocument();

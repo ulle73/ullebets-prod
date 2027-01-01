@@ -203,6 +203,23 @@ def test_many_waiting_closing_tips_do_not_push_the_graded_ones_out():
     assert next(s for s in body["stats"] if s["stat"] == "cornerKicks")["pending"] == waiting
 
 
+def test_the_closing_curve_adds_up_every_compared_tip_of_the_chosen_kind():
+    from ullebets_v2.read_api.count_bets import MAX_CLOSING, _closing
+    tip = lambda i, stat="cornerKicks": dict(_id=f"t{i:04}", match_key=f"m{i}", home_team_name="H", away_team_name="A", match_start_time=NOW - timedelta(days=30, minutes=-i),  # noqa: E731
+                                             observed_at=NOW - timedelta(days=33), stat_key=stat, closing_tip=dict(scope="all", side="over", line=9.5, odds=2.))
+    result = lambda closing: dict(closing_tip=dict(closing_odds=closing, profit=1.))  # noqa: E731
+    tips = [tip(2), tip(0), tip(1, "totalShots"), tip(3)]
+    results = {"t0000": result(1.6), "t0001": result(2.5), "t0002": result(None), "t0003": result(2.5)}
+    # Oldest first, and a line that was taken away has nothing to be compared with.
+    assert [p["total"] for p in _closing(tips, results, None, NOW)["curve"]["points"]] == [.25, .05, -.15]
+    assert [p["total"] for p in _closing(tips, results, "cornerKicks", NOW)["curve"]["points"]] == [.25, .05] and _closing(tips, results, "cornerKicks", NOW)["curve"]["stat"] == "cornerKicks"
+    assert _closing(tips, results, "shotsOnGoal", NOW)["curve"]["points"] == []
+    # The list is cut, the curve is not.
+    many = [tip(i) for i in range(MAX_CLOSING + 5)]
+    body = _closing(many, {t["_id"]: result(1.6) for t in many}, None, NOW)
+    assert len(body["tips"]) == MAX_CLOSING and len(body["curve"]["points"]) == MAX_CLOSING + 5 and body["curve"]["points"][-1]["total"] == pytest.approx(.25 * (MAX_CLOSING + 5))
+
+
 def played(home=6, away=4, total=10, status="finished"):
     result = [dict(match_key="m", status_type=status, home_score=1, away_score=0)]
     stats = [dict(match_key="m", stat_key="cornerKicks", period="ALL", scope=s, actual_value=v, home_value=home, away_value=away)

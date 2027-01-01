@@ -85,8 +85,13 @@ def _closing(tips, results, stat, now):
     chosen = [r for r in rows if stat is None or r["stat"] == stat]
     done = sorted((r for r in chosen if r["status"] not in ("open", "waiting")), key=lambda r: (r["startTime"], r["id"]), reverse=True)
     pending = sorted((r for r in chosen if r["status"] in ("open", "waiting")), key=lambda r: (r["startTime"], r["id"]))
+    total, curve = 0.0, []
+    for r in reversed(done):  # every graded tip, before the list is cut
+        if r["closingOdds"]:
+            total += r["odds"] / r["closingOdds"] - 1
+            curve.append({"at": r["startTime"], "total": round(total, 4)})
     # Cut one by one: many waiting tips must not push the graded ones out.
-    return {"stats": stats, "tips": pending[:MAX_CLOSING] + done[:MAX_CLOSING]}
+    return {"stats": stats, "curve": {"stat": stat, "points": curve}, "tips": pending[:MAX_CLOSING] + done[:MAX_CLOSING]}
 
 
 def _at(bet, stage):

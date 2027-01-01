@@ -51,6 +51,9 @@ export interface ClosingTip extends Pick<CountBet, 'id' | 'matchKey' | 'homeTeam
 export interface ClosingRecord { stat: CountStat; beat: number; same: number; worse: number; gain: number | null; }
 export interface ClosingStat extends ClosingRecord { tips: number; pending: number; missing: number; roi: number | null; }
 
+/** total: how much better our odds were than the closing ones up to and with this tip, added up. 0.05 is five percent. */
+export interface ClosingPoint { at: string; total: number }
+
 /** Test S1 in docs/research/STANGNING.md. Every tip used only matches played before it. */
 export const closingTest: ClosingRecord[] = [
   { stat: 'totalShots', beat: 37, same: 4, worse: 28, gain: 0.024 },
@@ -67,7 +70,7 @@ export interface CountProof { measuredAt: string; begin: string; limit: number; 
 
 export interface CountBetsResponse {
   comparison: CountComparison; proof?: CountProof | null; strength?: Record<Strength, CountSummary>;
-  closing: { stats: ClosingStat[]; tips: ClosingTip[] };
+  closing: { stats: ClosingStat[]; tips: ClosingTip[]; /** stat: the kind of bet the points are about, null for all. Missing in answers cached before it was added. */ curve?: { stat: CountStat | null; points: ClosingPoint[] } };
   generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number };
   curve: { at: string; profit: number; expected: number; /** How much more our odds have paid than the last ones, added up. */ closing?: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
 }
