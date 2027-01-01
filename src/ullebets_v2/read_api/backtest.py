@@ -4,7 +4,7 @@ bet365's lines and what the models need come from odds/backtest_lines.py. Which 
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ullebets_v2.ev_model import average_model, backtest_models
@@ -28,12 +28,22 @@ def _iso(value: Any) -> str | None:
     return value.isoformat() if isinstance(value, datetime) else None
 
 
-def read_backtest(database: Any, match_key: str, offers: list[dict], now: datetime, kickoff: datetime | None) -> dict[str, Any] | None:
-    """parts: one for each statistic, period and team, with the lines of both bookmakers. offers: Unibet's current lines."""
+def current_offers(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Unibet's lines from the newest capture. A line it has withdrawn keeps its old price in the collection."""
+    when = lambda row: value if (value := row.get("updated_at")) is None or value.tzinfo else value.replace(tzinfo=UTC)  # noqa: E731
+    seen = [at for row in rows if (at := when(row))]
+    if not seen:
+        return rows
+    newest = max(seen) - timedelta(minutes=10)
+    return [row for row in rows if (when(row) or newest) >= newest]
+
+
+def read_backtest(database: Any, match_key: str, offers: list[dict], now: datetime, kickoff: datetime | None, kept: dict | None = None) -> dict[str, Any] | None:
+    """parts: one for each statistic, period and team, with the lines of both bookmakers. offers: Unibet's current lines. kept: the match's own document, when it is at hand."""
     if kickoff is None:
         return None
     reference = min(now, kickoff)
-    kept = database[BACKTEST_LINES].find_one({"_id": match_key}) or {}
+    kept = kept or database[BACKTEST_LINES].find_one({"_id": match_key}) or {}
     books: dict[str, dict] = {"bet365": {}, "unibet": {}}
     read_at = {}
     for part in kept.get("bet365") or []:

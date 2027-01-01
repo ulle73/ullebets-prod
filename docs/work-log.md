@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - Dagens spel: one list with the best bets from every match
+
+Status: `VERIFIED` by tests, on the real database without writing, and in the browser at 846 and 375 pixels. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job until the first run with it is read, and with money.
+
+- Objective: the owner ordered one list. The Backtest tab suggests some 200 bets in 50 matches, seen one match at a time, and the start page's best bets read 218 at Unibet only, although bet365 is the main target.
+- Rule, locked before the first bet in `ev_model/daily_list.py` (`daily_list_v1`): the four models that passed a test on old odds (`shots_blend_v1`, `targets_blend_v1`, `corners_blend_v1`, `corner_halves_v1`), odds 1.5 to 4, value at least 2 percent, one bet on each statistic in a match, the line with odds nearest 2, one unit. bet365 first, Unibet only where bet365's newest odds hold nothing worth taking. From three days to one hour before kickoff, on odds read within the last hour, and never changed after that.
+- Judged as one list after 100 and 300 graded bets, limit 1.96 standard errors. Not on Topplistan, since every bet comes from a model that has a row there.
+- New: `odds/daily_bets.py`, `read_api/daily_bets.py`, collections `daily_list_tips` and `daily_list_results`, address `/api/v1/bets/daily`, the view "Dagens spel" first under Spel, and a card on the start page in place of "Bästa spelen nu". The start page's results are now the list's own.
+- The bets are placed by `build_backtest_lines.py` and graded by `settle_count_bets.py`. No new call to a bookmaker. A fault there is reported as "daily bets: ..." and does not stop the tab. Late odds and the bet alarm know the new bets. Locked models and their own paper bets are untouched.
+- Every bet stores all lines that were worth taking, so "nearest 2" can be compared with "highest value" on new matches.
+- Research test 414 (private repository), a description on the matches the models were tested on: 863 bets in 707 matches, +6.3 +- 4.2 percent, shots on target not included. Not new proof. Highest value gave more there than nearest 2 (+8.2 +- 4.1 on corners, +15.2 +- 7.2 on shots). The rule was not changed for it.
+- Tested: 1,661 backend tests and 360 page tests, types, lint and build. First runs failed on three wrong expectations in new tests and on one old test in `test_team_shots.py`: `goal_bets.graded` had bound its default reader of last odds too early for the test to replace it. The grading itself was right, and it now looks the reader up when it runs.
+- Real database at 10:24 UTC, both job scripts with `--dry-run` and every write blocked: `daily_bets` 11, `problem` null. With every stored odds allowed: 61 bets, 53 at bet365 and 8 at Unibet; 23 on shots, 19 on shots on target, 19 on corners. Results on the page were only tried with made-up outcomes in memory.
+- Next justified test: that the first job after publishing ends in green with `daily_bets` above zero and the page shows the same number. Then the list's own judgement after 100 graded bets.
+
 ### 2027-01-01 - A paper model for shots on target at bet365, and the switch to it in the Backtest tab
 
 Status: `VERIFIED` by tests, on the real database without writing, and in the browser. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job until the first run with it is read, and with money.

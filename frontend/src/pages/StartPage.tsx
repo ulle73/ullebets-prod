@@ -3,26 +3,21 @@ import { Link } from 'react-router-dom';
 import { PageTitle } from '../components/PageTitle';
 import { Skeleton } from '../components/Skeleton';
 import { StartFact } from '../components/StartFact';
-import { BestBet, FallingOdds } from '../components/StartPicks';
-import { BetResults, FallingResults } from '../components/StartResults';
+import { DailyCard, nextDay } from '../components/DailyBets';
+import { FallingOdds } from '../components/StartPicks';
+import { DailyResults, FallingResults } from '../components/StartResults';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
 import { isNew, useNewSince } from '../data/last-visit';
 import { myNextMatches, useMyTeams } from '../data/my-teams';
-import { useCountBets, useSchedule } from '../data/queries';
-import { dayName, groupBy, when, type CountBet } from '../domain/count-bets';
+import { useCountBets, useDaily, useSchedule } from '../data/queries';
+import { dayName, groupBy, when, type ClosingTip, type DailyBet } from '../domain/count-bets';
 import { formatKickoff } from '../domain/formatters';
 import { matchStage } from '../domain/match-clock';
 import { matchDetailPath } from '../domain/match-route';
 import type { ScheduledMatch } from '../domain/types';
 
 const SHOWN = 5;
-
-/** One bet per match and statistic, the newest, with the highest expected value first. */
-export function bestBets(bets: CountBet[]): CountBet[] {
-  return groupBy(bets.filter((bet) => bet.status === 'open'), (bet) => `${bet.matchKey} ${bet.stat}`)
-    .map(([, rows]) => rows.reduce((newest, bet) => (bet.minutesBefore < newest.minutesBefore ? bet : newest))).sort((a, b) => b.ev - a.ev);
-}
 
 /** Today's matches, or the next day that has any. */
 export function nextMatches(matches: ScheduledMatch[], now = new Date()): [string, ScheduledMatch[]] | undefined {
@@ -47,13 +42,13 @@ function MatchRow({ match, bets, now }: { match: ScheduledMatch; bets: number; n
   );
 }
 
-/** The number beside a match counts the bets shown next to it, not those of the older model. */
-function Matches({ best }: { best: CountBet[] }) {
+/** The number beside a match counts its bets in Dagens spel. */
+function Matches({ bets }: { bets: DailyBet[] }) {
   const schedule = useSchedule();
   const [now] = useState(() => Date.now());
   const day = nextMatches(schedule.data?.matches ?? []);
   const mine = myNextMatches(schedule.data?.matches ?? [], useMyTeams(), now);
-  const betsIn = (match: ScheduledMatch) => best.filter((bet) => bet.matchKey === match.matchKey).length;
+  const betsIn = (match: ScheduledMatch) => bets.filter((bet) => bet.matchKey === match.matchKey).length;
   return (
     <section className="start-card start-card--matches" aria-label="Matcher">
       {mine.length > 0 && <div className="start-mine"><header><h2>Mina lag</h2><Link to="/matcher?spel=mina">Alla deras matcher</Link></header>{groupBy(mine, (match) => dayName(match.startTime!)).map(([name, rows]) => <div key={name}><h3>{name}</h3><ul>{rows.map((match) => <MatchRow match={match} now={now} bets={betsIn(match)} key={match.matchKey} />)}</ul></div>)}</div>}
@@ -65,38 +60,53 @@ function Matches({ best }: { best: CountBet[] }) {
   );
 }
 
-export function StartPage() {
-  const query = useCountBets({ stat: null, model: 'average_218', status: 'pending', limit: 200 });
+/** What to play, from the one list. It stands on its own: the other card can fail without taking it along. */
+function Daily() {
+  const query = useDaily('pending');
   const data = query.data;
   const since = useNewSince(data?.generatedAt);
-  const best = bestBets(data?.bets ?? []);
-  const fresh = best.filter((bet) => isNew(bet.placedAt, since)).length;
-  const falling = (data?.closing.tips ?? []).filter((tip) => tip.status === 'open').sort((a, b) => Math.abs(b.move ?? 0) - Math.abs(a.move ?? 0));
+  if (!data) return <div className="start-wait">{query.isError ? <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." /> : <Skeleton title="Hämtar spelen" />}</div>;
+  const open = data.bets.filter((bet) => bet.status === 'open');
+  const day = nextDay(data.bets);
+  const fresh = open.filter((bet) => isNew(bet.placedAt, since)).length;
+  const left = open.length - Math.min(SHOWN, day?.[1].length ?? 0);
+  return (
+    <section className="start-card start-card--best" aria-label="Dagens spel">
+      <header><h2>{!day || day[0] === 'I dag' ? 'Dagens spel' : `Nästa spel: ${day[0].toLocaleLowerCase('sv-SE')}`}</h2><Link to="/spel?visa=dagens">Hela listan</Link></header>
+      <p>De bästa spelen från alla matcher, bet365 först. Att de ger vinst är inte bevisat än.</p>
+      {since !== null && open.length > 0 && <p className="start-new">{fresh ? <><strong>{fresh} {fresh === 1 ? 'nytt' : 'nya'} spel</strong> sedan du var här {when(new Date(since).toISOString())}.</> : `Inga nya spel sedan du var här ${when(new Date(since).toISOString())}.`}</p>}
+      {day ? day[1].slice(0, SHOWN).map((bet) => <DailyCard bet={bet} fresh={isNew(bet.placedAt, since)} key={bet.id} />) : <p className="start-empty">Inga spel just nu. De dyker upp när nya odds är värda att spela.</p>}
+      {left > 0 && <Link className="start-more" to="/spel?visa=dagens">Visa {left} till</Link>}
+    </section>
+  );
+}
+
+function Falling({ tips }: { tips: ClosingTip[] }) {
+  const falling = tips.filter((tip) => tip.status === 'open').sort((a, b) => Math.abs(b.move ?? 0) - Math.abs(a.move ?? 0));
+  return (
+    <section className="start-card start-card--falling" aria-label="Odds som väntas sjunka">
+      <header><h2>Odds som väntas sjunka</h2><Link to="/spel?visa=stangning">Alla tips</Link></header>
+      <p>CLV-modellens tips, störst väntad rörelse först. De ska ge bättre odds än det sista före match, men är inte vinstspel.</p>
+      {falling.length ? falling.slice(0, SHOWN).map((tip) => <FallingOdds tip={tip} key={tip.id} />) : <p className="start-empty">Inga tips just nu. Ett tips kommer när vi hämtar första oddset till en ny match.</p>}
+      {falling.length > SHOWN && <Link className="start-more" to="/spel?visa=stangning">Visa {falling.length - SHOWN} till</Link>}
+    </section>
+  );
+}
+
+export function StartPage() {
+  const daily = useDaily('pending').data;
+  // Only for the tips of the CLV model, which come in the same answer as the bets of 218.
+  const closing = useCountBets({ stat: null, model: 'average_218', status: 'pending', limit: 1 }).data?.closing;
   return (
     <div className="page-stack bets-page start-page">
       <PageTitle name="Start" /><h1 className="sr-only">Start</h1>
       <div className="start-grid">
-        <Matches best={best} />
-        {!data ? <div className="start-wait">{query.isError ? <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." /> : <Skeleton title="Hämtar spelen" />}</div> : (
-          <>
-            <section className="start-card start-card--best" aria-label="Bästa spelen">
-              <header><h2>Bästa spelen nu</h2><Link to="/spel">Alla spel</Link></header>
-              <p>Högst EV först. EV är vad modellen räknar med, inte en säker vinst.</p>
-              {since !== null && best.length > 0 && <p className="start-new">{fresh ? <><strong>{fresh} {fresh === 1 ? 'nytt' : 'nya'} spel</strong> sedan du var här {when(new Date(since).toISOString())}.</> : `Inga nya spel sedan du var här ${when(new Date(since).toISOString())}.`}</p>}
-              {best.length ? best.slice(0, SHOWN).map((bet) => <BestBet bet={bet} fresh={isNew(bet.placedAt, since)} key={bet.id} />) : <p className="start-empty">Inga spel just nu. De dyker upp när nya odds är värda att spela.</p>}
-              {best.length > SHOWN && <Link className="start-more" to="/spel">Visa {best.length - SHOWN} till</Link>}
-            </section>
-            <section className="start-card start-card--falling" aria-label="Odds som väntas sjunka">
-              <header><h2>Odds som väntas sjunka</h2><Link to="/spel?visa=stangning">Alla tips</Link></header>
-              <p>CLV-modellens tips, störst väntad rörelse först. De ska ge bättre odds än det sista före match, men är inte vinstspel.</p>
-              {falling.length ? falling.slice(0, SHOWN).map((tip) => <FallingOdds tip={tip} key={tip.id} />) : <p className="start-empty">Inga tips just nu. Ett tips kommer när vi hämtar första oddset till en ny match.</p>}
-              {falling.length > SHOWN && <Link className="start-more" to="/spel?visa=stangning">Visa {falling.length - SHOWN} till</Link>}
-            </section>
-          </>
-        )}
+        <Matches bets={daily?.bets.filter((bet) => bet.status === 'open') ?? []} />
+        <Daily />
+        {closing && <Falling tips={closing.tips} />}
         <StartFact />
       </div>
-      {data && <div className="start-results"><BetResults summary={data.summary} /><FallingResults stats={data.closing.stats} /></div>}
+      {(daily ?? closing) && <div className="start-results">{daily && <DailyResults data={daily} />}{closing && <FallingResults stats={closing.stats} />}</div>}
     </div>
   );
 }

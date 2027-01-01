@@ -77,6 +77,8 @@ TEAM_SHOT_TIPS = "team_shot_tips"
 TEAM_SHOT_RESULTS = "team_shot_results"
 TEAM_TARGET_TIPS = "team_target_tips"
 TEAM_TARGET_RESULTS = "team_target_results"
+DAILY_TIPS = "daily_list_tips"
+DAILY_RESULTS = "daily_list_results"
 BACKTEST_LINES = "backtest_lines"  # can be made again from the stored answers
 TIPSTER_TIPS = "tipster_copy_tips"
 TIPSTER_RESULTS = "tipster_copy_results"
@@ -193,6 +195,8 @@ CANONICAL_COLLECTION_NAMES = (
     TEAM_SHOT_RESULTS,
     TEAM_TARGET_TIPS,
     TEAM_TARGET_RESULTS,
+    DAILY_TIPS,
+    DAILY_RESULTS,
     BACKTEST_LINES,
     TIPSTER_TIPS,
     TIPSTER_RESULTS,

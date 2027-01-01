@@ -12,6 +12,7 @@ const model = (key: LeaderboardModel['model'], about?: string): BetView => {
 };
 
 export const betViews: [string, BetView[]][] = [
+  ['Börja här', [{ key: 'daily', name: 'Dagens spel', about: 'En lista med de bästa spelen från alla matcher', search: 'visa=dagens' }]],
   ['Våra prognoser', [
     model('average_218', 'Våra egna siffror mot Unibets och bet365:s odds'), model('bestPrice'), model('lineups'), model('conditions'), model('style'), model('count_model_v1'), model('teamShots'), model('teamTargets'),
     { key: 'tipster', name: 'Tipsterkopian', about: 'Räknar skott ungefär som en tipster gör', search: 'visa=tipsterkopian' },
@@ -27,6 +28,7 @@ export const betViews: [string, BetView[]][] = [
 ];
 
 const all = betViews.flatMap(([, views]) => views);
+const first = all.find((view) => view.key === 'average_218')!;
 const parts = ['visa', 'modell', 'domare'] as const;
 
 /** Upcoming and graded are two sides of the same model, and the bets at bet365 are always those of 218. */
@@ -37,7 +39,7 @@ export function viewOf(params: URLSearchParams): BetView {
     domare: params.get('domare'),
   };
   const fits = (view: BetView, keys: readonly (typeof parts)[number][]) => keys.every((key) => new URLSearchParams(view.search).get(key) === now[key]);
-  return all.find((view) => fits(view, parts)) ?? all.find((view) => fits(view, ['visa'])) ?? all[0]!;
+  return all.find((view) => fits(view, parts)) ?? all.find((view) => fits(view, ['visa'])) ?? first;
 }
 
 /** The address of another view. Graded stays graded, and the filters follow along where they mean something. */

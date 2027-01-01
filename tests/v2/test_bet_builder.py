@@ -9,7 +9,7 @@ from tests.v2.test_read_api import FakeCollection, FakeDatabase
 from ullebets_v2.ev_model import count_bets as cb
 from ullebets_v2.ev_model import count_model as cm
 from ullebets_v2.read_api import bet_builder as bb
-from ullebets_v2.read_api.service import _current_offers
+from ullebets_v2.read_api.backtest import current_offers
 from ullebets_v2.storage.collections import COUNT_MODELS, FORMULA_OBSERVATIONS
 
 FIXTURE = fixture(start=NOW + timedelta(days=1))
@@ -97,6 +97,6 @@ def test_unknown_team_or_broken_ladder_gives_no_value():
 def test_withdrawn_lines_are_left_out():
     current = [{**offer(line=line), "updated_at": NOW - timedelta(minutes=age)} for line, age in ((9.5, 0), (10.5, 4))]
     withdrawn = {**offer(line=8.5), "updated_at": NOW - timedelta(days=1)}
-    assert _current_offers([withdrawn, *current]) == current
-    assert _current_offers([offer()]) == [offer()]
-    assert _current_offers([]) == []
+    assert current_offers([withdrawn, *current]) == current
+    assert current_offers([offer()]) == [offer()]
+    assert current_offers([]) == []

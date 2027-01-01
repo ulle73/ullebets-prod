@@ -57,8 +57,8 @@ def measured(rows: list[dict], field: str) -> tuple[int, float | None, float | N
     return len(known), average, sqrt(n / (n - 1) * sum(x * x for x in matches.values())) / len(known) if n > 1 else None
 
 
-def verdict(rows: list[dict]) -> dict:
-    """rows: graded bets with match, start, id, profit and worth."""
+def verdict(rows: list[dict], limit: float = LIMIT) -> dict:
+    """rows: graded bets with match, start, id, profit and worth. limit: standard errors. The one list of daily_list.py has its own."""
     look = max((n for n in LOOKS if len(rows) >= n), default=None)
     if look is None:
         return dict(status="early", bets=None)
@@ -66,9 +66,9 @@ def verdict(rows: list[dict]) -> dict:
     _, profit, wide = measured(first, "profit")
     known, value, narrow = measured(first, "worth")
     judged = 2 * known >= look and narrow is not None
-    if judged and value - LIMIT * narrow > 0 and profit > 0:
+    if judged and value - limit * narrow > 0 and profit > 0:
         status = "promising"
-    elif (judged and value + LIMIT * narrow < 0 and profit <= 0) or profit + LIMIT * wide < 0:
+    elif (judged and value + limit * narrow < 0 and profit <= 0) or profit + limit * wide < 0:
         status = "drop"
     else:
         status = "even"

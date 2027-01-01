@@ -183,10 +183,15 @@ def _last_at_bet365(db, tip: dict, kind: Kind) -> dict:
     return dict(closing_odds=None, closing_chance=None)
 
 
-def settle(db, now: datetime, *, dry_run: bool, kind: Kind = GOALS) -> dict:
-    tips = [t for t in db[kind.tips].find({"match_start_time": {"$gte": now - GRADED[1], "$lte": now - GRADED[0]}}, {"options": 0}) if t.get("bet")]
-    done = {r["_id"] for r in db[kind.results].find({"_id": {"$in": [t["_id"] for t in tips]}}, {"_id": 1})} if tips else set()
-    waiting = [t for t in tips if t["_id"] not in done]
+def waiting_for(db, now: datetime, tips: str, results: str) -> list[dict]:
+    """The bets that have been played and not graded."""
+    found = [t for t in db[tips].find({"match_start_time": {"$gte": now - GRADED[1], "$lte": now - GRADED[0]}}, {"options": 0}) if t.get("bet")]
+    done = {r["_id"] for r in db[results].find({"_id": {"$in": [t["_id"] for t in found]}}, {"_id": 1})} if found else set()
+    return [t for t in found if t["_id"] not in done]
+
+
+def graded(db, waiting: list[dict], now: datetime, kind: Kind, last=None) -> list[dict]:
+    """The results of the bets whose match is counted. last: finds the last odds before kickoff, at bet365 when it is not given."""
     scores, rows, read = _score(db, waiting, kind) if waiting else {}, [], {}
     for tip in waiting:
         bet, start = tip["bet"], utc(tip["match_start_time"])
@@ -202,10 +207,20 @@ def settle(db, now: datetime, *, dry_run: bool, kind: Kind = GOALS) -> dict:
         gain = round(gm.profit(bet, home, away), 4)
         rows.append(dict(_id=tip["_id"], version=tip["version"], match_key=tip["match_key"], stat_key=kind.rules.STAT, stage=tip["stage"], score=dict(home=home, away=away), settled_at=now,
                          actual={"all": home + away, "half": home + away, "home": home, "away": away}.get(bet["scope"]), won=None if gain == 0 else gain > 0, profit=gain,
-                         **_last_at_bet365(db, tip, kind), judge_says=dict(at=judge[0], chance=judge[1]) if judge else None))
+                         **(last or _last_at_bet365)(db, tip, kind), judge_says=dict(at=judge[0], chance=judge[1]) if judge else None))
+    return rows
+
+
+def store(db, results: str, rows: list[dict]) -> None:
+    for row in rows:
+        db[results].update_one({"_id": row["_id"]}, {"$setOnInsert": {k: v for k, v in row.items() if k != "_id"}}, upsert=True)
+
+
+def settle(db, now: datetime, *, dry_run: bool, kind: Kind = GOALS) -> dict:
+    waiting = waiting_for(db, now, kind.tips, kind.results)
+    rows = graded(db, waiting, now, kind)
     if not dry_run:
-        for row in rows:
-            db[kind.results].update_one({"_id": row["_id"]}, {"$setOnInsert": {k: v for k, v in row.items() if k != "_id"}}, upsert=True)
+        store(db, kind.results, rows)
     return dict(waiting=len(waiting), graded=len(rows), dry_run=dry_run)
 
 

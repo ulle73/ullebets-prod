@@ -12,6 +12,7 @@ import { searchFor, viewOf, type BetView } from '../components/bet-views';
 import { Choice } from '../components/Choice';
 import { ClosingCards, ClosingTable } from '../components/ClosingRecord';
 import { ConditionsBets } from '../components/ConditionsBets';
+import { DailyBets } from '../components/DailyBets';
 import { DisagreementBets } from '../components/DisagreementBets';
 import { GoalBets } from '../components/GoalBets';
 import { Leaderboard } from '../components/Leaderboard';
@@ -223,10 +224,11 @@ export function BetsPage() {
   const targets = view === 'skott-pa-mal-lagform';
   const goals = view === 'mal' || asian || lines || adaptive || fresh || parts || form || halves || shots || targets;
   const tipster = view === 'tipsterkopian';
+  const daily = view === 'dagens';
   const test = tipsterTests.find((name) => name === params.get('prov')) ?? null;
   const board = view === 'topplista';
   // Models with a page of their own, without the choices that belong to 218.
-  const own = apart || eleven || price || conditions || locks || agreed || still || leagues || goals || tipster;
+  const own = apart || eleven || price || conditions || locks || agreed || still || leagues || goals || tipster || daily;
   const judge = apart && params.get('domare') === 'pinnacle' ? 'pinnacle' : 'each';
   const done = params.get('klart') === 'ja';
   const plusSettled = plus && done;
@@ -235,7 +237,7 @@ export function BetsPage() {
   const listed = !closing && !plus && !compare && !own && !board;
   const rawBook = params.get('bolag');
   // Dagens modell, the plus lines and the closing odds are about Unibet only, the others need no answer from bet365.
-  const book = model === 'count_model_v1' || closing || plus || eleven || price || conditions || locks || agreed || still || leagues || goals || tipster || board ? 'unibet' : isBook(rawBook) ? rawBook : null;
+  const book = model === 'count_model_v1' || closing || plus || eleven || price || conditions || locks || agreed || still || leagues || goals || tipster || daily || board ? 'unibet' : isBook(rawBook) ? rawBook : null;
   // Only 218 and the models built on it label their bets as safer or weak, and the bets at bet365 are always those of 218.
   const labelled = board || (listed && (book === 'bet365' || model === 'average_218'));
   const safe = labelled && params.get('styrka') === 'sakrare';
@@ -265,7 +267,7 @@ export function BetsPage() {
   const corners = !(plus || eleven || price || conditions);
   const filters: BetFilter[] = [
     ...(listed && model === 'average_218' ? [{ key: 'bolag', label: 'Spelbolag', value: book ?? '', options: [{ value: '', text: 'Båda' }, ...books.map((name) => ({ value: name, text: bookNames[name] }))] }] : []),
-    ...(judge !== 'pinnacle' && !board && !leagues && !goals && !tipster ? [{
+    ...(judge !== 'pinnacle' && !board && !leagues && !goals && !tipster && !daily ? [{
       key: 'typ', label: 'Typ av spel', value: stat ?? '',
       options: [{ value: '', text: 'Alla' }, ...(['totalShots', 'shotsOnGoal', 'cornerKicks'] as const).filter((name) => (name === 'totalShots' ? !locks : name !== 'cornerKicks' || corners)).map((name) => ({ value: name, text: statNames[name] }))],
     }] : []),
@@ -300,7 +302,7 @@ export function BetsPage() {
         {filters.length > 0 && <FilterMenu filters={filters} onChange={change} onClear={clear} />}
       </div>
       {book !== 'unibet' && !compare && !apart && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. Spelen där är nya och än så länge inte bevisat bra.</p>}
-      {board ? <Leaderboard safe={safe} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : shots ? 'shots' : targets ? 'targets' : 'goals'} settled={done} /> : leagues ? <StyleBets settled={done} /> : tipster ? <TipsterBets test={test} settled={done} /> : still ? <StandingBets stat={stat} settled={done} /> : agreed ? <AgreementBets stat={stat} settled={done} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
+      {board ? <Leaderboard safe={safe} /> : daily ? <DailyBets settled={done} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : shots ? 'shots' : targets ? 'targets' : 'goals'} settled={done} /> : leagues ? <StyleBets settled={done} /> : tipster ? <TipsterBets test={test} settled={done} /> : still ? <StandingBets stat={stat} settled={done} /> : agreed ? <AgreementBets stat={stat} settled={done} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)
           : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} /> : (

@@ -4,6 +4,7 @@ import {
   fetchAgreement, fetchAsianCorners, fetchBestPrice, fetchBet365Bets, fetchComparison, fetchConditions, fetchAdaptiveCorners, fetchCornerHalves, fetchCornerLines, fetchDisagreement, fetchFreshCorners, fetchFreshGoals, fetchGoalBets, fetchLeaderboard, fetchLineupBets, fetchLocks, fetchStanding, fetchStyle, fetchTipster, fetchTeamCorners, fetchTeamShots, fetchTeamTargets,
   fetchCountBets,
   fetchPlusLines,
+  fetchDaily,
   fetchDashboard,
   fetchLeague,
   fetchFormulaPerformance,
@@ -204,6 +205,11 @@ export function useAgreement(query: Bet365Query) {
 const judged = { goals: fetchGoalBets, asian: fetchAsianCorners, lines: fetchCornerLines, fresh: fetchFreshGoals, parts: fetchFreshCorners, form: fetchTeamCorners, halves: fetchCornerHalves, shots: fetchTeamShots, targets: fetchTeamTargets, adaptive: fetchAdaptiveCorners };
 export function useGoalBets(kind: keyof typeof judged, query: Bet365Query) {
   return useQuery({ queryKey: ['goal-bets', kind, query], queryFn: ({ signal }) => judged[kind](query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
+}
+
+/** Dagens spel. The whole list comes in one answer. */
+export function useDaily(status: 'pending' | 'settled') {
+  return useQuery({ queryKey: ['daily-bets', status], queryFn: ({ signal }) => fetchDaily({ status, limit: 200 }, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function useStyle(query: Bet365Query) {

@@ -42,7 +42,10 @@
 .start-lists { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; }
 .start-lists a { display:flex; align-items:center; min-height:40px; color:var(--color-brand); font-size:14px; font-weight:600; }
 .start-pick__foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; font-size:13px; }
-.start-pick__labels { display:inline-flex; gap:6px; }
+.start-pick__head a { text-decoration:underline; text-underline-offset:3px; }
+.daily-odds { display:flex; flex:0 0 auto; align-items:center; gap:8px; }
+.daily-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); align-items:start; gap:14px; }
+.daily-grid dd.is-won { color:var(--color-over); }
 .start-pick__foot a { display:inline-flex; white-space:nowrap; align-items:center; gap:6px; min-height:32px; margin-left:auto; color:var(--color-brand); font-weight:600; }
 .start-card .bet-table th, .start-card .bet-table td { padding:9px 10px; }
 .start-card .bet-table th:first-child { min-width:0; }

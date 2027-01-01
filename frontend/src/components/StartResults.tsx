@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { closingTest, percent, statNames, units, type ClosingRecord, type ClosingStat, type CountSummary } from '../domain/count-bets';
+import { closingTest, percent, statNames, units, type ClosingRecord, type ClosingStat, type DailyResponse } from '../domain/count-bets';
+import { dailyVerdict } from './DailyBets';
 
 const compared = (row: ClosingRecord) => row.beat + row.same + row.worse;
 
@@ -18,16 +19,17 @@ function Facts({ facts }: { facts: [string, string, string?][] }) {
   return <dl className="start-facts">{facts.map(([name, value, tone]) => <div key={name}><dt>{name}</dt><dd className={tone}>{value}</dd></div>)}</dl>;
 }
 
-export function BetResults({ summary }: { summary: CountSummary }) {
-  const { settled, won, roi, profit, expectedEv, closed, beatClose } = summary;
+/** One result for the whole list. */
+export function DailyResults({ data }: { data: DailyResponse }) {
+  const { settled, won, roi, profit, expectedEv, closed, beatClose } = data.summary;
   return (
-    <section className="start-card" aria-label="Så har det gått för bästa spelen">
-      <header><h2>Så har det gått: bästa spelen</h2><Link to="/spel?visa=rattade">Alla rättade</Link></header>
+    <section className="start-card" aria-label="Så har det gått för Dagens spel">
+      <header><h2>Så har det gått: Dagens spel</h2><Link to="/spel?visa=dagens&klart=ja">Alla rättade</Link></header>
       <Facts facts={[
         ['Vunna spel', settled ? `${won} av ${settled}` : '0 rättade'], ['Resultat', percent(roi), roi === null ? undefined : roi >= 0 ? 'is-won' : 'is-lost'] as [string, string, string?],
         ['Enheter', units(profit)], ['Vår EV i snitt', percent(expectedEv)], ['Slog sista oddset', closed ? `${beatClose} av ${closed}` : '—'],
       ]} />
-      <p>Varje spel sparas före match och ändras aldrig. Under 300 rättade spel säger resultatet nästan ingenting.</p>
+      <p>Varje spel sparas före match och ändras aldrig. {dailyVerdict(data)}</p>
     </section>
   );
 }

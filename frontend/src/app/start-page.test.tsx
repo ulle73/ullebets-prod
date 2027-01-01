@@ -1,20 +1,17 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { addRecords } from '../components/StartResults';
-import type { ClosingRecord, ClosingTip, CountBet, CountBetsResponse } from '../domain/count-bets';
+import type { ClosingRecord, ClosingTip, CountBetsResponse } from '../domain/count-bets';
 import type { ScheduledMatch } from '../domain/types';
 import { BELIEFS } from '../domain/beliefs';
-import { bestBets, nextMatches } from '../pages/StartPage';
+import { nextMatches } from '../pages/StartPage';
+import { dailyAnswer, dailyBet } from '../test/daily';
 import { renderApp } from '../test/render-app';
 
 const HOUR = 3_600_000;
 const soon = new Date(Date.now() + 30 * HOUR).toISOString();
 const summary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
 const teams = { matchKey: 'sofascore:1', homeTeamKey: 'l:1', awayTeamKey: 'l:2', homeTeamName: 'Arsenal', awayTeamName: 'Chelsea', leagueName: 'Premier League', startTime: soon };
-const bet: CountBet = {
-  ...teams, id: 'a', model: 'average_218', stat: 'shotsOnGoal', stage: '1d', window: '1d', scope: 'home', side: 'over', line: 5.5, odds: 1.63, probability: 0.64, ev: 0.042, safeEv: 0.007,
-  expected: 6.6, marketExpected: 6, placedAt: new Date().toISOString(), minutesBefore: 1800, status: 'open', actual: null, profit: null, closingOdds: null,
-};
 const tip: ClosingTip = { ...teams, id: 't', stat: 'cornerKicks', scope: 'all', side: 'under', line: 9.5, odds: 1.9, move: -0.02, minutesBefore: 1800, status: 'open', closingOdds: null, profit: null };
 const record = (change: Partial<ClosingRecord>) => ({ stat: 'totalShots' as const, tips: 0, pending: 0, beat: 0, same: 0, worse: 0, missing: 0, gain: null, roi: null, ...change });
 const stats: CountBetsResponse['closing']['stats'] = [{ ...record({}) }, { ...record({ beat: 1, worse: 1, gain: -0.01 }), stat: 'shotsOnGoal' }, { ...record({ beat: 5, same: 1, gain: 0.03 }), stat: 'cornerKicks' }];
@@ -27,24 +24,40 @@ const match: ScheduledMatch = {
 };
 
 describe('start page', () => {
-  it('shows matches first, then the best bets and the odds expected to fall', async () => {
-    renderApp('/', { '/api/v1/bets': body({ bets: [bet], closing: { stats, tips: [tip] } }), '/api/v1/schedule': { matches: [match] } });
-    const best = within(await screen.findByRole('region', { name: 'Bästa spelen' }));
-    for (const text of ['Över 5,5 skott på mål', '6,6', '+4,2 %', 'Säkrare']) expect(best.getByText(text)).toBeInTheDocument();
-    // One over the chance: the odds where the bet breaks even at any bookmaker.
-    expect(best.getByText(/minst 1,56 i odds/)).toBeInTheDocument();
-    const falling = within(screen.getByRole('region', { name: 'Odds som väntas sjunka' }));
+  it('shows matches first, then Dagens spel and the odds expected to fall', async () => {
+    renderApp('/', { '/api/v1/bets/daily': dailyAnswer({ bets: [dailyBet({ startTime: soon })] }), '/api/v1/bets': body({ closing: { stats, tips: [tip] } }), '/api/v1/schedule': { matches: [match] } });
+    const best = within(await screen.findByRole('region', { name: 'Dagens spel' }));
+    for (const text of ['Över 12,5 skott av Arsenal', 'bet365', '13,4', '+7,6 %']) expect(best.getByText(text)).toBeInTheDocument();
+    expect(best.getByRole('link', { name: 'Hela listan' })).toHaveAttribute('href', '/spel?visa=dagens');
+    const falling = within(await screen.findByRole('region', { name: 'Odds som väntas sjunka' }));
     expect(falling.getByText('Under 9,5 hörnor')).toBeInTheDocument();
-    expect(falling.queryByText('Vår EV')).not.toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Arsenal.*Chelsea.*1 spel/ })).toHaveAttribute('href', '/matcher/match-1');
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label')))
-      .toEqual(['Matcher', 'Bästa spelen', 'Odds som väntas sjunka', 'Stämmer det?', 'Så har det gått för bästa spelen', 'Så har det gått för CLV-modellen']);
+      .toEqual(['Matcher', 'Dagens spel', 'Odds som väntas sjunka', 'Stämmer det?', 'Så har det gått för Dagens spel', 'Så har det gått för CLV-modellen']);
   });
 
-  it.each([[1.7, /^Oddset var 1,70 lör.* 26 dec.* 10:12, vår EV är då \+8,8.%\.$/], [1.5, /^Oddset var 1,50 lör.* 26 dec.* 10:12\. Då är spelet inte plus längre\.$/], [1.63, /^Oddset hämtades lör.* 26 dec.* 10:12\.$/]])('says when the newest odds, %s, were fetched', async (newest, text) => {
+  it('shows one day at a time and says how many more there are', async () => {
+    const bets = Array.from({ length: 7 }, (_, n) => dailyBet({ id: `${n}`, matchKey: `sofascore:${n}`, line: n + 0.5, startTime: n < 2 ? soon : new Date(Date.parse(soon) + 24 * HOUR).toISOString() }));
+    renderApp('/', { '/api/v1/bets/daily': dailyAnswer({ bets }), '/api/v1/schedule': { matches: [] } });
+    const best = within(await screen.findByRole('region', { name: 'Dagens spel' }));
+    expect(best.getAllByRole('article')).toHaveLength(2);
+    expect(best.getByRole('heading', { level: 2 })).toHaveTextContent(/^Nästa spel: /);
+    expect(best.getByRole('link', { name: 'Visa 5 till' })).toHaveAttribute('href', '/spel?visa=dagens');
+  });
+
+  it('shows the list although the tips of the CLV model are missing, and the other way around', async () => {
+    const { unmount } = renderApp('/', { '/api/v1/bets/daily': dailyAnswer({ bets: [dailyBet()] }), '/api/v1/schedule': { matches: [] } });
+    expect(await screen.findByRole('region', { name: 'Dagens spel' })).toBeInTheDocument();
+    unmount();
+    renderApp('/', { '/api/v1/bets': body({ closing: { stats, tips: [tip] } }), '/api/v1/schedule': { matches: [] } });
+    expect(await screen.findByText('Under 9,5 hörnor')).toBeInTheDocument();
+    expect(await screen.findByText('Spelen kunde inte hämtas')).toBeInTheDocument();
+  });
+
+  it.each([[1.7, /^Oddset var 1,70 lör.* 26 dec.* 10:12\.$/], [1.9, /^Oddset hämtades lör.* 26 dec.* 10:12\.$/]])('says when the newest odds on a tip, %s, were fetched', async (newest, text) => {
     renderApp('/', {
-      '/api/v1/bets': body({ bets: [bet] }), '/api/v1/schedule': { matches: [match] },
-      '/api/v1/prices/sofascore%3A1': { matchKey: 'sofascore:1', eventUrl: null, earlier: { home: [], away: [] }, lines: { 'sofascore:1|shotsOnGoal|home|ALL|5.5': { history: [['2026-12-25T09:12:00Z', 1.63, null], ['2026-12-26T09:12:00Z', newest, null]], links: {} } } },
+      '/api/v1/bets': body({ closing: { stats, tips: [tip] } }), '/api/v1/schedule': { matches: [match] },
+      '/api/v1/prices/sofascore%3A1': { matchKey: 'sofascore:1', eventUrl: null, earlier: { home: [], away: [] }, lines: { 'sofascore:1|cornerKicks|total|ALL|9.5': { history: [['2026-12-25T09:12:00Z', null, 1.9], ['2026-12-26T09:12:00Z', null, newest]], links: {} } } },
     });
     expect(await screen.findByText(text)).toBeInTheDocument();
   });
@@ -62,10 +75,10 @@ describe('start page', () => {
   });
 
   it('says plainly that there is nothing yet', async () => {
-    renderApp('/', { '/api/v1/bets': body(), '/api/v1/schedule': { matches: [] } });
+    renderApp('/', { '/api/v1/bets/daily': dailyAnswer(), '/api/v1/bets': body(), '/api/v1/schedule': { matches: [] } });
     expect(await screen.findByText(/Inga spel just nu/)).toBeInTheDocument();
     expect(document.title).toBe('Start · Ullebets');
-    for (const text of [/Inga tips just nu/, '0 rättade', /Inget tips är jämfört/]) expect(screen.getByText(text)).toBeInTheDocument();
+    for (const text of [/Inga tips just nu/, '0 rättade', /Inget tips är jämfört/]) expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it('shows one claim of the day and leads to the statistics, also while the bets are missing', async () => {
@@ -74,12 +87,6 @@ describe('start page', () => {
     expect(BELIEFS.map((belief) => belief.claim)).toContain(fact.getByRole('heading', { level: 3 }).textContent);
     expect(fact.getByText(/^Stämmer( inte)?\.$|^Delvis\.$|^Går inte att säga\.$/)).toBeInTheDocument();
     expect(fact.getByRole('link', { name: `Alla ${BELIEFS.length} påståenden` })).toHaveAttribute('href', '/statistik?visa=myter');
-  });
-
-  it('keeps the newest bet per match and statistic, best first', () => {
-    const newer = { ...bet, id: 'b', minutesBefore: 100, ev: 0.02 };
-    const other = { ...bet, id: 'c', stat: 'totalShots' as const, ev: 0.03 };
-    expect(bestBets([bet, newer, other, { ...other, id: 'd', matchKey: 'x', status: 'won' }]).map((row) => row.id)).toEqual(['c', 'b']);
   });
 
   it('shows the next day with matches when today has none', () => {

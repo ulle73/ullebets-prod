@@ -19,7 +19,7 @@ from ullebets_v2.matchups.service import build_matchups_score_docs, select_lates
 from ullebets_v2.matchup_evaluation.metrics import build_matchup_evaluation_summary
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.odds.market_evidence import excluded_market
-from ullebets_v2.read_api.backtest import read_backtest
+from ullebets_v2.read_api.backtest import current_offers, read_backtest
 from ullebets_v2.read_api.bet_builder import line_values
 from ullebets_v2.storage.collections import (
     AUDIT_REPORTS,
@@ -657,15 +657,6 @@ def _actual_stat_summary(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _current_offers(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Lines from the newest capture. A line Unibet has withdrawn keeps its old price in the collection."""
-    seen = [value for row in rows if (value := _as_utc(row.get("updated_at")))]
-    if not seen:
-        return rows
-    newest = max(seen) - timedelta(minutes=10)
-    return [row for row in rows if (_as_utc(row.get("updated_at")) or newest) >= newest]
-
-
 def _market_offer_summary(row: dict[str, Any]) -> dict[str, Any]:
     model_support = classify_v6_market_support(
         row.get("stat_key"),
@@ -865,7 +856,7 @@ def read_match_detail(database: Any, match_key: str) -> dict[str, Any] | None:
     actual_rows = read["actual"]
     market_rows = [row for row in read["offers"]
                    if (row.get("offer_key"), row.get("raw_payload_hash")) not in excluded_offers]
-    market_rows = _current_offers(market_rows)
+    market_rows = current_offers(market_rows)
     kickoff = _as_utc(fixture.get("start_time"))
     priced = _together(
         values=lambda: line_values(database, fixture, market_rows, now, kickoff),

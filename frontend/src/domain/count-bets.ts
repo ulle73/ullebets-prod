@@ -209,6 +209,16 @@ export interface GoalBetsResponse {
   learned?: { pinnacle: number; level: number; matches: number; new: number };
 }
 
+/** One bet of Dagens spel. model: whose number it is. expected: what that model counts on in what the bet is about. latest: the same bookmaker's odds in a later reading, null when there is none or the line is gone. worth: by the last odds of the bookmaker, without its fee. */
+export interface DailyBet extends Omit<GoalBet, 'book' | 'against' | 'corners' | 'shots' | 'stake'> {
+  book: Bookmaker; model: 'teamShots' | 'teamTargets' | 'teamCorners' | 'cornerHalves'; expected: number; latest: { at: string; odds: number } | null; eventUrl: string | null;
+}
+/** One list with one result. looks: after how many graded bets it is read. verdict.next: the next of them. */
+export interface DailyResponse {
+  generatedAt: string; looks: number[]; verdict: LeaderVerdict & { next: number | null }; summary: CountSummary; worth: { bets: number; average: number | null };
+  stats: Record<CountStat, CountSummary>; books: Record<Bookmaker, CountSummary>; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: DailyBet[]; hasMore: boolean;
+}
+
 /** Shots on target at Unibet in two leagues 218 does not know. judged: matches with a decision, also those without a bet. */
 export interface StyleBet extends CountBet { leagueKey: string; }
 export interface StyleResponse {

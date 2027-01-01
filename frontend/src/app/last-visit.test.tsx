@@ -2,6 +2,7 @@ import { renderHook, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isNew, useNewSince } from '../data/last-visit';
 import type { CountBet } from '../domain/count-bets';
+import { dailyAnswer, dailyBet } from '../test/daily';
 import { renderApp } from '../test/render-app';
 
 const KEY = 'ullebets.last-visit.v1';
@@ -46,8 +47,9 @@ describe('new since the last visit', () => {
 
   it('counts and marks the new bets on the start page and among all bets', async () => {
     window.localStorage.setItem(KEY, JSON.stringify({ last: now - 4 * HOUR, since: null }));
-    const { unmount } = renderApp('/', { '/api/v1/bets': body, '/api/v1/schedule': { matches: [] } });
-    const best = within(await screen.findByRole('region', { name: 'Bästa spelen' }));
+    const daily = dailyAnswer({ bets: [dailyBet({ id: 'a', placedAt: bet.placedAt }), dailyBet({ id: 'b', stat: 'cornerKicks', placedAt: old.placedAt })] });
+    const { unmount } = renderApp('/', { '/api/v1/bets/daily': daily, '/api/v1/bets': body, '/api/v1/schedule': { matches: [] } });
+    const best = within(await screen.findByRole('region', { name: 'Dagens spel' }));
     expect(await best.findByText('1 nytt spel')).toBeInTheDocument();
     expect(best.getAllByText('Nytt')).toHaveLength(1);
     unmount();
