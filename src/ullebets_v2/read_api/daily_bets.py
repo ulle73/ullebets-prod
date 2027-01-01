@@ -10,7 +10,8 @@ from ullebets_v2.ev_model.leaderboard_rules import LOOKS, verdict
 from ullebets_v2.odds.fetch import UNIBET_EVENT_BASE_URL
 from ullebets_v2.read_api.bet365_goals import _row
 from ullebets_v2.read_api.count_bets import MAX_LIMIT, _curve, _iso, _summary, _utc
-from ullebets_v2.storage.collections import BACKTEST_LINES, DAILY_RESULTS, DAILY_TIPS, MARKET_OFFERS
+from ullebets_v2.storage.collections import BACKTEST_LINES, CORNER_SNAPSHOTS, DAILY_RESULTS, DAILY_TIPS, MARKET_OFFERS
+from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
 NAMES = {
     "shots_blend_v1": "teamShots", "targets_blend_v1": "teamTargets", "corners_blend_v1": "teamCorners", "corner_halves_v1": "cornerHalves",
@@ -23,6 +24,9 @@ def _latest(database: Any, tips: list[dict]) -> dict[str, dict]:
     """bet -> the same bookmaker's odds on it in a later reading. Missing when there is none, or when the line is gone."""
     lines = {r["_id"]: r["bet365"] for r in database[BACKTEST_LINES].find({"_id": {"$in": sorted({t["match_key"] for t in tips if t["bet"]["book"] == "bet365"})}}, {"bet365": 1})}
     offers = {r["offer_key"]: r for r in database[MARKET_OFFERS].find({"offer_key": {"$in": sorted({t["bet"]["offer_key"] for t in tips if t["bet"].get("offer_key")})}}, {"offer_key": 1, "updated_at": 1, "over_odds": 1, "under_odds": 1})}
+    aside = {t["match_key"] for t in tips if t["bet"]["book"] == "unibet" and t["league_key"] in CORNER_LEAGUES}
+    readings = database[CORNER_SNAPSHOTS].find({"match_key": {"$in": sorted(aside)}}, {"offer_key": 1, "snapshot_time": 1, "over_odds": 1, "under_odds": 1}) if aside else ()
+    offers |= {r["offer_key"]: {**r, "updated_at": r["snapshot_time"]} for r in sorted(readings, key=lambda r: r["snapshot_time"])}  # every reading is kept there, and the newest is wanted
     out = {}
     for t in tips:
         bet = t["bet"]
@@ -59,4 +63,5 @@ def read_daily(database: Any, *, stat: str | None = None, status: str | None = N
     return {"generatedAt": _iso(now), "looks": list(LOOKS), "verdict": {**said, "next": next((n for n in LOOKS if n > len(settled)), None)}, "summary": _summary(bets),
             "worth": {"bets": len(worth), "average": sum(worth) / len(worth) if worth else None},
             "stats": {name: _summary([b for b in bets if b["stat"] == name]) for name in STATS}, "books": {name: _summary([b for b in bets if b["book"] == name]) for name in rules.BOOKS},
+            "leagues": {name: _summary([b for b in bets if b["cornerLeague"] == corner]) for name, corner in (("ordinary", False), ("corners", True))},
             "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "bets": rows[:limit], "hasMore": len(rows) > limit}

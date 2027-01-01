@@ -216,7 +216,8 @@ export interface DailyBet extends Omit<GoalBet, 'book' | 'against' | 'corners' |
 /** One list with one result. looks: after how many graded bets it is read. verdict.next: the next of them. */
 export interface DailyResponse {
   generatedAt: string; looks: number[]; verdict: LeaderVerdict & { next: number | null }; summary: CountSummary; worth: { bets: number; average: number | null };
-  stats: Record<CountStat, CountSummary>; books: Record<Bookmaker, CountSummary>; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: DailyBet[]; hasMore: boolean;
+  stats: Record<CountStat, CountSummary>; books: Record<Bookmaker, CountSummary>; /** corners: the leagues followed for corners only. Missing in answers cached before it was added. */ leagues?: Record<'ordinary' | 'corners', CountSummary>;
+  curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: DailyBet[]; hasMore: boolean;
 }
 
 /** Shots on target at Unibet in two leagues 218 does not know. judged: matches with a decision, also those without a bet. */

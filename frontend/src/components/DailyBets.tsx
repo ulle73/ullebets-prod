@@ -29,12 +29,12 @@ function LatestOdds({ bet }: { bet: DailyBet }) {
   );
 }
 
-/** One bet to play: where, at what odds and how low they can go. */
+/** One bet to play: where, at what odds and how low they can go. The leagues followed for corners only have no match page. */
 export function DailyCard({ bet, fresh = false }: { bet: DailyBet; fresh?: boolean }) {
   const [name, , search] = modelNames[bet.model];
   return (
     <article className="start-pick" aria-label={`${goalPick(bet)}, ${matchName(bet)}`}>
-      <p className="start-pick__match"><Link to={matchDetailPath(bet.matchKey)}>{matchName(bet)}</Link><time dateTime={bet.startTime}>{when(bet.startTime)}</time></p>
+      <p className="start-pick__match"><span>{bet.cornerLeague ? matchName(bet) : <Link to={matchDetailPath(bet.matchKey)}>{matchName(bet)}</Link>}<span>{bet.leagueName}</span></span><time dateTime={bet.startTime}>{when(bet.startTime)}</time></p>
       <div className="start-pick__head">
         <p><strong>{goalPick(bet)}</strong><span><Link to={`/spel?${search}`}>{name}</Link></span></p>
         <span className="daily-odds"><BookMark book={bet.book} /><span className="bet-row__odds">{odds(bet.odds)}</span></span>
@@ -99,11 +99,11 @@ export function DailyBets({ settled }: { settled: boolean }) {
         <BetTiles data={data} stage={null} />
         <p className="bets-trained">{dailyVerdict(data)}{data.worth.average !== null && ` Enligt bolagens sista odds, utan avgiften, var ${data.worth.bets} av spelen värda ${percent(data.worth.average)} i snitt.`}</p>
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}
-        {data.summary.bets > 0 && <ComparedBets label="Resultat för varje del av listan" first="Del" rows={[...(['totalShots', 'shotsOnGoal', 'cornerKicks'] as const).map((name): [string, DailyResponse['summary']] => [statNames[name], data.stats[name]]), ...(['bet365', 'unibet'] as const).map((name): [string, DailyResponse['summary']] => [`Hos ${bookNames[name]}`, data.books[name]])]} />}
+        {data.summary.bets > 0 && <ComparedBets label="Resultat för varje del av listan" first="Del" rows={[...(['totalShots', 'shotsOnGoal', 'cornerKicks'] as const).map((name): [string, DailyResponse['summary']] => [statNames[name], data.stats[name]]), ...(['bet365', 'unibet'] as const).map((name): [string, DailyResponse['summary']] => [`Hos ${bookNames[name]}`, data.books[name]]), ...(data.leagues?.corners.bets ? [['I de 11 hörnligorna', data.leagues.corners] as [string, DailyResponse['summary']]] : [])]} />}
       </section>
       {settled && list}
-      <p className="bets-explain">Listan väljer bland fyra modeller: Skott med lagform, Skott på mål med lagform, Hörnor med lagform och Hörnor per halvlek. Av alla linor som är värda minst 2 % mer än de kostar tar den linan med odds närmast 2. Unibet fyller bara i där bet365 inte har något spel. Ett spel läggs tidigast tre dygn och senast en timme före avspark, och ändras aldrig efteråt. ”Lägsta odds” är där spelet går jämnt ut enligt modellen.</p>
-      <p className="bets-explain">Listan gör inte modellerna bättre, den samlar dem. Samma regel på 707 gamla matcher gav 863 spel och +6,3 %, med en felmarginal på 4,2 procentenheter åt varje håll. Det är samma matcher som modellerna testades på, så det är inget nytt bevis, och skott på mål var inte med. Att spelen ger vinst är inte bevisat.</p>
+      <p className="bets-explain">Listan väljer bland fyra modeller: Skott med lagform, Skott på mål med lagform, Hörnor med lagform och Hörnor per halvlek. I 11 ligor som vi bara följer för hörnor, till exempel League One, League Two och Primeira Liga, är det bara Hörnor med lagform, alltså hörnor i hela matchen och per lag. Av alla linor som är värda minst 2 % mer än de kostar tar den linan med odds närmast 2. Unibet fyller bara i där bet365 inte har något spel. Ett spel läggs tidigast tre dygn och senast en timme före avspark, och ändras aldrig efteråt. ”Lägsta odds” är där spelet går jämnt ut enligt modellen.</p>
+      <p className="bets-explain">Listan gör inte modellerna bättre, den samlar dem. Samma regel på 707 gamla matcher gav 863 spel och +6,3 %, med en felmarginal på 4,2 procentenheter åt varje håll. Det är samma matcher som modellerna testades på, så det är inget nytt bevis, och skott på mål var inte med. I de 11 hörnligorna gav samma regel 1&nbsp;130 spel och +5,3 %, med en felmarginal på 3,5 procentenheter. Att spelen ger vinst är inte bevisat.</p>
     </>
   );
 }

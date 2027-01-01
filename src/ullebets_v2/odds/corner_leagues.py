@@ -32,7 +32,7 @@ from ullebets_v2.odds.other_books_format import from_bet365, from_pinnacle, team
 from ullebets_v2.storage.bulk import upsert_rows
 from ullebets_v2.storage.collections import (
     ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS,
-    CORNER_COUNTS, CORNER_HALF_TIPS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, DISAGREEMENT_TIPS, FRESH_CORNER_TIPS, FRESH_GOAL_TIPS, GOAL_TIPS, PINNACLE_TIPS, RAW_OTHER_BOOKS, TEAM_CORNER_TIPS,
+    CORNER_COUNTS, CORNER_HALF_TIPS, CORNER_MATCHES, CORNER_PRICES, CORNER_SNAPSHOTS, DAILY_TIPS, DISAGREEMENT_TIPS, FRESH_CORNER_TIPS, FRESH_GOAL_TIPS, GOAL_TIPS, PINNACLE_TIPS, RAW_OTHER_BOOKS, TEAM_CORNER_TIPS,
 )
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, LINES_ONLY, support_documents
 
@@ -120,7 +120,7 @@ def read_matches(db, now: datetime, config: FixtureSourceConfig, transport=None)
             for e in events:
                 key = keys[e["tournament"]["uniqueTournament"]["id"]]
                 rows.append(dict(match_key=f"sofascore:{e['id']}", source_match_id=str(e["id"]), league_key=key, league_name=CORNER_LEAGUES[key].name,
-                                 home_team_name=e["homeTeam"]["name"], away_team_name=e["awayTeam"]["name"], start_time=datetime.fromtimestamp(e["startTimestamp"], UTC),
+                                 home_team_name=e["homeTeam"]["name"], away_team_name=e["awayTeam"]["name"], teams=[e[side].get("id") for side in ("homeTeam", "awayTeam")], start_time=datetime.fromtimestamp(e["startTimestamp"], UTC),
                                  status_type=(e.get("status") or {}).get("type"), seen_at=now))
             if rows:
                 upsert_rows(db[CORNER_MATCHES], rows, key_fields=("match_key",), insert_only=False)
@@ -155,7 +155,7 @@ def read_pinnacle(db, now: datetime) -> int:
     return len(rows)
 
 
-LAST_ODDS = (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS, ADAPTIVE_CORNER_TIPS, FRESH_CORNER_TIPS, TEAM_CORNER_TIPS)  # their last odds are read near kickoff
+LAST_ODDS = (DISAGREEMENT_TIPS, PINNACLE_TIPS, GOAL_TIPS, ASIAN_CORNER_TIPS, CORNER_LINE_TIPS, ADAPTIVE_CORNER_TIPS, FRESH_CORNER_TIPS, TEAM_CORNER_TIPS, DAILY_TIPS)  # their last odds are read near kickoff
 
 
 def _bets(db, matches: list[dict], tables: tuple[str, ...] = (*LAST_ODDS, FRESH_GOAL_TIPS, CORNER_HALF_TIPS)) -> list[dict]:

@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - Dagens spel takes corner bets in the eleven leagues followed for corners
+
+Status: `VERIFIED` by tests, on the real database without writing, and in the browser at 846 and 375 pixels. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job and with money.
+
+- Objective: the owner ordered it. League One, League Two and nine more leagues are followed for corners only and were missing from the list: at 10:59 UTC there were 17 coming matches with open corner bets that the list could not see.
+- Rule: unchanged, with one addition in `ev_model/daily_list.py`. In those leagues only `corners_blend_v1` counts, which is corners in the whole match, by match and by team. Corners by half are left out there, since test 408 tried them in the ordinary leagues only. Shots have no model there. Added before the first bet of the list was graded, and for all eleven leagues at once.
+- Changed: `odds/backtest_lines.py` also builds the lines of the matches in `corner_matches`, `odds/daily_bets.py` places and grades bets there (counts from `corner_counts`, last odds from bet365's and Unibet's own readings of those leagues), `odds/corner_leagues.py` keeps SofaScore's team numbers with the match and reads the last odds of the new bets, and `/api/v1/bets/daily` has a result for those leagues. No new call to a bookmaker in the placing.
+- The page: every card names the league. A match in those leagues has no match page, so its name is not a link. The table of results has a row "I de 11 hörnligorna" once there are bets.
+- Fault found in the dry run and corrected: matches stored before the team numbers were kept got bets from Pinnacle's price alone, for example in the Scottish Premiership. The corner model itself makes no bet on teams it does not know, and now the list does not either.
+- Research test 415 (private repository), a description on the matches the model was developed on: 1,130 bets in the eleven leagues, promised +4.8, got +5.3 +- 3.5 percent. The same parts in the ordinary leagues: 737 bets, +3.1 +- 4.4. Not new proof. League by league it runs from -26 (Ligue 2) to +26 percent (Greece) on 60 to 180 bets each, which is too few to choose leagues by.
+- Tested: 1,668 backend tests and 363 page tests, types, lint and build. First runs of the new tests failed on made-up data that belonged to another league, and on one old test that now expects `corner_leagues` in the report.
+- Real database at 11:13 UTC, `build_backtest_lines.py --dry-run` with every write blocked: 93 matches of which 39 in the corner leagues, `daily_bets` 2, `problem` null. Both are in League One on 2 January at Unibet (Cambridge 2.00 and Stockport 1.98). With odds up to 30 hours old allowed: 14 bets, 12 at bet365 and 2 at Unibet. On the ten lines that the model had stored itself the odds were the same and the chance differed by at most .02, from different readings of Pinnacle.
+- Limits: a bet needs odds read within the hour, so bet365's bets there come at the next reading from OddsPapi. 15 of the 39 matches (France, Scotland, Spain and Portugal) get none until their team numbers have been read, which happens the next time the match lists are read. Unibet as a fallback has not been tried on old odds in any league.
+- Next justified test: one job after publishing, then the first graded bets, and the list's own judgement after 100.
+
 ### 2027-01-01 - The older results are back on the start page
 
 Status: `VERIFIED` by tests and in the browser against the live answers at 846 and 375 pixels. Published with the owner's yes 2027-01-01.

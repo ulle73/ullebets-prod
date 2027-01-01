@@ -21,6 +21,7 @@
 .start-pick p { margin:0; }
 .start-pick__match { display:flex; justify-content:space-between; gap:12px; color:var(--color-text-secondary); font-size:12px; }
 .start-pick__match time { flex:0 0 auto; }
+.start-pick__match span span { display:block; margin-top:3px; }
 .start-pick__head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .start-pick__head p { display:grid; gap:2px; min-width:0; }
 .start-pick__head strong { font-size:17px; letter-spacing:-.01em; }

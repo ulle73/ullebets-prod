@@ -11,5 +11,5 @@ export const dailyBet = (change: Partial<DailyBet> = {}): DailyBet => ({
 
 export const dailyAnswer = (change: Partial<DailyResponse> = {}): DailyResponse => ({
   generatedAt: new Date().toISOString(), looks: [100, 300], verdict: { status: 'early', bets: null, next: 100 }, summary: none, worth: { bets: 0, average: null },
-  stats: { totalShots: none, shotsOnGoal: none, cornerKicks: none }, books: { bet365: none, unibet: none }, curve: [], counts: { pending: change.bets?.length ?? 0, settled: 0 }, bets: [], hasMore: false, ...change,
+  stats: { totalShots: none, shotsOnGoal: none, cornerKicks: none }, books: { bet365: none, unibet: none }, leagues: { ordinary: none, corners: none }, curve: [], counts: { pending: change.bets?.length ?? 0, settled: 0 }, bets: [], hasMore: false, ...change,
 });

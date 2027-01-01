@@ -197,7 +197,7 @@ def build(db, write=True, files=None, now=NOW):
 def test_one_document_for_a_coming_match():
     db = database()
     report, (doc,) = build(db)
-    assert report == dict(matches=1, with_bet365=1, with_halves=1, with_goals=1, with_corners=1, with_form=1, problem=None)
+    assert report == dict(matches=1, corner_leagues=0, with_bet365=1, with_halves=1, with_goals=1, with_corners=1, with_form=1, problem=None)
     parts = {(p["stat"], p["period"], p["scope"]): p for p in doc["bet365"]}
     assert parts["totalShots", "ALL", "all"]["rows"] == [[27.5, 1.9, 1.8]] and parts["totalShots", "ALL", "all"]["at"] == NOW - timedelta(hours=3)
     assert [r[0] for r in parts["totalShots", "1ST", "all"]["rows"]] == [11.5, 12.5, 13.5] and ("cornerKicks", "ALL", "all") in parts

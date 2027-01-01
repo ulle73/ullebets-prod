@@ -1,6 +1,8 @@
 from datetime import timedelta
 from http import HTTPStatus
+import json
 from pathlib import Path
+import zlib
 
 import pytest
 
@@ -8,16 +10,19 @@ pytest.importorskip("pandas")
 
 from tests.v2.test_backtest import KICKOFF, NOW, build, pack, page, row, sold, unibet
 from tests.v2.test_bet365_bets import Table
+from tests.v2.test_team_corners import HEAD, Files
 from tests.v2.test_team_targets import KEY, bet365, change, database as with_targets
-from ullebets_v2.ev_model import daily_list as rules, leaderboard_rules, team_corners_model as tm
+from ullebets_v2.ev_model import daily_list as rules, leaderboard_rules, team_corners_model as tm, team_form
 from ullebets_v2.ev_model.backtest_models import LEAST, ODDS
-from ullebets_v2.odds import daily_bets, goal_bets
-from ullebets_v2.odds.other_books import BET365
+from ullebets_v2.ev_model.count_math import over
+from ullebets_v2.odds import corner_leagues, daily_bets, goal_bets, target_bets, team_corners
+from ullebets_v2.odds.other_books import BET365, PINNACLE
 from ullebets_v2.read_api.daily_bets import read_daily
 from ullebets_v2.read_api.http import _cache_policy, dispatch_get
 from ullebets_v2.read_api.leaderboard import SOURCES
 from ullebets_v2.storage import collections as c
 from ullebets_v2.storage.indexes import build_core_index_plan
+from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 from ullebets_v2.verification import bet_alarm
 
 LOW = dict(home=3.6, away=2.6)  # bet365 expects fewer shots on target than we do
@@ -59,7 +64,7 @@ def database(payload=None, offers=(), at=20, **more):
 
 
 def go(db, write=True, now=NOW, rows=None):
-    return daily_bets.place(db, rows or build(db, now=now)[1], now, write=write)
+    return daily_bets.place(db, rows or build(db, now=now, files=LeagueOne())[1], now, write=write)
 
 
 def test_a_bet_is_a_line_of_the_tab_with_the_same_chance():
@@ -120,6 +125,94 @@ def test_matches_that_are_left_out():
     assert not go(db, rows=[doc | dict(ours={})])  # the result files of the league could not be read
     db[c.OTHER_BOOK_LINKS].rows.clear()
     assert not go(db, rows=[doc])
+
+
+# --- The leagues followed for corners only ------------------------------------------------------------------------------------------
+
+TEAMS, NAMES = zip(*[(int(n), name) for n, (file, name) in team_form.frozen()["names"].items() if file == "E2"][:2])
+
+
+class LeagueOne(Files):
+    """The result files with one round played in League One."""
+    def __call__(self, url):
+        found = super().__call__(url)
+        return "\n".join([HEAD, *[f"E2,02/01/2027,{NAMES[0]},{NAMES[1]},13,11,4,4,5,5,2.1,3.4,3.5,1.9,1.95"] * 10]).encode() if url.endswith("/E2.csv") else found
+
+
+def aside(books=("bet365",), teams=TEAMS, league="league-one", at=20, **more):
+    """A match in League One, which is kept with its numbers in a collection of its own. Both bookmakers pay too much for over."""
+    db = with_targets(**more)
+    match = {**db[c.FIXTURES_CANONICAL].rows.pop(), **db[c.OTHER_BOOK_LINKS].rows.pop()}
+    db[c.CORNER_MATCHES] = Table([{k: v for k, v in match.items() if k not in ("home_team_key", "away_team_key", "pinnacle_id")} | dict(league_key=league, league_name="League One", home_team_name="AFC Wimbledon", away_team_name="Barnsley") | (dict(teams=list(teams)) if teams else {})])
+    db[c.RAW_OTHER_BOOKS].rows = [r for r in db[c.RAW_OTHER_BOOKS].rows if r["source"] != BET365]
+    for r in db[c.RAW_OTHER_BOOKS].rows:
+        if r["source"] == PINNACLE:
+            call = json.loads(zlib.decompress(r["payload"]))
+            for e in call["events"]:
+                e.update(league_id=CORNER_LEAGUES[league].pinnacle[e["parent_id"] is not None], home="Wimbledon", away="Barnsley FC")
+            r |= pack()(call)
+    high = "bet365" in books
+    db[c.RAW_OTHER_BOOKS].rows.append(pack(raw_key="k", source=BET365, query=dict(FI="1000"), fetched_at=NOW - timedelta(minutes=at))(sold(
+        corners_2_way=[row("Over", "9.5", 2.6 if high else 1.4), row("Under", "9.5", 1.5)], team_corners=[row("1", "", 2.2 if high else 1.4, handicap="Over 5.5"), row("1", "", 1.4, handicap="Under 5.5")])))
+    if "unibet" in books:
+        reading = lambda minutes, odds: {**unibet("cornerKicks", "home", 5.5, odds), "match_key": KEY, "snapshot_key": "s", "snapshot_time": NOW - timedelta(minutes=minutes), "offer_key": "o"}  # noqa: E731
+        db[c.CORNER_SNAPSHOTS] = Table([reading(30, 3.), reading(5, 2.4)])
+    db[c.DAILY_TIPS], db[c.DAILY_RESULTS] = Table(), Table()
+    return db
+
+
+def test_a_match_followed_for_corners_gets_one_bet_on_corners():
+    db = aside()
+    report, (doc,) = build(db, files=LeagueOne())
+    assert (report["matches"], report["corner_leagues"], report["with_form"]) == (1, 1, 1) and doc["pinnacle_id"] == 70 and doc["ours"]["cornerKicks"]
+    doc["bet365"].append(dict(stat="cornerKicks", period="1ST", scope="all", at=NOW - timedelta(minutes=10), rows=[[4.5, 2., 1.5]]))  # nearer 2, but the halves have not been tried there
+    (tip,) = go(db, rows=[doc])
+    assert (tip["_id"], tip["model"], tip["league_key"], tip["home_team_name"], tip["bet365_id"], tip["pinnacle_id"]) == (f"daily_list_v1:{KEY}:cornerKicks", "corners_blend_v1", "league-one", "AFC Wimbledon", "1000", 70)
+    assert (tip["bet"]["scope"], tip["bet"]["side"], tip["bet"]["odds"], tip["bet"]["book"]) == ("home", "over", 2.2, "bet365") and not any(o.get("half") for o in tip["options"]) and {o["odds"] for o in tip["options"]} == {2.2, 2.6}
+    assert go(db) == [] and target_bets.place(db, [doc], NOW, write=True) == [] and not db[c.FIXTURES_CANONICAL].rows
+    (shown_bet,) = read_daily(db, now=NOW)["bets"]
+    assert shown_bet["cornerLeague"] is True and shown_bet["leagueName"] == "League One" and read_daily(db, now=NOW)["leagues"]["corners"]["bets"] == 1
+
+
+def test_it_is_the_chance_the_corner_model_itself_gives():
+    db = aside()
+    (tip,) = go(db)
+    (doc,) = [r for r in db[c.BACKTEST_LINES].rows if r["_id"] == KEY]
+    said = tm.expected({(scope, line): dict(over=o, under=u) for scope, line, o, u in doc["pinnacle"]}, doc["ours"]["cornerKicks"])["home"]["both"]
+    assert tip["bet"]["expected"] == pytest.approx(said) and tip["bet"]["probability"] == pytest.approx(over(5.5, said, tm.SPREAD["home"]))
+
+
+def test_no_bet_there_on_old_odds_or_on_teams_the_model_does_not_know():
+    assert not go(aside(at=61)) and not go(aside(teams=None)) and not go(aside(teams=(TEAMS[0], 999999999))) and not go(aside(sharp=False))
+    assert not go(aside(start=NOW + timedelta(minutes=50))) and not go(aside(start=NOW + timedelta(hours=73)))
+
+
+def test_unibet_fills_in_there_too_with_its_newest_reading():
+    db = aside(("unibet",))
+    (tip,) = go(db)
+    assert (tip["bet"]["book"], tip["bet"]["odds"], tip["observed_at"], tip["bet"]["event_id"]) == ("unibet", 2.4, NOW - timedelta(minutes=5), "77")
+    assert read_daily(db, now=NOW)["bets"][0]["latest"] is None
+    db[c.CORNER_SNAPSHOTS].rows.append(db[c.CORNER_SNAPSHOTS].rows[1] | dict(snapshot_time=NOW + timedelta(hours=1), over_odds=1.95))
+    assert read_daily(db, now=NOW + timedelta(hours=1))["bets"][0]["latest"]["odds"] == 1.95
+
+
+@pytest.mark.parametrize(("book", "last"), [("bet365", 1.8), ("unibet", 1.9)])
+def test_a_bet_there_is_graded_from_its_own_collections(book, last):
+    db = aside((book,))
+    (tip,) = go(db)
+    db[c.CORNER_COUNTS] = Table([dict(match_key=KEY, stat_key="cornerKicks", period="ALL", scope=s, actual_value=v) for s, v in (("home", 7), ("away", 2), ("all", 9))])
+    db[c.RAW_OTHER_BOOKS].rows.append(pack(raw_key="late", source=BET365, query=dict(FI="1000"), fetched_at=KICKOFF - timedelta(minutes=40))(sold(team_corners=[row("1", "", 1.8, handicap="Over 5.5"), row("1", "", 1.9, handicap="Under 5.5")])))
+    db[c.CORNER_SNAPSHOTS].rows += [dict(match_key=KEY, stat_key="cornerKicks", period="ALL", scope="home", line=5.5, over_odds=o, snapshot_time=KICKOFF - timedelta(minutes=m), snapshot_key="s") for m, o in ((151, 2.5), (100, 1.9), (3, 1.2))]
+    assert daily_bets.settle(db, KICKOFF + timedelta(hours=6), dry_run=False)["graded"] == 1
+    (result,) = db[c.DAILY_RESULTS].rows
+    assert (result["_id"], result["actual"], result["won"], result["profit"], result["closing_odds"]) == (tip["_id"], 7, True, pytest.approx(tip["bet"]["odds"] - 1), last)
+
+
+def test_its_last_odds_are_read_near_kickoff():
+    db = aside()
+    go(db)
+    assert corner_leagues.with_bets(db, [dict(match_key=KEY)], "bet365") == {KEY} and not corner_leagues.with_bets(db, [dict(match_key=KEY)], "unibet")
+    assert rules.CORNER_LEAGUE_MODELS == ("corners_blend_v1",) and set(CORNER_LEAGUES) < set(team_corners.FILES)
 
 
 def test_218_is_never_on_the_list():

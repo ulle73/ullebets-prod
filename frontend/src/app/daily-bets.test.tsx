@@ -32,6 +32,25 @@ describe('Dagens spel', () => {
     expect(card.getByRole('link', { name: 'Öppna hos Unibet' })).toHaveAttribute('href', 'https://www.unibet.se/betting/sports/event/7');
   });
 
+  it('names the league, and a match in a league followed for corners has no page to open', async () => {
+    page({ bets: [dailyBet(), dailyBet({ id: 'c', matchKey: 'sofascore:2', homeTeamName: 'Stockport County', awayTeamName: 'Burton Albion', leagueName: 'League One', cornerLeague: true, stat: 'cornerKicks', model: 'teamCorners', line: 6.5 })] });
+    const corner = within(await screen.findByRole('article', { name: 'Över 6,5 hörnor av Stockport County, Stockport County – Burton Albion' }));
+    expect(corner.getByText('League One')).toBeInTheDocument();
+    expect(corner.getAllByRole('link').map((link) => link.textContent)).toEqual(['Hörnor med lagform']);
+    const ordinary = within(screen.getByRole('article', { name: /^Över 12,5 skott/ }));
+    expect(ordinary.getByText('Premier League')).toBeInTheDocument();
+    expect(ordinary.getByRole('link', { name: 'Arsenal – Chelsea' })).toBeInTheDocument();
+  });
+
+  it('shows the corner leagues as a part of the result once they have bets', async () => {
+    const some = { ...dailyAnswer().summary, bets: 3, settled: 2, won: 1, profit: 0.2, roi: 0.1 };
+    const { unmount } = page({ summary: some, leagues: { ordinary: some, corners: dailyAnswer().summary } }, true);
+    expect(await screen.findByRole('table', { name: 'Resultat för varje del av listan' })).not.toHaveTextContent('hörnligorna');
+    unmount();
+    page({ summary: some, leagues: { ordinary: some, corners: some } }, true);
+    expect(await screen.findByRole('table', { name: 'Resultat för varje del av listan' })).toHaveTextContent('I de 11 hörnligorna');
+  });
+
   it('has one result for the whole list', async () => {
     const summary = { ...dailyAnswer().summary, bets: 2, settled: 1, won: 1, profit: 1.1, roi: 1.1, expectedEv: 0.05 };
     page({ summary, worth: { bets: 1, average: 0.03 }, bets: [dailyBet({ status: 'won', profit: 1.1, score: { home: 15, away: 9 }, closingOdds: 1.95, worth: 0.03, latest: null })] }, true);

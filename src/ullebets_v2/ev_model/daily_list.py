@@ -4,6 +4,9 @@ Written on 1 January 2027 before the first bet, and not changed for what the bet
   why      the tab suggests some 200 bets in 50 matches, and every model keeps its own result. One list is something to play from, and has one answer to whether the whole of it wins
   models   Skott med lagform (410), Skott på mål med lagform (413), Hörnor med lagform (397) and Hörnor per halvlek (408). Not 218 alone: at bet365 it is not proven
   bets     odds 1.5 to 4 and worth at least 2 percent more than they cost, as the models themselves demand
+  leagues  every league for the first three and the halves of corners in the ordinary ones. In the eleven leagues followed for corners only, Hörnor med lagform alone, since the halves
+           have not been tried against odds there. They were added on 1 January 2027, before the first bet was graded. Test 415: the same rule gave +5.3 percent +- 3.5 on 1,130 old
+           bets there, and +3.1 +- 4.4 on the same kind of bets in the ordinary leagues. All eleven or none, never those that did best
   one      one bet on each statistic in a match, since bets on the same one win and lose together. So at most three a match
   line     the one with odds nearest 2, not the one worth most. The worth grows with the odds and with the model's own errors, so the other way most of the list was long odds
   book     bet365. Unibet only when bet365's newest odds hold nothing worth taking on that statistic
@@ -25,6 +28,7 @@ from ullebets_v2.ev_model.leaderboard_rules import LOOKS
 
 VERSION = "daily_list_v1"
 MODELS = (team_shots_model.VERSION, team_target_model.VERSION, team_corners_model.VERSION, corner_halves_model.VERSION)
+CORNER_LEAGUE_MODELS = (team_corners_model.VERSION,)  # in the leagues of support/corner_leagues.py
 BOOKS = ("bet365", "unibet")  # in this order
 NEAR = 2.
 FRESH = timedelta(hours=1)
