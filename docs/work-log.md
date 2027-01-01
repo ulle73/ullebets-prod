@@ -19,6 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - Alla modeller can show one kind of bet and one bookmaker
+
+Status: `VERIFIED` by tests, on the real database (read only) and in the browser at 897 and 375 pixels. Published with the owner's yes 2027-01-01.
+
+- Objective: the owner missed filters in Alla modeller, which only had "Säkrare eller svaga spel", and said yes to filters for kind of bet and bookmaker.
+- New in `read_api/leaderboard.py`: `/api/v1/bets/leaderboard` takes `stat` (`totalShots`, `shotsOnGoal`, `cornerKicks`, `goals`) and `book` (`unibet`, `bet365`), alone or together and with `safe`. Only models with such bets are in the answer. Without a choice the answer is as before, which the two Discord flows depend on.
+- Verdict and place are left out of every choice, as they already were for the safer bets. They are read at 100 and 300 bets on everything a model does, and a part picked afterwards must not be read as one.
+- New on the page: Spelbolag and Typ av spel in the filter menu. With one bookmaker chosen the two bookmaker columns are gone. The text says what is counted and that fewer bets means more chance. The links to a model carry the kind of bet where that page has the filter. Opened from a page about one bookmaker, the table starts with both.
+- Tested: 1,669 of 1,669 backend tests (1 new), 367 of 367 site tests (3 new, 1 changed since it said these filters must not exist), types, lint and build.
+- Real data at 21:31 UTC: for all 26 models the four kinds add up to the whole, and so do the two bookmakers, in bets, graded bets and profit. The answer without a choice has 0 differences from the published one. An answer with a choice took 2.3 seconds from this computer, one without 2.8.
+- Example, shots on goal at bet365: 218 -4.8 percent on 29 graded bets, the best price -35.1 on 15, the tipster copy C +33.1 on 9. Goals: one model with 6 graded bets. All of it is too few to say anything, and nothing here is proof.
+- Insight: a filter makes many small groups, and some of them will look very good by luck alone. That is why no verdict is shown on them.
+- Next: nothing to test until a model has 100 graded bets.
+
 ### 2027-01-01 - Alla modeller has a column of its own for ROI
 
 Status: `VERIFIED` by tests, and in the browser on the live numbers at 1024, 800 and 375 pixels. Published with the owner's yes 2027-01-01.

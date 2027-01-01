@@ -6,7 +6,7 @@ import pytest
 from ullebets_v2.ev_model import leaderboard_rules as rules
 from ullebets_v2.read_api.http import _cache_policy, dispatch_get
 from ullebets_v2.read_api.leaderboard import AGREEMENT, LABELLED, SOURCES, read_leaderboard
-from ullebets_v2.storage.collections import BEST_PRICE_RESULTS, BEST_PRICE_TIPS, COUNT_RESULTS, COUNT_TIPS, LOCK_RESULTS, LOCK_TIPS
+from ullebets_v2.storage.collections import BEST_PRICE_RESULTS, BEST_PRICE_TIPS, COUNT_RESULTS, COUNT_TIPS, GOAL_RESULTS, GOAL_TIPS, LOCK_RESULTS, LOCK_TIPS
 from tests.v2.test_other_books import Database, Table
 
 START = rules.BEGIN + timedelta(hours=8)
@@ -113,6 +113,29 @@ def test_only_the_safer_bets_of_the_models_that_label_them():
     assert {m["model"]: m for m in read_leaderboard(db)["models"]}["average_218"]["profit"] == -2.
     status, body = dispatch_get(db, "/api/v1/bets/leaderboard", {"safe": ["1"]})
     assert status == HTTPStatus.OK and len(body["models"]) == len(LABELLED)
+
+
+def test_one_kind_of_bet_or_one_bookmaker_at_a_time():
+    best = [tip("a", "best_price_v1"), tip("b", "best_price_v1", book="unibet"), dict(tip("c", "best_price_v1"), stat_key="totalShots")]
+    goals = [dict(tip("a", "goals_v1"), stat_key="goals")]
+    db = Database({BEST_PRICE_TIPS: Table(best), BEST_PRICE_RESULTS: Table([dict(_id=t["_id"], profit=p, closing_odds=1.8) for t, p in zip(best, (1., -1., .5))]),
+                   GOAL_TIPS: Table(goals), GOAL_RESULTS: Table([dict(_id=goals[0]["_id"], profit=-1., closing_chance=.5)])})
+
+    def read(**choice):
+        body = read_leaderboard(db, **choice)
+        # Verdict and place are about all bets, and a part of them must never be read as one.
+        assert all(m["verdict"] is None and m["place"] is None for m in body["models"]) and body["stakes"]["verdict"] is None
+        return {m["model"]: (m["settled"], m["profit"]) for m in body["models"]}
+
+    # Models without such bets are left out.
+    assert read(stat="shotsOnGoal") == {"bestPrice": (2, 0.)} and read(stat="goals") == {"goals": (1, -1.)} and read(stat="cornerKicks") == {}
+    assert read(book="unibet") == {"bestPrice": (1, -1.)} and read(book="bet365") == {"bestPrice": (2, 1.5), "goals": (1, -1.)}
+    assert read(stat="shotsOnGoal", book="bet365") == {"bestPrice": (1, 1.)} and read(stat="shotsOnGoal", safe=True) == {}
+    # The parts add up to the whole, which still has its verdicts.
+    whole = {m["model"]: m for m in read_leaderboard(db)["models"]}
+    assert (whole["bestPrice"]["settled"], whole["bestPrice"]["profit"]) == (3, .5) and whole["bestPrice"]["verdict"]["status"] == "early" and len(whole) == 26
+    status, body = dispatch_get(db, "/api/v1/bets/leaderboard", {"stat": ["shotsOnGoal"], "book": ["bet365"]})
+    assert status == HTTPStatus.OK and [(m["model"], m["profit"]) for m in body["models"]] == [("bestPrice", 1.)]
 
 
 def test_the_page_can_ask_for_it():

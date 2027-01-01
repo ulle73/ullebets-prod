@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { LeaderResult, LeaderboardModel, LeaderboardResponse, StakeComparison } from '../domain/count-bets';
-import { openFilters, shownView } from '../test/bet-toolbar';
+import { openFilters, pickView, shownView } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: LeaderResult = { bets: 0, settled: 0, won: 0, profit: null, roi: null };
@@ -58,6 +58,41 @@ describe('the leaderboard', () => {
     expect(screen.queryByRole('columnheader', { name: 'Dom' })).not.toBeInTheDocument();
     expect(screen.queryByText(/ren tur/)).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/leaderboard\?safe=1$/), expect.anything());
+  });
+
+  it('can show one kind of bet at one bookmaker, without a verdict on them', async () => {
+    const part: LeaderboardModel = { ...first, place: null, verdict: null, settled: 15, won: 8, profit: 1.5, roi: 0.1 };
+    const answers = { '/api/v1/bets/leaderboard': data([first]) };
+    const { fetchMock } = renderApp('/spel?visa=topplista', answers);
+    await screen.findByRole('row', { name: /1\. Bästa pris/ });
+    answers['/api/v1/bets/leaderboard'] = data([part, { ...part, model: 'teamTargets' }]);
+    fireEvent.click((await openFilters()).getByRole('button', { name: 'Skott på mål' }));
+    expect(await screen.findByText(/Här räknas bara spel på skott på mål\. Modeller utan sådana spel visas inte/)).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'bet365' })).toBeInTheDocument();
+    fireEvent.click((await openFilters()).getByRole('button', { name: 'bet365' }));
+    expect(await screen.findByText(/Här räknas bara spel på skott på mål hos bet365/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/leaderboard\?stat=shotsOnGoal&book=bet365$/), expect.anything());
+    const table = screen.getByRole('table', { name: 'Alla modeller' });
+    expect(within(table).getAllByRole('columnheader').map((head) => head.textContent)).toEqual(['Modell', 'Slog sista oddset', 'Värde utan avgift', 'ROI', 'Resultat']);
+    expect(screen.queryByText(/ren tur/)).not.toBeInTheDocument();
+    // The choice follows to a page that has it, and is left out where there is only one kind.
+    expect(within(table).getByRole('link', { name: 'Bästa pris' })).toHaveAttribute('href', '/spel?visa=pris&typ=shotsOnGoal');
+    expect(within(table).getByRole('link', { name: 'Skott på mål med lagform' })).toHaveAttribute('href', '/spel?visa=skott-pa-mal-lagform');
+    fireEvent.click(screen.getByRole('button', { name: 'Ta bort filtret bet365' }));
+    expect(await screen.findByRole('columnheader', { name: 'Unibet' })).toBeInTheDocument();
+  });
+
+  it('can show goals, and says so when no model has such bets', async () => {
+    const { fetchMock } = renderApp('/spel?visa=topplista&typ=goals&bolag=unibet&sortera=unibet', { '/api/v1/bets/leaderboard': data([]) });
+    expect(await screen.findByText('Ingen modell har sådana spel')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/leaderboard\?stat=goals&book=unibet$/), expect.anything());
+  });
+
+  it('starts with both bookmakers when it is opened from a page about one of them', async () => {
+    const { fetchMock } = renderApp('/spel?bolag=bet365&typ=shotsOnGoal', { '/api/v1/bets/leaderboard': data([first]) });
+    await pickView('Alla modeller');
+    await screen.findByRole('table', { name: 'Alla modeller' });
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/leaderboard\?stat=shotsOnGoal$/), expect.anything());
   });
 
   it('shows no comparison where there are no last odds, or the answer is an older one', async () => {
@@ -149,6 +184,6 @@ describe('the leaderboard', () => {
     expect(await screen.findByRole('table', { name: 'Alla modeller' })).toBeInTheDocument();
     expect(shownView()).toBe('Alla modeller');
     await openFilters();
-    for (const name of ['Spelbolag', 'Modell', 'Typ av spel', 'När vi spelade']) expect(screen.queryByRole('group', { name })).not.toBeInTheDocument();
+    for (const name of ['Modell', 'När vi spelade', 'Samma spel vid flera tider']) expect(screen.queryByRole('group', { name })).not.toBeInTheDocument();
   });
 });

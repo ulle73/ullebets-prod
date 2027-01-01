@@ -224,7 +224,7 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
     if normalized_path == "/api/v1/bets/compare":
         return HTTPStatus.OK, read_book_comparison(database)
     if normalized_path == "/api/v1/bets/leaderboard":
-        return HTTPStatus.OK, read_leaderboard(database, safe=_first(query, "safe") == "1")
+        return HTTPStatus.OK, read_leaderboard(database, safe=_first(query, "safe") == "1", stat=_first(query, "stat"), book=_first(query, "book"))
     if normalized_path in ("/api/v1/bets/disagreement", "/api/v1/bets/pinnacle"):
         read = read_pinnacle_bets if normalized_path.endswith("pinnacle") else read_disagreement_bets
         return HTTPStatus.OK, read(

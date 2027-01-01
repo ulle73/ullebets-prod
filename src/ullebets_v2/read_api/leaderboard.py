@@ -63,7 +63,7 @@ def _row(tip: dict, result: dict | None, book: str | None) -> dict:
     elif result:
         value = worth(book, tip["stat_key"], bet["odds"], result.get("closing_odds"))
     last = (result or {}).get("closing_odds")
-    return dict(id=tip["_id"], match=tip["match_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value, gain=bet["odds"] / last - 1 if last else None, stake=value_stakes.stake(bet.get("ev")))
+    return dict(id=tip["_id"], match=tip["match_key"], stat=tip["stat_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value, gain=bet["odds"] / last - 1 if last else None, stake=value_stakes.stake(bet.get("ev")))
 
 
 def _result(rows: list[dict]) -> dict:
@@ -94,23 +94,31 @@ def _model(name: str, rows: list[dict]) -> dict:
             "verdict": verdict(since), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}}
 
 
-def read_leaderboard(database: Any, *, safe: bool = False, now: datetime | None = None) -> dict[str, Any]:
-    """safe: only the safer bets of the models that label them. Verdict and place are about all bets, so they are left out then."""
+def read_leaderboard(database: Any, *, safe: bool = False, stat: str | None = None, book: str | None = None, now: datetime | None = None) -> dict[str, Any]:
+    """safe: only the safer bets of the models that label them. stat and book: only the bets of that kind or at that bookmaker, and only the models that have any.
+    Verdict and place are about all bets and are read at fixed times, so they are left out of every choice."""
     now, tables, models, pool = now or datetime.now(UTC), {}, [], []
-    for name, (source, target, book) in SOURCES.items():
+    part, chosen = stat is not None or book is not None, safe or stat is not None or book is not None
+
+    def add(name: str, rows: list[dict]) -> list[dict]:
+        rows = [r for r in rows if (stat is None or r["stat"] == stat) and (book is None or r["book"] == book)]
+        if rows or not part:
+            models.append(_model(name, rows))
+        return rows
+
+    for name, (source, target, seller) in SOURCES.items():
         if safe and name not in LABELLED:
             continue
         if source not in tables:
             tables[source] = list(database[source].find({}, TIP)), {r["_id"]: r for r in database[target].find({}, RESULT)}
         found, results = tables[source]
         tips = [t for t in found if t.get("bet") and not t.get("placed_late") and (name not in MODELS or t["version"] == name) and (not name.startswith("tipster") or name[-1] in t["tests"]) and (not safe or (_safe_ev(t) or 0) > 0)]
-        rows = [_row(t, results.get(t["_id"]), book) for t in (_first(tips) if name in MODELS else tips)]
-        models.append(_model(name, rows))
+        rows = add(name, [_row(t, results.get(t["_id"]), seller) for t in (_first(tips) if name in MODELS else tips)])
         # The bets of the first six are mostly those of 218 and of the locked corner lines, or on the same shots as 218 at bet365. The tests of the copy hold some of each other's, and are about flat stakes.
         if name not in ("locks", "adaptive", "freshCorners", "teamCorners", "cornerHalves", "teamShots", "teamTargets") and not name.startswith("tipster"):
             pool += [r for r in rows if r["profit"] is not None]
     if not safe:
-        models.append(_model(AGREEMENT, [_row(tip, result, None) for tip, _, result in find_agreement(database)]))
+        add(AGREEMENT, [_row(tip, result, None) for tip, _, result in find_agreement(database)])
     return {"generatedAt": _iso(now), "begin": _iso(BEGIN), "looks": list(LOOKS), "placed": PLACED,
-            "stakes": {"from": _iso(value_stakes.FROM), "needed": value_stakes.NEEDED, "per": value_stakes.PER, "most": value_stakes.MOST, "all": _stakes(pool), "verdict": None if safe else value_stakes.judged(pool)},
-            "models": [{**m, "place": None, "verdict": None} for m in models] if safe else order(models)}
+            "stakes": {"from": _iso(value_stakes.FROM), "needed": value_stakes.NEEDED, "per": value_stakes.PER, "most": value_stakes.MOST, "all": _stakes(pool), "verdict": None if chosen else value_stakes.judged(pool)},
+            "models": [{**m, "place": None, "verdict": None} for m in models] if chosen else order(models)}

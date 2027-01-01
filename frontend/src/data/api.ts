@@ -1,6 +1,6 @@
 import type { HabitsResponse } from '../domain/habits';
 import type { RichLeagueResponse, RichMatchDetailResponse, RichTeamResponse } from '../domain/drilldown-types';
-import type { AgreementResponse, Bet365Response, BestPriceResponse, CompareResponse, ConditionsResponse, CountBetsResponse, CountModel, CountStage, CountStat, DailyResponse, DisagreementResponse, GoalBetsResponse, Judge, LeaderboardResponse, LineupBetsResponse, LockResponse, OddsSpan, PlusResponse, StandingResponse, StyleResponse, TipsterResponse, TipsterTestName } from '../domain/count-bets';
+import type { AgreementResponse, Bet365Response, BestPriceResponse, CompareResponse, ConditionsResponse, CountBetsResponse, CountModel, CountStage, CountStat, DailyResponse, DisagreementResponse, GoalBetsResponse, Judge, LeaderboardResponse, LeaderChoice, LineupBetsResponse, LockResponse, OddsSpan, PlusResponse, StandingResponse, StyleResponse, TipsterResponse, TipsterTestName } from '../domain/count-bets';
 import type { RefereeRow } from '../domain/lineup';
 import type { MatchPrices } from '../domain/prices';
 import type { AutoResponse, DashboardResponse, ForecastPoint, FormulaPerformanceResponse, MatchesResponse, MatchupEvaluationResponse, ModelResponse, ResultsResponse, ScheduleResponse, SystemResponse } from '../domain/types';
@@ -50,7 +50,7 @@ export function fetchAdaptiveCorners(query:Bet365Query,signal?:AbortSignal):Prom
 export function fetchStyle(query:Bet365Query,signal?:AbortSignal):Promise<StyleResponse>{return getJson(buildApiUrl('/bets/style',query),signal);}
 export function fetchLocks(query:Bet365Query,signal?:AbortSignal):Promise<LockResponse>{return getJson(buildApiUrl('/bets/locks',query),signal);}
 export function fetchLineupBets(query:Bet365Query,signal?:AbortSignal):Promise<LineupBetsResponse>{return getJson(buildApiUrl('/bets/lineups',query),signal);}
-export function fetchLeaderboard(safe:boolean,signal?:AbortSignal):Promise<LeaderboardResponse>{return getJson(buildApiUrl('/bets/leaderboard',{safe:safe?1:null}),signal);}
+export function fetchLeaderboard({safe,stat,book}:LeaderChoice,signal?:AbortSignal):Promise<LeaderboardResponse>{return getJson(buildApiUrl('/bets/leaderboard',{safe:safe?1:null,stat,book}),signal);}
 export interface PlusQuery extends ApiQuery { stat:CountStat|null;stage:CountStage|null;odds:OddsSpan|null;status:'pending'|'settled';limit:number; }
 export function fetchPlusLines(query:PlusQuery,signal?:AbortSignal):Promise<PlusResponse>{return getJson(buildApiUrl('/plus',query),signal);}
 export function fetchSchedule(signal?:AbortSignal):Promise<ScheduleResponse>{return getJson(buildApiUrl('/schedule'),signal);}

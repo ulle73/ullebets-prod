@@ -49,6 +49,9 @@ export function searchFor(view: BetView, params: URLSearchParams): URLSearchPara
   for (const key of [...parts, 'klart', 'odds', 'prov', 'sortera', 'ordning']) next.delete(key);
   new URLSearchParams(view.search).forEach((value, key) => next.set(key, value));
   if (view.key === 'count_model_v1') next.delete('bolag');
+  // The page of 218 names a bookmaker by itself, and the table of all models starts with both. Only that table has goals as a choice.
+  if (view.key === 'board') next.delete('bolag');
+  else if (next.get('typ') === 'goals') next.delete('typ');
   if (settled && !next.has('visa')) next.set('visa', 'rattade');
   else if (settled && !['board', 'compare', 'closing'].includes(view.key)) next.set('klart', 'ja');
   return next;

@@ -28,8 +28,8 @@ import { TipsterBets } from '../components/TipsterBets';
 import { useNewSince } from '../data/last-visit';
 import { useBet365Bets, useCountBets } from '../data/queries';
 import {
-  before, betTitle, bookNames, bookOf, books, byBook, closeSide, count, dayName, graded, groupBy, matchName, odds, percent, spanNames, spans, stageNames, stages, statNames, tipsterTests, units, upcoming, when,
-  type Bet365Response, type Bookmaker, type CountBet, type CountBetsResponse, type CountModel, type CountStage, type CountStat, type OddsSpan,
+  before, betTitle, bookNames, bookOf, books, byBook, closeSide, count, dayName, graded, groupBy, leaderStats, matchName, odds, percent, spanNames, spans, stageNames, stages, statNames, tipsterTests, units, upcoming, when,
+  type Bet365Response, type Bookmaker, type CountBet, type CountBetsResponse, type CountModel, type CountStage, type CountStat, type LeaderStat, type OddsSpan,
 } from '../domain/count-bets';
 import { matchDetailPath } from '../domain/match-route';
 
@@ -188,6 +188,7 @@ function ClosingView({ data, stat }: { data: CountBetsResponse; stat: CountStat 
 const isStage = (value: string | null): value is CountStage => value !== null && value in stageNames;
 const isSpan = (value: string | null): value is OddsSpan => value !== null && value in spanNames;
 const isStat = (value: string | null): value is CountStat => value !== null && value in statNames;
+const isLeaderStat = (value: string | null): value is LeaderStat => value !== null && value in leaderStats;
 
 const isBook = (value: string | null): value is Bookmaker => value !== null && value in bookNames;
 
@@ -238,6 +239,9 @@ export function BetsPage() {
   const rawBook = params.get('bolag');
   // Dagens modell, the plus lines and the closing odds are about Unibet only, the others need no answer from bet365.
   const book = model === 'count_model_v1' || closing || plus || eleven || price || conditions || locks || agreed || still || leagues || goals || tipster || daily || board ? 'unibet' : isBook(rawBook) ? rawBook : null;
+  // The table of all models has both bookmakers' bets in one answer.
+  const boardStat = isLeaderStat(rawStat) ? rawStat : null;
+  const boardBook = isBook(rawBook) ? rawBook : null;
   // Only 218 and the models built on it label their bets as safer or weak, and the bets at bet365 are always those of 218.
   const labelled = board || (listed && (book === 'bet365' || model === 'average_218'));
   const safe = labelled && params.get('styrka') === 'sakrare';
@@ -266,7 +270,8 @@ export function BetsPage() {
   const show = (view: BetView) => { setLimit(PAGE); setParams(searchFor(view, params), { replace: true }); };
   const corners = !(plus || eleven || price || conditions);
   const filters: BetFilter[] = [
-    ...(listed && model === 'average_218' ? [{ key: 'bolag', label: 'Spelbolag', value: book ?? '', options: [{ value: '', text: 'Båda' }, ...books.map((name) => ({ value: name, text: bookNames[name] }))] }] : []),
+    ...(board || (listed && model === 'average_218') ? [{ key: 'bolag', label: 'Spelbolag', value: (board ? boardBook : book) ?? '', options: [{ value: '', text: 'Båda' }, ...books.map((name) => ({ value: name, text: bookNames[name] }))] }] : []),
+    ...(board ? [{ key: 'typ', label: 'Typ av spel', value: boardStat ?? '', options: [{ value: '', text: 'Alla' }, ...Object.entries(leaderStats).map(([value, text]) => ({ value, text }))] }] : []),
     ...(judge !== 'pinnacle' && !board && !leagues && !goals && !tipster && !daily ? [{
       key: 'typ', label: 'Typ av spel', value: stat ?? '',
       options: [{ value: '', text: 'Alla' }, ...(['totalShots', 'shotsOnGoal', 'cornerKicks'] as const).filter((name) => (name === 'totalShots' ? !locks : name !== 'cornerKicks' || corners)).map((name) => ({ value: name, text: statNames[name] }))],
@@ -302,7 +307,7 @@ export function BetsPage() {
         {filters.length > 0 && <FilterMenu filters={filters} onChange={change} onClear={clear} />}
       </div>
       {book !== 'unibet' && !compare && !apart && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. Spelen där är nya och än så länge inte bevisat bra.</p>}
-      {board ? <Leaderboard safe={safe} /> : daily ? <DailyBets settled={done} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : shots ? 'shots' : targets ? 'targets' : 'goals'} settled={done} /> : leagues ? <StyleBets settled={done} /> : tipster ? <TipsterBets test={test} settled={done} /> : still ? <StandingBets stat={stat} settled={done} /> : agreed ? <AgreementBets stat={stat} settled={done} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
+      {board ? <Leaderboard safe={safe} stat={boardStat} book={boardBook} /> : daily ? <DailyBets settled={done} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : shots ? 'shots' : targets ? 'targets' : 'goals'} settled={done} /> : leagues ? <StyleBets settled={done} /> : tipster ? <TipsterBets test={test} settled={done} /> : still ? <StandingBets stat={stat} settled={done} /> : agreed ? <AgreementBets stat={stat} settled={done} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)
           : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} /> : (

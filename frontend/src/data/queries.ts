@@ -28,7 +28,7 @@ import {
   type MatchupEvaluationQuery,
   type ResultsQuery,
 } from './api';
-import type { Judge } from '../domain/count-bets';
+import type { Judge, LeaderChoice } from '../domain/count-bets';
 
 export function localDateKey(now = new Date()): string {
   const year = now.getFullYear();
@@ -185,8 +185,8 @@ export function useConditions(query: Bet365Query) {
   return useQuery({ queryKey: ['conditions-bets', query], queryFn: ({ signal }) => fetchConditions(query, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
-export function useLeaderboard(safe: boolean) {
-  return useQuery({ queryKey: ['leaderboard', safe], queryFn: ({ signal }) => fetchLeaderboard(safe, signal), staleTime: 30_000, refetchInterval: 60_000 });
+export function useLeaderboard(choice: LeaderChoice) {
+  return useQuery({ queryKey: ['leaderboard', choice], queryFn: ({ signal }) => fetchLeaderboard(choice, signal), staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function useStanding(query: Bet365Query) {
