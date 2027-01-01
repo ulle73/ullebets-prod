@@ -188,7 +188,7 @@ export interface TipsterResponse {
 
 /** A bet on goals or Asian corners at bet365 with Pinnacle as the judge. half: both teams in the first half, corners only. score: what was counted, corners for a corner bet. line: for a handicap always the home team's. status returned: the money came back. worth: by Pinnacle's last odds, null when they are not known. */
 export interface GoalBet extends Omit<CountBet, 'model' | 'stat' | 'scope' | 'side' | 'status' | 'expected' | 'marketExpected' | 'safeEv' | 'closingMoved'> {
-  stat: 'goals' | 'cornerKicks' | 'totalShots'; book: 'bet365'; against: 'pinnacle'; scope: 'all' | 'half' | 'home' | 'away' | 'handicap' | 'result'; side: 'over' | 'under' | 'home' | 'away' | 'draw';
+  stat: 'goals' | 'cornerKicks' | 'totalShots' | 'shotsOnGoal'; book: 'bet365'; against: 'pinnacle'; scope: 'all' | 'half' | 'home' | 'away' | 'handicap' | 'result'; side: 'over' | 'under' | 'home' | 'away' | 'draw';
   status: 'open' | 'waiting' | 'won' | 'lost' | 'returned'; fairOdds: number; /** Nothing when Pinnacle does not sell the line. */ otherOdds: number | null; score: { home: number; away: number } | null; worth: number | null; /** It has no match page. */ cornerLeague: boolean;
   /** Only for the model that stakes by value. profit holds the stake, flat is the same bet with one unit. fairOdds is then the model's own. */
   stake?: number; flat?: number | null; pinnacleOdds?: number;
@@ -225,7 +225,7 @@ export interface LeaderVerdict { status: 'early' | 'promising' | 'even' | 'drop'
 export interface LeaderClose { bets: number; beat: number; total: number | null; average: number | null; }
 export interface LeaderboardModel extends LeaderResult {
   /** Missing in answers cached before it was added. */ close?: LeaderClose;
-  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners' | 'cornerLines' | 'freshGoals' | 'freshCorners' | 'teamCorners' | 'cornerHalves' | 'teamShots' | 'adaptive' | 'tipsterA' | 'tipsterB' | 'tipsterC' | 'tipsterD'; place: number | null;
+  model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners' | 'cornerLines' | 'freshGoals' | 'freshCorners' | 'teamCorners' | 'cornerHalves' | 'teamShots' | 'teamTargets' | 'adaptive' | 'tipsterA' | 'tipsterB' | 'tipsterC' | 'tipsterD'; place: number | null;
   worth: LeaderWorth; since: LeaderWorth & { settled: number }; verdict: LeaderVerdict | null; books: Record<Bookmaker, LeaderResult>;
   stakes: Record<'profit' | 'worth', StakeComparison>;
 }
@@ -334,7 +334,7 @@ export function betTitle(bet: Picked): string {
 }
 
 /** The bet in words. A team that starts behind has a plus: "Arsenal +0,5". */
-const counted = { goals: 'mål', cornerKicks: 'hörnor', totalShots: 'skott' };
+const counted = { goals: 'mål', cornerKicks: 'hörnor', totalShots: 'skott', shotsOnGoal: 'skott på mål' };
 export const halfNames = { first: 'Första halvlek', second: 'Andra halvlek' };
 export function goalPick(bet: Pick<GoalBet, 'stat' | 'scope' | 'side' | 'line' | 'homeTeamName' | 'awayTeamName' | 'half'>): string {
   const team = (side: 'home' | 'away') => (side === 'home' ? bet.homeTeamName : bet.awayTeamName) ?? (side === 'home' ? 'Hemmalaget' : 'Bortalaget');

@@ -65,14 +65,15 @@ def test_shots_use_the_form_where_it_is_allowed_and_218_elsewhere():
 
 
 def test_218_says_the_same_as_its_own_bets_at_bet365():
+    """On shots in a league without the form."""
     from ullebets_v2.ev_model import bet365_model
-    learned = average()["stats"]["shotsOnGoal"]
+    learned = average()["stats"]["totalShots"]
     learned["stages"]["first"]["weight"] = .4
     rows = [dict(scope=s, **r) for s, m in (("home", 4.6), ("away", 3.4)) for r in fair(m, 1.2, 3.5, 4.5)]
-    quotes = bet365_model.decide("shotsOnGoal", rows, SAVED, learned, (1.5, 1.2), 20., "first")["quotes"]
-    books = dict(bet365={("shotsOnGoal", "ALL", s): [r for r in rows if r["scope"] == s] for s in ("home", "away")})
-    found = expected(books, average=dict(match=SAVED, stats=average()["stats"] | dict(shotsOnGoal=learned)))
-    assert quotes and all(found["shotsOnGoal", "ALL", q["scope"]]["mean"] == pytest.approx(q["blend_mean"]) for q in quotes)
+    quotes = bet365_model.decide("totalShots", rows, SAVED, learned, (1.5, 1.2), 20., "first")["quotes"]
+    books = dict(bet365={("totalShots", "ALL", s): [r for r in rows if r["scope"] == s] for s in ("home", "away")})
+    found = expected(books, average=dict(match=SAVED, stats=average()["stats"] | dict(totalShots=learned)))
+    assert quotes and all(found["totalShots", "ALL", q["scope"]]["mean"] == pytest.approx(q["blend_mean"]) for q in quotes)
 
 
 def test_218_takes_unibet_where_bet365_has_no_usable_odds():
@@ -200,7 +201,7 @@ def test_one_document_for_a_coming_match():
     parts = {(p["stat"], p["period"], p["scope"]): p for p in doc["bet365"]}
     assert parts["totalShots", "ALL", "all"]["rows"] == [[27.5, 1.9, 1.8]] and parts["totalShots", "ALL", "all"]["at"] == NOW - timedelta(hours=3)
     assert [r[0] for r in parts["totalShots", "1ST", "all"]["rows"]] == [11.5, 12.5, 13.5] and ("cornerKicks", "ALL", "all") in parts
-    assert doc["goals"][0] > doc["goals"][1] and set(doc["ours"]) == {"cornerKicks", "totalShots"} and all(doc["ours"].values())
+    assert doc["goals"][0] > doc["goals"][1] and set(doc["ours"]) == {"cornerKicks", "totalShots", "shotsOnGoal"} and all(doc["ours"].values())
     lines = {(scope, line): dict(over=o, under=u) for scope, line, o, u in doc["pinnacle"]}
     assert lines.keys() >= {("all", 9.5), ("gap", -1.5), ("first_all", 4.5)} and tc.means(lines)["gap"] == pytest.approx(1.3, abs=.01)
     assert db[c.BACKTEST_LINES].find_one({"_id": "sofascore:1"})["made_at"] == NOW
@@ -227,7 +228,8 @@ def test_the_form_is_used_only_where_its_models_hold():
     assert build(database(sharp=False))[1][0]["ours"] == dict(cornerKicks=None, totalShots=None)
     later = database()
     later[c.FIXTURES_CANONICAL].rows.append(later[c.FIXTURES_CANONICAL].rows[0] | dict(match_key="sofascore:0", start_time=KICKOFF - timedelta(hours=15), away_team_name="Another"))
-    assert {d["match_key"]: d["ours"]["cornerKicks"] for d in build(later)[1]}["sofascore:1"] is None  # the home team plays another match first
+    ours = {d["match_key"]: d["ours"] for d in build(later)[1]}["sofascore:1"]
+    assert ours["cornerKicks"] is None and ours["totalShots"] is None and ours["shotsOnGoal"]  # the home team plays another match first, which was so in the test of shots on target too
 
 
 def test_a_dry_run_stores_nothing_and_a_started_match_is_left_as_it_was():

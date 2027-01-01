@@ -43,6 +43,7 @@ export function fetchFreshCorners(query:Bet365Query,signal?:AbortSignal):Promise
 export function fetchTeamCorners(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/team-corners',query),signal);}
 export function fetchCornerHalves(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/corner-halves',query),signal);}
 export function fetchTeamShots(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/team-shots',query),signal);}
+export function fetchTeamTargets(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/team-targets',query),signal);}
 export function fetchFreshGoals(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/fresh-goals',query),signal);}
 export function fetchAdaptiveCorners(query:Bet365Query,signal?:AbortSignal):Promise<GoalBetsResponse>{return getJson(buildApiUrl('/bets/adaptive',query),signal);}
 export function fetchStyle(query:Bet365Query,signal?:AbortSignal):Promise<StyleResponse>{return getJson(buildApiUrl('/bets/style',query),signal);}

@@ -9,7 +9,7 @@ import zlib
 
 from pymongo.errors import BulkWriteError
 
-from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_halves_model, corner_lines_model, fresh_corners_model, fresh_goals_model, goals_model as gm, team_corners_model, team_shots_model
+from ullebets_v2.ev_model import adaptive_corners_model, asian_corners_model, corner_halves_model, corner_lines_model, fresh_corners_model, fresh_goals_model, goals_model as gm, team_corners_model, team_shots_model, team_target_model
 from ullebets_v2.ev_model.count_bet_rules import window
 from ullebets_v2.odds import bet365_builder, corner_leagues, other_books
 from ullebets_v2.odds.book_comparison import utc
@@ -17,7 +17,7 @@ from ullebets_v2.odds.other_books import BET365, LATE, LEAGUES, NOT_PLAYED, PINN
 from ullebets_v2.settlement.common import result_is_finished
 from ullebets_v2.storage.collections import (
     ADAPTIVE_CORNER_LESSONS, ADAPTIVE_CORNER_RESULTS, ADAPTIVE_CORNER_TIPS, ASIAN_CORNER_RESULTS, ASIAN_CORNER_TIPS, CORNER_COUNTS, CORNER_HALF_RESULTS, CORNER_HALF_TIPS, CORNER_LINE_RESULTS, CORNER_LINE_TIPS, CORNER_MATCHES, FIXTURES_CANONICAL, FRESH_CORNER_RESULTS, FRESH_CORNER_TIPS, FRESH_GOAL_RESULTS, FRESH_GOAL_TIPS, GOAL_RESULTS, GOAL_TIPS, MATCH_RESULTS_CANONICAL, MATCH_STATS_CANONICAL, OTHER_BOOK_LINKS,
-    RAW_OTHER_BOOKS, TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS, TEAM_SHOT_RESULTS, TEAM_SHOT_TIPS,
+    RAW_OTHER_BOOKS, TEAM_CORNER_RESULTS, TEAM_CORNER_TIPS, TEAM_SHOT_RESULTS, TEAM_SHOT_TIPS, TEAM_TARGET_RESULTS, TEAM_TARGET_TIPS,
 )
 from ullebets_v2.storage.indexes import bootstrap_indexes, build_core_index_plan
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES, LINES_ONLY
@@ -47,8 +47,10 @@ FRESH_CORNERS = Kind(fresh_corners_model, FRESH_CORNER_TIPS, FRESH_CORNER_RESULT
 TEAM_CORNERS = Kind(team_corners_model, TEAM_CORNER_TIPS, TEAM_CORNER_RESULTS)
 CORNER_HALVES = Kind(corner_halves_model, CORNER_HALF_TIPS, CORNER_HALF_RESULTS, last=False)  # nobody we read near kickoff has those lines
 TEAM_SHOTS = Kind(team_shots_model, TEAM_SHOT_TIPS, TEAM_SHOT_RESULTS)
+TEAM_TARGETS = Kind(team_target_model, TEAM_TARGET_TIPS, TEAM_TARGET_RESULTS)
+BY_COUNT = (TEAM_SHOTS, TEAM_TARGETS)  # Pinnacle sells neither, so the last chance comes from whatever line bet365 has at the end
 PLACED = {"goals": GOALS, "asian_corners": CORNERS, "corner_lines": LINES, "adaptive_corners": ADAPTIVE}  # by place, on the stored answers
-KINDS = {**PLACED, "fresh_goals": FRESH, "fresh_corners": FRESH_CORNERS, "team_corners": TEAM_CORNERS, "corner_halves": CORNER_HALVES, "team_shots": TEAM_SHOTS}  # graded here. fresh_goals.py places the last five
+KINDS = {**PLACED, "fresh_goals": FRESH, "fresh_corners": FRESH_CORNERS, "team_corners": TEAM_CORNERS, "corner_halves": CORNER_HALVES, "team_shots": TEAM_SHOTS, "team_targets": TEAM_TARGETS}  # graded here. fresh_goals.py places the five before the last, and target_bets.py the last
 
 
 def payload(row: dict):
@@ -165,8 +167,8 @@ def _last_at_bet365(db, tip: dict, kind: Kind) -> dict:
         return dict(closing_odds=None, closing_chance=None)
     start = utc(tip["match_start_time"])
     low, high = max(utc(tip["observed_at"]), start - LATE[1]), start - gm.EDGE
-    if kind is TEAM_SHOTS and (ladder := bet365_builder.last(db, tip["match_key"], low, high, kind.rules.STAT)):  # every line, where the answers below have one for each part
-        said = team_shots_model.closing(tip["bet"], gm.by_line(ladder))
+    if kind in BY_COUNT and (ladder := bet365_builder.last(db, tip["match_key"], low, high, kind.rules.STAT)):  # every line, where the answers below have one for each part
+        said = kind.rules.closing(tip["bet"], gm.by_line(ladder))
         if said["closing_chance"]:
             return said
     rows = [r for r in db[RAW_OTHER_BOOKS].find({"source": BET365, "fetched_at": {"$gt": low, "$lte": high}}, {"raw_key": 1, "query": 1, "fetched_at": 1})
@@ -174,8 +176,8 @@ def _last_at_bet365(db, tip: dict, kind: Kind) -> dict:
     for r in sorted(rows, key=lambda r: utc(r["fetched_at"]), reverse=True):
         (raw,) = db[RAW_OTHER_BOOKS].find({"raw_key": r["raw_key"]}, {"payload": 1})
         if prices := kind.rules.bet365_prices(payload(raw)):
-            if kind is TEAM_SHOTS:
-                return team_shots_model.closing(tip["bet"], gm.by_line(prices))
+            if kind in BY_COUNT:
+                return kind.rules.closing(tip["bet"], gm.by_line(prices))
             odds, chance = gm.last(tip["bet"], gm.by_line(prices))
             return dict(closing_odds=odds, closing_chance=chance)
     return dict(closing_odds=None, closing_chance=None)

@@ -19,9 +19,25 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - A paper model for shots on target at bet365, and the switch to it in the Backtest tab
+
+Status: `VERIFIED` by tests, on the real database without writing, and in the browser. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job until the first run with it is read, and with money.
+
+- Objective: the owner chose "shots on target first". 218 was alone on shots on target in the tab, is not proven at bet365 and gave 107 of the 206 suggestions.
+- Rule from research test 413 (in the private repository): our number is the average of 218 and the form of the teams, halfway to bet365's own number, both sides, odds 1.5 to 4, value at least 2 percent, one bet per part. 218 alone where there is no form. Why: weight .77 +- .19 beside Unibet's price in 946 matches, and bet365 moved 21 +- 5 percent of the way to us in 75. Only 33 of those were played, so no profit is shown.
+- New: `ev_model/team_target_model.py` (`targets_blend_v1`), `odds/target_bets.py`, collections `team_target_tips` and `team_target_results`, address `/api/v1/bets/team-targets`, the view "Skott på mål med lagform" and a row on Topplistan (26 models, so its limit is stricter: 3.10 standard errors).
+- The bets are placed by `build_backtest_lines.py`, the last step of `collect-other-books.yml`, from odds read within the last hour. No new call. OddsPapi has no shots on target. A fault there is reported and does not stop the tab.
+- No bet is placed when the result files cannot be read in a league that has them, since 218 alone is not the tested number there.
+- Changed: `team_form.py` has weights for shots on target, `backtest_models.py` uses the new model at bet365's lines and 218 where only Unibet sells. Grading, last odds and the bet alarm know the new bets. 218's own paper bets and every locked model are untouched.
+- Text about test 412 corrected in `backtest_models.py`: 218 was compared with older goal odds there.
+- Tested: 1,640 backend tests and 351 page tests, types, lint and build. Three old tests that count the models were updated. The app's count equals the research count within 5e-16 on 1,022 pairs of teams.
+- Real database at 10:01 UTC, nothing written: 54 matches, 50 with form. With every stored odds allowed: 51 matches compared and 23 bets, highest value 23 percent. With the real limit of one hour: none at that moment, since no odds were that new.
+- Limits: a tab document made before the next job lacks the form on shots on target, so the tab shows 218 alone halfway to bet365 until then.
+- Next justified test: that the first job after publishing ends in green with `target_matches` above zero. Then the model's own judgement after 100 played matches.
+
 ### 2027-01-01 - The Backtest tab looks like bet365's bet builder, with both bookmakers and value beside the odds
 
-Status: `VERIFIED` by tests, on the real database without writing, and in the browser at 1280 and 375 pixels. `UNPROVEN` in the job until the first run with it is read. Published with the owner's yes 2027-01-01. Value shown is what a model says, not a proven gain.
+Status: `VERIFIED` by tests, on the real database without writing, and in the browser at 1280 and 375 pixels. `VERIFIED` in the job by run 53114366196. Published as `61af251` with the owner's yes 2027-01-01. Value shown is what a model says, not a proven gain.
 
 - Objective: the owner asked for bet365's shot lines in the Backtest, for the look of bet365's bet builder with the value beside the odds, for hits on hover as in the old app, for the best model on each statistic, and for bet365 and Unibet beside each other in the same column.
 - Page: one box for each statistic with team and period to choose, lines nearest even odds first, over and under, bet365 and Unibet beside each other, and a frame around the higher odds. Hover, or a tap on a phone, shows how often that line happened in the chosen team and period, and every match behind it. One team counts its own matches at the same venue and what the opponent lets its opponents have there. Both teams count the home team at home and the away team away. All, the last ten or the last five matches.
@@ -33,7 +49,10 @@ Status: `VERIFIED` by tests, on the real database without writing, and in the br
 - Tests: 1,596 backend tests and 350 page tests pass, and types, lint and build. First runs failed on faults in three new tests, and on the missing row for the collection in the index plan.
 - Insight: 218's locked rule for bet365 keeps about 95 percent of its own number (half of the gap, then the learned .45 of it again). So its value grows when bet365 moves away from it. Leeds - Everton, under 7.5 shots on target: odds 2.50 to 2.75 overnight, our number still 8.2, value 5.1 to 15.6 percent. The rule is not changed. The box says that the model is not proven at bet365 and hardly follows the odds.
 - Limits: we count yellow cards only, the bookmakers count red too, and the page says so. In each of shots by half the outcome has been 1 to 2 percent above what is expected, so under looks slightly too good there.
-- Next justified test: that the first job after publishing ends in green with `build_backtest_lines`, no `problem` and `with_halves` above zero.
+- First job with the step, run 53114366196 on `61af251`, 08:39 UTC: green. `build_backtest_lines`: 54 matches, 53 with bet365, 37 with halves, 53 with goals, 53 with corners, 50 with form, `problem` null. The live answer for Leeds - Everton has `builtAt` 08:42 UTC and bet365's lines on shots and shots on target, whole match and halves.
+- Read from the live site at 09:35 UTC, nothing written: 54 of 82 coming matches have a document, 9,018 lines and 18,976 odds. The rules of the tab's best bets give 206 suggestions in 49 matches, 167 of them at bet365: 118 from 218, 37 `corners_blend_v1`, 35 `shots_blend_v1`, 16 `corner_halves_v1`. They can only be seen one match at a time, and the start page's best bets read 218 at Unibet only.
+- Insight: 107 of the 206 are on shots on target, where 218 is the only model and is not proven at bet365. Its largest values (35 to 61 percent) are the least to be trusted.
+- Next justified test: the first run with 2027 matches within 10 hours, see the entry below.
 
 ### 2027-01-01 - The first job with Bet365Data and the weather fix ended in green
 

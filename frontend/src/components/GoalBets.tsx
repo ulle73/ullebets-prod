@@ -31,9 +31,9 @@ function cornersNote({ corners, half, scope }: GoalBet): string | null {
   return `Pinnacles odds säger ${count(corners.pinnacle)} hörnor och lagens form ${count(corners.ours)}. Modellen räknar med ${count(corners.both)}.`;
 }
 
-const shotsNote = ({ shots }: GoalBet) => (shots ? `bet365:s egna odds säger ${count(shots.bet365)} skott och vår uträkning av lagen ${count(shots.ours)}. Modellen räknar med ${count(shots.both)}.` : null);
+const shotsNote = ({ shots, stat }: GoalBet) => (shots ? `bet365:s egna odds säger ${count(shots.bet365)} ${stat === 'shotsOnGoal' ? 'skott på mål' : 'skott'} och vår uträkning av lagen ${count(shots.ours)}. Modellen räknar med ${count(shots.both)}.` : null);
 
-const counts = { goals: 'Det blev', cornerKicks: 'Hörnor', totalShots: 'Skott' };
+const counts = { goals: 'Det blev', cornerKicks: 'Hörnor', totalShots: 'Skott', shotsOnGoal: 'Skott på mål' };
 function GoalRow({ bet }: { bet: GoalBet }) {
   const note = lineNote(bet), counted = cornersNote(bet) ?? shotsNote(bet);
   return (
@@ -59,7 +59,7 @@ function GoalRow({ bet }: { bet: GoalBet }) {
   );
 }
 
-const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts' | 'form' | 'halves' | 'shots', { title: string; sold: string; table: string; total: string; team: string; test: string; rule?: string }> = {
+const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts' | 'form' | 'halves' | 'shots' | 'targets', { title: string; sold: string; table: string; total: string; team: string; test: string; rule?: string }> = {
   goals: {
     title: 'Mål på bet365', sold: 'mål, handikapp och vinnare', table: 'Resultat för varje typ av målspel', total: 'Båda lagens mål', team: 'Ett lags mål',
     test: 'Testet innan vi byggde modellen pekade mot nej: bet365:s målodds var ungefär 7 % för låga i snitt, och bara ett av tio spel höll när Pinnacle lästes både före och efter. Oddsen vi läser från bet365 är dessutom ofta gamla nära avspark, så spelen ser bättre ut än de är. ”Mål med färska odds” läser dem från ett annat håll.',
@@ -97,6 +97,11 @@ const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts'
     rule: 'Modellen väger ihop två saker, lika mycket av varje: hur många skott bet365:s egna odds säger, och vår egen uträkning av hur lagen har spelat, där Pinnacles målodds är med. Betalar bet365 minst 2 % mer än spelet då är värt spelar den 1 enhet på papper. Den kan ta ett spel på matchens skott, ett på hemmalagets och ett på bortalagets, alltså högst tre per match, från tre dygn till en timme före avspark. Spelar något av lagen en match till innan blir det inget spel. Den räknar bara matcher från 1 januari 2027, i Premier League, Championship, LaLiga, Serie A, Bundesliga och Ligue 1. Vi har bara ett visst antal läsningar i månaden, så alla matcher kommer inte med.',
     test: 'I testet på 231 gamla matcher visste vår uträkning mer om skott än bet365, och bet365 ändrade sedan sina odds åt vårt håll. 440 spel gav +22,5 %, med en felmarginal på 7,9 procentenheter åt varje håll. Så bra är modellen knappast. Själv räknade den med +6,2 %, och spelen på under gav ingenting, så det mesta ser ut som tur. Efter 100 nya matcher prövar vi om den fortfarande vet mer än bet365. Nära avspark läser vi alla gränser hos bet365, så länge läsningarna räcker. Annars ser vi bara en gräns per lag. Är det en annan än vår räknar vi om oddset till vår gräns, och det spelet är inte med i ”Slog sista oddset”. Att spelen ger vinst är inte bevisat.',
   },
+  targets: {
+    title: 'Skott på mål med lagform', sold: 'skott på mål', table: 'Resultat för varje typ av spel på skott på mål', total: 'Båda lagens skott på mål', team: 'Ett lags skott på mål',
+    rule: 'Modellen väger ihop två saker, lika mycket av varje: hur många skott på mål bet365:s egna odds säger, och vår egen uträkning. Den är ett snitt av Modell 218 och hur lagen har spelat. I ligor där vi inte följer lagens form räknar 218 ensam. Betalar bet365 minst 2 % mer än spelet då är värt spelar den 1 enhet på papper. Den kan ta ett spel på matchens skott på mål, ett på hemmalagets och ett på bortalagets, alltså högst tre per match, från tre dygn till en timme före avspark. Den räknar bara matcher från 1 januari 2027.',
+    test: 'I testet på 946 gamla matcher hos Unibet visste vår uträkning mer än oddset. Hos bet365 har vi bara sparat odds sedan 26 december. I 75 matcher gick oddsen ungefär en femtedel av vägen mot vår siffra före avspark. Bara 33 av dem var spelade, så om spelen ger vinst vet vi inte än. Modellen tar ungefär vart fjärde av de spel som 218 tar hos bet365, och tror på lägre värden. Efter 100 nya matcher prövar vi om den fortfarande vet mer än bet365. Att spelen ger vinst är inte bevisat.',
+  },
   adaptive: {
     title: 'Självjusterande', sold: 'alla vanliga hörnlinor i matchen och på ett lags hörnor', table: 'Resultat för varje typ av hörnspel', total: 'Hela matchen', team: 'Ett lags hörnor',
     rule: 'Modellen lär sig av varje match hur mycket den ska lita på Pinnacle och hur mycket på bet365. Den tittar på åt vilket håll Pinnacles odds rör sig före avspark, inte på vem som vann. Betalar bet365 minst 2 % mer än modellen tycker är rätt spelar den på papper, högst ett spel per match. Insatsen är 1 enhet för varje 10 % spelet är värt, högst 3.',
@@ -104,7 +109,7 @@ const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts'
   },
 };
 
-/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. The last one again with a judge that learns, and goals again with both bookmakers read at once. parts: several corner bets a match from the same answers. form: the same with our own number for the teams weighed in. halves: that number split on the two halves. It has no last odds, so the tile about them is left out. shots: our own number for the teams weighed together with bet365's own, since Pinnacle sells no shots. */
+/** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. The last one again with a judge that learns, and goals again with both bookmakers read at once. parts: several corner bets a match from the same answers. form: the same with our own number for the teams weighed in. halves: that number split on the two halves. It has no last odds, so the tile about them is left out. shots: our own number for the teams weighed together with bet365's own, since Pinnacle sells no shots. targets: the same on shots on target. */
 export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled: boolean }) {
   const text = texts[kind];
   const query = useGoalBets(kind, { stat: null, status: settled ? 'settled' : 'pending', limit: 200 });
@@ -119,11 +124,11 @@ export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled:
         {data.firstRead && data.worth.bets < data.firstRead && <p className="bets-trained">{`Första svaret kommer när ${data.firstRead} spel har fått Pinnacles sista odds. Hittills har ${data.worth.bets} det.`}</p>}
         {data.learned && <p className="bets-trained">{`Just nu litar den till ${whole(data.learned.pinnacle)} på Pinnacle och ${whole(1 - data.learned.pinnacle)} på bet365. Det har den lärt sig av ${data.learned.matches.toLocaleString('sv-SE')} matcher, ${data.learned.new === 1 ? '1 av dem är ny' : `${data.learned.new.toLocaleString('sv-SE')} av dem är nya`} sedan starten. Den ändrar sig långsamt.`}</p>}
         <BetTiles data={data} stage={kind === 'halves' ? 'last' : null} />
-        <p className="bets-trained">{`${data.summary.settled} av ${data.needed} spel rättade. ${data.summary.settled < data.needed ? 'Modellen är inte bevisad, och det är för få spel för att lita på siffrorna.' : ''}`}{data.returned > 0 && ` ${data.returned} av dem gav pengarna tillbaka.`}{data.worth.average !== null && ` Enligt ${kind === 'shots' ? 'bet365:s sista odds, utan avgiften,' : 'Pinnacles sista odds'} var ${data.worth.bets} av spelen värda ${percent(data.worth.average)} i snitt.`}{` ${data.judged} matcher är jämförda.`}</p>
+        <p className="bets-trained">{`${data.summary.settled} av ${data.needed} spel rättade. ${data.summary.settled < data.needed ? 'Modellen är inte bevisad, och det är för få spel för att lita på siffrorna.' : ''}`}{data.returned > 0 && ` ${data.returned} av dem gav pengarna tillbaka.`}{data.worth.average !== null && ` Enligt ${kind === 'shots' || kind === 'targets' ? 'bet365:s sista odds, utan avgiften,' : 'Pinnacles sista odds'} var ${data.worth.bets} av spelen värda ${percent(data.worth.average)} i snitt.`}{` ${data.judged} matcher är jämförda.`}</p>
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}
         {data.summary.bets > 0 && <ComparedBets label={text.table} first="Typ" rows={(['total', 'team', 'half', 'second', 'handicap', 'result'] as const).flatMap((name) => (data.markets[name] ? [[name === 'total' || name === 'team' ? text[name] : marketNames[name], data.markets[name]]] : []))} />}
       </section>
-      {!data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : `Ett spel kommer när bet365 betalar mer än ${kind === 'form' || kind === 'halves' || kind === 'shots' ? 'modellen' : 'Pinnacle'} tycker är rätt.`} />
+      {!data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : `Ett spel kommer när bet365 betalar mer än ${kind === 'form' || kind === 'halves' || kind === 'shots' || kind === 'targets' ? 'modellen' : 'Pinnacle'} tycker är rätt.`} />
         : groupBy(data.bets, (bet) => dayName(bet.startTime)).map(([day, rows]) => (
           <section className="bet-day" key={day}>
             <h2>{day}</h2>

@@ -20,6 +20,7 @@ type Latest = 'all' | '10' | '5';
 /** The name of the model that counted, and what there is to know before its value is trusted. */
 const MODELS: Record<string, { name: string; note?: (part: BacktestPart) => string | null }> = {
   shots_blend_v1: { name: modelNames.teamShots[0] },
+  targets_blend_v1: { name: modelNames.teamTargets[0], note: () => 'bet365:s odds har rört sig mot modellens siffra, men den är inte bevisad med resultat än.' },
   corners_blend_v1: { name: modelNames.teamCorners[0] },
   average_218: { name: modelNames.average_218[0], note: (part) => (part.statKey === 'cornerKicks' ? 'Vår hörnmodell saknar odds från Pinnacle här. Modell 218 räknar i stället, och den spelar inte hörnor.'
     : part.lines.some((line) => line.bet365) ? 'Modellen är inte bevisad mot bet365 och följer knappt med när oddsen ändras. Lita mindre på höga EV här.' : null) },

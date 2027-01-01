@@ -5,7 +5,8 @@
   corners  'Over 9' beside 'Exactly 9' is won by ten corners or more, which is over 9.5. 'Under 9' is under 8.5
   goals    what Pinnacle's odds say of both teams' goals
   pinnacle its lines on corners, the corner handicap and the first half
-  ours     what the two teams' form says about corners and shots, see ev_model/team_form.py. Missing where the model does not hold. None when a team plays another match first
+  ours     what the two teams' form says about corners, shots and shots on target, see ev_model/team_form.py. Missing where the model does not hold. None when a team plays another match
+           first, but not for shots on target: 218 and the form were tried together there as they stood when the odds were read (413)
 The result files are read again after FORM_AGAIN. A match that has started is never written again, so a finished match keeps what was known before it.
 """
 from __future__ import annotations
@@ -14,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 import json
 import zlib
 
-from ullebets_v2.ev_model import goals_model as gm, team_corners_model, team_form, team_shots_model
+from ullebets_v2.ev_model import goals_model as gm, team_corners_model, team_form, team_shots_model, team_target_model
 from ullebets_v2.ev_model.average_model import goals_from_odds
 from ullebets_v2.odds import bet365_builder, fresh_goals, goal_bets, team_corners
 from ullebets_v2.odds.book_comparison import utc
@@ -130,16 +131,15 @@ def _pinnacle(db, matches: dict, links: dict, now: datetime) -> dict:
 
 def _form(db, now: datetime, write: bool, get) -> dict:
     kept = db[BACKTEST_LINES].find_one({"_id": FORM})
-    if kept and now - utc(kept["made_at"]) < FORM_AGAIN:
-        said = json.loads(kept["form"])
-    else:
+    said = json.loads(kept["form"]) if kept and now - utc(kept["made_at"]) < FORM_AGAIN else {}
+    if "targets" not in said:  # also one that was kept before the shots on target were added
         form = team_corners.form_of(team_corners.read_files(db, now, store=write, get=get))
         listed = lambda f: dict(level=f["level"], teams=[[*team, *v] for team, v in f["teams"].items()])  # noqa: E731
-        said = dict(listed(form), shots=listed(form["shots"]))
+        said = dict(listed(form), shots=listed(form["shots"]), targets=listed(form["targets"]))
         if write:
             db[BACKTEST_LINES].replace_one({"_id": FORM}, dict(_id=FORM, made_at=now, form=json.dumps(said)), upsert=True)
     named = lambda f: dict(level=f["level"], teams={(land, name): (a, d) for land, name, a, d in f["teams"]})  # noqa: E731
-    return dict(named(said), shots=named(said["shots"]))
+    return dict(named(said), shots=named(said["shots"]), targets=named(said["targets"]))
 
 
 def _ours(match: dict, form: dict, goals, others: list[dict], now: datetime) -> dict:
@@ -154,6 +154,8 @@ def _ours(match: dict, form: dict, goals, others: list[dict], now: datetime) -> 
         if match["league_key"] in leagues and match["start_time"] < rules.LAST:
             count = None if twice or goals is None or None in who else said(form, file, who[0][1], who[1][1], goals)
             out[stat] = list(count) if count else None
+    if goals and None not in who and match["start_time"] < team_target_model.LAST and (count := team_form.targets(form, file, who[0][1], who[1][1], goals)):
+        out[team_target_model.STAT] = list(count)
     return out
 
 

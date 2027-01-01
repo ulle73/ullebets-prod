@@ -10,7 +10,7 @@ One call holds one match, with every market bet365 has on it. The free plan has 
   calls    an early reading is made only when there is a call for the late one too
   accounts every account with the plan is used, by the owner's decision on 31 December 2026. One that got the plan today is found within a day
 Beside each answer: the match, how many lines on shots it has and the names of its markets, so that a market bet365 opens late can be found without unpacking.
-team_shots_model.py takes its last odds from the late reading. No other model reads any of it.
+team_shots_model.py and team_target_model.py take their last odds from the late reading, and the Backtest tab shows its lines (odds/backtest_lines.py).
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import zlib
 from ullebets_v2.ev_model import team_shots_model
 from ullebets_v2.odds.other_books import BET365DATA, LATE, NOT_PLAYED, Accounts, fetch, open_accounts
 from ullebets_v2.storage.bulk import upsert_rows
-from ullebets_v2.storage.collections import CORNER_HALF_TIPS, FIXTURES_CANONICAL, OTHER_BOOK_LINKS, RAW_OTHER_BOOKS, TEAM_SHOT_TIPS
+from ullebets_v2.storage.collections import CORNER_HALF_TIPS, FIXTURES_CANONICAL, OTHER_BOOK_LINKS, RAW_OTHER_BOOKS, TEAM_SHOT_TIPS, TEAM_TARGET_TIPS
 
 EARLY, AGAIN = (timedelta(hours=12), timedelta(hours=36)), timedelta(hours=8)
 TAB = "Bet Builder"
@@ -105,7 +105,7 @@ def follow(db, keys: list[str], now: datetime, *, transport=fetch, clock: Callab
     left = {k: r["start_time"] - now for k, r in links.items()}
     soon = sorted((r for k, r in links.items() if left[k] <= LATE[1] and k not in late), key=_order)
     first = sorted((r for k, r in links.items() if left[k] >= EARLY[0] and k not in early and not (k in empty and now - empty[k] < AGAIN)), key=_order)
-    bets = {r["match_key"] for name in (TEAM_SHOT_TIPS, CORNER_HALF_TIPS) for r in db[name].find({"match_key": {"$in": [r["match_key"] for r in soon]}, "bet": {"$ne": None}}, {"match_key": 1})} if soon else set()
+    bets = {r["match_key"] for name in (TEAM_SHOT_TIPS, TEAM_TARGET_TIPS, CORNER_HALF_TIPS) for r in db[name].find({"match_key": {"$in": [r["match_key"] for r in soon]}, "bet": {"$ne": None}}, {"match_key": 1})} if soon else set()
     owed = sum(k in early and k not in late and left[k] > LATE[1] for k in links)  # calls that wait for a late reading
     report = dict(due=dict(early=len(first), late=len(soon)), read=dict(early=0, late=0), without_shots=0, unreadable=0, calls=0, left_today=None, problem=None)
     if not first and not soon:

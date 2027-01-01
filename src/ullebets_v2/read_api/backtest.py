@@ -50,7 +50,7 @@ def read_backtest(database: Any, match_key: str, offers: list[dict], now: dateti
     goals = (tip["goals"]["home"], tip["goals"]["away"]) if tip else kept.get("goals")
     minutes = (kickoff - reference).total_seconds() / 60
     sharp = {(scope, line): {"over": o, "under": u} for scope, line, o, u in kept.get("pinnacle") or []}
-    models = backtest_models.expected(books, average, goals, kept.get("ours") or {}, sharp, minutes / 60, "last" if minutes <= LAST[1] else "first")
+    models = backtest_models.expected(books, average, goals, kept.get("ours") or {}, sharp, minutes / 60, "last" if minutes <= LAST[1] else "first", kept.get("goals"))
     parts = []
     for key in sorted({*books["bet365"], *books["unibet"]}, key=str):
         found, lines = models.get(key), {}

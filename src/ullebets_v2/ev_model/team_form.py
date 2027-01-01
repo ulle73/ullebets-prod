@@ -1,10 +1,10 @@
-"""How many corners and how many shots two teams should get: the goal odds, the league's level and how the teams have played. Standard library only.
+"""How many corners, shots and shots on target two teams should get: the goal odds, the league's level and how the teams have played. Standard library only.
 
 Model L of research tests 376 to 378, learned on 77,000 matches from 2005 on and frozen on 31 December 2026. Nothing is learned here but the form:
   shape    how shots, shots on target and corners follow the expected goals of both teams
   runs     for each of the three counts and two lengths of memory, the league's level and every team's attack and defence, one day of matches at a time.
            The matches of a day are all forecast before any of them is counted. A new season keeps the teams' form
-  corners  shape * level * the twelve signals of form, weighed as learned on the seasons before 2026. Shots the same, with weights of their own
+  corners  shape * level * the twelve signals of form, weighed as learned on the seasons before 2026. Shots and shots on target the same, with weights of their own
 team_form.json holds the numbers as they stood when season 2025 was over, made by scripts/research/e401_team_corners_in_the_app.py. The season after is played
 through again from its first day each time, so that the form depends on the results alone and not on when it was worked out.
 """
@@ -26,6 +26,9 @@ PRIOR = 5.  # average matches that every team starts with
 # team_form.json. Both are from the same model, by scripts/research/e410_shots_in_the_app.py
 SHOTS = (0.48659890624105934, 0.6585330109834627, 0.25439443962338704, 0.24676739122626104, -0.13708486564845707, -0.1307433416953404,
          0.05152584461369314, -0.023900539080005757, 0.0010815314569061006, 0.020751508869115875, -0.031229257929433166, -0.018707828459414776)
+# For shots on target, by scripts/research/e413_lock.py
+TARGETS = (0.27548493948240826, 0.3696123092582871, 0.09717086171450809, 0.07082250873979397, -0.13284868348401624, 0.0012895675255198353,
+           0.31438032304945046, 0.06852574279010797, 0.025088285543904954, 0.04834191053678541, -0.03070809375460831, -0.046772633481034144)
 SAME = .39  # a league where a larger share of the shots is on target counts shots in another way
 
 
@@ -108,7 +111,7 @@ def ratios(sums, prior: float) -> tuple[float, float]:
 
 
 def form(matches: list[dict]) -> dict:
-    """What the season so far says: league -> level of corners, and (country, name) -> what the team's own form and its opponents' add, in logs. shots: the same for shots."""
+    """What the season so far says: league -> level of corners, and (country, name) -> what the team's own form and its opponents' add, in logs. shots and targets: the same for shots and for shots on target."""
     f, matches = frozen(), comparable(matches)
     runs = {(stat, memory): played(f["runs"][f"{stat}|{memory}"], stat, memory, matches, f["mean"][stat])[0] for stat in STATS for memory in MEMORY}
     names = {(land, name) for run in runs.values() for land, names in run["teams"].items() for name in names}
@@ -123,7 +126,7 @@ def form(matches: list[dict]) -> dict:
                 attack, defence = attack + weights[2 * n] * log(a), defence + weights[2 * n + 1] * log(d)
             teams[land, name] = attack, defence
         return dict(level={league: v[0] / v[1] for league, v in runs[counted, MEMORY[-1]]["level"].items() if league in now}, teams=teams)
-    return {**weighed("cornerKicks", f["weights"]), "shots": weighed("totalShots", SHOTS)}
+    return {**weighed("cornerKicks", f["weights"]), "shots": weighed("totalShots", SHOTS), "targets": weighed("shotsOnGoal", TARGETS)}
 
 
 def _count(stat: str, said: dict, league: str, home: str, away: str, goals: tuple[float, float]) -> tuple[float, float] | None:
@@ -142,3 +145,8 @@ def corners(said: dict, league: str, home: str, away: str, goals: tuple[float, f
 def shots(said: dict, league: str, home: str, away: str, goals: tuple[float, float]) -> tuple[float, float] | None:
     """The same for shots."""
     return _count("totalShots", said["shots"], league, home, away, goals)
+
+
+def targets(said: dict, league: str, home: str, away: str, goals: tuple[float, float]) -> tuple[float, float] | None:
+    """The same for shots on target."""
+    return _count("shotsOnGoal", said["targets"], league, home, away, goals)

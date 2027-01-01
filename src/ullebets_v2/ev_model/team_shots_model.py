@@ -35,21 +35,21 @@ SAID = (.03, .97)  # lines with chances outside say nothing
 APART = .12
 
 
-def _bet365(name: str, price: dict) -> tuple[str, float, str] | None:
+def _bet365(name: str, price: dict, names: tuple[str, str]) -> tuple[str, float, str] | None:
     header = price.get("header")
-    if name == "team_shots" and header in gm.TEAM:
+    if name == names[0] and header in gm.TEAM:
         side, line = str(price["handicap"]).split(" ", 1)
         found = gm.TEAM[header], gm.number(line), side.lower()
-    elif name == "match_shots" and header in ("Over", "Under"):
+    elif name == names[1] and header in ("Over", "Under"):
         found = "all", gm.number(price["name"]), header.lower()
     else:
         return None
     return found if found[1] % 1 == .5 else None
 
 
-def bet365_prices(payload: dict) -> list[dict]:
-    """bet365's shots in the answers that are read near kickoff."""
-    return gm.prices_in(payload, _bet365)
+def bet365_prices(payload: dict, names: tuple[str, str] = ("team_shots", "match_shots")) -> list[dict]:
+    """bet365's shots in the answers that are read near kickoff. names: of the teams' market and the match's."""
+    return gm.prices_in(payload, lambda name, price: _bet365(name, price, names))
 
 
 def pinnacle_prices(event: dict) -> dict:
@@ -61,8 +61,8 @@ def _fair(two: dict) -> float:
     return .5 + (1 / two["over"] - 1 / two["under"]) / 2
 
 
-def means(lines: dict) -> dict:
-    """scope -> how many shots bet365's lines say. lines: (scope, line) -> over and under."""
+def means(lines: dict, spread: dict = SPREAD) -> dict:
+    """scope -> how many shots bet365's lines say. lines: (scope, line) -> over and under. spread: of the count, team_target_model.py has its own."""
     size, total = {}, {}
     for (scope, line), two in lines.items():
         if scope not in PARTS or line % 1 != .5 or not two.get("over") or not two.get("under"):
@@ -70,27 +70,27 @@ def means(lines: dict) -> dict:
         chance = _fair(two)
         if SAID[0] <= chance <= SAID[1]:
             weight = chance * (1 - chance)
-            size[scope], total[scope] = size.get(scope, 0.) + weight, total.get(scope, 0.) + weight * implied_mean(line, chance, SPREAD[scope])
+            size[scope], total[scope] = size.get(scope, 0.) + weight, total.get(scope, 0.) + weight * implied_mean(line, chance, spread[scope])
     return {scope: total[scope] / size[scope] for scope in size}
 
 
-def expected(lines: dict, ours: tuple[float, float] | None) -> dict | None:
+def expected(lines: dict, ours: tuple[float, float] | None, spread: dict = SPREAD) -> dict | None:
     """scope -> the mean number of shots by bet365's own lines, by our own model and by both. ours: from team_form, or nothing when it may not be used."""
     if ours is None:
         return None
-    m, mine = means(lines), dict(home=ours[0], away=ours[1], all=sum(ours))
+    m, mine = means(lines, spread), dict(home=ours[0], away=ours[1], all=sum(ours))
     if "all" in m and not ("home" in m and "away" in m and abs(m["all"] / (m["home"] + m["away"]) - 1) <= APART):
         del m["all"]
     return {scope: dict(bet365=mean, ours=mine[scope], both=mean ** (1 - OWN) * mine[scope] ** OWN) for scope, mean in m.items()} or None
 
 
-def compared(ours: dict, sharp: dict, said: dict, ours_at, sharp_at) -> list[dict]:
+def compared(ours: dict, sharp: dict, said: dict, ours_at, sharp_at, spread: dict = SPREAD) -> list[dict]:
     """Every side of every line at bet365, as a bet. ours: (scope, line) -> side -> dict(odds, changed). said: from expected. sharp is empty, since Pinnacle sells no shots."""
     out = []
     for (scope, line), two in sorted(ours.items()):
         if scope not in said or line % 1 != .5 or len(two) != 2:
             continue
-        above, theirs = over(line, said[scope]["both"], SPREAD[scope]), _fair({side: p["odds"] for side, p in two.items()})
+        above, theirs = over(line, said[scope]["both"], spread[scope]), _fair({side: p["odds"] for side, p in two.items()})
         for side, c, market in (("over", above, theirs), ("under", 1 - above, 1 - theirs)):
             if c > 0:
                 out.append(dict(scope=scope, side=side, line=line, book=gm.BOOK, against=gm.JUDGE, odds=two[side]["odds"], other_odds=None, probability=c, their_chance=market, fair_odds=1 / c, ev=c * two[side]["odds"] - 1,
@@ -98,18 +98,18 @@ def compared(ours: dict, sharp: dict, said: dict, ours_at, sharp_at) -> list[dic
     return out
 
 
-def closing(bet: dict, prices: dict) -> dict:
+def closing(bet: dict, prices: dict, spread: dict = SPREAD) -> dict:
     """bet365's last odds on the bet and its chance there without the margin. When the line is gone, both come from the line it has instead (closing_moved).
     prices: (scope, line) -> side -> odds."""
     odds, chance = gm.last(bet, prices)
     if chance:
         return dict(closing_odds=odds, closing_chance=chance)
     sold = {key: two for key, two in prices.items() if key[0] == bet["scope"] and len(two) == 2}
-    mean = means(sold).get(bet["scope"])
+    mean = means(sold, spread).get(bet["scope"])
     if mean is None:
         return dict(closing_odds=None, closing_chance=None)
     near = min((line for _, line in sold), key=lambda line: (abs(line - bet["line"]), line))
-    above, two = over(bet["line"], mean, SPREAD[bet["scope"]]), sold[bet["scope"], near]
+    above, two = over(bet["line"], mean, spread[bet["scope"]]), sold[bet["scope"], near]
     chance = above if bet["side"] == "over" else 1 - above
     fee = (1 / two["over"] + 1 / two["under"] - 1) / 2
     return dict(closing_odds=None, closing_chance=chance, closing_moved=dict(line=near, chance=round(chance, 4), odds=round(1 / (chance + fee), 3)))

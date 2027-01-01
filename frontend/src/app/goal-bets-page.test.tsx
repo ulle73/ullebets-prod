@@ -140,6 +140,18 @@ describe('bets on goals at bet365', () => {
     expect(screen.getByText(/det mesta ser ut som tur/)).toBeVisible();
   });
 
+  it('shows shots on target the same way, with their own name', async () => {
+    const shot: GoalBet = { ...bet, id: 'targets_blend_v1:m1:home', stat: 'shotsOnGoal', scope: 'home', line: 4.5, otherOdds: null, status: 'won', profit: 1.1, score: { home: 7, away: 2 }, shots: { bet365: 4.6, ours: 5.4, both: 4.98 }, worth: 0.03 };
+    renderApp('/spel?visa=skott-pa-mal-lagform&klart=ja', { '/api/v1/bets/team-targets': data({ markets: { team: { ...none, bets: 1 } }, worth: { bets: 1, average: 0.03 }, bets: [shot] }) });
+    const row = await screen.findByRole('article', { name: 'Över 4,5 skott på mål av Arsenal' });
+    expect(row).toHaveTextContent('Skott på mål7–2');
+    expect(row).toHaveTextContent('bet365:s egna odds säger 4,6 skott på mål och vår uträkning av lagen 5,4. Modellen räknar med 5,0.');
+    expect(row).toHaveTextContent('Enligt bet365:s sista odds, utan avgiften, var spelet värt +3,0 %.');
+    expect(shownView()).toBe('Skott på mål med lagform');
+    expect(screen.getByRole('table', { name: 'Resultat för varje typ av spel på skott på mål' })).toHaveTextContent('Ett lags skott på mål');
+    expect(screen.getByText(/Att spelen ger vinst är inte bevisat/)).toBeVisible();
+  });
+
   it('shows money back as neither won nor lost', async () => {
     const back: GoalBet = { ...bet, scope: 'handicap', side: 'away', line: 0, status: 'returned', profit: 0, score: { home: 1, away: 1 }, closingOdds: 2, worth: 0.01 };
     renderApp('/spel?visa=mal&klart=ja', { '/api/v1/bets/goals': data({ returned: 1, summary: { ...none, bets: 1, settled: 1, roi: 0, profit: 0 }, bets: [back] }) });
