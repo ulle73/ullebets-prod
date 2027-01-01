@@ -74,6 +74,15 @@ def read_details(db, waiting: dict, source, now: datetime, *, write: bool) -> di
     return found
 
 
+def on_earth(place: list) -> list | None:
+    """The place as latitude and longitude. SofaScore has the two in the wrong order for some stadiums (Wellington, 31 December 2026), and one such place makes the
+    weather service refuse all the others."""
+    for latitude, longitude in (place, place[::-1]):
+        if abs(latitude) <= 90 and abs(longitude) <= 180:
+            return [latitude, longitude]
+    return None
+
+
 def read_weather(places: dict, starts: dict, transport=default_transport) -> dict:
     """match -> wind and rain in the hour of kickoff and the two after it. A match without all three hours is left out."""
     keys = sorted(places)
@@ -126,7 +135,8 @@ def place(db, now: datetime, source, *, write: bool, known: dict, transport=defa
         raise RuntimeError("The teams' latest matches against 218 are missing or too old")
     starts = {t["match_key"]: _utc(fixtures[t["match_key"]]["start_time"]) for t in tips}
     details = read_details(db, starts, source, now, write=write)
-    skies = read_weather({k: d["place"] for k, d in details.items()}, starts, transport)
+    places = {k: spot for k, d in details.items() if (spot := on_earth(d["place"]))}
+    skies = read_weather(places, starts, transport)
     teams = sorted({t["team"] for d in details.values() for t in d["teams"].values()})
     seen = list(db[MATCH_CONDITIONS].find({"team_keys": {"$in": teams}}, {"_id": 0, "start_time": 1, "teams": 1})) if teams else []
     models = {name: db[COUNT_MODELS].find_one({"_id": name}) for name in sorted({t["model_key"] for t in tips})}
@@ -135,7 +145,7 @@ def place(db, now: datetime, source, *, write: bool, known: dict, transport=defa
         key, stat, model = t["match_key"], t["stat_key"], models[t["model_key"]]
         if key not in skies or model is None or starts[key] <= placed:
             continue
-        f, learned, normal = fixtures[key], model["stats"][stat], cm.normal_at(tuple(details[key]["place"]), dict(cities=known["cities"], average=known["average"]))
+        f, learned, normal = fixtures[key], model["stats"][stat], cm.normal_at(tuple(places[key]), dict(cities=known["cities"], average=known["average"]))
         new = coaches(details[key], starts[key], seen, known["coaches_known"], histories["teams"], learned["team_spread"]) if stat == cm.COACH_STAT else dict(home=None, away=None)
         factor, weather = cm.coach_factors(new["home"], new["away"]), cm.weather_factor(stat, skies[key], normal)
         said = cm.decide(stat, t, model["matches"][key], learned, weather, factor)

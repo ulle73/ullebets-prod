@@ -209,6 +209,17 @@ def test_only_the_place_is_sent_to_the_weather_source():
     assert len(transport.asked) == 1 and "latitude=52.509&longitude=-1.885" in transport.asked[0] and "Villa" not in transport.asked[0] and "sofascore" not in transport.asked[0]
 
 
+def test_a_place_in_the_wrong_order_is_turned_and_an_impossible_one_stops_no_other():
+    assert job.on_earth([52.509, -1.885]) == [52.509, -1.885] and job.on_earth([174.776, -41.287]) == [-41.287, 174.776] and job.on_earth([200., 10.]) is job.on_earth([95., 95.]) is None
+    db, transport = world(), sky()
+    stored = lambda place: Seen([dict(match_key=KEY, start_time=START, team_keys=["1", "2"], place=place, stadium="x", teams={s: dict(team=n, coach=None) for s, n in (("home", "1"), ("away", "2"))})])  # noqa: E731
+    db[MATCH_CONDITIONS] = stored([174.776, -41.287])
+    assert len(go(db, transport=transport)) == 3 and "latitude=-41.287&longitude=174.776" in transport.asked[0]
+    db, transport = world(), sky()
+    db[MATCH_CONDITIONS] = stored([200., 10.])
+    assert go(db, transport=transport) == [] and transport.asked == []
+
+
 def test_a_coach_we_have_seen_ourselves_before():
     db = world()
     db[MATCH_CONDITIONS].rows.append(dict(match_key="old", team_keys=["1", "9"], start_time=START - timedelta(days=28, hours=1), teams=dict(home=dict(team="9", coach=None), away=dict(team="1", coach=dict(id=3, name="Before")))))

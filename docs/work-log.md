@@ -1,6 +1,6 @@
 # Ullebets work log
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 This is the mandatory first-read project log. It records what has already been
 tested, what currently works, what failed, the strongest insights, and what is
@@ -19,9 +19,20 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - One stadium in the wrong place stopped the weather model
+
+Status: `FAILED` in the live job from 2026-12-31 18:06 UTC. The fix is `VERIFIED` by tests and on the real matches without writing. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job until the first run with it is read.
+
+- Found when the reader below was to be published: four runs of `collect-other-books.yml` in a row had ended in red, all in the step `place_conditions`. The other steps of the runs were done as usual, so no odds were lost.
+- Cause: SofaScore gives the stadium of Wellington Phoenix (match 16541581) with latitude and longitude in the wrong order, 174.776 and -41.287. All matches are asked for in one call, and the weather service answers 400 to the whole call when one place is impossible. So the model with weather and new coaches decided on no match at all.
+- Changed: `scripts/forward_v2/place_conditions.py` turns a place that is only possible the other way round, and leaves out a place that is impossible both ways. The stored answer is not changed. The numbers of the model are untouched.
+- Tests: one new test, 1,577 backend tests pass. On the real database without writing: 7 decisions on 3 matches, 4 of them bets, where the live job gives an error.
+- Limit: bets placed after the fix on odds read more than 30 minutes earlier are marked as late, as the model's rule says.
+- Next justified test: that the first job with the fix ends in green.
+
 ### 2026-12-31 - bet365's bet builder lines on shots are read and stored
 
-Status: `VERIFIED` by tests and on ten real answers. Not published. `UNPROVEN` in the job, and as a gain: nothing here bets.
+Status: `VERIFIED` by tests and on ten real answers. Published as `c49b831` with the owner's yes 2026-12-31 23:55 UTC, and the new text is seen in the live page's code. `UNPROVEN` in the job until the first run with it is read, and as a gain: nothing here bets.
 
 - Objective: the owner asked for Bet365Data at RapidAPI to be built in, so that bet365's lines on shots and shots on target in each half start to be saved (no source sells old ones), and so that the shot model is compared with the right line near kickoff.
 - New: `odds/bet365_builder.py` and `tests/v2/test_bet365_builder.py` (28 tests). It is a step in the ordinary job `collect_other_books`, and stores in `raw_other_books` with source `bet365data`. No new collection, address or page.
