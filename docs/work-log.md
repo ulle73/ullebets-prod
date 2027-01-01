@@ -19,6 +19,17 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - The graded tips are back in Mot stängningsoddset
+
+Status: `VERIFIED` by tests, on the real database (read only) and in the browser at 897 and 375 pixels. Published with the owner's yes 2027-01-01.
+
+- Fault, seen by the owner: the list Tipsen showed only waiting tips. The API sent 100 tips at most, the waiting ones first. With 119 waiting, none of the 98 graded ones had room. Nothing was lost, and the figures in the cards counted them all the time.
+- Changed: `read_api/count_bets.py` cuts the waiting and the graded tips one by one, at 200 each. The page has the same buttons as the other models, Kommande and Rättade with their numbers, and says so if the list is shorter than the number. Going from graded bets in another model leads to the graded tips.
+- Tested: 1,670 of 1,670 backend tests (1 new), 367 of 367 site tests (1 changed), types, lint and build.
+- Real data: 119 waiting and 98 graded in the list: 53 beat the last odds, 7 the same, 36 worse, 2 lines taken away. The cards say the same.
+- Insight: a shared limit on a list with two kinds of rows hides one of them as soon as the other grows.
+- Next: nothing to test.
+
 ### 2027-01-01 - Alla modeller can show one kind of bet and one bookmaker
 
 Status: `VERIFIED` by tests, on the real database (read only) and in the browser at 897 and 375 pixels. Published with the owner's yes 2027-01-01.

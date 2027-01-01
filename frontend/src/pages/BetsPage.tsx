@@ -170,7 +170,13 @@ function SettledBooks({ answers, stage, once, silent, onMore }: { answers: Recor
   );
 }
 
-function ClosingView({ data, stat }: { data: CountBetsResponse; stat: CountStat | null }) {
+/** How many tips wait for the last odds and how many have been compared, also those the list has no room for. */
+const closingCount = (data: CountBetsResponse, stat: CountStat | null, settled: boolean) => data.closing.stats
+  .filter((row) => !stat || row.stat === stat).reduce((sum, row) => sum + (settled ? row.tips - row.pending : row.pending), 0);
+
+function ClosingView({ data, stat, settled }: { data: CountBetsResponse; stat: CountStat | null; settled: boolean }) {
+  const tips = data.closing.tips.filter((tip) => (tip.status === 'open' || tip.status === 'waiting') !== settled);
+  const total = closingCount(data, stat, settled);
   return (
     <>
       <section className="bet-day">
@@ -179,8 +185,9 @@ function ClosingView({ data, stat }: { data: CountBetsResponse; stat: CountStat 
         <ClosingCards stats={data.closing.stats} stat={stat} />
         <p className="bets-explain">Att slå stängningsoddset är inte samma sak som vinst. I testet var hörntipsen värda −4,7 % när Unibets marginal räknats bort. För skott klarade modellen inte vårt krav, så den siffran kan vara tur. På de 20 nyaste matcherna i testet, från december 2026, syntes ingen fördel alls. Spelen med positivt väntat värde ligger under Kommande och Rättade.</p>
       </section>
-      {data.closing.tips.length > 0 ? <><h2>Tipsen</h2><ClosingTable tips={data.closing.tips} /></>
-        : <StateNotice state="empty" title="Inga nya tips än" detail="Ett tips sparas när vi hämtar första oddset till en match." />}
+      {tips.length > 0 ? <><h2>{settled ? 'Rättade tips' : 'Kommande tips'}</h2>{total > tips.length && <p className="bets-trained">{`Här visas de ${tips.length} ${settled ? 'senaste' : 'närmaste'} av ${total}.`}</p>}<ClosingTable tips={tips} /></>
+        : settled ? <StateNotice state="empty" title="Inga rättade tips än" detail="Ett tips rättas mot det sista oddset när matchen är klar." />
+          : <StateNotice state="empty" title="Inga kommande tips just nu" detail="Ett tips sparas när vi hämtar första oddset till en match." />}
     </>
   );
 }
@@ -264,7 +271,7 @@ export function BetsPage() {
   const silent: Silent = Object.fromEntries(chosen.filter((name) => !answers[name].data).map((name) => [name, answers[name].isError ? 'Kunde inte hämtas' : 'Hämtar…']));
   const since = useNewSince(settled || closing || plus || compare || own || board ? undefined : read[0]?.generatedAt);
   const total = (name: CountStage) => unibet.data?.cells.filter((c) => c.stage === name && (!stat || c.stat === stat)).reduce((sum, c) => sum + c.bets, 0) ?? 0;
-  const counted = (key: 'pending' | 'settled') => (read.length ? ` (${read.reduce((sum, answer) => sum + answer.counts[key], 0)})` : '');
+  const counted = (key: 'pending' | 'settled') => (!read.length ? '' : ` (${closing ? (unibet.data ? closingCount(unibet.data, stat, key === 'settled') : 0) : read.reduce((sum, answer) => sum + answer.counts[key], 0)})`);
   const bets = settled ? [] : upcoming(read);
   const more = read.some((answer) => answer.hasMore) && limit < 200;
   const show = (view: BetView) => { setLimit(PAGE); setParams(searchFor(view, params), { replace: true }); };
@@ -302,15 +309,15 @@ export function BetsPage() {
       </header>
       <div className="bet-toolbar">
         <ViewPicker value={shown} onChange={show} />
-        {(listed || plus || own) && <Choice label="Kommande eller rättade spel" value={settled || done ? 'ja' : ''} onChange={(v) => (listed ? change('visa', v && 'rattade') : change('klart', v))}
-          options={[['', `Kommande${listed ? counted('pending') : ''}`], ['ja', `Rättade${listed ? counted('settled') : ''}`]]} />}
+        {(listed || plus || own || closing) && <Choice label="Kommande eller rättade spel" value={settled || done ? 'ja' : ''} onChange={(v) => (listed ? change('visa', v && 'rattade') : change('klart', v))}
+          options={[['', `Kommande${listed || closing ? counted('pending') : ''}`], ['ja', `Rättade${listed || closing ? counted('settled') : ''}`]]} />}
         {filters.length > 0 && <FilterMenu filters={filters} onChange={change} onClear={clear} />}
       </div>
       {book !== 'unibet' && !compare && !apart && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. Spelen där är nya och än så länge inte bevisat bra.</p>}
       {board ? <Leaderboard safe={safe} stat={boardStat} book={boardBook} /> : daily ? <DailyBets settled={done} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : shots ? 'shots' : targets ? 'targets' : 'goals'} settled={done} /> : leagues ? <StyleBets settled={done} /> : tipster ? <TipsterBets test={test} settled={done} /> : still ? <StandingBets stat={stat} settled={done} /> : agreed ? <AgreementBets stat={stat} settled={done} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)
-          : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} /> : (
+          : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} settled={done} /> : (
             <>
               {settled ? (book === null
                 ? <SettledBooks answers={{ unibet: unibet.data, bet365: bet365.data }} stage={stage} once={once} silent={silent} onMore={more ? () => setLimit(200) : null} />

@@ -53,6 +53,6 @@ export function searchFor(view: BetView, params: URLSearchParams): URLSearchPara
   if (view.key === 'board') next.delete('bolag');
   else if (next.get('typ') === 'goals') next.delete('typ');
   if (settled && !next.has('visa')) next.set('visa', 'rattade');
-  else if (settled && !['board', 'compare', 'closing'].includes(view.key)) next.set('klart', 'ja');
+  else if (settled && !['board', 'compare'].includes(view.key)) next.set('klart', 'ja');
   return next;
 }

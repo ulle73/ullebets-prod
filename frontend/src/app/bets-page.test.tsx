@@ -101,14 +101,20 @@ describe('bets page', () => {
 
   it('shows how often the closing model beat the closing odds', async () => {
     const tip: ClosingTip = { ...open, id: 'c', stat: 'cornerKicks', scope: 'all', line: 9.5, odds: 1.9, closingOdds: 1.8, minutesBefore: 4980, profit: 0.9, status: 'beat' };
-    const stats = closing.stats.map((row) => (row.stat === 'cornerKicks' ? { ...row, tips: 5, beat: 3, same: 1, worse: 1, gain: 0.02 } : row));
+    const stats = closing.stats.map((row) => (row.stat === 'cornerKicks' ? { ...row, tips: 125, pending: 120, beat: 3, same: 1, worse: 1, gain: 0.02 } : row));
     renderApp('/spel', { '/api/v1/bets': body({ closing: { stats, tips: [tip, { ...tip, id: 'd', closingOdds: null, profit: null, status: 'open' }] } }) });
     await pickView('Mot stängningsoddset');
     const corners = within(await screen.findByRole('region', { name: 'Hörnor mot stängningsoddset' }));
     for (const text of ['60 %', '3 av 5 tips slog stängningsoddset', 'För få tips för att dra slutsatser.', '68 %', '102 av 151 tips slog stängningsoddset']) expect(corners.getByText(text)).toBeInTheDocument();
-    const table = within(screen.getByRole('table', { name: 'Tips mot stängningsoddset' }));
-    expect(table.getByRole('row', { name: /Över 9,5 hörnor.*1,90.*1,80.*\+5,6 %.*Slog/ })).toBeInTheDocument();
-    expect(table.getByRole('row', { name: /Väntar/ })).toBeInTheDocument();
+    const table = () => within(screen.getByRole('table', { name: 'Tips mot stängningsoddset' }));
+    expect(table().getByRole('row', { name: /Väntar/ })).toBeInTheDocument();
+    expect(table().queryByRole('row', { name: /Slog/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Här visas de 1 närmaste av 120.')).toBeInTheDocument();
+    // However many tips wait, the graded ones have a list of their own.
+    fireEvent.click(screen.getByRole('button', { name: 'Rättade (5)' }));
+    expect(table().getByRole('row', { name: /Över 9,5 hörnor.*1,90.*1,80.*\+5,6 %.*Slog/ })).toBeInTheDocument();
+    expect(table().queryByRole('row', { name: /Väntar/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kommande (120)' })).toBeInTheDocument();
     await openFilters();
     expect(screen.queryByRole('group', { name: 'När vi spelade' })).not.toBeInTheDocument();
   });

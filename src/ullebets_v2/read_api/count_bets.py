@@ -18,7 +18,7 @@ MAX_LIMIT = 200
 MIN_INTERVAL = 30
 MAX_POINTS = 120
 NEAR_CLOSE = .03  # the same as in frontend/src/domain/count-bets.ts
-MAX_CLOSING = 100
+MAX_CLOSING = 200  # of the waiting tips and of the graded ones, each
 
 
 def _utc(value: datetime) -> datetime:
@@ -85,7 +85,8 @@ def _closing(tips, results, stat, now):
     chosen = [r for r in rows if stat is None or r["stat"] == stat]
     done = sorted((r for r in chosen if r["status"] not in ("open", "waiting")), key=lambda r: (r["startTime"], r["id"]), reverse=True)
     pending = sorted((r for r in chosen if r["status"] in ("open", "waiting")), key=lambda r: (r["startTime"], r["id"]))
-    return {"stats": stats, "tips": (pending + done)[:MAX_CLOSING]}
+    # Cut one by one: many waiting tips must not push the graded ones out.
+    return {"stats": stats, "tips": pending[:MAX_CLOSING] + done[:MAX_CLOSING]}
 
 
 def _at(bet, stage):

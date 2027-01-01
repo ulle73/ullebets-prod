@@ -192,6 +192,17 @@ def test_closing_tips_are_compared_with_the_last_price(closing, status):
     assert read(graded, stat="totalShots", now=NOW)["tips"] == []
 
 
+def test_many_waiting_closing_tips_do_not_push_the_graded_ones_out():
+    from ullebets_v2.read_api.count_bets import MAX_CLOSING, _closing
+    waiting = MAX_CLOSING + 5
+    tip = lambda i, start: dict(_id=f"t{i:04}", match_key=f"m{i}", home_team_name="H", away_team_name="A", match_start_time=start, observed_at=start - timedelta(days=3),  # noqa: E731
+                                stat_key="cornerKicks", closing_tip=dict(scope="all", side="over", line=9.5, odds=1.9))
+    tips = [tip(i, NOW + timedelta(hours=1)) for i in range(waiting)] + [tip(9000 + i, NOW - timedelta(days=1)) for i in range(3)]
+    body = _closing(tips, {f"t{9000 + i}": dict(closing_tip=dict(closing_odds=1.8, profit=.9)) for i in range(3)}, None, NOW)
+    assert [t["status"] for t in body["tips"]] == ["open"] * MAX_CLOSING + ["beat"] * 3
+    assert next(s for s in body["stats"] if s["stat"] == "cornerKicks")["pending"] == waiting
+
+
 def played(home=6, away=4, total=10, status="finished"):
     result = [dict(match_key="m", status_type=status, home_score=1, away_score=0)]
     stats = [dict(match_key="m", stat_key="cornerKicks", period="ALL", scope=s, actual_value=v, home_value=home, away_value=away)
