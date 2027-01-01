@@ -23,7 +23,11 @@ describe('the leaderboard', () => {
     expect(row).toHaveTextContent('+3,1 %± 2,0 %, 90 spel');
     expect(row).toHaveTextContent('+5,5 %52 av 80 spelihop +4,40 u');
     expect(row).toHaveTextContent('+9,50 u70 av 120 vunna');
-    expect(within(row).getByText('−1,25 u')).toBeInTheDocument();
+    const cell = (label: string) => row.querySelector(`[data-label="${label}"]`);
+    expect(cell('ROI')).toHaveTextContent(/^\+7,9 %120 spel$/);
+    expect(cell('ROI')).toHaveClass('is-won');
+    expect(cell('Unibet')).toHaveTextContent(/^−1,25 u−4,0 %$/);
+    expect(cell('bet365')).toHaveTextContent(/^\+10,75 u\+12,0 %$/);
     expect(within(row).getByRole('link', { name: 'Bästa pris' })).toHaveAttribute('href', '/spel?visa=pris');
     expect(screen.getByRole('row', { name: /^Lås om oddset rör sig/ })).toHaveTextContent('För tidigtkommer efter 100 nya spel');
     // Bets graded before the common start show in the figures and count for nothing.
@@ -35,6 +39,7 @@ describe('the leaderboard', () => {
     show([early]);
     expect(await screen.findByText(/Inget spel är rättat än/)).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /^Lås om oddset rör sig/ })).toHaveTextContent('4 väntar');
+    expect(screen.getByRole('row', { name: /^Lås om oddset rör sig/ }).querySelector('[data-label="ROI"]')).toHaveTextContent(/^—$/);
     expect(screen.getByText(/ser någon nästan alltid bra ut av ren tur/)).toBeInTheDocument();
     expect(screen.getByText(/från tis 29 dec\.? 13:00/)).toBeInTheDocument();
   });
@@ -97,6 +102,16 @@ describe('the leaderboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Högst först' }));
     expect(names().at(-1)).toBe('Lås om oddset rör sig');
     expect(names()[0]).toBe('Pinnacle som domare');
+  });
+
+  it('sorts by ROI from its own column, with few graded bets apart', async () => {
+    const row = (model: LeaderboardModel['model'], settled: number, roi: number): LeaderboardModel => ({ ...first, model, place: null, settled, roi, profit: settled * roi });
+    show([row('bet365', 61, -0.124), row('average_218', 40, 0.195), row('tipsterD', 3, 0.743)]);
+    const table = await screen.findByRole('table', { name: 'Alla modeller' });
+    fireEvent.click(within(within(table).getByRole('columnheader', { name: 'ROI' })).getByRole('button'));
+    expect(within(table).getAllByRole('link').map((link) => link.textContent)).toEqual(['Modell 218', '218 på bet365', 'Tipsterkopian D']);
+    expect(within(table).getByText(/Färre än 10 spel/)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Sortera på' })).toHaveDisplayValue('ROI');
   });
 
   it('opens sorted from a link', async () => {

@@ -19,6 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - Alla modeller has a column of its own for ROI
+
+Status: `VERIFIED` by tests, and in the browser on the live numbers at 1024, 800 and 375 pixels. Published with the owner's yes 2027-01-01.
+
+- Objective: the owner asked for ROI on each model in the table on Spel. It was there before only as a small grey line under Resultat, called "per spel".
+- New in `Leaderboard.tsx`: the column ROI between Värde utan avgift and Resultat, green or red, with the number of graded bets under it. It can be sorted by. Under the result at Unibet and bet365 stands the ROI there. A line below the table says what ROI is.
+- The sort choice "Resultat per spel" is now called ROI. The address is the same (`sortera=roi`). The API already sent every number, so nothing is counted anew and no data or model is changed.
+- Width: with one column more the bet365 column fell outside at 800 pixels. The small lines may now wrap below 1000 pixels. Measured in the browser, the table fits from 700 pixels and up and on a phone. At 660 it is 31 pixels too wide, and the published one is 87 too wide there.
+- Tested: 364 of 364 site tests, types, lint and build. One new test for sorting by ROI. In a run with everything at once, one test in `step2-drilldowns` passed its 5 second limit. Alone it passes, with and without this change.
+- Numbers: the same as in the Discord message and on the API, for example 218 at bet365 -12.4 percent on 61 bets and 218 at Unibet +19.5 on 40. No model has 100 graded bets, so this is not proof of anything.
+- Insight: Dagens spel has no row in the table, on purpose, since its bets come from models that have a row there. Its ROI is on its own page.
+- Next: nothing to test until a model has 100 graded bets.
+
 ### 2027-01-01 - Dagens spel takes corner bets in the eleven leagues followed for corners
 
 Status: `VERIFIED` by tests, on the real database without writing, and in the browser at 846 and 375 pixels. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job and with money.

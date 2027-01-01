@@ -195,7 +195,7 @@ a.bet-match__head:hover { background:#1a2b3d; }
 .bet-table.leaderboard :is(th,td) { padding-inline:10px; }
 .bet-table.leaderboard th:first-child { min-width:160px; }
 .leaderboard td small.is-toned { color:inherit; }
-@media (max-width:1000px) { .bet-table.leaderboard :is(th,td) { padding-inline:6px; } .bet-table.leaderboard thead th { white-space:normal; } .bet-table.leaderboard th:first-child { min-width:130px; } }
+@media (max-width:1000px) { .bet-table.leaderboard :is(th,td) { padding-inline:6px; } .bet-table.leaderboard thead th, .leaderboard td small { white-space:normal; } .leaderboard td small.is-toned { white-space:nowrap; } .bet-table.leaderboard th:first-child { min-width:130px; } }
 /* Nine columns do not fit on a tablet, and the result is the last one. */
 @media (min-width:621px) and (max-width:1000px) {
   .bet-table--both thead { display:none; }

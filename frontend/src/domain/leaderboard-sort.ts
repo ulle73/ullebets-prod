@@ -11,7 +11,7 @@ export const leaderSorts = {
   share: { name: 'Slog sista oddset, andel spel', value: (row) => (row.close ? share(row.close.beat, row.close.bets) : null), on: (row) => row.close?.bets ?? 0 },
   worth: { name: 'Värde utan avgift', value: (row) => row.worth.average, on: (row) => row.worth.bets },
   profit: { name: 'Resultat', value: (row) => row.profit },
-  roi: { name: 'Resultat per spel', value: (row) => row.roi, on: (row) => row.settled },
+  roi: { name: 'ROI', value: (row) => row.roi, on: (row) => row.settled },
   won: { name: 'Andel vunna', value: (row) => share(row.won, row.settled), on: (row) => row.settled },
   bets: { name: 'Antal rättade spel', value: (row) => row.settled },
   unibet: { name: 'Resultat hos Unibet', value: (row) => row.books.unibet.profit },
