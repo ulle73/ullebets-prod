@@ -61,6 +61,11 @@ describe('Dagens spel', () => {
     const { unmount } = page({});
     expect(await screen.findByText('Inga spel just nu')).toBeInTheDocument();
     unmount();
+    const old = page({}, true);
+    expect(await screen.findByText('Listan är ny och har inga rättade spel än')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'rättade spel av modell 218' })).toHaveAttribute('href', '/spel?visa=rattade');
+    expect(screen.getByRole('link', { name: 'resultat för alla modeller' })).toHaveAttribute('href', '/spel?visa=topplista');
+    old.unmount();
     renderApp('/spel?visa=dagens');
     expect(await screen.findByText('Spelen kunde inte hämtas')).toBeInTheDocument();
   });

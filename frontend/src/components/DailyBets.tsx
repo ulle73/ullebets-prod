@@ -78,7 +78,12 @@ export function DailyBets({ settled }: { settled: boolean }) {
   const since = useNewSince(settled ? undefined : data?.generatedAt);
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;
-  const list = !data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : 'Spelen kommer när nya odds är hämtade och något är värt att spela.'} />
+  const list = !data.bets.length ? (
+    <>
+      <StateNotice state="empty" title={settled ? 'Listan är ny och har inga rättade spel än' : 'Inga spel just nu'} detail={settled ? 'Den började 1 januari 2027. Spelen rättas några timmar efter matchen.' : 'Listan fylls på när nya odds har hämtats, ungefär varannan timme.'} />
+      {settled && <p className="bets-trained">De äldre spelen finns kvar: <Link to="/spel?visa=rattade">rättade spel av modell 218</Link> och <Link to="/spel?visa=topplista">resultat för alla modeller</Link>.</p>}
+    </>
+  )
     : groupBy(data.bets, (bet) => dayName(bet.startTime)).map(([day, rows]) => (
       <section className="bet-day" key={day}>
         <h2>{day}</h2>

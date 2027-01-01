@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { closingTest, percent, statNames, units, type ClosingRecord, type ClosingStat, type DailyResponse } from '../domain/count-bets';
+import { closingTest, percent, statNames, units, type ClosingRecord, type ClosingStat, type CountSummary, type DailyResponse } from '../domain/count-bets';
+import { ComparedBets } from './ComparedBets';
 import { dailyVerdict } from './DailyBets';
 
 const compared = (row: ClosingRecord) => row.beat + row.same + row.worse;
@@ -30,6 +31,17 @@ export function DailyResults({ data }: { data: DailyResponse }) {
         ['Enheter', units(profit)], ['Vår EV i snitt', percent(expectedEv)], ['Slog sista oddset', closed ? `${beatClose} av ${closed}` : '—'],
       ]} />
       <p>Varje spel sparas före match och ändras aldrig. {dailyVerdict(data)}</p>
+    </section>
+  );
+}
+
+/** The record of the bets the start page showed before Dagens spel, counted as on the page it leads to. first: the list has no graded bets yet. */
+export function OlderResults({ books, first }: { books: [string, CountSummary][]; first: boolean }) {
+  return (
+    <section className="start-card" aria-label="Så har det gått för modell 218">
+      <header><h2>Så har det gått: modell 218</h2><Link to="/spel?visa=rattade">Alla rättade</Link></header>
+      <ComparedBets label="Modell 218 per bolag" first="Bolag" rows={books} />
+      <p>Spelen på startsidan kom från modell 218 före Dagens spel.{first && ' Den nya listan började 1 januari och har inga rättade spel än.'} Andra modellers resultat finns under <Link to="/spel?visa=topplista">Alla modeller</Link>.</p>
     </section>
   );
 }

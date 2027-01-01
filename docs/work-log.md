@@ -19,9 +19,19 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - The older results are back on the start page
+
+Status: `VERIFIED` by tests and in the browser against the live answers at 846 and 375 pixels. Published with the owner's yes 2027-01-01.
+
+- Fault, seen by the owner right after Dagens spel was published: the start page's results card and its link "Alla rättade" had been moved to the new list, which had no graded bets. It looked as if every old bet was gone. Nothing was deleted: the live answers still give 83 graded tips of 218 at Unibet (30 when each match and statistic counts once), 37 at bet365, 121 of the first count model and 125 of ten other models.
+- Changed: the start page shows the record of 218 at both bookmakers, and that of the list beside it once it has graded bets. It counts each match and statistic once, as the page it leads to does. The old card counted the same opinion several times (36 of 83) and showed Unibet only.
+- The empty view "Rättade" of the list says that the list is new and leads to the older bets. The empty upcoming list says that it is filled when new odds are read.
+- Tested: 361 page tests, types, lint and build. No change in the backend.
+- Insight: a new list must not replace an old record in sight. The job should also be started at once when a view depends on it.
+
 ### 2027-01-01 - Dagens spel: one list with the best bets from every match
 
-Status: `VERIFIED` by tests, on the real database without writing, and in the browser at 846 and 375 pixels. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job until the first run with it is read, and with money.
+Status: `VERIFIED` by tests, on the real database without writing, and in the browser at 846 and 375 pixels. Published as `430d7cf` with the owner's yes 2027-01-01. `VERIFIED` in the job by run 53125874439. `UNPROVEN` with money.
 
 - Objective: the owner ordered one list. The Backtest tab suggests some 200 bets in 50 matches, seen one match at a time, and the start page's best bets read 218 at Unibet only, although bet365 is the main target.
 - Rule, locked before the first bet in `ev_model/daily_list.py` (`daily_list_v1`): the four models that passed a test on old odds (`shots_blend_v1`, `targets_blend_v1`, `corners_blend_v1`, `corner_halves_v1`), odds 1.5 to 4, value at least 2 percent, one bet on each statistic in a match, the line with odds nearest 2, one unit. bet365 first, Unibet only where bet365's newest odds hold nothing worth taking. From three days to one hour before kickoff, on odds read within the last hour, and never changed after that.
@@ -32,11 +42,14 @@ Status: `VERIFIED` by tests, on the real database without writing, and in the br
 - Research test 414 (private repository), a description on the matches the models were tested on: 863 bets in 707 matches, +6.3 +- 4.2 percent, shots on target not included. Not new proof. Highest value gave more there than nearest 2 (+8.2 +- 4.1 on corners, +15.2 +- 7.2 on shots). The rule was not changed for it.
 - Tested: 1,661 backend tests and 360 page tests, types, lint and build. First runs failed on three wrong expectations in new tests and on one old test in `test_team_shots.py`: `goal_bets.graded` had bound its default reader of last odds too early for the test to replace it. The grading itself was right, and it now looks the reader up when it runs.
 - Real database at 10:24 UTC, both job scripts with `--dry-run` and every write blocked: `daily_bets` 11, `problem` null. With every stored odds allowed: 61 bets, 53 at bet365 and 8 at Unibet; 23 on shots, 19 on shots on target, 19 on corners. Results on the page were only tried with made-up outcomes in memory.
-- Next justified test: that the first job after publishing ends in green with `daily_bets` above zero and the page shows the same number. Then the list's own judgement after 100 graded bets.
+- First job, run 53125874439 on `430d7cf`, started by hand with the owner's yes, 10:30 UTC: green, `daily_bets` 11, `problem` null. The live page shows the same 11, all at bet365 and all on matches at 15:00 UTC: 8 on shots, 3 on corners by half.
+- Why no Unibet yet, read at 10:35 UTC: on the 13 matches of 1 January Unibet sells corners and shots on target in all and shots in none, and there is no statistic where only Unibet is worth taking. By the stored odds there are 7 on 2 January and 1 on 3 January, which wait for odds read within the hour.
+- Limit: bet365's shots on target are read once early and once about two hours before kickoff, so most of those bets come close to the match.
+- Next justified test: the first graded bets on 2 January, then the list's own judgement after 100 graded bets.
 
 ### 2027-01-01 - A paper model for shots on target at bet365, and the switch to it in the Backtest tab
 
-Status: `VERIFIED` by tests, on the real database without writing, and in the browser. Published with the owner's yes 2027-01-01. `UNPROVEN` in the job until the first run with it is read, and with money.
+Status: `VERIFIED` by tests, on the real database without writing, and in the browser. Published as `de57b2d` with the owner's yes 2027-01-01. `VERIFIED` in the job by run 53125874439 (green, `target_matches` 1, `target_bets` 0, `problem` null). `UNPROVEN` with money.
 
 - Objective: the owner chose "shots on target first". 218 was alone on shots on target in the tab, is not proven at bet365 and gave 107 of the 206 suggestions.
 - Rule from research test 413 (in the private repository): our number is the average of 218 and the form of the teams, halfway to bet365's own number, both sides, odds 1.5 to 4, value at least 2 percent, one bet per part. 218 alone where there is no form. Why: weight .77 +- .19 beside Unibet's price in 946 matches, and bet365 moved 21 +- 5 percent of the way to us in 75. Only 33 of those were played, so no profit is shown.

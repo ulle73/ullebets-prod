@@ -48,6 +48,7 @@
 .daily-grid dd.is-won { color:var(--color-over); }
 .start-pick__foot a { display:inline-flex; white-space:nowrap; align-items:center; gap:6px; min-height:32px; margin-left:auto; color:var(--color-brand); font-weight:600; }
 .start-card .bet-table th, .start-card .bet-table td { padding:9px 10px; }
+.start-card .bet-table--stack td { white-space:normal; }
 .start-card .bet-table th:first-child { min-width:0; }
 .start-card .bet-table td span { display:block; color:var(--color-text-secondary); font-size:12px; font-weight:400; }
 @media (max-width:1040px) {

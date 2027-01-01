@@ -5,13 +5,13 @@ import { Skeleton } from '../components/Skeleton';
 import { StartFact } from '../components/StartFact';
 import { DailyCard, nextDay } from '../components/DailyBets';
 import { FallingOdds } from '../components/StartPicks';
-import { DailyResults, FallingResults } from '../components/StartResults';
+import { DailyResults, FallingResults, OlderResults } from '../components/StartResults';
 import { StateNotice } from '../components/StateNotice';
 import { TeamCrest } from '../components/TeamCrest';
 import { isNew, useNewSince } from '../data/last-visit';
 import { myNextMatches, useMyTeams } from '../data/my-teams';
-import { useCountBets, useDaily, useSchedule } from '../data/queries';
-import { dayName, groupBy, when, type ClosingTip, type DailyBet } from '../domain/count-bets';
+import { useBet365Bets, useCountBets, useDaily, useSchedule } from '../data/queries';
+import { dayName, groupBy, when, type ClosingTip, type CountSummary, type DailyBet } from '../domain/count-bets';
 import { formatKickoff } from '../domain/formatters';
 import { matchStage } from '../domain/match-clock';
 import { matchDetailPath } from '../domain/match-route';
@@ -75,7 +75,7 @@ function Daily() {
       <header><h2>{!day || day[0] === 'I dag' ? 'Dagens spel' : `Nästa spel: ${day[0].toLocaleLowerCase('sv-SE')}`}</h2><Link to="/spel?visa=dagens">Hela listan</Link></header>
       <p>De bästa spelen från alla matcher, bet365 först. Att de ger vinst är inte bevisat än.</p>
       {since !== null && open.length > 0 && <p className="start-new">{fresh ? <><strong>{fresh} {fresh === 1 ? 'nytt' : 'nya'} spel</strong> sedan du var här {when(new Date(since).toISOString())}.</> : `Inga nya spel sedan du var här ${when(new Date(since).toISOString())}.`}</p>}
-      {day ? day[1].slice(0, SHOWN).map((bet) => <DailyCard bet={bet} fresh={isNew(bet.placedAt, since)} key={bet.id} />) : <p className="start-empty">Inga spel just nu. De dyker upp när nya odds är värda att spela.</p>}
+      {day ? day[1].slice(0, SHOWN).map((bet) => <DailyCard bet={bet} fresh={isNew(bet.placedAt, since)} key={bet.id} />) : <p className="start-empty">Inga spel just nu. Listan fylls på när nya odds har hämtats, ungefär varannan timme.</p>}
       {left > 0 && <Link className="start-more" to="/spel?visa=dagens">Visa {left} till</Link>}
     </section>
   );
@@ -95,18 +95,20 @@ function Falling({ tips }: { tips: ClosingTip[] }) {
 
 export function StartPage() {
   const daily = useDaily('pending').data;
-  // Only for the tips of the CLV model, which come in the same answer as the bets of 218.
-  const closing = useCountBets({ stat: null, model: 'average_218', status: 'pending', limit: 1 }).data?.closing;
+  // For the record of 218 and the tips of the CLV model, which come in the same answer.
+  const older = useCountBets({ stat: null, model: 'average_218', status: 'pending', once: 1, limit: 1 }).data;
+  const atBet365 = useBet365Bets({ stat: null, status: 'pending', limit: 1 }).data;
+  const graded = (daily?.summary.settled ?? 0) > 0;
   return (
     <div className="page-stack bets-page start-page">
       <PageTitle name="Start" /><h1 className="sr-only">Start</h1>
       <div className="start-grid">
         <Matches bets={daily?.bets.filter((bet) => bet.status === 'open') ?? []} />
         <Daily />
-        {closing && <Falling tips={closing.tips} />}
+        {older && <Falling tips={older.closing.tips} />}
         <StartFact />
       </div>
-      {(daily ?? closing) && <div className="start-results">{daily && <DailyResults data={daily} />}{closing && <FallingResults stats={closing.stats} />}</div>}
+      {(graded || older) && <div className="start-results">{daily && graded && <DailyResults data={daily} />}{older && <><OlderResults books={[['Unibet', older.summary], ...(atBet365 ? [['bet365', atBet365.summary] as [string, CountSummary]] : [])]} first={daily !== undefined && !graded} /><FallingResults stats={older.closing.stats} /></>}</div>}
     </div>
   );
 }

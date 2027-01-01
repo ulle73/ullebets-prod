@@ -33,7 +33,23 @@ describe('start page', () => {
     expect(falling.getByText('Under 9,5 hörnor')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Arsenal.*Chelsea.*1 spel/ })).toHaveAttribute('href', '/matcher/match-1');
     expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label')))
-      .toEqual(['Matcher', 'Dagens spel', 'Odds som väntas sjunka', 'Stämmer det?', 'Så har det gått för Dagens spel', 'Så har det gått för CLV-modellen']);
+      .toEqual(['Matcher', 'Dagens spel', 'Odds som väntas sjunka', 'Stämmer det?', 'Så har det gått för modell 218', 'Så har det gått för CLV-modellen']);
+  });
+
+  it('keeps the older results in sight, and adds those of the list when it has some', async () => {
+    const old = body({ summary: { ...summary, bets: 82, settled: 30, won: 15, roi: 0.162, profit: 4.85 } });
+    const bet365 = body({ summary: { ...summary, bets: 98, settled: 37, won: 17, roi: -0.154, profit: -5.7 } });
+    const { unmount } = renderApp('/', { '/api/v1/bets/daily': dailyAnswer(), '/api/v1/bets/bet365': bet365, '/api/v1/bets': old, '/api/v1/schedule': { matches: [] } });
+    const older = within(await screen.findByRole('region', { name: 'Så har det gått för modell 218' }));
+    expect(older.getByRole('row', { name: /^Unibet 82 30 15 / })).toHaveTextContent('+4,85 u (+16,2 %)');
+    expect(await older.findByRole('row', { name: /^bet365 98 37 17 / })).toHaveTextContent('−5,70 u (−15,4 %)');
+    expect(older.getByRole('link', { name: 'Alla rättade' })).toHaveAttribute('href', '/spel?visa=rattade');
+    expect(await older.findByText(/Den nya listan började 1 januari och har inga rättade spel än/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Så har det gått för Dagens spel' })).not.toBeInTheDocument();
+    unmount();
+    renderApp('/', { '/api/v1/bets/daily': dailyAnswer({ summary: { ...summary, bets: 3, settled: 2, won: 1, roi: 0.1, profit: 0.2 } }), '/api/v1/bets': old, '/api/v1/schedule': { matches: [] } });
+    expect(within(await screen.findByRole('region', { name: 'Så har det gått för Dagens spel' })).getByText('1 av 2')).toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Så har det gått för modell 218' })).queryByText(/Den nya listan/)).not.toBeInTheDocument();
   });
 
   it('shows one day at a time and says how many more there are', async () => {
@@ -78,7 +94,7 @@ describe('start page', () => {
     renderApp('/', { '/api/v1/bets/daily': dailyAnswer(), '/api/v1/bets': body(), '/api/v1/schedule': { matches: [] } });
     expect(await screen.findByText(/Inga spel just nu/)).toBeInTheDocument();
     expect(document.title).toBe('Start · Ullebets');
-    for (const text of [/Inga tips just nu/, '0 rättade', /Inget tips är jämfört/]) expect(await screen.findByText(text)).toBeInTheDocument();
+    for (const text of [/Inga tips just nu/, /har inga rättade spel än/, /Inget tips är jämfört/]) expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it('shows one claim of the day and leads to the statistics, also while the bets are missing', async () => {
