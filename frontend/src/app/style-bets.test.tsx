@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CountSummary, StyleBet, StyleResponse } from '../domain/count-bets';
+import { openFilters } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -21,7 +22,8 @@ describe('the model for Scotland and Portugal', () => {
     expect(screen.getByText('Ingen vinst är bevisad.')).toBeInTheDocument();
     expect(screen.getByText('7 matcher bedömda, 0 av 100 spel rättade.')).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Resultat per liga' })).toHaveTextContent('Primeira Liga');
-    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
+    // One list, one result: how much is staked is the only choice.
+    expect((await openFilters()).getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Insats på varje spel']);
   });
 
   it('says why there is often no bet', async () => {

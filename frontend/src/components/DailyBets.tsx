@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useDaily } from '../data/queries';
 import { isNew, useNewSince } from '../data/last-visit';
 import { bookNames, count, dayName, goalOutcome, goalPick, groupBy, matchName, odds, percent, statNames, units, when, type DailyBet, type DailyResponse } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { matchDetailPath } from '../domain/match-route';
 import { NewLabel } from './BetRow';
 import { BetTiles } from './BetTiles';
@@ -11,6 +12,7 @@ import { ComparedBets } from './ComparedBets';
 import { LastOddsNote } from './LastOddsNote';
 import { modelNames } from './model-names';
 import { ResultCurve } from './ResultCurve';
+import { StakeCell } from './StakeNote';
 import { StateNotice } from './StateNotice';
 
 const counts = { goals: 'Mål', cornerKicks: 'Hörnor', totalShots: 'Skott', shotsOnGoal: 'Skott på mål' };
@@ -43,6 +45,7 @@ export function DailyCard({ bet, fresh = false }: { bet: DailyBet; fresh?: boole
         <div><dt>Vi räknar med</dt><dd>{count(bet.expected)}</dd></div>
         <div><dt>Lägsta odds</dt><dd>{least(bet.fairOdds)}</dd></div>
         {bet.score ? <div><dt>{bet.half ? 'Hörnor i halvleken' : counts[bet.stat]}</dt><dd>{goalOutcome(bet.score)}</dd></div> : <div><dt>Vår EV</dt><dd className="is-won">{percent(bet.ev)}</dd></div>}
+        <StakeCell stake={bet.stake} />
       </dl>
       <LatestOdds bet={bet} />
       <LastOddsNote bet={bet} />
@@ -72,8 +75,8 @@ export function nextDay(bets: DailyBet[]): [string, DailyBet[]] | undefined {
 }
 
 /** The whole list and its one result. */
-export function DailyBets({ settled }: { settled: boolean }) {
-  const query = useDaily(settled ? 'settled' : 'pending');
+export function DailyBets({ settled, stakes }: { settled: boolean; stakes: StakeChoice | null }) {
+  const query = useDaily(settled ? 'settled' : 'pending', stakes);
   const data = query.data;
   const since = useNewSince(settled ? undefined : data?.generatedAt);
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;

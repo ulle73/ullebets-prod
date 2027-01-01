@@ -2,10 +2,12 @@ import { useDisagreement } from '../data/queries';
 import {
   before, bookNames, dayName, groupBy, odds, outcome, percent, pick, units, type CountStat, type DisagreementBet, type DisagreementGroup, type DisagreementResponse, type Judge,
 } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetTiles } from './BetTiles';
 import { LastOddsNote } from './LastOddsNote';
 import { MatchHead } from './MatchHead';
 import { ResultCurve } from './ResultCurve';
+import { StakeCell } from './StakeNote';
 import { StateNotice } from './StateNotice';
 
 const judgeNames = { ...bookNames, pinnacle: 'Pinnacle' };
@@ -31,6 +33,7 @@ function ApartRow({ bet }: { bet: DisagreementBet }) {
         <div className="is-ours"><dt>{bookNames[bet.book]} betalar</dt><dd>{odds(bet.odds)}</dd></div>
         <div className="is-market"><dt>Rätt odds enligt {judgeNames[bet.against]}</dt><dd>{odds(bet.fairOdds)}</dd></div>
         <div><dt>Betalar för mycket</dt><dd>{percent(bet.ev)}</dd></div>
+        <StakeCell stake={bet.stake} />
         {bet.profit !== null && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>
       <Votes bet={bet} />
@@ -82,8 +85,8 @@ const texts: Record<Judge, { title: string; about: string; note: string; empty: 
 };
 
 /** Two models of their own, never mixed: they only compare bookmakers and know nothing about the teams. */
-export function DisagreementBets({ stat, settled, judge }: { stat: CountStat | null; settled: boolean; judge: Judge }) {
-  const query = useDisagreement(judge, { stat, status: settled ? 'settled' : 'pending', limit: 200 });
+export function DisagreementBets({ stat, settled, stakes, judge }: { stat: CountStat | null; settled: boolean; stakes: StakeChoice | null; judge: Judge }) {
+  const query = useDisagreement(judge, { stat, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;

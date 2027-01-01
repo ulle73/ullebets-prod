@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { dailyVerdict, nextDay } from '../components/DailyBets';
 import type { DailyBet, DailyResponse } from '../domain/count-bets';
-import { shownView } from '../test/bet-toolbar';
+import { openFilters, shownView } from '../test/bet-toolbar';
 import { dailyAnswer, dailyBet } from '../test/daily';
 import { renderApp } from '../test/render-app';
 
@@ -18,7 +18,8 @@ describe('Dagens spel', () => {
     expect(card.queryByRole('link', { name: /Unibet/ })).not.toBeInTheDocument();
     expect(shownView()).toBe('Dagens spel');
     expect(screen.getByText(/Att spelen ger vinst är inte bevisat/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument(); // one list, one result
+    // One list, one result: how much is staked is the only choice.
+    expect((await openFilters()).getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Insats på varje spel']);
   });
 
   it.each([[2.1, /^Oddset var detsamma /], [2.3, /^Oddset var 2,30 .*, vår EV är då \+17,9 %\.$/], [1.9, /^Oddset var 1,90 .*\. Då är spelet inte plus längre\.$/]])('says what the odds were later, %s', async (latest, text) => {

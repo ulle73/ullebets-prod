@@ -1,10 +1,12 @@
 import { useAgreement } from '../data/queries';
 import { before, bookNames, dayName, groupBy, odds, outcome, percent, pick, units, type AgreementBet, type AgreementSource, type CountStat } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetTiles } from './BetTiles';
 import { ComparedBets } from './ComparedBets';
 import { LastOddsNote } from './LastOddsNote';
 import { MatchHead } from './MatchHead';
 import { ResultCurve } from './ResultCurve';
+import { StakeCell } from './StakeNote';
 import { StateNotice } from './StateNotice';
 
 const sources: Record<AgreementSource, string> = {
@@ -26,6 +28,7 @@ function AgreedRow({ bet }: { bet: AgreementBet }) {
         <div className="is-ours"><dt>{sources[bet.from]}</dt><dd>{odds(bet.odds)}</dd></div>
         <div className="is-market"><dt>{sources[first.from]} tog det först</dt><dd>{odds(first.odds)}</dd></div>
         <div><dt>Vår EV</dt><dd>{percent(bet.ev)}</dd></div>
+        <StakeCell stake={bet.stake} />
         {bet.profit !== null && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>
       {(first.line !== bet.line || first.book !== bet.book) && <p className="bet-row__note">Första spelet: {bet.side === 'over' ? 'över' : 'under'} {first.line.toLocaleString('sv-SE')} hos {bookNames[first.book]}.</p>}
@@ -35,8 +38,8 @@ function AgreedRow({ bet }: { bet: AgreementBet }) {
 }
 
 /** Only the bets that our forecast and the comparison of bookmakers both took. */
-export function AgreementBets({ stat, settled }: { stat: CountStat | null; settled: boolean }) {
-  const query = useAgreement({ stat, status: settled ? 'settled' : 'pending', limit: 200 });
+export function AgreementBets({ stat, settled, stakes }: { stat: CountStat | null; settled: boolean; stakes: StakeChoice | null }) {
+  const query = useAgreement({ stat, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;

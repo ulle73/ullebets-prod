@@ -141,3 +141,22 @@ def test_one_kind_of_bet_or_one_bookmaker_at_a_time():
 def test_the_page_can_ask_for_it():
     status, body = dispatch_get(Database(), "/api/v1/bets/leaderboard", {})
     assert status == HTTPStatus.OK and body["looks"] == [100, 300] and len(body["models"]) == 26 and _cache_policy("/api/v1/bets/leaderboard") is not None
+
+
+def test_another_stake_counts_the_same_bets_per_unit_staked():
+    tips = [tip(k, "best_price_v1", book=b) for k, b in (("a", "bet365"), ("b", "unibet"), ("c", "bet365"))]
+    for t, ev in zip(tips, (.2, .1, .1)):
+        t["bet"]["ev"] = ev
+    db = Database({BEST_PRICE_TIPS: Table(tips), BEST_PRICE_RESULTS: Table([dict(_id=t["_id"], profit=p, closing_odds=1.6) for t, p in zip(tips, (1., -1.))])})
+    status, body = dispatch_get(db, "/api/v1/bets/leaderboard", {"stakes": ["value"]})
+    found = {m["model"]: m for m in body["models"]}
+    price = found["bestPrice"]
+    assert status == HTTPStatus.OK and set(found) == {*SOURCES, AGREEMENT}
+    assert (price["bets"], price["settled"], price["won"], price["profit"]) == (3, 2, 1, 1.) and price["roi"] == pytest.approx(1 / 3) and price["staking"]["flat"] == dict(profit=0., roi=0.)
+    assert (price["books"]["bet365"]["profit"], price["books"]["unibet"]["profit"]) == (2., -1.) and price["staking"]["rule"] == "value" and price["staking"]["staked"] == 3
+    assert all(m["verdict"] is None and m["place"] is None for m in body["models"]) and body["stakes"]["verdict"] is None
+    usual = dispatch_get(db, "/api/v1/bets/leaderboard", {})[1]["models"]
+    plain = next(m for m in usual if m["model"] == "bestPrice")
+    assert plain["profit"] == 0 and "staking" not in plain and plain["close"] == price["close"]
+    at = [rules.worth(b, "shotsOnGoal", 2., 1.6) for b in ("bet365", "unibet")]
+    assert plain["worth"]["average"] == pytest.approx(sum(at) / 2) and price["worth"]["average"] == pytest.approx((2 * at[0] + at[1]) / 3)

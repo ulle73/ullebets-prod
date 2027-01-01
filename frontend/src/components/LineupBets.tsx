@@ -1,5 +1,6 @@
 import { useLineupBets } from '../data/queries';
 import { dayName, groupBy, percent, type CountStat, type LineupBet } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetGroup } from './BetRow';
 import { BetTiles } from './BetTiles';
 import { ComparedBets } from './ComparedBets';
@@ -21,8 +22,8 @@ function Elevens({ bet }: { bet: LineupBet }) {
 }
 
 /** 218 with the line-ups, a model of its own. It failed on old matches and says so. */
-export function LineupBets({ stat, settled }: { stat: CountStat | null; settled: boolean }) {
-  const query = useLineupBets({ stat, status: settled ? 'settled' : 'pending', limit: 200 });
+export function LineupBets({ stat, settled, stakes }: { stat: CountStat | null; settled: boolean; stakes: StakeChoice | null }) {
+  const query = useLineupBets({ stat, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;

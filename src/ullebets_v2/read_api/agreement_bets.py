@@ -7,7 +7,7 @@ from typing import Any
 from ullebets_v2.ev_model.agreement_model import BOOKS, OURS, VERSION, agreed
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE
 from ullebets_v2.ev_model.leaderboard_rules import LOOKS
-from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary
+from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, staked
 from ullebets_v2.storage import collections as c
 from ullebets_v2.support.corner_leagues import CORNER_LEAGUES
 
@@ -45,9 +45,10 @@ def _row(tip: dict, other: dict, result: dict | None, now: datetime) -> dict:
             "agrees": {"from": other["from"], "book": other["bet"]["book"], "line": other["bet"]["line"], "odds": other["bet"]["odds"]}}
 
 
-def read_agreement_bets(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+def read_agreement_bets(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, stakes: str | None = None, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(UTC)
     bets = [_row(*found, now) for found in find_agreement(database) if stat is None or found[0]["stat_key"] == stat]
+    bets, staking = staked(bets, stakes)
     order = lambda b: (b["startTime"], b["matchKey"], b["stat"])  # noqa: E731
     settled = sorted((b for b in bets if b["profit"] is not None), key=order, reverse=True)
     pending = sorted((b for b in bets if b["profit"] is None), key=order)
@@ -59,4 +60,4 @@ def read_agreement_bets(database: Any, *, stat: str | None = None, status: str |
         fixture = fixtures.get(bet["matchKey"], {})
         bet.update(homeTeamKey=fixture.get("home_team_key"), awayTeamKey=fixture.get("away_team_key"), leagueName=fixture.get("league_name") or bet["leagueName"])
     return {"generatedAt": _iso(now), "needed": LOOKS[0], "summary": _summary(bets), "books": {name: _summary([b for b in bets if b["book"] == name]) for name in ("unibet", "bet365")},
-            "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "bets": shown, "hasMore": len(rows) > limit}
+            "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "bets": shown, "hasMore": len(rows) > limit, **staking}

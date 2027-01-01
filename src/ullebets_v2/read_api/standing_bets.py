@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ullebets_v2.ev_model.standing_line_model import NEEDED
-from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, _utc
+from ullebets_v2.read_api.count_bets import MAX_LIMIT, _bet, _curve, _iso, _summary, staked, _utc
 from ullebets_v2.storage.collections import FIXTURES_CANONICAL, STANDING_RESULTS, STANDING_TIPS
 
 
@@ -17,10 +17,11 @@ def _row(tip: dict, result: dict | None, now: datetime) -> dict:
             "goalsBefore": bet["goals_since"], "goalsNow": bet["goals_now"], "worth": bet["odds"] * says["chance"] - 1 if says else None}
 
 
-def read_standing_bets(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+def read_standing_bets(database: Any, *, stat: str | None = None, status: str | None = None, limit: int = 50, stakes: str | None = None, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(UTC)
     results = {r["_id"]: r for r in database[STANDING_RESULTS].find({}, {"counts": 0})}
     bets = [_row(t, results.get(t["_id"]), now) for t in database[STANDING_TIPS].find({}, {"quotes": 0}) if stat is None or t["stat_key"] == stat]
+    bets, staking = staked(bets, stakes)
     order = lambda b: (b["startTime"], b["matchKey"], b["stat"])  # noqa: E731
     settled = sorted((b for b in bets if b["profit"] is not None), key=order, reverse=True)
     pending = sorted((b for b in bets if b["profit"] is None), key=order)
@@ -34,4 +35,4 @@ def read_standing_bets(database: Any, *, stat: str | None = None, status: str | 
     worth = [b["worth"] for b in bets if b["worth"] is not None]
     return {"generatedAt": _iso(now), "needed": NEEDED, "summary": _summary(bets), "worth": {"bets": len(worth), "average": sum(worth) / len(worth) if worth else None},
             "sides": {side: _summary([b for b in bets if b["side"] == side]) for side in ("over", "under")}, "curve": _curve(settled),
-            "counts": {"pending": len(pending), "settled": len(settled)}, "bets": shown, "hasMore": len(rows) > limit}
+            "counts": {"pending": len(pending), "settled": len(settled)}, "bets": shown, "hasMore": len(rows) > limit, **staking}

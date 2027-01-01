@@ -1,5 +1,6 @@
 import { useBestPrice } from '../data/queries';
 import { bookNames, dayName, groupBy, odds, percent, type BestPriceBet, type CountStat } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetGroup } from './BetRow';
 import { BetTiles } from './BetTiles';
 import { BookMark } from './BookColumns';
@@ -22,8 +23,8 @@ function Where({ bet }: { bet: BestPriceBet }) {
 }
 
 /** 218 with the choice between two bookmakers, a model of its own. */
-export function BestPriceBets({ stat, settled }: { stat: CountStat | null; settled: boolean }) {
-  const query = useBestPrice({ stat, status: settled ? 'settled' : 'pending', limit: 200 });
+export function BestPriceBets({ stat, settled, stakes }: { stat: CountStat | null; settled: boolean; stakes: StakeChoice | null }) {
+  const query = useBestPrice({ stat, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;

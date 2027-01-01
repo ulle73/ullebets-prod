@@ -19,6 +19,21 @@ still worth testing. Detailed evidence remains in the linked reports.
 
 Valid empty source responses are not failures when no matches or markets exist.
 
+### 2027-01-01 - A filter for how much is staked on each bet
+
+Status: `VERIFIED` by tests, on the real database (read only) and in the browser at 912, 800 and 375 pixels. Published with the owner's yes 2027-01-01.
+
+- Objective: the owner wants to turn on unit sizes in the filter, with the best stake rules we have tested and the popular ones.
+- New: `ev_model/stake_rules.py` recounts the same bets by value, an eighth, a quarter or all of Kelly, 1 percent of the bank, the same win, or doubling after a day that lost. Each list has a bank of 100 units. A stake knows only the bets and results there were when its odds were seen. `stakes=` on the leaderboard and on every list of a model; `insats=` in the address of the page.
+- Not changed: the bets, the verdicts, the places and the frozen test in `value_stakes.py`. They are about one unit on every bet, so verdict and place are left out when a rule is chosen. The model that stakes by value itself starts with that and can be shown with one unit.
+- Each rule says on the page what our tests 279, 326 and 388 found, also that doubling failed and that an eighth of Kelly halves the bank in 89 of 100 cases if the bookmaker is right.
+- Tested: 1,678 of 1,678 backend tests (7 new), 370 of 370 site tests (2 new; 3 changed, as pages without a filter now have this one), types, lint and build.
+- Without a rule: 23 of 24 answers are the same as on main on real data. Självjusterande has one new field, `closeTotal`, and every old value is the same.
+- Real data: 16 models times 8 rules, page against leaderboard. 15 models agree. Oense bolag differs by one bet with every rule, also flat: the page counts a bet added afterwards and the leaderboard does not, as before.
+- ROI, one unit against an eighth of Kelly: 218 at Unibet +22.2 to +43.2 percent on 41 bets, 218 at bet365 -12.3 to +15.1 on 63, of which 36 got no stake, shots with form -28.9 to -40.5 on 19. A few match days: this shows nothing about which rule is best, `UNPROVEN` forward.
+- Limits: the limit of 10 percent a match day is per model, so following several models stakes more in all. The deepest fall is read after each match day.
+- Next: nothing to test until the 300 bets of the value rule's own test are graded.
+
 ### 2027-01-01 - A rolling total in Mot stängningsoddset
 
 Status: `VERIFIED` by tests, on the real database (read only) and in the browser at 897 and 375 pixels. Published with the owner's yes 2027-01-01.

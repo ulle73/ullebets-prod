@@ -29,6 +29,7 @@ import {
   type ResultsQuery,
 } from './api';
 import type { Judge, LeaderChoice } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 
 export function localDateKey(now = new Date()): string {
   const year = now.getFullYear();
@@ -208,8 +209,8 @@ export function useGoalBets(kind: keyof typeof judged, query: Bet365Query) {
 }
 
 /** Dagens spel. The whole list comes in one answer. */
-export function useDaily(status: 'pending' | 'settled') {
-  return useQuery({ queryKey: ['daily-bets', status], queryFn: ({ signal }) => fetchDaily({ status, limit: 200 }, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
+export function useDaily(status: 'pending' | 'settled', stakes: StakeChoice | null = null) {
+  return useQuery({ queryKey: ['daily-bets', status, stakes], queryFn: ({ signal }) => fetchDaily({ status, limit: 200, stakes }, signal), placeholderData: keepPreviousData, staleTime: 30_000, refetchInterval: 60_000 });
 }
 
 export function useStyle(query: Bet365Query) {

@@ -1,5 +1,6 @@
 import { useConditions } from '../data/queries';
 import { count, dayName, groupBy, percent, statNames, type ConditionsBet, type CountStat } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetGroup } from './BetRow';
 import { BetTiles } from './BetTiles';
 import { BookMark } from './BookColumns';
@@ -27,8 +28,8 @@ function Conditions({ bet }: { bet: ConditionsBet }) {
 }
 
 /** 218 with the weather and new coaches, a model of its own. */
-export function ConditionsBets({ stat, settled }: { stat: CountStat | null; settled: boolean }) {
-  const query = useConditions({ stat, status: settled ? 'settled' : 'pending', limit: 200 });
+export function ConditionsBets({ stat, settled, stakes }: { stat: CountStat | null; settled: boolean; stakes: StakeChoice | null }) {
+  const query = useConditions({ stat, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;

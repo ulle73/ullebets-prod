@@ -51,6 +51,24 @@ describe('bets page', () => {
     expect(screen.getByText(/för få spel/)).toBeInTheDocument();
   });
 
+  it('shows the stake of every bet and what the rule did to the bank', async () => {
+    const staking = { rule: 'value' as const, start: 100, bank: 101.72, staked: 2, fall: 0, flatFall: 0, unstaked: 0, broke: null };
+    const answer = body({ bets: [{ ...won, stake: 2, profit: 1.72 }], counts: { pending: 0, settled: 1 }, staking, summary: { ...summary, settled: 1, won: 1, expectedEv: 0.273, roi: 0.86, profit: 1.72, closed: 1, beatClose: 1, closeGain: 0.08, closeTotal: 0.16, closeSplit: { better: 1, near: 0, same: 0, worse: 0 } } });
+    const { fetchMock } = renderApp('/spel?visa=rattade&bolag=unibet&insats=value', { '/api/v1/bets': answer });
+    const card = await screen.findByRole('article', { name: /Över 10,5 skott/ });
+    expect(within(card).getByText('Insats').parentElement).toHaveTextContent('Insats2,00 u');
+    expect(within(screen.getByRole('table')).getByText('Insats 2,00 u')).toBeInTheDocument();
+    expect(screen.getByText(/en kassa på 100 enheter har blivit 101,72/)).toBeInTheDocument();
+    expect(screen.getByText('Ihop +0,16 u · +8,0 % i snitt')).toBeInTheDocument();
+    expect(requested(fetchMock).some((url) => url.includes('/bets?') && url.includes('stakes=value'))).toBe(true);
+    // The choice follows to another model, and the one that stakes by value itself has it as its start.
+    await pickView('Självjusterande');
+    expect(requested(fetchMock).filter((url) => url.includes('/bets/adaptive')).every((url) => !url.includes('stakes'))).toBe(true);
+    expect((await openFilters()).getByRole('button', { name: 'Efter värde (modellens egen)' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click((await openFilters()).getByRole('button', { name: '1 enhet på varje' }));
+    await waitFor(() => expect(requested(fetchMock).some((url) => url.includes('/bets/adaptive') && url.includes('stakes=flat'))).toBe(true));
+  });
+
   it('shows whether a bet on the first price beat the last one', async () => {
     const bet: CountBet = { ...won, stage: 'first', window: '3d', minutesBefore: 5000, closingOdds: 1.72 };
     renderApp('/spel?visa=rattade&bolag=unibet', { '/api/v1/bets': body({ bets: [bet], counts: { pending: 0, settled: 1 }, summary: { ...summary, settled: 1, won: 1, closed: 1, beatClose: 1, closeGain: 0.081 } }) });

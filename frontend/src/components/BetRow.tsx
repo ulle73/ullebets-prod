@@ -4,6 +4,7 @@ import { before, betTitle, bookOf, count, groupBy, marketName, matchName, modelN
 import { CountScale } from './CountScale';
 import { LastOddsNote } from './LastOddsNote';
 import { OddsPeek } from './OddsMoves';
+import { StakeCell } from './StakeNote';
 
 function Badge({ bet }: { bet: CountBet }) {
   if (bet.status === 'won') return <span className="bet-badge bet-badge--won">Vinst {units(bet.profit)}</span>;
@@ -43,6 +44,7 @@ function BetRow({ bet, showModel, since }: { bet: CountBet; showModel: boolean; 
         <div className="is-ours"><dt>{graded ? 'Vi trodde' : 'Vi tror'}</dt><dd>{count(bet.expected)}</dd></div>
         <div className="is-market"><dt>{marketName(bet)} {graded ? 'trodde' : 'tror'}</dt><dd>{count(bet.marketExpected)}</dd></div>
         <div><dt>Vår EV</dt><dd>{percent(bet.ev)}</dd></div>
+        <StakeCell stake={bet.stake} />
         {graded && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>
       {strengthOf(bet) && <p className="bet-row__note"><StrengthLabel bet={bet} /> {percent(bet.safeEv ?? null)} om vi bara har rätt till tre fjärdedelar.</p>}
@@ -79,7 +81,7 @@ export function BetGroup({ bets, since = null }: { bets: CountBet[]; since?: num
                     <th scope="row">{stageNames[bet.stage]}<span>{before(bet.minutesBefore)}</span></th>
                     <td>{bet.side === 'over' ? 'Över' : 'Under'}{'\u00a0'}{bet.line.toLocaleString('sv-SE')}<span>{target(bet)}</span></td>
                     <td><BetOdds bet={bet} /></td><td>{percent(bet.ev)}<StrengthLabel bet={bet} /></td>
-                    <td className={bet.status === 'won' ? 'is-won' : bet.status === 'lost' ? 'is-lost' : undefined}>{bet.profit === null ? 'Väntar' : units(bet.profit)}</td>
+                    <td className={bet.status === 'won' ? 'is-won' : bet.status === 'lost' ? 'is-lost' : undefined}>{bet.profit === null ? 'Väntar' : units(bet.profit)}{bet.stake !== undefined && <span>{`Insats ${odds(bet.stake)} u`}</span>}</td>
                   </tr>
                 ))}
               </tbody>

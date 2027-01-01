@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from math import sqrt
 from statistics import mean
 from typing import Any
 
+from ullebets_v2.ev_model import stake_rules
 from ullebets_v2.ev_model.average_model import safe_ev
 from ullebets_v2.ev_model.bet365_model import VERSION as AT_BET365
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, STAGES, VERSION, final_decisions, weights, window
@@ -129,18 +130,38 @@ def _close_split(gains):
             "same": sum(x == 0 for x in gains), "worse": sum(x < -NEAR_CLOSE for x in gains)}
 
 
+def staked(bets, rule):
+    """The same bets with the stakes of a rule in stake_rules.py, and what to add to the answer. Nothing changes without one. profit holds the stake."""
+    if rule not in stake_rules.RULES:
+        return bets, {}
+    times = [datetime.fromisoformat(b["startTime"]) for b in bets]
+    flat = [b["flat"] if "flat" in b else b["profit"] for b in bets]
+    sizes, found = stake_rules.staked([dict(start=t, seen=t - timedelta(minutes=b["minutesBefore"]), odds=b["odds"], ev=b["ev"], profit=p) for b, t, p in zip(bets, times, flat)], rule)
+    return [{**b, "stake": size, "profit": None if p is None else size * p} for b, size, p in zip(bets, sizes, flat)], {"staking": {**found, "broke": found["broke"] and _iso(found["broke"])}}
+
+
+def _per_stake(settled, interval):
+    """What a summary says per unit staked. profit holds the stake already. How our odds stood against the last ones is about the odds, so only the sum counts the stakes."""
+    total, roi, error = stake_rules.per_unit([(b["matchKey"], b["stake"], b["profit"]) for b in settled])
+    spread = 1.96 * error if interval and error is not None else None
+    return {"staked": total, "roi": roi, "expectedEv": sum(b["stake"] * b["ev"] for b in settled) / total if total else None,
+            "low": None if spread is None else roi - spread, "high": None if spread is None else roi + spread,
+            "closeTotal": sum(b["stake"] * (b["odds"] / b["closingOdds"] - 1) for b in settled if b["closingOdds"])}
+
+
 def _summary(bets):
     settled = [b for b in bets if b["profit"] is not None]
     profits = [b["profit"] for b in settled]
     average = mean(profits) if profits else None
     spread = _spread(settled, average) if profits else None
     closed = [b["odds"] / b["closingOdds"] - 1 for b in settled if b["closingOdds"]]
-    return {
+    found = {
         "closed": len(closed), "beatClose": sum(x > 0 for x in closed), "closeGain": mean(closed) if closed else None, "closeSplit": _close_split(closed),
         "bets": len(bets), "settled": len(settled), "won": sum(b["status"] == "won" for b in settled),
         "expectedEv": mean(b["ev"] for b in settled) if settled else None, "roi": average, "profit": sum(profits) if profits else None,
         "low": average - spread if spread is not None else None, "high": average + spread if spread is not None else None,
     }
+    return {**found, **_per_stake(settled, spread is not None)} if settled and "stake" in settled[0] else found
 
 
 def _curve(settled):
@@ -188,7 +209,8 @@ def _proof(database):
 
 
 def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None = None, match_key: str | None = None, status: str | None = None,
-                    model: str | None = None, safe: bool = False, once: bool = False, limit: int = 50, now: datetime | None = None) -> dict[str, Any]:
+                    model: str | None = None, safe: bool = False, once: bool = False, limit: int = 50,
+                    stakes: str | None = None, now: datetime | None = None) -> dict[str, Any]:
     """safe keeps the bets labelled as such. once keeps the first bet on each match and statistic, among those that are left."""
     now, version = now or datetime.now(UTC), model if model in MODELS else VERSION
     everything = final_decisions(list(database[COUNT_TIPS].find({"version": {"$in": list(MODELS)}}, {"quotes": 0})))
@@ -209,6 +231,7 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
               and (match_key is None or b["matchKey"] == match_key)]
     if once:
         chosen = _once(chosen)
+    chosen, staking = staked(chosen, stakes)
     summary = _summary(chosen)
     settled = [b for b in chosen if b["profit"] is not None]
     pending = [b for b in chosen if b["profit"] is None]
@@ -219,4 +242,4 @@ def read_count_bets(database: Any, *, stat: str | None = None, stage: str | None
     return {"generatedAt": _iso(now), "model": {"trainedAt": _iso(trained["fitted_at"])} if trained else None,
             "summary": summary, "curve": _curve(settled), "counts": {"pending": len(pending), "settled": len(settled)}, "cells": cells,
             "comparison": _comparison(everything, results, now), "proof": _proof(database), "strength": _strength(everything, results, now),
-            "closing": _closing([t for t in everything if t["version"] == VERSION], results, stat, now), "bets": rows[:limit], "hasMore": len(rows) > limit}
+            "closing": _closing([t for t in everything if t["version"] == VERSION], results, stat, now), "bets": rows[:limit], "hasMore": len(rows) > limit, **staking}

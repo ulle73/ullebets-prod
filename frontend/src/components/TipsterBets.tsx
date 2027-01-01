@@ -1,8 +1,10 @@
 import { useTipster } from '../data/queries';
 import { before, bookNames, count, dayName, groupBy, odds, outcome, percent, pick, statNames, units, when, type TipsterBet, type TipsterResponse, type TipsterTest, type TipsterTestName } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetTiles } from './BetTiles';
 import { MatchHead } from './MatchHead';
 import { ResultCurve } from './ResultCurve';
+import { StakeCell } from './StakeNote';
 import { StateNotice } from './StateNotice';
 
 const target = (bet: TipsterBet) => (bet.scope === 'all' ? 'Hela matchen' : bet.scope === 'home' ? bet.homeTeamName : bet.awayTeamName);
@@ -48,6 +50,7 @@ function TipsterRow({ bet }: { bet: TipsterBet }) {
         <div className="is-ours"><dt>Kopian räknar med</dt><dd>{count(bet.expected)}</dd></div>
         <div className="is-market"><dt>{bookNames[bet.book]} räknar med</dt><dd>{count(bet.marketExpected)}</dd></div>
         <div><dt>Vår EV</dt><dd>{percent(bet.ev)}</dd></div>
+        <StakeCell stake={bet.stake} />
         {bet.profit !== null && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>
       {bet.placedLate && <p className="bet-row__note">Tillagt i efterhand, på oddsen vi hade sparat då.</p>}
@@ -56,8 +59,8 @@ function TipsterRow({ bet }: { bet: TipsterBet }) {
 }
 
 /** Bets by a copy of how a tipster counts shots, split into the four tests it is judged by. */
-export function TipsterBets({ test, settled }: { test: TipsterTestName | null; settled: boolean }) {
-  const query = useTipster({ test, status: settled ? 'settled' : 'pending', limit: 200 });
+export function TipsterBets({ test, settled, stakes }: { test: TipsterTestName | null; settled: boolean; stakes: StakeChoice | null }) {
+  const query = useTipster({ test, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;
@@ -69,7 +72,7 @@ export function TipsterBets({ test, settled }: { test: TipsterTestName | null; s
         <BetTiles data={data} stage={null} />
         <p className="bets-trained">Det är inte bevisat att spelen ger vinst. Fyra prov ska visa det, och reglerna låstes innan den första matchen hade börjat. Varje prov läses av en gång, och en gång till om svaret var oklart.</p>
         <TestTable data={data} />
-        {data.all.settled > 0 && <p className="bets-trained">{`Att jämföra med: om kopian hade spelat alla ${data.all.settled} linor den räknat på hos bet365 vore resultatet ${units(data.all.profit)} (${percent(data.all.roi)}).`}</p>}
+        {!data.staking && data.all.settled > 0 && <p className="bets-trained">{`Att jämföra med: om kopian hade spelat alla ${data.all.settled} linor den räknat på hos bet365 vore resultatet ${units(data.all.profit)} (${percent(data.all.roi)}).`}</p>}
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}
       </section>
       {!data.bets.length ? <StateNotice state="empty" title={settled ? 'Inga rättade spel än' : 'Inga kommande spel just nu'} detail={settled ? 'Spelen rättas några timmar efter matchen.' : 'Spelen kommer dygnet före match i Premier League, Championship, La Liga, Serie A, Bundesliga och Ligue 1.'} />

@@ -1,5 +1,6 @@
 import { useStyle } from '../data/queries';
 import { dayName, groupBy } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetGroup } from './BetRow';
 import { BetTiles } from './BetTiles';
 import { ComparedBets } from './ComparedBets';
@@ -8,8 +9,8 @@ import { ResultCurve } from './ResultCurve';
 import { StateNotice } from './StateNotice';
 
 /** Two leagues 218 does not know, with a model of their own. */
-export function StyleBets({ settled }: { settled: boolean }) {
-  const query = useStyle({ stat: null, status: settled ? 'settled' : 'pending', limit: 200 });
+export function StyleBets({ settled, stakes }: { settled: boolean; stakes: StakeChoice | null }) {
+  const query = useStyle({ stat: null, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;

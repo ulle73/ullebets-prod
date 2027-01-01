@@ -82,6 +82,28 @@ describe('the leaderboard', () => {
     expect(await screen.findByRole('columnheader', { name: 'Unibet' })).toBeInTheDocument();
   });
 
+  it('counts the same bets with another stake, beside one unit on each', async () => {
+    const staking = { rule: 'eighthKelly' as const, start: 100, bank: 104.2, staked: 41.5, fall: 3.25, flatFall: 8, unstaked: 12, broke: null, flat: { profit: 9.5, roi: 0.079 } };
+    const answers = { '/api/v1/bets/leaderboard': data([first]) };
+    const { fetchMock } = renderApp('/spel?visa=topplista', answers);
+    await screen.findByRole('row', { name: /1\. Bästa pris/ });
+    expect(screen.getByRole('table', { name: 'Fast insats mot insats efter värde' })).toBeInTheDocument();
+    answers['/api/v1/bets/leaderboard'] = data([{ ...first, place: null, verdict: null, profit: 4.2, roi: 0.101, staking }, { ...first, model: 'bet365', place: null, verdict: null, staking: { ...staking, unstaked: 0, broke: '2027-01-03T15:00:00Z' } }]);
+    fireEvent.click((await openFilters()).getByRole('button', { name: /^Åttondels Kelly/ }));
+    const row = await screen.findByRole('row', { name: /^Bästa pris/ });
+    expect(row.querySelector('[data-label="ROI"]')).toHaveTextContent(/^\+10,1 %120 spel, 12 utan insats1 enhet på varje: \+7,9 %$/);
+    expect(row.querySelector('[data-label="Resultat"]')).toHaveTextContent(/^\+4,20 u70 av 120 vunnastörsta fall 3,25 u$/);
+    expect(screen.getByRole('row', { name: /^218 på bet365/ })).toHaveTextContent(/kassan räckte inte sön 3 jan/);
+    expect(screen.getByText(/en åttondel av vad Kellys formel säger/)).toHaveTextContent('Insatsen gör aldrig ett dåligt spel bra.');
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/spel?visa=pris&insats=eighthKelly');
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/leaderboard\?stakes=eighthKelly$/), expect.anything());
+    expect(screen.queryByRole('columnheader', { name: 'Dom' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Fast insats mot insats efter värde' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Ta bort filtret Åttondels Kelly/ }));
+    answers['/api/v1/bets/leaderboard'] = data([first]);
+    expect(await screen.findByRole('columnheader', { name: 'Dom' })).toBeInTheDocument();
+  });
+
   it('can show goals, and says so when no model has such bets', async () => {
     const { fetchMock } = renderApp('/spel?visa=topplista&typ=goals&bolag=unibet&sortera=unibet', { '/api/v1/bets/leaderboard': data([]) });
     expect(await screen.findByText('Ingen modell har sådana spel')).toBeInTheDocument();

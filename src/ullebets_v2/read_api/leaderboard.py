@@ -1,10 +1,10 @@
 """Every paper model measured the same way. The figures show every graded bet, verdict and place only those from the common start. The rules are in ev_model/leaderboard_rules.py."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from ullebets_v2.ev_model import fresh_goals_model, value_stakes
+from ullebets_v2.ev_model import fresh_goals_model, stake_rules, value_stakes
 from ullebets_v2.ev_model.count_bet_rules import AVERAGE, MODELS, VERSION
 from ullebets_v2.ev_model.tipster_copy_model import TESTS as TIPSTER_TESTS
 from ullebets_v2.ev_model.leaderboard_rules import BEGIN, LOOKS, PLACED, measured, order, verdict, worth
@@ -63,7 +63,24 @@ def _row(tip: dict, result: dict | None, book: str | None) -> dict:
     elif result:
         value = worth(book, tip["stat_key"], bet["odds"], result.get("closing_odds"))
     last = (result or {}).get("closing_odds")
-    return dict(id=tip["_id"], match=tip["match_key"], stat=tip["stat_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value, gain=bet["odds"] / last - 1 if last else None, stake=value_stakes.stake(bet.get("ev")))
+    return dict(id=tip["_id"], match=tip["match_key"], stat=tip["stat_key"], start=_utc(tip["match_start_time"]), book=book, profit=result["profit"] if result else None, worth=value, gain=bet["odds"] / last - 1 if last else None, stake=value_stakes.stake(bet.get("ev")), seen=tip.get("observed_at"), odds=bet["odds"], ev=bet.get("ev"))
+
+
+def _with_stakes(model: dict, rows: list[dict], rule: str) -> dict:
+    """The same bets with the stakes of a rule. flat: what one unit on each gave. How our odds stood against the last ones does not depend on the stake."""
+    # Whole minutes, as on the pages of the models.
+    sizes, found = stake_rules.staked([{**r, "seen": r["start"] - timedelta(minutes=round((r["start"] - _utc(r["seen"])).total_seconds() / 60))} for r in rows], rule)
+    size = {r["id"]: s for r, s in zip(rows, sizes)}
+
+    def result(rows: list[dict]) -> dict:
+        graded = [(r["match"], size[r["id"]], size[r["id"]] * r["profit"]) for r in rows if r["profit"] is not None]
+        return {**_result(rows), "profit": sum(x for _, _, x in graded) if graded else None, "roi": stake_rules.per_unit(graded)[1]}
+
+    known = [(r["match"], size[r["id"]], size[r["id"]] * r["worth"]) for r in rows if r["profit"] is not None and r["worth"] is not None]
+    _, average, error = stake_rules.per_unit(known)
+    return {**model, **result(rows), "worth": {"bets": len(known), "average": average, "spread": None if error is None else 1.96 * error},
+            "books": {b: result([r for r in rows if r["book"] == b]) for b in BOOKS},
+            "staking": {**found, "broke": found["broke"] and _iso(found["broke"]), "flat": {k: model[k] for k in ("profit", "roi")}}}
 
 
 def _result(rows: list[dict]) -> dict:
@@ -94,16 +111,19 @@ def _model(name: str, rows: list[dict]) -> dict:
             "verdict": verdict(since), "books": {b: _result([r for r in rows if r["book"] == b]) for b in BOOKS}}
 
 
-def read_leaderboard(database: Any, *, safe: bool = False, stat: str | None = None, book: str | None = None, now: datetime | None = None) -> dict[str, Any]:
+def read_leaderboard(database: Any, *, safe: bool = False, stat: str | None = None, book: str | None = None, stakes: str | None = None, now: datetime | None = None) -> dict[str, Any]:
     """safe: only the safer bets of the models that label them. stat and book: only the bets of that kind or at that bookmaker, and only the models that have any.
-    Verdict and place are about all bets and are read at fixed times, so they are left out of every choice."""
+    stakes: a rule in ev_model/stake_rules.py, and the results are then per unit staked. Verdict and place are about all bets with one unit on each and are read at fixed times, so they are left out of every choice."""
     now, tables, models, pool = now or datetime.now(UTC), {}, [], []
-    part, chosen = stat is not None or book is not None, safe or stat is not None or book is not None
+    rule = stakes if stakes in stake_rules.RULES else None
+    part = stat is not None or book is not None
+    chosen = safe or part or rule is not None
 
     def add(name: str, rows: list[dict]) -> list[dict]:
         rows = [r for r in rows if (stat is None or r["stat"] == stat) and (book is None or r["book"] == book)]
         if rows or not part:
-            models.append(_model(name, rows))
+            model = _model(name, rows)
+            models.append(_with_stakes(model, rows, rule) if rule else model)
         return rows
 
     for name, (source, target, seller) in SOURCES.items():

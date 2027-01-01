@@ -1,3 +1,5 @@
+import type { StakeChoice, Staking } from './stake-rules';
+
 export type CountStat = 'totalShots' | 'shotsOnGoal' | 'cornerKicks';
 export type CountWindow = '3d' | '2d' | '1d' | '12h' | '2h' | '30m' | 'last';
 export type CountStage = 'first' | CountWindow;
@@ -14,6 +16,7 @@ export interface CountBet {
   stat: CountStat; stage: CountStage; window: CountWindow; scope: 'home' | 'away' | 'all'; side: 'over' | 'under'; line: number; odds: number; probability: number;
   ev: number; /** Our EV if we are only three quarters right. Only model 218 has it. */ safeEv?: number | null; expected: number; marketExpected: number; placedAt: string; minutesBefore: number;
   status: 'open' | 'waiting' | 'won' | 'lost'; actual: number | null; profit: number | null; closingOdds: number | null;
+  /** Units on the bet, when a stake rule is chosen or the model has its own. profit holds it. */ stake?: number;
   /** bet365 had moved its line. odds: what the new line says ours would have paid. */ closingMoved?: { line: number; odds: number } | null;
 }
 
@@ -35,7 +38,7 @@ export function closeSide(gain: number): CloseSide {
 
 export interface CountSummary {
   closeSplit?: Record<CloseSide, number>;
-  closed: number; beatClose: number; closeGain: number | null;
+  closed: number; beatClose: number; closeGain: number | null; /** Only when the stakes differ: what the better odds add up to in units. */ closeTotal?: number;
   bets: number; settled: number; won: number; expectedEv: number | null; roi: number | null; profit: number | null; low: number | null; high: number | null;
 }
 
@@ -71,13 +74,13 @@ export interface CountProof { measuredAt: string; begin: string; limit: number; 
 export interface CountBetsResponse {
   comparison: CountComparison; proof?: CountProof | null; strength?: Record<Strength, CountSummary>;
   closing: { stats: ClosingStat[]; tips: ClosingTip[]; /** stat: the kind of bet the points are about, null for all. Missing in answers cached before it was added. */ curve?: { stat: CountStat | null; points: ClosingPoint[] } };
-  generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number };
+  generatedAt: string; model: { trainedAt: string } | null; summary: CountSummary; counts: { pending: number; settled: number }; staking?: Staking;
   curve: { at: string; profit: number; expected: number; /** How much more our odds have paid than the last ones, added up. */ closing?: number }[]; cells: CountCell[]; bets: CountBet[]; hasMore: boolean;
 }
 
 /** Paper bets at bet365, over and under. They have an answer of their own and are never added to those at Unibet. */
 export interface Bet365Response {
-  generatedAt: string; summary: CountSummary; sides: Record<CountBet['side'], CountSummary>; curve?: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: CountBet[]; hasMore: boolean;
+  generatedAt: string; summary: CountSummary; sides: Record<CountBet['side'], CountSummary>; curve?: CountBetsResponse['curve']; counts: { pending: number; settled: number }; staking?: Staking; bets: CountBet[]; hasMore: boolean;
 }
 
 /** One side of a line at both bookmakers. best is missing when only one of them sells it, or both pay the same. */
@@ -105,7 +108,7 @@ export type Judge = 'each' | 'pinnacle';
 /** judged: matches where both bookmakers' odds have been set against each other, with or without a bet. */
 export interface DisagreementResponse {
   generatedAt: string; needed: number; judged: number; summary: CountSummary; groups: Record<DisagreementGroup, CountSummary>; curve: CountBetsResponse['curve'];
-  counts: { pending: number; settled: number }; bets: DisagreementBet[]; hasMore: boolean;
+  counts: { pending: number; settled: number }; staking?: Staking; bets: DisagreementBet[]; hasMore: boolean;
 }
 
 /** A bet by 218 at the bookmaker that paid most. otherOdds: the same bet at the other one, null when it did not sell it. */
@@ -114,7 +117,7 @@ export interface BestPriceBet extends CountBet { book: Bookmaker; otherOdds: num
 export interface BestPriceResponse {
   generatedAt: string; needed: number; matches: number; summary: CountSummary; late: { bets: number; settled: number }; books: Record<Bookmaker, CountSummary>;
   sameBets: { best: CountSummary; other: CountSummary; gain: number | null }; curve: CountBetsResponse['curve'];
-  counts: { pending: number; settled: number }; bets: BestPriceBet[]; hasMore: boolean;
+  counts: { pending: number; settled: number }; staking?: Staking; bets: BestPriceBet[]; hasMore: boolean;
 }
 
 type BySide<T> = Record<'home' | 'away', T>;
@@ -128,7 +131,7 @@ export interface ConditionsBet extends CountBet {
 /** nearer: in how many graded matches our count was better than that of 218. with218: the bets of 218 on exactly the same odds. */
 export interface ConditionsResponse {
   generatedAt: string; needed: number; matches: number; newCoaches: number; summary: CountSummary; with218: CountSummary; late: { bets: number; settled: number };
-  nearer: { stat: CountStat; matches: number; better: number }[]; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: ConditionsBet[]; hasMore: boolean;
+  nearer: { stat: CountStat; matches: number; better: number }[]; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; staking?: Staking; bets: ConditionsBet[]; hasMore: boolean;
 }
 
 /** A first bet, and the other side when it could be bought with a safe profit. profit counts both. Stakes and profits are in units, with one on the first bet. */
@@ -140,7 +143,7 @@ export interface LockBet extends CountBet {
 /** summary: every bet, locked or not. split: the locked ones and the others by themselves. alone: the same bets without locks. worth: by the last odds before kickoff, without the margin. */
 export interface LockResponse {
   generatedAt: string; needed: number; summary: CountSummary; alone: CountSummary; /** Missing in answers cached before it was added. */ split?: Record<'locked' | 'unlocked', CountSummary>; locked: { bets: number; settled: number; profit: number | null }; late: { bets: number; settled: number };
-  worth: { bets: number; locked: number | null; alone: number | null }; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: LockBet[]; hasMore: boolean;
+  worth: { bets: number; locked: number | null; alone: number | null }; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; staking?: Staking; bets: LockBet[]; hasMore: boolean;
 }
 
 /** A bet by 218 once it knows who starts. change: what the line-ups did to each team's expected count, 0.03 is three percent more. */
@@ -151,7 +154,7 @@ export interface LineupBet extends CountBet {
 /** matches: how many it has judged. unknown: those where a team has too few earlier line-ups. with218: the bets of 218 on exactly the same odds. */
 export interface LineupBetsResponse {
   generatedAt: string; needed: number; matches: number; unknown: number; summary: CountSummary; with218: CountSummary; curve: CountBetsResponse['curve'];
-  counts: { pending: number; settled: number }; bets: LineupBet[]; hasMore: boolean;
+  counts: { pending: number; settled: number }; staking?: Staking; bets: LineupBet[]; hasMore: boolean;
 }
 
 /** A bet our forecast and the comparison of bookmakers both took. from: the model whose bet it is. agrees: the earlier bet, maybe on another line and at another bookmaker. */
@@ -162,7 +165,7 @@ export interface AgreementBet extends Omit<CountBet, 'model' | 'expected' | 'mar
 }
 export interface AgreementResponse {
   generatedAt: string; needed: number; summary: CountSummary; books: Record<Bookmaker, CountSummary>; curve: CountBetsResponse['curve'];
-  counts: { pending: number; settled: number }; bets: AgreementBet[]; hasMore: boolean;
+  counts: { pending: number; settled: number }; staking?: Staking; bets: AgreementBet[]; hasMore: boolean;
 }
 
 /** A bet at bet365 on a line that stood still while its goal odds moved. worth: what it was worth by Unibet's last odds, null before the grading or when Unibet did not sell the line. */
@@ -171,7 +174,7 @@ export interface StandingBet extends Omit<CountBet, 'model'> {
 }
 export interface StandingResponse {
   generatedAt: string; needed: number; summary: CountSummary; worth: { bets: number; average: number | null }; sides: Record<'over' | 'under', CountSummary>; curve: CountBetsResponse['curve'];
-  counts: { pending: number; settled: number }; bets: StandingBet[]; hasMore: boolean;
+  counts: { pending: number; settled: number }; staking?: Staking; bets: StandingBet[]; hasMore: boolean;
 }
 
 /** The four tests of the copy of a tipster. A bet can be in A and B at once. */
@@ -186,15 +189,15 @@ export interface TipsterTest {
 /** all: every line at bet365 the copy counted on, as if it had played them all. */
 export interface TipsterResponse {
   generatedAt: string; begin: string; until: string; sure: number; summary: CountSummary; tests: TipsterTest[]; all: CountSummary; curve: CountBetsResponse['curve'];
-  counts: { pending: number; settled: number }; bets: TipsterBet[]; hasMore: boolean;
+  counts: { pending: number; settled: number }; staking?: Staking; bets: TipsterBet[]; hasMore: boolean;
 }
 
 /** A bet on goals or Asian corners at bet365 with Pinnacle as the judge. half: both teams in the first half, corners only. score: what was counted, corners for a corner bet. line: for a handicap always the home team's. status returned: the money came back. worth: by Pinnacle's last odds, null when they are not known. */
 export interface GoalBet extends Omit<CountBet, 'model' | 'stat' | 'scope' | 'side' | 'status' | 'expected' | 'marketExpected' | 'safeEv' | 'closingMoved'> {
   stat: 'goals' | 'cornerKicks' | 'totalShots' | 'shotsOnGoal'; book: 'bet365'; against: 'pinnacle'; scope: 'all' | 'half' | 'home' | 'away' | 'handicap' | 'result'; side: 'over' | 'under' | 'home' | 'away' | 'draw';
   status: 'open' | 'waiting' | 'won' | 'lost' | 'returned'; fairOdds: number; /** Nothing when Pinnacle does not sell the line. */ otherOdds: number | null; score: { home: number; away: number } | null; worth: number | null; /** It has no match page. */ cornerLeague: boolean;
-  /** Only for the model that stakes by value. profit holds the stake, flat is the same bet with one unit. fairOdds is then the model's own. */
-  stake?: number; flat?: number | null; pinnacleOdds?: number;
+  /** Only for the model that stakes by value itself. flat is the same bet with one unit. fairOdds is then the model's own. */
+  flat?: number | null; pinnacleOdds?: number;
   /** Only for the model that weighs the form of the teams in: how many corners each expects in what the bet is about. ours is empty when a team plays once more before the match. fairOdds is then the model's own. */
   corners?: { pinnacle: number; ours: number | null; both: number; /** Of both, in the half the bet is about. */ half?: number };
   /** Only for the model on shots: how many bet365's own lines, the form of the teams and both expect in what the bet is about. worth is then by bet365's last odds, and closingMoved is there when it had moved its line. */
@@ -205,7 +208,7 @@ export interface GoalBet extends Omit<CountBet, 'model' | 'stat' | 'scope' | 'si
 /** judged: compared matches, also those without a bet. returned: graded bets that gave the money back. */
 export interface GoalBetsResponse {
   generatedAt: string; needed: number; judged: number; summary: CountSummary; returned: number; worth: { bets: number; average: number | null };
-  markets: Partial<Record<'total' | 'team' | 'half' | 'second' | 'handicap' | 'result', CountSummary>>; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: GoalBet[]; hasMore: boolean;
+  markets: Partial<Record<'total' | 'team' | 'half' | 'second' | 'handicap' | 'result', CountSummary>>; curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; staking?: Staking; bets: GoalBet[]; hasMore: boolean;
   /** Only for the goals read from OddsPapi: the bets it takes before Pinnacle's last odds are read as an answer. */
   firstRead?: number;
   /** How much of the chance is Pinnacle's, the rest being bet365's, and how many matches that is learned from. new: those since the start. */
@@ -213,21 +216,21 @@ export interface GoalBetsResponse {
 }
 
 /** One bet of Dagens spel. model: whose number it is. expected: what that model counts on in what the bet is about. latest: the same bookmaker's odds in a later reading, null when there is none or the line is gone. worth: by the last odds of the bookmaker, without its fee. */
-export interface DailyBet extends Omit<GoalBet, 'book' | 'against' | 'corners' | 'shots' | 'stake'> {
+export interface DailyBet extends Omit<GoalBet, 'book' | 'against' | 'corners' | 'shots'> {
   book: Bookmaker; model: 'teamShots' | 'teamTargets' | 'teamCorners' | 'cornerHalves'; expected: number; latest: { at: string; odds: number } | null; eventUrl: string | null;
 }
 /** One list with one result. looks: after how many graded bets it is read. verdict.next: the next of them. */
 export interface DailyResponse {
   generatedAt: string; looks: number[]; verdict: LeaderVerdict & { next: number | null }; summary: CountSummary; worth: { bets: number; average: number | null };
   stats: Record<CountStat, CountSummary>; books: Record<Bookmaker, CountSummary>; /** corners: the leagues followed for corners only. Missing in answers cached before it was added. */ leagues?: Record<'ordinary' | 'corners', CountSummary>;
-  curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; bets: DailyBet[]; hasMore: boolean;
+  curve: CountBetsResponse['curve']; counts: { pending: number; settled: number }; staking?: Staking; bets: DailyBet[]; hasMore: boolean;
 }
 
 /** Shots on target at Unibet in two leagues 218 does not know. judged: matches with a decision, also those without a bet. */
 export interface StyleBet extends CountBet { leagueKey: string; }
 export interface StyleResponse {
   generatedAt: string; needed: number; judged: number; summary: CountSummary; leagues: (CountSummary & { key: string; name: string })[]; curve: CountBetsResponse['curve'];
-  counts: { pending: number; settled: number }; bets: StyleBet[]; hasMore: boolean;
+  counts: { pending: number; settled: number }; staking?: Staking; bets: StyleBet[]; hasMore: boolean;
 }
 
 export interface LeaderResult { bets: number; settled: number; won: number; profit: number | null; roi: number | null; }
@@ -242,6 +245,7 @@ export interface LeaderboardModel extends LeaderResult {
   model: 'average_218' | 'count_model_v1' | 'bet365' | 'bestPrice' | 'disagreement' | 'pinnacle' | 'lineups' | 'conditions' | 'locks' | 'agreement' | 'standing' | 'style' | 'goals' | 'asianCorners' | 'cornerLines' | 'freshGoals' | 'freshCorners' | 'teamCorners' | 'cornerHalves' | 'teamShots' | 'teamTargets' | 'adaptive' | 'tipsterA' | 'tipsterB' | 'tipsterC' | 'tipsterD'; place: number | null;
   worth: LeaderWorth; since: LeaderWorth & { settled: number }; verdict: LeaderVerdict | null; books: Record<Bookmaker, LeaderResult>;
   stakes: Record<'profit' | 'worth', StakeComparison>;
+  /** With a stake rule chosen. flat: the same bets with one unit on each. */ staking?: Staking & { flat: { profit: number | null; roi: number | null } };
 }
 /** The same graded bets with one unit on each and with more on those worth more. flat and value are per unit staked. */
 export interface StakeComparison { bets: number; staked: number; flat: number | null; value: number | null; z: number | null; }
@@ -262,7 +266,7 @@ export interface PlusLine extends CountBet { main: boolean; span: OddsSpan; }
 /** matches and chance count graded lines only. */
 export interface PlusGroup extends CountSummary { matches: number; chance: number | null; }
 export interface PlusResponse {
-  generatedAt: string; all: PlusGroup; main: PlusGroup; spans: Record<OddsSpan, PlusGroup>; counts: { pending: number; settled: number }; lines: PlusLine[]; hasMore: boolean;
+  generatedAt: string; all: PlusGroup; main: PlusGroup; spans: Record<OddsSpan, PlusGroup>; counts: { pending: number; settled: number }; staking?: Staking; lines: PlusLine[]; hasMore: boolean;
 }
 
 export const modelNames: Record<CountModel, string> = { count_model_v1: 'Dagens modell', average_218: 'Modell 218', lineup_v1: 'Elvamodellen', best_price_v1: 'Bästa pris', conditions_v1: 'Väder och tränare', lock_v1: 'Lås om oddset rör sig', style_leagues_v1: 'Skottland och Portugal' };
@@ -274,7 +278,7 @@ export const statNames: Record<CountStat, string> = { totalShots: 'Skott', shots
 export type LeaderStat = CountStat | 'goals';
 export const leaderStats: Record<LeaderStat, string> = { ...statNames, goals: 'Mål' };
 /** Which bets the table of all models is about. */
-export interface LeaderChoice { safe: boolean; stat: LeaderStat | null; book: Bookmaker | null }
+export interface LeaderChoice { safe: boolean; stat: LeaderStat | null; book: Bookmaker | null; stakes: StakeChoice | null }
 export const stageNames: Record<CountStage, string> = {
   first: 'Första oddset', '3d': '3 dagar före', '2d': '2 dagar före', '1d': '1 dag före', '12h': '12 timmar före', '2h': '2 timmar före', '30m': '30 minuter före', last: 'Sista oddset',
 };

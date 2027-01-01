@@ -220,11 +220,12 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
             safe=_first(query, "safe") == "1",
             once=_first(query, "once") == "1",
             limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
+            stakes=_first(query, "stakes"),
         )
     if normalized_path == "/api/v1/bets/compare":
         return HTTPStatus.OK, read_book_comparison(database)
     if normalized_path == "/api/v1/bets/leaderboard":
-        return HTTPStatus.OK, read_leaderboard(database, safe=_first(query, "safe") == "1", stat=_first(query, "stat"), book=_first(query, "book"))
+        return HTTPStatus.OK, read_leaderboard(database, safe=_first(query, "safe") == "1", stat=_first(query, "stat"), book=_first(query, "book"), stakes=_first(query, "stakes"))
     if normalized_path in ("/api/v1/bets/disagreement", "/api/v1/bets/pinnacle"):
         read = read_pinnacle_bets if normalized_path.endswith("pinnacle") else read_disagreement_bets
         return HTTPStatus.OK, read(
@@ -232,6 +233,7 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
             stat=_first(query, "stat"),
             status=_first(query, "status"),
             limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
+            stakes=_first(query, "stakes"),
         )
     if normalized_path == "/api/v1/bets/bet365":
         return HTTPStatus.OK, read_bet365_bets(
@@ -241,6 +243,7 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
             status=_first(query, "status"),
             safe=_first(query, "safe") == "1",
             limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
+            stakes=_first(query, "stakes"),
         )
     if normalized_path == "/api/v1/bets/tipster-copy":
         return HTTPStatus.OK, read_tipster_bets(
@@ -249,6 +252,7 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
             test=_first(query, "test"),
             status=_first(query, "status"),
             limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
+            stakes=_first(query, "stakes"),
         )
     paper = {"/api/v1/bets/lineups": read_lineup_bets, "/api/v1/bets/best-price": read_best_price_bets, "/api/v1/bets/conditions": read_conditions_bets, "/api/v1/bets/locks": read_lock_bets,
              "/api/v1/bets/agreement": read_agreement_bets, "/api/v1/bets/standing": read_standing_bets, "/api/v1/bets/style": read_style_bets, "/api/v1/bets/goals": read_goal_bets,
@@ -259,6 +263,7 @@ def dispatch_get(database: Any, path: str, query: dict[str, list[str]]) -> tuple
             stat=_first(query, "stat"),
             status=_first(query, "status"),
             limit=_positive_int(query, "limit", DEFAULT_PAGE_LIMIT, minimum=1),
+            stakes=_first(query, "stakes"),
         )
     if normalized_path == "/api/v1/plus":
         return HTTPStatus.OK, read_plus_lines(

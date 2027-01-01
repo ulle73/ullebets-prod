@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { goalPick, type CountSummary, type GoalBet, type GoalBetsResponse } from '../domain/count-bets';
-import { shownView } from '../test/bet-toolbar';
+import { openFilters, shownView } from '../test/bet-toolbar';
 import { renderApp } from '../test/render-app';
 
 const none: CountSummary = { closed: 0, beatClose: 0, closeGain: null, bets: 0, settled: 0, won: 0, expectedEv: null, roi: null, profit: null, low: null, high: null };
@@ -34,7 +34,8 @@ describe('bets on goals at bet365', () => {
     expect(row).toHaveTextContent('Halva insatsen ligger på gränsen under och halva på gränsen över.');
     expect(screen.getByText(/0 av 300 spel rättade\. Modellen är inte bevisad.*61 matcher är jämförda/)).toBeInTheDocument();
     expect(screen.getByText(/pekade mot nej/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Filter' })).not.toBeInTheDocument();
+    // One list, one result: how much is staked is the only choice.
+    expect((await openFilters()).getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Insats på varje spel']);
   });
 
   it('shows the Asian corners the same way', async () => {

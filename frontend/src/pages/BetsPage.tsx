@@ -23,6 +23,7 @@ import { MatchHead } from '../components/MatchHead';
 import { PlusLines } from '../components/PlusLines';
 import { ResultCurve } from '../components/ResultCurve';
 import { StandingBets } from '../components/StandingBets';
+import { StakeRuleNote } from '../components/StakeNote';
 import { StateNotice } from '../components/StateNotice';
 import { StyleBets } from '../components/StyleBets';
 import { TipsterBets } from '../components/TipsterBets';
@@ -33,6 +34,7 @@ import {
   type Bet365Response, type Bookmaker, type CountBet, type CountBetsResponse, type CountModel, type CountStage, type CountStat, type LeaderStat, type OddsSpan,
 } from '../domain/count-bets';
 import { matchDetailPath } from '../domain/match-route';
+import { isStakeChoice, stakeOptions } from '../domain/stake-rules';
 
 const PAGE = 50;
 /** How many graded bets of both bookmakers are listed before more are asked for. */
@@ -105,7 +107,7 @@ function BetTable({ bets, both = false }: { bets: CountBet[]; /** Bets of both b
               <td data-label="Odds"><BetOdds bet={bet} /></td>
               {early && <td data-label="Sista oddset"><LastOdds bet={bet} /></td>}
               <td data-label="Vi trodde">{count(bet.expected)}</td><td data-label="Det blev">{bet.actual}</td><td data-label="Vår EV"><span>{percent(bet.ev)} <StrengthLabel bet={bet} /></span></td>
-              <td data-label="Resultat" className={bet.status === 'won' ? 'is-won' : 'is-lost'}>{units(bet.profit)}</td>
+              <td data-label="Resultat" className={bet.status === 'won' ? 'is-won' : 'is-lost'}>{units(bet.profit)}{bet.stake !== undefined && <span>{`Insats ${odds(bet.stake)} u`}</span>}</td>
             </tr>
           ))}
         </tbody>
@@ -255,11 +257,15 @@ export function BetsPage() {
   const labelled = board || (listed && (book === 'bet365' || model === 'average_218'));
   const safe = labelled && params.get('styrka') === 'sakrare';
   const status = settled ? 'settled' : 'pending';
+  // One model stakes by value itself, so there that is the start and one unit a choice.
+  const rawStakes = params.get('insats');
+  const canStake = board || listed || own;
+  const stakes = canStake && isStakeChoice(rawStakes) && rawStakes !== (adaptive ? 'value' : 'flat') ? rawStakes : null;
   // One time has one bet per match and type already, and at bet365 there is only one time.
   const canRepeat = listed && book !== 'bet365' && !stage;
   const once = canRepeat && params.get('spel') !== 'alla';
-  const unibet = useCountBets({ stat, stage, model, status, safe: safe ? 1 : null, once: once ? 1 : null, limit });
-  const bet365 = useBet365Bets({ stat, status, safe: safe ? 1 : null, limit }, book !== 'unibet');
+  const unibet = useCountBets({ stat, stage, model, status, safe: safe ? 1 : null, once: once ? 1 : null, limit, stakes });
+  const bet365 = useBet365Bets({ stat, status, safe: safe ? 1 : null, limit, stakes }, book !== 'unibet');
   const change = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -286,6 +292,7 @@ export function BetsPage() {
       options: [{ value: '', text: 'Alla' }, ...(['totalShots', 'shotsOnGoal', 'cornerKicks'] as const).filter((name) => (name === 'totalShots' ? !locks : name !== 'cornerKicks' || corners)).map((name) => ({ value: name, text: statNames[name] }))],
     }] : []),
     ...(tipster ? [{ key: 'prov', label: 'Prov', value: test ?? '', options: [{ value: '', text: 'Alla' }, ...tipsterTests.map((name) => ({ value: name, text: `Prov ${name}` }))] }] : []),
+    ...(canStake ? [{ key: 'insats', label: 'Insats på varje spel', value: stakes ?? '', options: stakeOptions(adaptive) }] : []),
     ...(labelled ? [{ key: 'styrka', label: 'Säkrare eller svaga spel', value: safe ? 'sakrare' : '', options: [{ value: '', text: 'Säkrare och svaga' }, { value: 'sakrare', text: 'Bara säkrare' }] }] : []),
     // No prices are fetched 12 hours before kickoff today, so that choice only shows up if there are bets.
     ...((listed && book !== 'bet365') || plus ? [{
@@ -306,7 +313,7 @@ export function BetsPage() {
     <div className="page-stack bets-page">
       <header className="bets-header">
         <PageTitle name="Spel" />
-        <div><h1>Spel</h1><p>{listed ? 'Modellen spelar 1 enhet på papper när den tycker att oddset är för högt.' : 'Allt spelas på papper.'} Inga riktiga pengar.</p></div>
+        <div><h1>Spel</h1><p>{listed && !stakes ? 'Modellen spelar 1 enhet på papper när den tycker att oddset är för högt.' : 'Allt spelas på papper.'} Inga riktiga pengar.</p></div>
         {!board && <Link to="/spel?visa=topplista">Alla modeller</Link>}
       </header>
       <div className="bet-toolbar">
@@ -316,7 +323,8 @@ export function BetsPage() {
         {filters.length > 0 && <FilterMenu filters={filters} onChange={change} onClear={clear} />}
       </div>
       {book !== 'unibet' && !compare && !apart && <p className="bets-trained">På bet365 spelar modell 218 en gång per match, dagen före, både över och under på skott och skott på mål. Spelen där är nya och än så länge inte bevisat bra.</p>}
-      {board ? <Leaderboard safe={safe} stat={boardStat} book={boardBook} /> : daily ? <DailyBets settled={done} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : shots ? 'shots' : targets ? 'targets' : 'goals'} settled={done} /> : leagues ? <StyleBets settled={done} /> : tipster ? <TipsterBets test={test} settled={done} /> : still ? <StandingBets stat={stat} settled={done} /> : agreed ? <AgreementBets stat={stat} settled={done} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
+      {stakes && <StakeRuleNote rule={stakes} />}
+      {board ? <Leaderboard safe={safe} stat={boardStat} book={boardBook} stakes={stakes} /> : daily ? <DailyBets settled={done} stakes={stakes} /> : goals ? <GoalBets kind={asian ? 'asian' : lines ? 'lines' : adaptive ? 'adaptive' : fresh ? 'fresh' : parts ? 'parts' : form ? 'form' : halves ? 'halves' : shots ? 'shots' : targets ? 'targets' : 'goals'} settled={done} stakes={stakes} /> : leagues ? <StyleBets settled={done} stakes={stakes} /> : tipster ? <TipsterBets test={test} settled={done} stakes={stakes} /> : still ? <StandingBets stat={stat} settled={done} stakes={stakes} /> : agreed ? <AgreementBets stat={stat} settled={done} stakes={stakes} /> : locks ? <LockBets stat={stat === 'totalShots' ? null : stat} settled={done} stakes={stakes} /> : conditions ? <ConditionsBets stat={stat === 'cornerKicks' ? null : stat} settled={done} stakes={stakes} /> : price ? <BestPriceBets stat={stat === 'cornerKicks' ? null : stat} settled={done} stakes={stakes} /> : eleven ? <LineupBets stat={stat === 'cornerKicks' ? null : stat} settled={done} stakes={stakes} /> : apart ? <DisagreementBets stat={judge === 'pinnacle' ? null : stat} settled={done} judge={judge} stakes={stakes} /> : compare ? <BookComparison stat={stat} /> : plus ? <PlusLines stat={stat === 'cornerKicks' ? null : stat} stage={stage} span={span} settled={plusSettled} />
         : !read.length ? (chosen.some((name) => answers[name].isLoading) ? <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />
           : <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />)
           : closing ? unibet.data && <ClosingView data={unibet.data} stat={stat} settled={done} /> : (

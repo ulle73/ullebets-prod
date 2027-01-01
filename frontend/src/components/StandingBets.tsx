@@ -1,9 +1,11 @@
 import { useStanding } from '../data/queries';
 import { before, count, dayName, groupBy, odds, outcome, percent, pick, units, type CountStat, type StandingBet } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetTiles } from './BetTiles';
 import { ComparedBets } from './ComparedBets';
 import { MatchHead } from './MatchHead';
 import { ResultCurve } from './ResultCurve';
+import { StakeCell } from './StakeNote';
 import { StateNotice } from './StateNotice';
 
 const target = (bet: StandingBet) => (bet.scope === 'all' ? 'Hela matchen' : bet.scope === 'home' ? bet.homeTeamName : bet.awayTeamName);
@@ -23,6 +25,7 @@ function StandingRow({ bet }: { bet: StandingBet }) {
         <div className="is-ours"><dt>Borde vara nu</dt><dd>{count(bet.expected)}</dd></div>
         <div className="is-market"><dt>bet365 räknar med</dt><dd>{count(bet.marketExpected)}</dd></div>
         <div><dt>Vår EV</dt><dd>{percent(bet.ev)}</dd></div>
+        <StakeCell stake={bet.stake} />
         {bet.profit !== null && <div><dt>Det blev</dt><dd>{outcome(bet)}</dd></div>}
       </dl>
       <p className="bets-trained">{`Linan har stått still i ${stood(bet.stoodHours)}. Väntade mål gick från ${goals(bet.goalsBefore)} till ${goals(bet.goalsNow)}.`}{bet.worth !== null && ` Enligt Unibets sista odds var spelet värt ${percent(bet.worth)}.`}</p>
@@ -31,8 +34,8 @@ function StandingRow({ bet }: { bet: StandingBet }) {
 }
 
 /** Bets on bet365's lines that did not follow when its own goal odds moved. */
-export function StandingBets({ stat, settled }: { stat: CountStat | null; settled: boolean }) {
-  const query = useStanding({ stat, status: settled ? 'settled' : 'pending', limit: 200 });
+export function StandingBets({ stat, settled, stakes }: { stat: CountStat | null; settled: boolean; stakes: StakeChoice | null }) {
+  const query = useStanding({ stat, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;

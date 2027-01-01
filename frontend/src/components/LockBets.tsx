@@ -1,11 +1,13 @@
 import { useLocks } from '../data/queries';
 import { before, bookNames, dayName, groupBy, odds, percent, pick, units, type CountStat, type LockBet } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetGroup } from './BetRow';
 import { BookMark } from './BookColumns';
 import { ComparedBets } from './ComparedBets';
 import { MatchHead } from './MatchHead';
 import { MetricTile } from './MetricTile';
 import { ResultCurve } from './ResultCurve';
+import { StakeResult } from './StakeNote';
 import { StateNotice } from './StateNotice';
 
 /** The other side: bought, waited for, or never reached. */
@@ -26,8 +28,8 @@ function Lock({ bet }: { bet: LockBet }) {
 const tone = (value?: number | null) => (value == null ? 'neutral' : value >= 0 ? 'good' : 'bad');
 
 /** One side early and the other when the price has moved, a model of its own. */
-export function LockBets({ stat, settled }: { stat: CountStat | null; settled: boolean }) {
-  const query = useLocks({ stat, status: settled ? 'settled' : 'pending', limit: 200 });
+export function LockBets({ stat, settled, stakes }: { stat: CountStat | null; settled: boolean; stakes: StakeChoice | null }) {
+  const query = useLocks({ stat, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;
@@ -45,6 +47,7 @@ export function LockBets({ stat, settled }: { stat: CountStat | null; settled: b
           <MetricTile label="Alla spel tillsammans" value={units(summary.profit)} tone={tone(summary.profit)} detail={summary.settled ? `${summary.settled} rättade, med och utan lås` : 'Kommer efter första rättningen'} />
           <MetricTile label="Värde enligt sista oddset" value={percent(worth.locked)} tone={tone(worth.locked)} detail={worth.locked === null ? 'Visas när spel har rättats' : `${worth.bets} spel. ${percent(worth.alone)} utan lås`} />
         </section>
+        {data.staking && <StakeResult staking={data.staking} />}
         <p className="bets-trained">{`${judged} av ${data.needed} spel rättade innan vi dömer modellen.`}</p>
         {data.late.bets > 0 && <p className="bets-trained">{`${data.late.bets} av spelen är tillagda i efterhand på sparade odds. De syns i siffrorna men räknas inte när modellen bedöms.`}</p>}
         {data.curve.length >= 5 && <ResultCurve points={data.curve} />}

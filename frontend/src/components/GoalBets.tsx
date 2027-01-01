@@ -1,10 +1,12 @@
 import { useGoalBets } from '../data/queries';
 import { before, count, dayName, goalOutcome, goalPick, groupBy, halfNames, odds, percent, units, type GoalBet } from '../domain/count-bets';
+import type { StakeChoice } from '../domain/stake-rules';
 import { BetTiles } from './BetTiles';
 import { ComparedBets } from './ComparedBets';
 import { LastOddsNote } from './LastOddsNote';
 import { MatchHead } from './MatchHead';
 import { ResultCurve } from './ResultCurve';
+import { StakeCell } from './StakeNote';
 import { StateNotice } from './StateNotice';
 
 const kinds = { all: 'Hela matchen', half: 'Första halvlek', home: 'Ett lag', away: 'Ett lag', handicap: 'Handikapp', result: 'Vem som vinner' };
@@ -17,7 +19,6 @@ function lineNote(bet: GoalBet): string | null {
   return bet.line % 0.5 === 0 ? null : 'Halva insatsen ligger på gränsen under och halva på gränsen över.';
 }
 
-const stake = (value: number) => `${value.toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} u`;
 const whole = (share: number) => `${Math.round(share * 100)} %`;
 
 /** What the two sources say, and what the model makes of them. */
@@ -46,9 +47,9 @@ function GoalRow({ bet }: { bet: GoalBet }) {
       </div>
       <dl className={bet.score ? 'is-graded' : undefined}>
         <div className="is-ours"><dt>bet365 betalar</dt><dd>{odds(bet.odds)}</dd></div>
-        <div className="is-market"><dt>Rätt odds enligt {bet.stake || bet.corners || bet.shots ? 'modellen' : 'Pinnacle'}</dt><dd>{odds(bet.fairOdds)}</dd></div>
+        <div className="is-market"><dt>Rätt odds enligt {bet.pinnacleOdds || bet.corners || bet.shots ? 'modellen' : 'Pinnacle'}</dt><dd>{odds(bet.fairOdds)}</dd></div>
         <div><dt>Betalar för mycket</dt><dd>{percent(bet.ev)}</dd></div>
-        {bet.stake && <div><dt>Insats</dt><dd>{stake(bet.stake)}</dd></div>}
+        <StakeCell stake={bet.stake} />
         {bet.score && <div><dt>{bet.half ? 'Hörnor i halvleken' : counts[bet.stat]}</dt><dd>{goalOutcome(bet.score)}</dd></div>}
       </dl>
       {note && <p className="bets-trained">{note}</p>}
@@ -110,9 +111,9 @@ const texts: Record<'goals' | 'asian' | 'lines' | 'adaptive' | 'fresh' | 'parts'
 };
 
 /** Bets at bet365 where Pinnacle thinks the odds are too high: on goals, on Asian corners, or on every ordinary corner line. The last one again with a judge that learns, and goals again with both bookmakers read at once. parts: several corner bets a match from the same answers. form: the same with our own number for the teams weighed in. halves: that number split on the two halves. It has no last odds, so the tile about them is left out. shots: our own number for the teams weighed together with bet365's own, since Pinnacle sells no shots. targets: the same on shots on target. */
-export function GoalBets({ kind, settled }: { kind: keyof typeof texts; settled: boolean }) {
+export function GoalBets({ kind, settled, stakes }: { kind: keyof typeof texts; settled: boolean; stakes: StakeChoice | null }) {
   const text = texts[kind];
-  const query = useGoalBets(kind, { stat: null, status: settled ? 'settled' : 'pending', limit: 200 });
+  const query = useGoalBets(kind, { stat: null, status: settled ? 'settled' : 'pending', limit: 200, stakes });
   const data = query.data;
   if (query.isLoading) return <StateNotice state="loading" title="Hämtar spelen" detail="Det tar bara ett ögonblick." />;
   if (query.isError || !data) return <StateNotice state="failed" title="Spelen kunde inte hämtas" detail="Försök igen om en stund." />;
